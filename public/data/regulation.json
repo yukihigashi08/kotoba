@@ -160,7 +160,7 @@
       }
      ],
      "snapshot": true,
-     "updated": "2026-12-01T08:39:58Z",
+     "updated": "2026-12-01T08:47:51Z",
      "top_key": "md:0",
      "source": "対戦"
     }
@@ -334,7 +334,7 @@
       }
      ],
      "snapshot": true,
-     "updated": "2026-12-01T08:39:58Z",
+     "updated": "2026-12-01T08:47:51Z",
      "top_key": "md:0",
      "source": "対戦"
     }
@@ -509,7 +509,7 @@
       }
      ],
      "snapshot": true,
-     "updated": "2026-12-01T08:39:58Z",
+     "updated": "2026-12-01T08:47:51Z",
      "top_key": "ai:30",
      "source": "対戦"
     }
@@ -524,7 +524,7 @@
    ]
   }
  },
- "updated_at": "2026-12-01T08:39:58Z",
+ "updated_at": "2026-12-01T08:47:51Z",
  "season": "2026-11",
  "baseline_season": "2026-11",
  "snapshot_season": "2026-12"

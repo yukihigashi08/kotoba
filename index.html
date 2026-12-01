@@ -15073,7 +15073,7 @@ function cgOffRegHTML(g, esc) {
       + '<div class="lg">対象: 基本 ' + E.list.filter(x => x.kind === 'base').length + ' ・ テーマ ' + E.list.filter(x => x.kind === 'theme' || x.kind === 'new').length + '(新テーマ ' + E.list.filter(x => x.kind === 'new').length + ') ・ マスター ' + E.list.filter(x => x.kind === 'master').length + ' ・ テーマデッキ ' + E.list.filter(x => x.kind === 'deck').length + '</div></div>'; } } catch (e) { }
   h += '<div class="card">' + (ls.length ? ls.map(id => { const L = R.limits[id]; return `<div class="lg">・<b>${esc(L.name)}</b>(${esc(L.theme)}) … <b>${lab(L.n)}</b>(${esc(L.since)}〜)<br><small>${esc(L.reason || '')}</small></div>`; }).join('') : '<div class="lg">いまは 公式の 制限カードは ありません</div>') + '</div>';
   const hs = (R.history || []).filter(x => x.changes && x.changes.length).slice(-6).reverse();
-  if (hs.length) h += '<h3>公式 改訂の きろく(理由つき)</h3><div class="card">' + hs.map(x => `<div class="lg"><b>${esc(x.season)}</b> ${esc(x.summary || '')}${x.changes.map(c => `<br>・「${esc(c.name)}」 ${lab(c.from)} → <b>${lab(c.to)}</b>${(c.jump || 0) >= 2 ? ' <small style="color:#ff9a7a">(いきなり)</small>' : ''}<br><small>理由: ${esc(c.reason || '')}</small>`).join('')}</div>`).join('') + '</div>';
+  if (hs.length) h += '<h3>公式 改訂の きろく(理由つき)</h3><div class="card">' + hs.map(x => `<div class="lg"><b>${esc(x.season)}</b> ${esc(x.summary || '')}${x.changes.map(c => `<br>・「${esc(c.name)}」 ${c.kind === '見送り' ? lab(c.from) + ' のまま <b>(解除 見送り)</b>' : lab(c.from) + ' → <b>' + lab(c.to) + '</b>'}${(c.jump || 0) >= 2 ? ' <small style="color:#ff9a7a">(いきなり)</small>' : ''}<br><small>理由: ${esc(c.reason || '')}</small>`).join('')}</div>`).join('') + '</div>';
   return h;
 }
 /* 改訂が あった 月は、ゲーム中に 1回だけ お知らせ */
@@ -15081,7 +15081,7 @@ function cgRegCheck() {
   try {
     if (typeof S === 'undefined' || !S || document.hidden || document.getElementById('cg-rel') || document.getElementById('cgb') || !CG_OFFREG.d) return;
     S.cgRegSeen = S.cgRegSeen || {}; const items = [];
-    [0, 1, 2].forEach(g => { const R = cgOffR(g), x = R && (R.history || []).slice(-1)[0]; if (x && x.changes && x.changes.length && !S.cgRegSeen[g + ':' + x.season]) { S.cgRegSeen[g + ':' + x.season] = 1; x.changes.slice(0, 3).forEach(c => items.push(CG_G[g].ic + ' ' + CG_G[g].n + ' 「' + c.name + '」 → ' + ['禁止', '制限', '準制限', '制限なし'][Math.min(3, c.to)])); } });
+    [0, 1, 2].forEach(g => { const R = cgOffR(g), x = R && (R.history || []).slice(-1)[0]; if (x && x.changes && x.changes.length && !S.cgRegSeen[g + ':' + x.season]) { S.cgRegSeen[g + ':' + x.season] = 1; x.changes.filter(c => c.kind !== '見送り').slice(0, 3).forEach(c => items.push(CG_G[g].ic + ' ' + CG_G[g].n + ' 「' + c.name + '」 → ' + ['禁止', '制限', '準制限', '制限なし'][Math.min(3, c.to)])); } });
     if (!items.length) return; save();
     const e2 = t => String(t).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
     const d = document.createElement('div'); d.id = 'cg-rel';
@@ -15091,7 +15091,7 @@ function cgRegCheck() {
   } catch (e) { }
 }
 setTimeout(() => { cgRegCheck(); setInterval(cgRegCheck, 60000); }, 20000);
-window.__cgReg = { setData: d => { CG_OFFREG.d = d; }, lim: g => cgOffLimits(g), cur: g => cgCurReg(g), html: g => cgOffRegHTML(g, t => String(t)), check: cgRegCheck, casLineup: w => casLineup(w) };
+window.__cgReg = { setData: d => { CG_OFFREG.d = d; }, raw: g => { const R = cgOffR(g); return (R && R.limits) || {}; }, lim: g => cgOffLimits(g), cur: g => cgCurReg(g), html: g => cgOffRegHTML(g, t => String(t)), check: cgRegCheck, casLineup: w => casLineup(w) };
 
 /* ===== カードショップ: 3章から 各町に 1軒 / 地域ごとの 常連プレイヤー / 週1の 店舗大会と 掲示板 / 年1の 世界大会(店舗大会の 優勝者だけ) ===== */
 const CG_REGION = {
@@ -23887,9 +23887,14 @@ function cgEnvHTML2(g, E, esc) {
 }
 try { window.__mdVs = (g, per) => { const A = cgEnvArch(g), m = A.find(x => x.kind === 'master'); if (!m) return null; let w = 0, n = 0; const r = cgRng(12345); A.filter(x => x !== m).forEach(o => { for (let i = 0; i < per; i++) { const first = i % 2; const s = cgAuto(first ? [o.d, m.d] : [m.d, o.d], Math.floor(r() * 4e9), g, .3); if (s.win === (first ? 1 : 0)) w++; n++; } }); return Math.round(w / n * 100) + '% (' + n + '試合)'; }; } catch (e) { }
 /* 公式レギュレーション用: 実際の 対戦(AI同士)の 勝率を 書き出す(scripts/env_tally.mjs → data/env_tally.json → update_regulation.py) */
-try { window.__envTally = (g, per) => { const A = cgEnvArch(g), na = A.length, r = cgRng((g * 104729 + 7) >>> 0), W = Array(na).fill(0), Gm = Array(na).fill(0), first = Array(na).fill(0), fw = Array(na).fill(0);
-  for (let a = 0; a < na; a++) for (let b = a + 1; b < na; b++) for (let i = 0; i < (per || 6); i++) { const sw = i % 2, d = sw ? [A[b].d, A[a].d] : [A[a].d, A[b].d]; let s; try { s = cgAuto(d, Math.floor(r() * 4e9), g, .3); } catch (e) { continue; } const w = (s.win === 0) !== !!sw ? a : b; W[w]++; Gm[a]++; Gm[b]++; }
-  return A.map((x, i) => ({ k: x.k, n: x.n, kind: x.kind, wr: Gm[i] ? Math.round(W[i] / Gm[i] * 1000) / 10 : 50, games: Gm[i], theme_id: x.k.startsWith('ai:') ? +x.k.slice(3) : null, md: x.k.startsWith('md:') ? +x.k.slice(3) : null, series: x.d && x.d.series || '' })).sort((p, q) => q.wr - p.wr); }; } catch (e) { }
+try { window.__envTally = (g, per, only) => { const A = cgEnvArch(g), na = A.length, r = cgRng((g * 104729 + 7) >>> 0), W = Array(na).fill(0), Gm = Array(na).fill(0);
+  for (let a = 0; a < na; a++) for (let b = a + 1; b < na; b++) { if (only && !only.includes(A[a].k) && !only.includes(A[b].k)) continue; for (let i = 0; i < (per || 6); i++) { const sw = i % 2, d = sw ? [A[b].d, A[a].d] : [A[a].d, A[b].d]; let s; try { s = cgAuto(d, Math.floor(r() * 4e9), g, .3); } catch (e) { continue; } const w = (s.win === 0) !== !!sw ? a : b; W[w]++; Gm[a]++; Gm[b]++; } }
+  return A.map((x, i) => ({ k: x.k, n: x.n, kind: x.kind, wr: Gm[i] ? Math.round(W[i] / Gm[i] * 1000) / 10 : 50, games: Gm[i], theme_id: x.k.startsWith('ai:') ? +x.k.slice(3) : null, md: x.k.startsWith('md:') ? +x.k.slice(3) : null, series: x.d && x.d.series || '', cards: [...new Set((x.d.main || []).concat(x.d.extra || []))] })).filter(x => !only || only.includes(x.k)).sort((p, q) => q.wr - p.wr); }; } catch (e) { }
+/* 規制解除の 吟味: 汎用カード(ほかの デッキにも 出張する カード)を 1段階 ゆるめたら 出張先の デッキが 大暴れ しないか(出張先 だけ 総当たり) */
+try { window.__envWhatIf = (g, cid, per) => { const R = cgOffR(g); if (!R || !R.limits || !R.limits[cid]) return null; const L = R.limits[cid], key = g + '-' + (CG_AI_K0 + L.theme_id) + '-' + cid, T0 = (CG_AI.themes || {})[L.theme_id] || {}, isOwn = x => x.k === 'ai:' + L.theme_id || (T0.master != null && x.k === 'md:' + T0.master) || (x.kind === 'deck' && T0.tag && x.d.series === T0.tag);
+  const n0 = L.n; L.n = n0 + 1;
+  try { const A = cgEnvArch(g), hosts = A.filter(x => !isOwn(x) && (x.d.main || []).concat(x.d.extra || []).includes(key)).map(x => x.k); if (!hosts.length) return { key, hosts: [] };
+    const T = window.__envTally(g, per || 8, hosts); return { key, hosts: T.map(x => ({ k: x.k, n: x.n, wr: x.wr })) }; } finally { L.n = n0; } }; } catch (e) { }
 try { window.__env = { arch: g => cgEnvArch(g).map(x => x.k + ' ' + x.n + ' ' + x.d.main.length), update: g => { cgEnvUpdate(g); return cgData().meta2[g]; }, sig: cgEnvSig, html: g => cgEnvHTML2(g, cgData().meta2[g], x => String(x)) }; } catch (e) { }
 /* =====================================================================
    V139: 海と 空で 出会う モンスターも 図鑑の モンスターに — 海(はじまりの 船旅の 章)は 海に すむ 図鑑の モンスター、空は 空を とぶ 図鑑の モンスター
