@@ -8266,10 +8266,14 @@ async function patronTalk(o) {
 const CAS_W = 360, CAS_H = 640;
 const rndI = n => { try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; } catch (e) { return Math.floor(Math.random() * n); } };
 const _monCv = {};
+/* iPhone(Safari)は メモリが 足りないと 読みこみずみの 絵を いったん 捨てる。その まま 描くと 透明に なる(影だけ)ので、
+   描いた あと 中身が 空なら 絵を デコードしなおして 描きなおす */
+function cvBlank(cv, x0, y0, w, h) { try { const d = cv.getContext('2d').getImageData(x0, y0, w, h).data; for (let i = 3; i < d.length; i += 16) if (d[i] > 8) return false; return true; } catch (e) { return false; } }
 function monCv(id, size) {
   const k = id + ':' + size; if (_monCv[k]) return _monCv[k];
   const c = document.createElement('canvas'); c.width = c.height = size; const prev = g; g = c.getContext('2d');
   try { drawMon(size / 2, size - 4, size / 100, 0, { face: 1 }, id); } catch (e) { /* ignore */ } finally { g = prev; }
+  try { const im = monPic(id); if (im && cvBlank(c, size * .3, size * .2, size * .4, size * .5) && im.decode) im.decode().then(() => { const x = c.getContext('2d'), pv = g; x.clearRect(0, 0, size, size); g = x; try { drawMon(size / 2, size - 4, size / 100, 0, { face: 1 }, id); } catch (e) { } finally { g = pv; } }).catch(() => { }); } catch (e) { }
   return (_monCv[k] = c);
 }
 /* ---- モンスターの差し替えイラスト(public/data/monsters.json + public/monsters/*.webp) ----
@@ -8295,9 +8299,12 @@ async function monBulkLoad(all, prog, stop) { const L = await monArtList(all), c
   const worker = async () => { while (i < L.length && !stop()) { const p = L[i++]; if (!(await one(p))) ng++; done++; prog(done, L.length, ng); } };
   await Promise.all(Array.from({ length: 6 }, worker)); return { done, n: L.length, ng }; }
 async function monBulkUI() {
-  if (typeof caches === 'undefined') { try { await talk([{ who: '', text: 'この ブラウザでは 絵を 端末に 保存できない(ふつうに 読みこんで 表示するよ)。' }]); } catch (e) { } return; }
+  const note = t => new Promise(res => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:100003;background:#000a;display:flex;align-items:center;justify-content:center;font:14px/1.6 "Zen Maru Gothic",sans-serif;color:#fff';
+    d.innerHTML = '<div style="width:min(90vw,380px);background:#1a2050;border:2px solid #ffd86a;border-radius:14px;padding:14px"><b>📥 図鑑の 絵</b><p style="font-size:13px;margin:6px 0">' + t + '</p><button class="btn primary" style="width:100%">とじる</button></div>'; d.querySelector('button').onclick = () => { d.remove(); res(); }; d.onclick = e => { if (e.target === d) { d.remove(); res(); } }; document.body.appendChild(d); });
+  const fixPic = () => { /* 表示に 失敗した 絵・空に なった 焼きこみを 作りなおす */ try { Object.keys(MON_PIC.img || {}).forEach(k => { const im = MON_PIC.img[k]; if (im && (im._ok === -1 || !im.naturalWidth)) delete MON_PIC.img[k]; else if (im && im.decode) im.decode().catch(() => { }); }); Object.keys(_monLit).forEach(k => { const cv0 = _monLit[k]; if (cv0) cv0.width = cv0.height = 0; delete _monLit[k]; }); _monLitQ.length = 0; Object.keys(_monCv).forEach(k => delete _monCv[k]); } catch (e) { } };
+  if (typeof caches === 'undefined') { fixPic(); await note('この 版では 絵を 端末に 保存できないので、表示中の 絵を 読みなおしたよ。'); return; }
   const saved = await monArtSaved(), nF = (await monArtList(false)).length, nA = (await monArtList(true)).length;
-  if (!nF) { try { await talk([{ who: '', text: 'この 版は 図鑑の 絵が 最初から ぜんぶ 入っているので、読みこみは いらないよ。' }]); } catch (e) { } return; }
+  if (!nF) { fixPic(); await note('この 版は 図鑑の 絵が 最初から ぜんぶ 入っているので 保存は いらないよ。表示中の 絵を 読みなおしたので、影だけに なっていた モンスターも 絵に もどるはず。'); return; }
   return new Promise(res => { const d = document.createElement('div'); d.id = 'monbulk'; d.style.cssText = 'position:fixed;inset:0;z-index:100002;background:#000a;display:flex;align-items:center;justify-content:center;font:14px/1.6 "Zen Maru Gothic",sans-serif;color:#fff';
     let stop = false, busy = false; const close = () => { stop = true; d.remove(); res(); };
     d.innerHTML = '<div style="width:min(92vw,420px);background:linear-gradient(135deg,#1a2050,#0e1430);border:2px solid #ffd86a;border-radius:14px;padding:14px"><b style="font-size:16px">📥 図鑑の 絵を まとめて 読みこむ</b><p style="font-size:12px;opacity:.85;margin:6px 0">モンスターの 絵を 端末に 保存します。保存すると つぎから すぐ 表示され、通信が 不安定でも 古い 絵に なりません。<br>いま 保存ずみ: <b id="mbS">' + saved + '</b> 枚</p>'
@@ -8343,6 +8350,7 @@ function monLit(id, im) {
   c.globalCompositeOperation = 'source-atop';
   const g1 = c.createLinearGradient(0, 0, 0, N); g1.addColorStop(0, 'rgba(255,255,255,.16)'); g1.addColorStop(.4, 'rgba(255,255,255,.03)'); g1.addColorStop(.75, 'rgba(10,0,40,0)'); g1.addColorStop(1, 'rgba(10,0,40,.22)'); c.fillStyle = g1; c.fillRect(0, 0, N, N);
   const g2 = c.createLinearGradient(0, 0, N, 0); g2.addColorStop(0, 'rgba(255,255,255,.08)'); g2.addColorStop(.5, 'rgba(255,255,255,0)'); g2.addColorStop(1, 'rgba(0,0,30,.14)'); c.fillStyle = g2; c.fillRect(0, 0, N, N);
+  if (cvBlank(cv, N * .3, N * .25, N * .4, N * .5)) { /* 絵が まだ デコードされて いない(iPhone) → 焼きこみを 取っておかず デコードを まつ */ const qi = _monLitQ.indexOf(id); if (qi >= 0) _monLitQ.splice(qi, 1); cv.width = cv.height = 0; try { if (im.decode && !im._dec) { im._dec = 1; im.decode().then(() => { im._dec = 0; }).catch(() => { im._dec = 0; }); } } catch (e) { } return im; }
   cv._src = im; return (_monLit[id] = cv);
 }
 drawMon = function (x, y, k, t, o, id) {
