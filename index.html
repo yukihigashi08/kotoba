@@ -8925,7 +8925,8 @@ const FIGHTERS = [
   { n: 'ボルト', t: 'いなずまの 青年', d: '雷を おとす。当たると 大ダメージ。', hp: 95, spd: 1.1, pw: 1, rc: 0, hair: 0, skin: '#f0c49a', hc: '#ffe02a', top: '#2a5ac8', bot: '#1a2a5a', acc: '#ffe02a', s1: ['いかずちおとし', 'bolt', 22], s2: ['いなびかりダッシュ', 'rush', 14] },
   { n: 'クマゴロー', t: '森の 怪力', d: '超パワー。ただし とても おそい。', hp: 140, spd: .7, pw: 1.5, rc: 0, hair: 7, skin: '#8a5a2a', hc: '#5a3a1a', top: '#c85a2a', bot: '#4a3a1a', acc: '#ffd23a', s1: ['ベア・ハグ', 'grab', 34], s2: ['どすこい 突進', 'rush', 22] },
   { n: 'アヤメ', t: 'くノ一', d: '素早い。分身と 突進で かく乱。', hp: 85, spd: 1.3, pw: .85, rc: 2, hair: 1, skin: '#ffe0c8', hc: '#d82a6a', top: '#d82a6a', bot: '#2a1a2a', acc: '#fff', s1: ['手裏剣', 'proj', 9, '#c8c8d8'], s2: ['かげぶんしん', 'warp', 14] },
-  { n: 'テツジ', t: '鋼の 重戦士', d: 'すごく かたい。反撃が 得意。', hp: 130, spd: .85, pw: 1.2, rc: 4, hair: 9, skin: '#d8b898', hc: '#8a8a9a', top: '#6a7a8a', bot: '#3a4a5a', acc: '#ffd23a', s1: ['アイアン・ブロー', 'rise', 24], s2: ['メガトン・ダッシュ', 'rush', 20] }
+  { n: 'テツジ', t: '鋼の 重戦士', d: 'すごく かたい。反撃が 得意。', hp: 130, spd: .85, pw: 1.2, rc: 4, hair: 9, skin: '#d8b898', hc: '#8a8a9a', top: '#6a7a8a', bot: '#3a4a5a', acc: '#ffd23a', s1: ['アイアン・ブロー', 'rise', 24], s2: ['メガトン・ダッシュ', 'rush', 20] },
+  { n: 'ソウマ', t: '双棍の 武闘家', d: 'テクニック型。二本の 棍で 連打と 対空。', hp: 105, spd: 1.1, pw: 1, rc: 6, hair: 0, skin: '#f0c8a0', hc: '#141418', top: '#2a3a7a', bot: '#2a3a7a', acc: '#c8283a', s1: ['双棍 れんげき', 'multi', 8], s2: ['つむじ棍', 'rise', 21], s3: ['ひこう棍', 'proj', 13, '#8ab0ff', 1], seq: 12, q: '棍の 一打に 心を こめる!', wq: '修行を つんで 出直してこい。', bio: '古い 寺町で 双棍術を 受けついだ 若き 武闘家。', sup: '蒼天 双棍乱舞' },
 ];
 /* 全員に 飛び道具(↓→+K / ボタン操作の 技3)。もともと 弾を もつ キャラは 大きな 溜め弾 */
 [['しんくう波', 15, '#9affd8'], ['けりかぜ', 11, '#ffb0e0'], ['岩つぶて', 16, '#d8a86a'], ['こうりん弾', 15, '#d8b8ff'], ['音速ジャブ', 11, '#ffd8a0'], ['ほしくず ばくだん', 14, '#fff0a0'], ['ほのおの 大玉', 19, '#ff8a3a'], ['まんげつ ほう', 16, '#e8d8ff'], ['らいきゅう', 15, '#fff27a'], ['どんぐり ショット', 13, '#c89a5a'], ['くない 乱れうち', 10, '#c8d8e8'], ['てっきゅう', 17, '#a8b0c0']].forEach((x, i) => { if (FIGHTERS[i]) FIGHTERS[i].s3 = [x[0], 'proj', x[1], x[2], 1]; });
@@ -8947,10 +8948,10 @@ async function fightMatch(M, pc, ec, lv) {
     const startAtk = (f, a) => { if (f.st === 'hit' || f.st === 'knock' || f.st === 'ko' || f.st === 'atk' || f.st === 'sp') return false; f.atk = a; f.at = 0; f.hit = false; f.st = a.kind === 's' ? 'sp' : 'atk'; if (a.kind === 's' && a.sk === 'warp') { f.warped = false; } return true; };
     const NORMALS = (f, k, low, air) => { const F = FIGHTERS[f.ch]; return k === 'P' ? { kind: 'p', su: low ? .07 : .08 / F.spd, ac: .07, rc: low ? .12 : .16 / F.spd, dmg: (low ? 5 : 7) * F.pw, rng: 36 + F.rc, low, kb: 14, h: low ? 'l' : 'm' } : { kind: 'k', su: low ? .16 : .14 / F.spd, ac: .09, rc: low ? .3 : .24 / F.spd, dmg: (low ? 8 : 10) * F.pw, rng: 46 + F.rc * 1.3, low, kb: low ? 40 : 22, kd: low, h: low ? 'l' : 'h' }; };
     function attackInput(f, o, k) {
-      if (f.st === 'hit' || f.st === 'knock' || f.st === 'ko' || f.st === 'atk' || f.st === 'sp' || f.st === 'block') return;
+      if (f.st === 'hit' || f.st === 'knock' || f.st === 'ko' || f.st === 'atk' || f.st === 'sp' || f.st === 'block') { if (!f.ai && f.st !== 'ko') f._qk = { k, t: O.t }; return; } /* 先行入力: 動けない あいだに 押した ボタンは 0.22秒 おぼえて おく */
       const F = FIGHTERS[f.ch], now = O.t, inp = f.ai ? f.aiInp : input();
       if (!f.ground) { startAtk(f, { kind: k === 'P' ? 'p' : 'k', su: .06, ac: .2, rc: .12, dmg: 7 * F.pw, rng: 38 + F.rc, kb: 16, air: true, h: 'm' }); return; }
-      const qcf = seq(f, now, ['D', 'F'], .55), qcb = seq(f, now, ['D', 'B'], .55), dash = (now - f.lastFwdT < .3 && f.fwdTaps >= 2);
+      const qcf = seq(f, now, ['D', 'F'], .7), qcb = seq(f, now, ['D', 'B'], .7), dash = (now - f.lastFwdT < .3 && f.fwdTaps >= 2);
       const S1 = F.s1, S2 = F.s2;
       if (k === 'P' && qcf) { f.buf = []; return special(f, S1, 'a'); }
       if (k === 'K' && qcb) { f.buf = []; return special(f, S2, 'b'); }
@@ -8986,6 +8987,7 @@ async function fightMatch(M, pc, ec, lv) {
     const reset = () => { wf = null; P.x = 110; E.x = 250; [P, E].forEach(f => { f.vic = false; f.hp = f.hpMax; f.st = 'idle'; f.y = GY; f.vx = f.vy = 0; f.ground = true; f.atk = null; f.stun = 0; f.buf = []; f.combo = 0; }); P.dir = 1; E.dir = -1; shots = []; timer = 60; };
     const updF = (f, o, dt) => {
       const F = FIGHTERS[f.ch]; f.pt += dt;
+      if (f._qk && (f.st === 'idle' || f.st === 'walk' || f.st === 'crouch' || f.st === 'jump')) { const q = f._qk; f._qk = null; if (O.t - q.t < .22 && phase === 'fight') attackInput(f, o, q.k); }
       if (f.st === 'ko') { f.x += f.vx * dt; f.vx *= .92; return; }
       if (f.st === 'win') return;
       const inp = f.ai ? f.aiInp : input();
@@ -9079,10 +9081,20 @@ async function fightMatch(M, pc, ec, lv) {
       fightPanel(c, t, P, 348);
       const fcn = FIGHTERS[P.ch], btnMode = (S.fightCtl || 'cmd') === 'btn'; ctext(c, btnMode ? 'P=パンチ ・ K=キック ・ 技ボタン=ひっさつ技 ・ ガード/ジャンプ' : '↓→+P=' + fcn.s1[0] + ' / ↓←+K=' + fcn.s2[0] + (fcn.s3 ? ' / ↓→+K=' + fcn.s3[0] : ''), 180, 362, 11, '#ffe9a0', 'center', 700); ctext(c, '→→+P=ダッシュパンチ ・ ↓+P/K=しゃがみ ・ ←ガード', 180, 378, 10, '#b8b0d8', 'center', 600);
       const dp = (x, y, k, lab) => cbtn(O, x, y, 62, 62, lab, () => { }, { col: ['#8a80b8', '#52489a'], tc: '#fff', size: 24, r: 14, glow: 'rgba(120,100,255,.4)', onDown: () => { pad[k] = 1; }, onUp: () => { pad[k] = 0; } });
-      dp(66, 396, 'U', '↑'); dp(66, 524, 'D', '↓'); dp(2, 460, 'L', '←'); dp(130, 460, 'R', '→');
+      /* アナログスティック(左側の どこを さわっても その場が 中心に なる。8方向・遊びあり) */
+      if (!O._stk) { const SK = O._stk = { on: 0, id: null, cx: 84, cy: 492, x: 84, y: 492 }, pos = e => { const r = O.cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * O.W, (e.clientY - r.top) / r.height * O.H]; };
+        const setDir = () => { const dx = SK.x - SK.cx, dy = SK.y - SK.cy, d = Math.hypot(dx, dy); pad.L = pad.R = pad.U = pad.D = 0; if (d < 12) return; const a = Math.atan2(dy, dx), sx = Math.cos(a), sy = Math.sin(a); if (sx > .38) pad.R = 1; if (sx < -.38) pad.L = 1; if (sy > .38) pad.D = 1; if (sy < -.5) pad.U = 1; };
+        O.cv.addEventListener('pointerdown', e => { const [x, y] = pos(e); if (x < ((S.fightCtl || 'cmd') === 'btn' ? 144 : 196) && y > 384 && y < 594 && SK.id == null) { SK.id = e.pointerId; SK.on = 1; SK.cx = Math.max(60, Math.min(140, x)); SK.cy = Math.max(430, Math.min(552, y)); SK.x = x; SK.y = y; setDir(); try { navigator.vibrate && navigator.vibrate(8); } catch (e2) { } } });
+        O.cv.addEventListener('pointermove', e => { if (e.pointerId !== SK.id) return; const [x, y] = pos(e), dx = x - SK.cx, dy = y - SK.cy, d = Math.hypot(dx, dy), m = 46; SK.x = SK.cx + (d > m ? dx / d * m : dx); SK.y = SK.cy + (d > m ? dy / d * m : dy); setDir(); });
+        const end = e => { if (e.pointerId !== SK.id) return; SK.id = null; SK.on = 0; SK.x = SK.cx; SK.y = SK.cy; pad.L = pad.R = pad.U = pad.D = 0; };
+        O.cv.addEventListener('pointerup', end); O.cv.addEventListener('pointercancel', end); }
+      { const SK = O._stk, bx = SK.on ? SK.cx : 84, by = SK.on ? SK.cy : 492, kx = SK.on ? SK.x : bx, ky = SK.on ? SK.y : by; c.save();
+        const g0 = c.createRadialGradient(bx, by, 10, bx, by, 64); g0.addColorStop(0, 'rgba(120,100,255,.10)'); g0.addColorStop(1, 'rgba(120,100,255,.32)'); c.fillStyle = g0; c.beginPath(); c.arc(bx, by, 62, 0, TAU); c.fill(); c.strokeStyle = 'rgba(200,190,255,.55)'; c.lineWidth = 2; c.stroke();
+        c.fillStyle = 'rgba(255,255,255,.35)'; [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([ux, uy]) => { const on = (ux > 0 && pad.R) || (ux < 0 && pad.L) || (uy > 0 && pad.D) || (uy < 0 && pad.U); c.fillStyle = on ? '#ffe066' : 'rgba(255,255,255,.35)'; c.beginPath(); const tx = bx + ux * 50, ty = by + uy * 50; c.moveTo(tx + ux * 7, ty + uy * 7); c.lineTo(tx - uy * 7 - ux * 3, ty + ux * 7 - uy * 3); c.lineTo(tx + uy * 7 - ux * 3, ty - ux * 7 - uy * 3); c.closePath(); c.fill(); });
+        const g1 = c.createRadialGradient(kx - 8, ky - 10, 4, kx, ky, 30); g1.addColorStop(0, '#d8d0ff'); g1.addColorStop(1, '#52489a'); c.shadowColor = 'rgba(120,100,255,.7)'; c.shadowBlur = SK.on ? 16 : 8; c.fillStyle = g1; c.beginPath(); c.arc(kx, ky, 28, 0, TAU); c.fill(); c.shadowBlur = 0; c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; c.stroke(); c.restore(); }
       cbtn(O, 214, 482, 66, 66, 'P', () => press('P'), { col: ['#ff9a8a', '#d8283a'], tc: '#fff', size: 28, r: 33, glow: 'rgba(255,60,60,.6)' });
       cbtn(O, 286, 452, 66, 66, 'K', () => press('K'), { col: ['#8aa8ff', '#2a48d8'], tc: '#fff', size: 28, r: 33, glow: 'rgba(60,100,255,.6)' });
-      if (btnMode) { const sb = (y, S, k, col) => cbtn(O, 214, y, 66, 22, S[0].slice(0, 5), () => press(k), { col, tc: '#fff', size: 10, r: 10, glow: 'rgba(255,160,80,.4)' }); sb(552, fcn.s1, 'A', ['#ffb07a', '#d8601a']); sb(577, fcn.s2, 'B', ['#a88aff', '#5a3ad8']); if (fcn.s3) sb(602, fcn.s3, 'C', ['#7ad8ff', '#1a7ad8']); }
+      if (btnMode) { const sb = (x, y, S, k, col) => cbtn(O, x, y, x === 148 ? 62 : 66, 40, S[0].slice(0, 6), () => press(k), { col, tc: '#fff', size: 11, r: 14, glow: 'rgba(255,160,80,.5)' }); sb(214, 552, fcn.s1, 'A', ['#ffb07a', '#d8601a']); sb(148, 552, fcn.s2, 'B', ['#a88aff', '#5a3ad8']); if (fcn.s3) sb(214, 596, fcn.s3, 'C', ['#7ad8ff', '#1a7ad8']); }
       cbtn(O, 286, 382, 66, 66, 'ガード', () => { }, { col: ['#9ae8c8', '#1a9a6a'], tc: '#fff', size: 15, r: 33, glow: 'rgba(60,220,160,.5)', onDown: () => { pad.G = 1; }, onUp: () => { pad.G = 0; } });
       cbtn(O, 214, 412, 66, 66, 'ジャンプ', () => { pad.U = 1; setTimeout(() => { pad.U = 0; }, 140); }, { col: ['#ffe07a', '#c89a1a'], tc: '#3a2a00', size: 13, r: 33, glow: 'rgba(255,220,80,.5)' });
       cbtn(O, 112, 600, 96, 30, (S.fightDraw || 'smooth') === 'art' ? '絵: イラスト' : '絵: なめらか', () => { S.fightDraw = (S.fightDraw || 'smooth') === 'art' ? 'smooth' : 'art'; try { save(); } catch (e) { } }, { col: ['#6a7a9a', '#3a4a6a'], tc: '#fff', size: 11, r: 10, glow: 'rgba(0,0,0,0)' });
@@ -9102,7 +9114,7 @@ async function fightMatch(M, pc, ec, lv) {
 }
 async function fightGame(M) {
   for (;;) {
-    const a = await waitAct('<img src="'+marqueeImg('fight')+'" style="width:100%;border-radius:10px;margin-bottom:6px"><p class="note">ゲームセンターの 対戦ゲーム! 十字キー・P・K・ULT(ひっさつ)ボタンで たたかう。ゲームコインは かからない。ULTは ダメージを あたえる/うけると たまる。</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">' + FIGHTERS.map((f, i) => '<button class="btn" data-act="c' + i + '" style="display:flex;gap:6px;text-align:left;padding:5px;align-items:center"><img src="' + fightBust(i, 74, 86) + '" style="width:74px;border-radius:8px;flex:none"><span><b>' + f.n + '</b><br><small>' + f.t + '</small><br><small>HP ' + f.hp + ' ・ 素早さ' + '★'.repeat(Math.round(f.spd * 2.5 - 1)) + ' ・ 力' + '★'.repeat(Math.round(f.pw * 2.5 - 1)) + '</small><br><small style="color:#ffe9a0">「' + f.q + '」</small><br><small>' + f.bio + '</small></span></button>').join('') + '</div><button class="btn" data-act="back">やめる</button>');
+    const a = await waitAct('<img src="'+marqueeImg('fight')+'" style="width:100%;border-radius:10px;margin-bottom:6px"><p class="note">ゲームセンターの 対戦ゲーム! 左の スティック(画面の 左側を さわると その場に 出る)・P・K・ULT(ひっさつ)ボタンで たたかう。ゲームコインは かからない。ULTは ダメージを あたえる/うけると たまる。</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">' + FIGHTERS.map((f, i) => '<button class="btn" data-act="c' + i + '" style="display:flex;gap:6px;text-align:left;padding:5px;align-items:center"><img src="' + fightBust(i, 74, 86) + '" style="width:74px;border-radius:8px;flex:none"><span><b>' + f.n + '</b><br><small>' + f.t + '</small><br><small>HP ' + f.hp + ' ・ 素早さ' + '★'.repeat(Math.round(f.spd * 2.5 - 1)) + ' ・ 力' + '★'.repeat(Math.round(f.pw * 2.5 - 1)) + '</small><br><small style="color:#ffe9a0">「' + f.q + '」</small><br><small>' + f.bio + '</small></span></button>').join('') + '</div><button class="btn" data-act="back">やめる</button>');
     if (a === 'back') return; const pc = +a.slice(1);
     await talk([{ who: '', text: FIGHTERS[pc].n + ' で 3人 ぬき! ふくすう ボタンが つかえる スマホは ゆびを 2本 つかおう。(キーボード: 矢印/WASD ・ J=P ・ K=K)' }]);
     const opp = shuf(FIGHTERS.map((_, i) => i).filter(i => i !== pc)).slice(0, 3); let won = 0;
@@ -22737,6 +22749,64 @@ const _df0 = drawFighter;
 }; }
 try { const _ar = artReady; window.__fbodyReady = () => _ar('fbody', FIGHTERS.flatMap((_, i) => [String(i), i + '_a', i + '_s', i + '_h', i + '_b'])); } catch (e) { }
 { const _fm = fightMatch; fightMatch = async function () { try { await artReady('fbody', FIGHTERS.flatMap((_, i) => ['', '_a', '_s', '_s1', '_f', '_p', '_p1', '_k', '_k1', '_j', '_c', '_h', '_b', '_w1', '_w2', '_cp', '_ck', '_cb', '_jk', '_jp', '_u', '_r', '_g', '_kd', '_v'].map(k => i + k))); } catch (e) { } return _fm.apply(this, arguments); }; }
+/* =====================================================================
+   V149: コマ送り(スプライト)アニメ — 生成した 1コマずつの 絵(public/art/fseq<番号>)を 状態と 技の 時間に 合わせて 切りかえる
+   ・全コマ 同じ 倍率で 生成(体の 大きさが ぶれない)。足の 位置で 地面に そろえ、胴体の 中心で 横位置を そろえる
+   ・ため(出だし)→ 当たる 瞬間 → 戻り の コマを 当たり判定の 時間に 合わせる
+   ===================================================================== */
+const FSEQ_KEYS = ['base', 'i1', 'i2', 'w1', 'w2', 'w3', 'w4', 'p1', 'p2', 'k1', 'k2', 'c', 'cp', 'sw', 'cb', 'b', 'j1', 'j2', 'jk', 'jp', 'h1', 'h2', 'kd1', 'kd2', 's1a', 's1b', 's1c', 's2a', 's2b', 's2c', 'v1', 'v2'];
+function fseqAnchor(im) {
+  if (im._anc) return im._anc;
+  try { const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, w, h).data;
+    let top = h, bot = 0, l = w, r = 0; for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) if (d[(y * w + xx) * 4 + 3] > 40) { if (y < top) top = y; if (y > bot) bot = y; if (xx < l) l = xx; if (xx > r) r = xx; }
+    const y0 = top + (bot - top) * .12, y1 = top + (bot - top) * .45; let sx = 0, n = 0; for (let y = y0 | 0; y < y1; y += 2) for (let xx = 0; xx < w; xx += 2) if (d[(y * w + xx) * 4 + 3] > 40) { sx += xx; n++; }
+    im._anc = { top, bot, cx: n ? sx / n : (l + r) / 2, w, h };
+  } catch (e) { im._anc = { top: 0, bot: (im.height || 384) * .95, cx: (im.width || 384) / 2, w: im.width || 384, h: im.height || 384 }; }
+  return im._anc; }
+function fseqFrame(f, t) {
+  const st = f.st, a = f.atk, air = f.ground === false;
+  if (st === 'ko') return air || Math.abs(f.vx || 0) > 30 ? 'kd1' : 'kd2';
+  if (st === 'knock') return air || (f.stun || 0) > .45 ? 'kd1' : 'kd2';
+  if (f.vic || st === 'win') return Math.floor(t / .6) % 2 ? 'v2' : 'v1';
+  if (st === 'hit') return (f._hv = f._hv || (Math.random() < .5 ? 'h1' : 'h2'));
+  f._hv = null;
+  if (st === 'block') return f.crouchB ? 'cb' : 'b';
+  if ((st === 'atk' || st === 'sp') && a) {
+    const at = f.at || 0, ph = at < a.su ? 0 : at < a.su + a.ac ? 1 : 2, u = ph === 1 ? (at - a.su) / a.ac : 0, rcU = ph === 2 ? (at - a.su - a.ac) / Math.max(.01, a.rc) : 0;
+    if (a.kind === 'p') return air || a.air ? 'jp' : a.low ? (ph === 1 ? 'cp' : 'c') : ph === 1 ? 'p2' : rcU > .55 ? 'base' : 'p1';
+    if (a.kind === 'k') return air || a.air ? 'jk' : a.low ? (ph === 0 ? 'c' : 'sw') : ph === 1 ? 'k2' : rcU > .55 ? 'base' : 'k1';
+    if (a.sk === 'multi') return ph === 0 ? 'p1' : ph === 1 ? ['s1a', 's1b', 's1a', 's1b', 's1c'][Math.min(4, Math.floor(u * 5))] : 's1c';
+    if (a.sk === 'rise') return ph === 0 ? 's2a' : ph === 1 ? (u < .5 ? 's2b' : 's2c') : air ? 's2c' : 'base';
+    if (a.sk === 'proj') return ph === 0 ? 'p1' : ph === 1 || rcU < .5 ? 's1c' : 'base';
+    if (a.sk === 'rush') return ph === 0 ? 'p1' : 'p2';
+    if (a.sk === 'grab') return ph === 0 ? 'p1' : 's1c';
+    return ph === 1 ? 'p2' : 'p1';
+  }
+  if (st === 'crouch') return 'c';
+  if (st === 'jump' || air) return (f.vy || 0) < -60 ? 'j1' : 'j2';
+  if (st === 'walk') { const v = f.wv || 0, k = Math.floor((f.walkD || 0) / 13) % 4; return ['w1', 'w2', 'w3', 'w4'][v >= 0 ? k : 3 - k]; }
+  const k = Math.floor(t / .32 + (f.ch || 0)) % 4; return ['base', 'i1', 'base', 'i2'][k];
+}
+{ const _dfs = drawFighter; drawFighter = function (c, f, t) {
+  try {
+    const F = FIGHTERS[f.ch]; if (!F || F.seq == null) return _dfs.apply(this, arguments);
+    const g = 'fseq' + F.seq, key = fseqFrame(f, t); let im = artPic(g, key) || artPic(g, 'base'); if (!im) return _dfs.apply(this, arguments);
+    const base = artPic(g, 'base') || im, A0 = fseqAnchor(base), A = fseqAnchor(im), sc = 136 / Math.max(40, A0.bot - A0.top);
+    const lift = key === 'kd2' ? 0 : 0;
+    c.save(); c.translate(f.x, f.y + lift); c.scale((f.dir || 1) * sc, sc);
+    /* 足もとの 影 */
+    c.save(); c.globalAlpha = .35; c.fillStyle = '#000'; c.beginPath(); c.ellipse(0, 0, 34 / sc, 6 / sc, 0, 0, TAU); c.restore(); c.globalAlpha = .35; c.fill(); c.globalAlpha = 1;
+    const dx = -A.cx, dy = -A.bot - 2;
+    if (f.st === 'hit' || f.st === 'knock') { c.filter = 'brightness(1.35) saturate(1.2)'; }
+    c.shadowColor = 'rgba(10,4,24,.9)'; c.shadowBlur = 3 / sc * 2;
+    c.drawImage(im, dx, dy);
+    c.shadowBlur = 0; c.filter = 'none'; c.restore();
+    /* 技の 光る 軌跡(ほかの キャラと 同じ しくみ) */
+    if ((f.st === 'atk' || f.st === 'sp') && f.atk) { const m = c.getTransform(), hx = f.x + (f.dir || 1) * 46, hy = f.y - 62, q = m.transformPoint(new DOMPoint(hx, hy)); f.tr = f.tr || []; f.tr.push({ x: q.x, y: q.y, t: performance.now(), col: F.acc }); if (f.tr.length > 14) f.tr.shift(); }
+    return;
+  } catch (e) { try { c.restore(); } catch (e2) { } return _dfs.apply(this, arguments); }
+}; }
+{ const _fm2 = fightMatch; fightMatch = async function () { try { await artReady('fseq12', FSEQ_KEYS); } catch (e) { } return _fm2.apply(this, arguments); }; }
 /* ---- V115: モンそろえ = あなた + NPC 3人 の 4人うち。卓を 囲む 配置で、相手の 手牌は 裏向き(あがった 人だけ 公開) ---- */
 let _djb = null; function djBack() { if (_djb) return _djb; const cv = document.createElement('canvas'); cv.width = 24; cv.height = 30; const c = cv.getContext('2d'); c.fillStyle = '#3a1a5a'; rr(c, 0, 2, 24, 28, 4); c.fill(); c.fillStyle = '#8a4ab8'; rr(c, 1, 0, 22, 26, 4); c.fill(); c.strokeStyle = '#ffd23a'; c.lineWidth = 1.5; c.strokeRect(5, 5, 14, 16); c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(12, 13, 3, 0, TAU); c.fill(); return (_djb = cv.toDataURL()); }
 donjaraGame = async function (M) {
@@ -24311,7 +24381,7 @@ async function gcTournament(M, kind, world, pick, play) {
    飛び道具: 風の うず / 棒の 衝撃波 / 星 / 炎 / 月 / 三日月 / 手裏剣 / 雷(枝分かれ+地面の 衝撃)
    近接: ためのオーラ → 発動中の 軌跡(昇り斬り・爪・鉄拳)・連打の 着弾・突進の 残像と 砂ぼこり・投げの 地割れ・瞬間移動の 煙と 分身
    ===================================================================== */
-const FXK = [['wind', 'windKick'], ['hail', 'whirl'], ['quake', 'charge'], ['staff', 'heaven'], ['fists', 'hook'], ['starWarp', 'star'], ['fire', 'claw'], ['moon', 'crescent'], ['thunder', 'spark'], ['bear', 'sumo'], ['shuriken', 'shadow'], ['iron', 'megaton']];
+const FXK = [['wind', 'windKick'], ['hail', 'whirl'], ['quake', 'charge'], ['staff', 'heaven'], ['fists', 'hook'], ['starWarp', 'star'], ['fire', 'claw'], ['moon', 'crescent'], ['thunder', 'spark'], ['bear', 'sumo'], ['shuriken', 'shadow'], ['iron', 'megaton'], ['fists', 'heaven']];
 const FXC = { wind: '#9affd8', windKick: '#9affd8', hail: '#bfe8ff', whirl: '#c8ffe8', quake: '#c8a060', charge: '#e0b070', staff: '#d8b8ff', heaven: '#f0e0ff', fists: '#ff5a4a', hook: '#ff7a3a', starWarp: '#ffe9a0', star: '#ffe9a0', fire: '#ff7a2a', claw: '#ffb02a', moon: '#d8c8ff', crescent: '#ffe9a0', thunder: '#fff27a', spark: '#ffe02a', bear: '#d89a50', sumo: '#e0a060', shuriken: '#d8d8e8', shadow: '#a080ff', iron: '#e8d8a0', megaton: '#ffd23a' };
 function fxStyle(ch, nm) { const F = FIGHTERS[ch], K = FXK[ch]; if (!F || !K) return null; return F.s2 && nm === F.s2[0] ? K[1] : K[0]; }
 function fxRgba(h, a) { h = String(h || '#fff').replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); const n = parseInt(h, 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
