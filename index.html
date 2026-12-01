@@ -17728,7 +17728,7 @@ const FB_LINE = {
 function fbFill(t, A, B, P) { return t.replace(/\{A\}/g, A).replace(/\{B\}/g, B).replace(/\{P\}/g, P); }
 /* m: 日程の 1試合, role: 'start'|'sub'|'' , coach: 監督モードの 補正 */
 async function fbRunMatch(F, m, ui, o) {
-  o = o || {}; const me = o.me !== false && !!o.role, p = F.p; try { const kd = F.team && F.team.kind; window.__spvCtx = { sp: 'fb', hs: kd === 'school', big: m.comp === 'sen' || m.comp === 'ih', pro: kd === 'pro' || (F.team && !!F.team.club), lb: m.lb || '', ko: !!m.ko, school: kd === 'school' ? (F.team.n || '') : '' }; } catch (e) { }
+  o = o || {}; const me = o.me !== false && !!o.role, p = F.p; try { const kd = F.team && F.team.kind; window.__spvCtx = { sp: 'fb', hs: kd === 'school', big: m.comp === 'sen' || m.comp === 'ih', summer: m.comp === 'ih' || m.comp === 'ihq', pro: kd === 'pro' || (F.team && !!F.team.club), lb: m.lb || '', ko: !!m.ko, school: kd === 'school' ? (F.team.n || '') : '' }; } catch (e) { }
   const us = o.usName || (F.team ? (F.team.club ? fbClub(F.team.club).n : F.team.n) : '日本代表'), them = m.opp.n;
   let ts = o.usStr != null ? o.usStr : fbTeamStr(F); const os = m.opp.str;
   if (me && o.role === 'start') ts += (fbOvr(p) - ts) * 0.08;
@@ -18995,6 +18995,10 @@ function slBuildSched(SP, F) {
   if (t.kind === 'school' || t.kind === 'ind') {
     const pool = SP.SCHOOL.filter(s => s[0] !== t.n && s[0] + '高校' !== t.n);
     [6, 9, 12, 15, 18, 21, 24].forEach((w, i) => { const o = pool[(i + F.y) % pool.length]; F.sched.push({ w, comp: 'reg', lb: t.kind === 'school' ? '地区大会' : '独立リーグ', opp: { n: o[0] + (t.kind === 'school' ? '高校' : ' クラブ'), str: o[1] + (t.kind === 'ind' ? 6 : 0) } }); });
+    /* 夏の 大会: 野球は 地方大会(県予選)を 勝ちぬくと 全国(甲子園)へ / ほかの 競技は 夏の 全国大会(県予選 → 全国) */
+    if (t.kind === 'school') { const op = i => { const o = fbPick(SP.SCHOOL.filter(s => s[0] !== t.n && s[0] + '高校' !== t.n)); return { n: o[0] + '高校', str: o[1] + i * 2 }; };
+      if (SP.key === 'bb') ['1回戦', '2回戦', '3回戦', '準決勝', '決勝'].forEach((r, i) => F.sched.push({ w: 25 + i, comp: 'cup', ko: 1, pref: 1, lb: '夏の 地方大会(県予選) ' + r, opp: op(i - 3) }));
+      else [['県予選 準決勝', 25], ['県予選 決勝', 26], ['全国 準々決勝', 27], ['全国 準決勝', 28], ['全国 決勝', 29]].forEach(([r, w], i) => F.sched.push({ w, comp: 'ih', ko: 1, summer: 1, lb: (SP.summerCup || '夏の 全国高校大会') + ' ' + r, fin: i === 4, opp: op(i - 1) })); }
     if (t.kind === 'school') ['1回戦', '2回戦', '準々決勝', '準決勝', '決勝'].forEach((r, i) => { const o = fbPick(SP.SCHOOL.filter(s => s[0] !== t.n && s[0] + '高校' !== t.n)); F.sched.push({ w: 30 + i, comp: 'cup', ko: 1, lb: SP.schoolCup + ' ' + r, fin: i === 4, opp: { n: o[0] + '高校', str: o[1] + i * 2 } }); });
     return;
   }
@@ -19040,7 +19044,7 @@ function slAct(SP, F, a) {
 function slRole(SP, F) { const p = F.p; if (p.inj) return ''; const d = slOvr(SP, p) - slTeamStr(SP, F) + (p.trust - 50) / 10 + (p.cond - 60) / 20; return d >= -3 ? 'start' : d >= -9 ? 'sub' : ''; }
 /* ---- 試合 ---- */
 async function slRunMatch(SP, F, m, ui, o) {
-  o = o || {}; const R0 = {}; try { const kd = F.team && F.team.kind; window.__spvCtx = { sp: SP.key, hs: kd === 'school', big: m.comp === 'cup' || m.comp === 'intl', pro: kd === 'pro' || kd === 'ind', lb: m.lb || '', ko: !!m.ko, school: kd === 'school' ? (o.usName || slTeamName(SP, F)) : '' }; } catch (e) { } const p = F.p, me = !!o.role, us = o.usName || slTeamName(SP, F), them = m.opp.n; let ts = o.usStr != null ? o.usStr : slTeamStr(SP, F); const os = m.opp.str;
+  o = o || {}; const R0 = {}; try { const kd = F.team && F.team.kind; window.__spvCtx = { sp: SP.key, hs: kd === 'school', big: (m.comp === 'cup' && !m.pref) || m.comp === 'intl' || (m.comp === 'ih' && /全国/.test(m.lb || '')), summer: SP.key === 'bb' || m.comp === 'ih', pro: kd === 'pro' || kd === 'ind', lb: m.lb || '', ko: !!m.ko, school: kd === 'school' ? (o.usName || slTeamName(SP, F)) : '' }; } catch (e) { } const p = F.p, me = !!o.role, us = o.usName || slTeamName(SP, F), them = m.opp.n; let ts = o.usStr != null ? o.usStr : slTeamStr(SP, F); const os = m.opp.str;
   if (me && o.role === 'start') ts += (slOvr(SP, p) - ts) * .08;
   let [sU, sT] = SP.score(ts + (o.atk || 0), os - (o.dfn || 0)); if (me) sU = Math.round(sU * (SP.meMul || .8));
   const chunks = n => { if (SP.chunks) return SP.chunks(n); const L = []; if (SP.key === 'bb') { for (let i = 0; i < n; i++) L.push(1); return L; } while (n >= 7 && Math.random() < .6) { L.push(7); n -= 7; } while (n >= 5) { L.push(5); n -= 5; } while (n >= 3) { L.push(3); n -= 3; } return L; };
@@ -19135,7 +19139,8 @@ function slAfter(SP, F, m, R) {
   if (F.phase === 'player' && R.played) { const s = F.ss; s.apps++; s.g += R.g; s.a += R.a; s.rs += R.r; s.tags.push(...R.tags); F.tot.apps++; F.tot.g += R.g; F.tot.a += R.a; if (m.nat) F.tot.caps++;
     p.trust = fbCl(p.trust + (R.r - 6.4) * 3, 0, 100); p.fans = Math.round(p.fans * (1 + Math.max(0, R.r - 6) * .04) + (m.comp === 'intl' ? 4000 : m.comp === 'lg' ? 300 : 30) * Math.max(0, R.r - 6)); p.fat = fbCl(p.fat + 14, 0, 100); if (Math.random() < .03) { p.inj = fbI(1, 5); ev.push(['🚑 ケガ…', p.name + 'は 全治 ' + p.inj + '週の ケガ']); } }
   if (m.ko) { if (R.lose) { F.sched = F.sched.filter(x => !(x.comp === m.comp && x.w > m.w)); slNews(F, slTeamName(SP, F) + 'は ' + m.lb + 'で 敗退', 'b'); }
-    else if (m.fin) { const t = m.comp === 'cup' ? SP.schoolCup + ' 優勝' : m.comp === 'intl' ? SP.intl + ' 優勝' : '優勝'; F.aw.push({ y: F.y, n: t }); F.tot.titles++; if (m.comp === 'intl') F.tot.intlW++; ev.push(['🏆 ' + t + '!!', (m.nat ? '日本代表' : slTeamName(SP, F)) + 'が 頂点に!']); slNews(F, (m.nat ? '日本代表' : slTeamName(SP, F)) + 'が ' + t, 's'); } }
+    else if (m.pref && R.win && /決勝/.test(m.lb || '')) { ev.push(['🎉 甲子園 出場 決定!!', '夏の 地方大会を 勝ちぬいた! 全国の 舞台へ!']); slNews(F, slTeamName(SP, F) + '、夏の 地方大会 優勝! 甲子園へ', 's'); }
+    else if (m.fin) { const t = m.comp === 'ih' ? (SP.summerCup || '夏の 全国高校大会') + ' 優勝' : m.comp === 'cup' ? SP.schoolCup + ' 優勝' : m.comp === 'intl' ? SP.intl + ' 優勝' : '優勝'; F.aw.push({ y: F.y, n: t }); F.tot.titles++; if (m.comp === 'intl') F.tot.intlW++; ev.push(['🏆 ' + t + '!!', (m.nat ? '日本代表' : slTeamName(SP, F)) + 'が 頂点に!']); slNews(F, (m.nat ? '日本代表' : slTeamName(SP, F)) + 'が ' + t, 's'); } }
   if (F.team && F.team.club && F.phase === 'player') { const sal = F.p.sal || 0; F.money += Math.round(sal / 40); }
   return ev;
 }
@@ -24103,6 +24108,7 @@ function spvSpeak(t, o) { o = o || {}; try { if (!SPV_VOICE || (typeof AUD !== '
    ・プロサッカー: 選手入場の アンセム・サポーターの チャントと 太鼓・スタジアムDJの ゴールコール(名前コール)・
      イエローカード・アディショナルタイムの ボード・勝利の チャント
    ===================================================================== */
+try { SL_SPORTS.rg.summerCup = '夏の 高校セブンズ全国大会'; if (SL_SPORTS.af) SL_SPORTS.af.summerCup = '夏の 全国高校サマーボウル'; if (SL_SPORTS.bk) SL_SPORTS.bk.summerCup = '夏の 全国高校総体(インターハイ)'; } catch (e) { }
 const SPV_TUNE = {
   brass: [[[523, 2], [523, 1], [587, 1], [659, 2], [784, 2], [659, 2], [587, 2], [523, 4]], [[392, 1], [523, 1], [659, 2], [659, 1], [587, 1], [523, 2], [587, 2], [659, 4]], [[659, 2], [784, 2], [880, 2], [784, 1], [659, 1], [587, 2], [659, 2], [523, 4]]],
   chance: [[784, 1], [784, 1], [880, 1], [784, 1], [988, 2], [880, 2], [784, 1], [784, 1], [880, 1], [784, 1], [1047, 4]],
@@ -24143,8 +24149,8 @@ function spvSiren() {
     const venue = t => { const sp0 = bar && bar.querySelector('span'); if (sp0) sp0.textContent = t; };
     const setup = () => {
       C = window.__spvCtx || {};
-      if (C.hs && K === 'bb') { if (bar) bar.insertAdjacentHTML('beforeend', '<span style="color:#ff9a5a">🔥 ' + (31 + Math.floor(Math.random() * 6)) + '℃</span>'); cv0.style.animation = 'spvHaze 2.4s ease-in-out infinite'; if (C.big) venue('🏟 甲子の森球場'); }
-      if (C.hs && (K === 'rg' || K === 'fb')) { if (bar) bar.insertAdjacentHTML('beforeend', '<span style="color:#9ad8ff">❄ ' + (2 + Math.floor(Math.random() * 6)) + '℃</span>'); const br = document.createElement('div'); br.style.cssText = 'position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at 50% 60%,#ffffff22,transparent 60%);animation:spvBreath 3s ease-in-out infinite'; field.appendChild(br); if (C.big) venue(K === 'rg' ? '🏟 花ヶ丘ラグビー場' : '🏟 ことば国立スタジアム'); }
+      if (C.hs && (K === 'bb' || C.summer)) { if (bar) bar.insertAdjacentHTML('beforeend', '<span style="color:#ff9a5a">🔥 ' + (31 + Math.floor(Math.random() * 6)) + '℃</span>'); if (K !== 'bk') cv0.style.animation = 'spvHaze 2.4s ease-in-out infinite'; if (C.big && K === 'bb') venue('🏟 甲子の森球場'); }
+      else if (C.hs && (K === 'rg' || K === 'fb')) { if (bar) bar.insertAdjacentHTML('beforeend', '<span style="color:#9ad8ff">❄ ' + (2 + Math.floor(Math.random() * 6)) + '℃</span>'); const br = document.createElement('div'); br.style.cssText = 'position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at 50% 60%,#ffffff22,transparent 60%);animation:spvBreath 3s ease-in-out infinite'; field.appendChild(br); if (C.big) venue(K === 'rg' ? '🏟 花ヶ丘ラグビー場' : '🏟 ことば国立スタジアム'); }
     };
     const opening = () => {
       if (C.hs && K === 'bb') {
@@ -24152,7 +24158,7 @@ function spvSiren() {
         big((first ? T1('第108回 夏の 全国高校野球大会', '#fff') + T2('開会式 ・ 入場行進 ・ 選手宣誓<br>「宣誓! 我々 選手一同は、仲間への 感謝を 胸に、最後まで 全力で プレーする ことを 誓います!」') + '<div style="height:8px"></div>' : '') + T1('整列! 礼!') + T2('「お願いします!」') + T2(esc(hU) + ' 対 ' + esc(hT)), first ? 5200 : 3200, 'radial-gradient(circle,#2a1a00dd,#000d)');
         setTimeout(() => spvSpeak(first ? '宣誓! 我々 選手一同は、最後まで 全力で プレーする ことを 誓います!' : 'お願いします!', { pri: 1, rate: 1, pitch: 1.1 }), first ? 900 : 1200);
       } else if (C.hs) {
-        big(T1(K === 'rg' ? '花園への 道' : K === 'fb' ? '目指せ 国立!' : '全国の 舞台へ', '#fff') + T2('両チーム 整列・礼「お願いします!」') + T2(esc(hU) + ' 対 ' + esc(hT)), 3000, 'radial-gradient(circle,#0a1a40dd,#000d)'); spvSpeak('お願いします!', { pri: 1 });
+        big(T1(C.summer ? '夏の 全国大会へ' : K === 'rg' ? '花園への 道' : K === 'fb' ? '目指せ 国立!' : '全国の 舞台へ', '#fff') + T2('両チーム 整列・礼「お願いします!」') + T2(esc(hU) + ' 対 ' + esc(hT)), 3000, 'radial-gradient(circle,#0a1a40dd,#000d)'); spvSpeak('お願いします!', { pri: 1 });
       } else if (C.pro && K === 'fb') {
         spvTone(SPV_TUNE.anthem, { type: 'sawtooth', voices: [1, 1.5, 2], vol: .028, beat: .22, drum: .2 });
         big(T1('選手 入場', '#fff') + T2('アンセムが 鳴りひびき 両チームの 選手が ピッチへ') + T2('ゴール裏は ' + esc(hU) + 'の コレオで 埋めつくされた!'), 3400, 'radial-gradient(circle,#001a50dd,#000d)'); spvSpeak('選手 入場です! スタジアムは 満員の サポーター!', { pri: 1 });
