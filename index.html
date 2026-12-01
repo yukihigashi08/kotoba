@@ -15243,7 +15243,7 @@ async function cgWeeklyTour(ctx, role, g, dk) {
   S.coins -= CG_TOUR_FEE; D.wtour[key] = wk; save(); await cgEnsureReg(g);
   /* 32人: 店の 常連 + 各地から 来た 参加者 */
   const reg = cgCurReg(g), P = cgShopPlayers(role).slice().sort((a, b) => a.lv - b.lv), chs = Object.keys(CG_REGION).map(Number).sort(() => Math.random() - .5);
-  for (const ch of chs) { if (P.length >= 31) break; const R = CG_REGION[ch]; cgShopPlayers({ title: R.area + 'の カードショップ', _ch: ch }).forEach(p => { if (P.length < 31 && !P.some(q => q.n === p.n)) P.push(Object.assign({}, p, { from: R.area })); }); }
+  for (const ch of chs) { if (P.length >= 31) break; const R = CG_REGION[ch]; cgShopPlayers({ title: R.area + 'の カードショップ', _ch: ch }).forEach(p => { if (P.length < 31 && !P.some(q => q.n === p.n)) P.push(Object.assign({}, p, { from: R.area, lv: Math.max(2, p.lv || 0) })); }); } /* ほかの 町から 来た 参加者は 強者 */
   const opp = P.sort(() => Math.random() - .5).sort((a, b) => a.lv - b.lv);
   const RD = ['1回戦(32→16)', '2回戦(16→8)', '3回戦(準々決勝)', '4回戦(準決勝)', '決勝'], PAY = [150, 300, 600, 1200, 2000], AI = [.22, .16, .1, .06, .03];
   await popup('<h3>🏆 ' + esc(role.title) + ' 店舗大会</h3>32人の トーナメント。5回 勝てば 優勝!<br>賞金: 1回戦 勝ち 150 / 2回戦 300 / 3回戦 600 / 4回戦 1200(準優勝) / 3位 900 / 優勝 2000🪙 + 景品');
@@ -23335,8 +23335,8 @@ function cgNpcBonus(P, g, th) { return c => { if (!c) return 0; let b = 0; const
   if (P.sub != null && P.sub !== 'auto' && c.th === P.sub) b += 2.2;
   if (P.pet && c.id === P.pet) b += 50; return b; }; }
 /* =====================================================================
-   常連 と それ以外: 常連以外(各地から 来た 参加者 など)は 商品(マスターデッキ・テーマデッキ・パックの テーマ)を そのまま 使う。
-   常連は 型に はまらず 自由に 組む: マスターデッキ + テーマデッキ/パックの カード / パックの テーマで 組む /
+   初級者・中級者は 商品(マスターデッキ・テーマデッキ・パックの テーマ)を そのまま 使う。
+   上級の 常連と ほかの 町から 来た 大会参加者(強者)は 型に はまらず 自由に 組む: マスターデッキ + テーマデッキ/パックの カード / パックの テーマで 組む /
    相性の 良い テーマ どうしを 組み合わせる / テーマデッキを パックの カードで 強化 / 自分で 組む(これまで どおり)
    ===================================================================== */
 function cgDeckTribes(g, ids) { const t = {}; (ids || []).forEach(id => { const c = cgCard(id); if (c && cgIsUnitC(c)) { const k = c.tb || cgTribeOf(c); if (k) t[k] = (t[k] || 0) + 1; } }); return Object.keys(t).sort((a, b) => t[b] - t[a]).slice(0, 2); }
@@ -23418,7 +23418,7 @@ function cgNpcTick(N, g, p, M, reg) {
   N.log = N.log.slice(0, 12); cgNpcRebuild(N, g, p, M, reg);
 }
 { const _pd = cgPersonaDeck; cgPersonaDeck = function (g, p, month, reg, theme) {
-    try { if (p && p.n && theme == null && p.from) { const d = cgProductDeck(g, p, month); if (d && d.main.length >= CG_G[g].deck * .9) return Object.assign(d, { by: p.n, style: p.style }); } } catch (e) { } /* 常連以外は 商品を そのまま */
+    try { if (p && p.n && theme == null && !p.from && (p.lv || 0) <= 1) { const d = cgProductDeck(g, p, month); if (d && d.main.length >= CG_G[g].deck * .9) return Object.assign(d, { by: p.n, style: p.style }); } } catch (e) { } /* 初級者・中級者は 商品を そのまま(ほかの 町から 来た 大会参加者は 強者 扱いで 自由に 組む) */
     try { if (p && p.n && theme == null) { const N = cgNpcInit(p, g, month, reg); cgNpcTick(N, g, p, month, reg); if (N.dk && N.dk.main && N.dk.main.length) { CG_NPC_GOODS[p.n] = { sl: N.sl, mt: N.mt }; return { main: N.dk.main.slice(), extra: (N.dk.extra || []).slice(), th: N.dk.th, label: N.dk.label, by: p.n, style: p.style, sl: N.sl, mt: N.mt, ver: N.ver }; } } } catch (e) { }
     return _pd.apply(this, arguments); }; }
 const CG_NPC_GOODS = {};
