@@ -14546,7 +14546,7 @@ function cgAiLoad(d) {
     if (!j || !j.id || !j.theme_id || !(j.rarity in R)) return;
     const g = j.game == null ? 2 : +j.game, k = CG_AI_K0 + j.theme_id, cid = g + '-' + k + '-' + j.id, hu = (j.theme_id * 47) % 360, e = j.effect || {};
     const c = { id: cid, g, k, i: j.slot != null ? j.slot : j.id, r: R[j.rarity], th: -1, tg: j.theme_tag || '*', art: j.id * 7919, mo: 'spirit', h: [hu, (hu + 40) % 360],
-      trait: (T0 => !T0 ? '' : T0.line_trait === 'new' ? 'x' + j.theme_id : CG_TRAITX[T0.line_trait] || CG_TRAIT2[T0.line_trait] || CG_TRAIT0[T0.line_trait] || CG_TRAIT1[T0.line_trait] ? T0.line_trait : (CG_TRAITX[T0.line_trait] ? T0.line_trait : (T0.line_trait || '')))(CG_AI.themes[j.theme_id]), n: String(j.name || '???'), yomi: j.reading ? String(j.reading).slice(0, 30) : '', yt: j.reading_target ? String(j.reading_target) : '', ai: { id: j.id, fl: j.flavor_text || '', th: j.season_theme || '', se: j.season || '' } };
+      trait: (T0 => !T0 ? '' : T0.line_trait === 'new' ? 'x' + j.theme_id : CG_TRAITX[T0.line_trait] || CG_TRAIT2[T0.line_trait] || CG_TRAIT0[T0.line_trait] || CG_TRAIT1[T0.line_trait] ? T0.line_trait : (CG_TRAITX[T0.line_trait] ? T0.line_trait : (T0.line_trait || '')))(CG_AI.themes[j.theme_id]), n: String(j.name || '???'), yomi: j.reading ? String(j.reading).slice(0, 30) : '', yt: j.reading_target ? String(j.reading_target) : '', ai: { id: j.id, fl: j.flavor_text || '', desc: (!j.effect || (j.effect.kind || 'none') === 'none') && j.flavor_text && !/[「」『』!?!?]|だよ|ね。|よ。$/.test(j.flavor_text) ? j.flavor_text : '', th: j.season_theme || '', se: j.season || '' } };
     const ef = e.kind && e.kind !== 'none' ? { k: e.kind, v: e.value | 0 } : null;
     if (g === 0) { // アルカナ・グリフ: 幻獣 / 呪紋 / 伏札
       c.t = { monster: 'm', spell: 's', trap: 't', extra: 'x', ritual: 'r' }[j.card_type] || 'm'; c.ef = ef;
@@ -14631,7 +14631,7 @@ const _cgCardBase = cgCard; cgCard = function (id) {
   return _cgCardBase(id);
 };
 const _cgSetNameBase = cgSetName; cgSetName = function (g, k) { if (k >= CG_AI_P0) { const p = cgAiPack(k); return 'シーズンパック「' + (p ? cgAiPackTitle(p) : '???') + '」'; } if (k >= CG_AI_K0) { const t = CG_AI.themes[k - CG_AI_K0]; return 'シーズンパック「' + (t ? t.season_theme : '???') + '」'; } return _cgSetNameBase(g, k); };
-const _cgTextBase = cgText; cgText = function (c) { const t = _cgTextBase(c); return t || (c && c.ai ? '効果なし' : t) /* 効果欄に セリフ(フレーバーテキスト)は 出さない */; };
+const _cgTextBase = cgText; cgText = function (c) { const t = _cgTextBase(c); if (!t && c && CG_DESC[c.id]) return CG_DESC[c.id]; /* 効果の ない カード(バニラ)は モンスターの 説明文 */ return t || (c && c.ai ? (c.ai.desc || '効果なし') : t) /* 効果欄に セリフ(フレーバーテキスト)は 出さない */; };
 try { window.__cgText = c => cgText(c); } catch (e) { }
 window.__cgAI = { CG_AI, load: cgAiLoad, set: (g, k) => cgSet(g, k), card: id => cgCard(id), name: (g, k) => cgSetName(g, k), text: c => cgText(c), html: (c, o) => cgCardHTML(c, o), pack: (g, k) => cgOpenPack(g, k), rows: cgAiPackRows, label: cgAiSeasonLabel };
 
@@ -15089,6 +15089,8 @@ function vehImgDraw(kind, c, a, t, mv, rider) {
 })();
 
 /* ---- 公式レギュレーション(シーズンパック): 3か月ごと(1・4・7・10月)に 更新。制限・禁止・緩和と その 理由(public/data/regulation.json) ---- */
+/* バニラカードの モンスター説明文(public/data/card_desc.json) */
+const CG_DESC = {}; try { fetch('public/data/card_desc.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => { if (d && d.desc) Object.assign(CG_DESC, d.desc); }).catch(() => { }); } catch (e) { }
 const CG_OFFREG = { d: null };
 try { CG_OFFREG.p = fetch('public/data/regulation.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => { CG_OFFREG.d = d; }).catch(() => { }); } catch (e) { }
 const cgOffR = g => (CG_OFFREG.d && CG_OFFREG.d.games && CG_OFFREG.d.games[g]) || null;
@@ -18906,11 +18908,9 @@ const SL_SPORTS = {
     START: ['arch', 'wide', 'bunt', 'eye', 'steal', 'dive', 'laser', 'heat', 'fork', 'ctl'],
     LG: { jp: ['ジャパン・プロ野球リーグ', '🇯🇵'], us: ['北米 メジャーリーグ', '🇺🇸'], usAAA: ['北米 マイナーリーグ AAA', '🇺🇸'], usAA: ['北米 マイナーリーグ AA', '🇺🇸'], usA: ['北米 マイナーリーグ A', '🇺🇸'] },
     CLUBS: [['jp', '東京スターズ', 80], ['jp', '大阪ブレイカーズ', 79], ['jp', '名古屋ブルーフィンズ', 76], ['jp', '福岡ファルコンズ', 81], ['jp', '札幌ノーザンベアーズ', 75], ['jp', '横浜マリナーズ', 74], ['jp', '広島レッドウイングス', 77], ['jp', '仙台イーグレッツ', 73], ['jp', '神戸シーホース', 76], ['jp', '千葉サンダース', 72],
-      ['us', 'ニューポート・ブルーバーズ', 90], ['us', 'ベイシティ・オーシャンズ', 89], ['us', 'シルバーレイク・タイタンズ', 87], ['us', 'ローンスター・ラングラーズ', 85], ['us', 'ゴールデンゲート・シールズ', 88], ['us', 'ミッドウェスト・バイソンズ', 84], ['us', 'サンライト・ヒーラーズ', 83], ['us', 'ハーバー・パイレーツ', 82],
-      /* マイナーリーグ(メジャーの 下に AAA・AA・A の 3段階) */
-      ['usAAA', 'ソルトフラット・ビーズ(AAA)', 80], ['usAAA', 'デザートスプリングス・スコーピオンズ(AAA)', 79], ['usAAA', 'リバーベンド・キャッツ(AAA)', 78], ['usAAA', 'プレーリー・ハウンズ(AAA)', 77], ['usAAA', 'ノースウッズ・ムース(AAA)', 77], ['usAAA', 'コーストライン・ガルズ(AAA)', 76],
-      ['usAA', 'レッドクレイ・アルマジロズ(AA)', 72], ['usAA', 'ハイランド・ホークス(AA)', 71], ['usAA', 'ミルタウン・ロケッツ(AA)', 70], ['usAA', 'バイユー・ゲイターズ(AA)', 70], ['usAA', 'パインバレー・オウルズ(AA)', 69], ['usAA', 'ダストボウル・ツイスターズ(AA)', 68],
-      ['usA', 'コーンフィールド・クロウズ(A)', 64], ['usA', 'ハーバータウン・クラブス(A)', 63], ['usA', 'メープルヒル・スクワーレルズ(A)', 62], ['usA', 'サンドラピッズ・トラウツ(A)', 62], ['usA', 'オーチャード・ピーチズ(A)', 61], ['usA', 'ブルーリッジ・フォクシーズ(A)', 60]],
+      ['us', 'ニューポート・ブルーバーズ', 90], ['us', 'ベイシティ・オーシャンズ', 89], ['us', 'シルバーレイク・タイタンズ', 87], ['us', 'ローンスター・ラングラーズ', 85], ['us', 'ゴールデンゲート・シールズ', 88], ['us', 'ミッドウェスト・バイソンズ', 84], ['us', 'サンライト・ヒーラーズ', 83], ['us', 'ハーバー・パイレーツ', 82]],
+    /* メジャーの 各球団に マイナー(AAA・AA・A)の 傘下チーム。上から 順に メジャー 8球団に 対応 */
+    AFF: [['ソルトフラット・ビーズ', 'レッドクレイ・アルマジロズ', 'コーンフィールド・クロウズ'], ['デザートスプリングス・スコーピオンズ', 'ハイランド・ホークス', 'ハーバータウン・クラブス'], ['リバーベンド・キャッツ', 'ミルタウン・ロケッツ', 'メープルヒル・スクワーレルズ'], ['プレーリー・ハウンズ', 'バイユー・ゲイターズ', 'サンドラピッズ・トラウツ'], ['ノースウッズ・ムース', 'パインバレー・オウルズ', 'オーチャード・ピーチズ'], ['コーストライン・ガルズ', 'ダストボウル・ツイスターズ', 'ブルーリッジ・フォクシーズ'], ['シルバーミント・オッターズ', 'クリークサイド・ビーバーズ', 'ハニーデュー・ベアーズ'], ['ドックサイド・マリナーズ', 'ロックポート・ラムズ', 'ウィロウ・ウッドペッカーズ']],
     SCHOOL: [['青陵学院', 62], ['大阪栄光', 64], ['横浜学舎', 61], ['仙台育成', 59], ['明星台', 58], ['福岡工大附', 57], ['市立海浜', 50], ['県立緑ヶ丘', 46]],
     schoolCup: '夏の 全国高校野球大会', intl: '世界野球大会', NAT: [['アメリカ', 88], ['ドミニカ', 85], ['韓国', 80], ['ベネズエラ', 82], ['キューバ', 81], ['台湾', 78], ['メキシコ', 79], ['オランダ', 75]],
     statLb: pos => pos === 'P' ? ['奪三振', '勝利'] : ['安打', '打点'],
@@ -18967,7 +18967,10 @@ const SL_SPORTS = {
 };
 
 /* ---- 共通エンジン(野球・ラグビー) ---- */
-const SL_CL = {}; function slClubs(SP) { return SL_CL[SP.key] || (SL_CL[SP.key] = SP.CLUBS.map((c, i) => ({ id: SP.key + i, lg: c[0], n: c[1], str: c[2] }))); }
+const SL_CL = {}; function slClubs(SP) { if (SL_CL[SP.key]) return SL_CL[SP.key]; const L = SP.CLUBS.map((c, i) => ({ id: SP.key + i, lg: c[0], n: c[1], str: c[2] }));
+  /* 北米 メジャーの 各球団の 傘下 マイナー(AAA・AA・A) */
+  if (SP.AFF) L.filter(c => c.lg === 'us').forEach((mj, k) => { const A = SP.AFF[k % SP.AFF.length], sh = mj.n.replace(/^.*・/, ''); ['usAAA', 'usAA', 'usA'].forEach((tg, t) => { L.push({ id: SP.key + 'm' + k + t, lg: tg, n: A[t] + '(' + sh + '傘下 ' + tg.slice(2) + ')', str: [78, 70, 62][t] + ((k * 3 + t) % 3), org: mj.id }); }); });
+  return (SL_CL[SP.key] = L); }
 const slClub = (SP, id) => slClubs(SP).find(c => c.id === id);
 function slLoad(SP) { try { const j = localStorage.getItem(SP.store); return j ? JSON.parse(j) : null; } catch (e) { return null; } }
 function slSave(SP, F) { try { F.t = Date.now(); localStorage.setItem(SP.store, JSON.stringify(F)); } catch (e) { } }
@@ -19120,7 +19123,7 @@ function slTierMove(SP, F, R, ev) {
   const p = F.p; p.trl = (p.trl || []).concat([R.r]).slice(-8); if (p.trl.length < 8) return; const avg = p.trl.reduce((a, x) => a + x, 0) / p.trl.length, ovr = slOvr(SP, p), i = SL_TIER.indexOf(cur.lg);
   let to = null, txt = ''; if (i < 3 && avg >= 7 && ovr >= SL_TIER_OVR[SL_TIER[i + 1]]) { to = SL_TIER[i + 1]; txt = to === 'us' ? '⬆ メジャー昇格!!' : '⬆ ' + SP.LG[to][0].replace('北米 ', '') + 'へ 昇格!'; }
   else if (i > 0 && avg < (i === 3 ? 5.6 : 5.3)) { to = SL_TIER[i - 1]; txt = '⬇ ' + SP.LG[to][0].replace('北米 ', '') + 'へ 降格…'; }
-  if (!to) return; const L = slClubs(SP).filter(c => c.lg === to), nc = L[Math.floor(Math.random() * L.length)]; if (!nc) return; p.trl = [];
+  if (!to) return; const org = cur.lg === 'us' ? cur.id : cur.org, L = slClubs(SP).filter(c => c.lg === to), nc = to === 'us' ? slClub(SP, org) : L.find(c => c.org === org) || L[0]; if (!nc) return; p.trl = []; /* 同じ 球団の 中で メジャー ⇄ AAA ⇄ AA ⇄ A */
   F.team.club = nc.id; F.table = {}; L.forEach(c => { F.table[c.id] = [0, 0, 0, 0]; }); const others = L.filter(c => c.id !== nc.id); let k = 0;
   F.sched.forEach(x => { if (x.comp === 'lg' && x.w > F.w && !x.done) { const o = others[k++ % others.length]; x.lb = SP.LG[to][0]; x.opp = { n: o.n, str: o.str, id: o.id }; } });
   ev.push([txt, p.name + 'は ' + nc.n + 'へ(' + SP.LG[to][0] + ')' + (to === 'us' ? '。夢の 舞台に 立つ!' : '')]); slNews(F, p.name + '、' + nc.n + 'へ ' + (SL_TIER.indexOf(to) > i ? '昇格' : '降格'), SL_TIER.indexOf(to) > i ? 's' : 'b');
