@@ -18992,21 +18992,38 @@ function slAct(SP, F, a) {
 function slRole(SP, F) { const p = F.p; if (p.inj) return ''; const d = slOvr(SP, p) - slTeamStr(SP, F) + (p.trust - 50) / 10 + (p.cond - 60) / 20; return d >= -3 ? 'start' : d >= -9 ? 'sub' : ''; }
 /* ---- 試合 ---- */
 async function slRunMatch(SP, F, m, ui, o) {
-  o = o || {}; const p = F.p, me = !!o.role, us = o.usName || slTeamName(SP, F), them = m.opp.n; let ts = o.usStr != null ? o.usStr : slTeamStr(SP, F); const os = m.opp.str;
+  o = o || {}; const R0 = {}; const p = F.p, me = !!o.role, us = o.usName || slTeamName(SP, F), them = m.opp.n; let ts = o.usStr != null ? o.usStr : slTeamStr(SP, F); const os = m.opp.str;
   if (me && o.role === 'start') ts += (slOvr(SP, p) - ts) * .08;
   let [sU, sT] = SP.score(ts + (o.atk || 0), os - (o.dfn || 0)); if (me) sU = Math.round(sU * (SP.meMul || .8));
   const chunks = n => { if (SP.chunks) return SP.chunks(n); const L = []; if (SP.key === 'bb') { for (let i = 0; i < n; i++) L.push(1); return L; } while (n >= 7 && Math.random() < .6) { L.push(7); n -= 7; } while (n >= 5) { L.push(5); n -= 5; } while (n >= 3) { L.push(3); n -= 3; } return L; };
   const ev = [], span = SP.span || (SP.key === 'bb' ? 90 : 80); chunks(sU).forEach(v => ev.push({ t: fbI(2, span), k: 'gU', v })); chunks(sT).forEach(v => ev.push({ t: fbI(2, span), k: 'gT', v }));
   for (let i = 0; i < 7; i++) ev.push({ t: fbI(1, span), k: 'pos', s: Math.random() < ts / (ts + os) ? 'U' : 'T' }); for (let i = 0; i < 3; i++) ev.push({ t: fbI(5, span), k: 'ch', s: Math.random() < .5 ? 'U' : 'T' });
   if (me) { const sits = fbShuf(SP.sitsFor(p.pos).concat(SP.sitsType[p.type] || [])), n = o.role === 'start' ? fbI(3, 5) : fbI(1, 2); for (let i = 0; i < n; i++) ev.push({ t: o.role === 'start' ? fbI(5, span - 2) : fbI(span * .65, span - 2), k: 'me', sit: sits[i % sits.length] }); }
-  ev.push({ t: span / 2, k: 'ht' }); ev.sort((a, b) => a.t - b.t || (a.k === 'ht' ? 1 : -1));
-  let su = 0, st = 0; const R = { g: 0, a: 0, r: 6, tags: [], played: me, start: o.role === 'start' };
+  ev.push({ t: span / 2, k: 'ht' });
+  /* 野球の 投手: プロは 先発・中継ぎ・抑えで 出番が ちがう / 高校野球は 1人 1試合 100球まで(100球を こえた 打者で 強制交代) */
+  let bbRole = '';
+  if (SP.key === 'bb' && me && p.pos === 'P') { const kind = F.team && F.team.kind, pro = kind === 'pro' || kind === 'ind', hs = kind === 'school';
+    if (pro) { bbRole = slPRole(F); const others = ev.filter(e => e.k !== 'me'); ev.length = 0; others.forEach(e => ev.push(e)); const PS = ['p1', 'p2', 'p3', 'p4'];
+      if (bbRole === 'SP' && o.role === 'start') { for (let i = 0; i < 5; i++) ev.push({ t: fbI(2, 75), k: 'me', sit: fbPick(PS) }); } else if (bbRole === 'SP') bbRole = ''; /* 先発の 登板日 いがいは ベンチ */
+      else if (bbRole === 'RP') { ev.push({ t: fbI(52, 66), k: 'pin', txt: '中継ぎとして マウンドへ' }); for (let i = 0, n = fbI(1, 2); i < n; i++) ev.push({ t: fbI(67, 78), k: 'me', sit: fbPick(['p1', 'p3', 'p4']) }); }
+      else if (bbRole === 'CL') { ev.push({ t: 81, k: 'pin', txt: '守護神として 9回の マウンドへ' }); for (let i = 0, n = fbI(1, 2); i < n; i++) ev.push({ t: fbI(82, 89), k: 'me', sit: fbPick(['p1', 'p3']) }); } }
+    if ((pro && bbRole === 'SP' && o.role === 'start') || (hs && o.role === 'start')) {
+      const lim = hs ? 100 : Math.round(92 + ((p.st.sta || 50) - 50) * .5 + fbI(-6, 8)); let pc = 0;
+      for (let inn = 1; inn <= 9; inn++) { const add = fbI(12, 19) + Math.round(Math.max(0, 55 - (p.st.ctl || 50)) / 6), t0 = (inn - 1) * 10;
+        if (pc + add > lim) { const t1 = t0 + Math.max(1, Math.round((lim - pc) / add * 9)); ev.push({ t: t1, k: 'pcx', pc: lim + fbI(1, 5), hs, inn }); ev.forEach(e => { if (e.k === 'me' && e.t > t1) e.k = 'skip'; }); R0.pc = lim; break; }
+        pc += add; if (inn % 3 === 0) ev.push({ t: inn * 10 - .5, k: 'pci', pc, inn }); R0.pc = pc; } } }
+  ev.sort((a, b) => a.t - b.t || (a.k === 'ht' ? 1 : -1));
+  let su = 0, st = 0; const R = Object.assign({ g: 0, a: 0, r: 6, tags: [], played: me, start: o.role === 'start', prole: bbRole }, R0);
   const tm = t => SP.tm ? SP.tm(t) : SP.key === 'bb' ? Math.min(9, Math.ceil(t / 10)) + '回' : t + '分', uP = () => fbPick(o.usP || [fbName('jp')]), tP = () => fbPick([fbName(m.nat ? 'x' : 'jp')]);
   const fill = (t, A, B, P) => t.replace(/\{A\}/g, A).replace(/\{B\}/g, B).replace(/\{P\}/g, P);
   ui.head(us, them, 0, 0, '', m.lb); ui.log(SP.ic + ' 試合開始! ' + us + ' 対 ' + them + (me ? '(' + p.name + 'は ' + (o.role === 'start' ? '先発' : 'ベンチスタート') + ')' : ''), 'h'); await ui.wait(800);
   for (const e of ev) {
     if (ui.dead()) return null;
     if (e.k === 'ht') { ui.log('— ' + (SP.htTxt || (SP.key === 'bb' ? '5回 終了' : '前半 終了')) + ' ' + su + ' − ' + st + ' —', 's'); await ui.wait(700); if (!me && o.atk != null && !o.auto) { try { await slHalfTime(SP, ev, ev.indexOf(e), ui, su, st); } catch (er) { } } continue; }
+    if (e.k === 'skip') continue;
+    if (e.k === 'pin') { ui.log(tm(e.t) + ' 🔄 ' + p.name + 'が ' + e.txt, 's'); ui.head(us, them, su, st, tm(e.t), m.lb); await ui.wait(600); continue; }
+    if (e.k === 'pci') { ui.log(tm(e.t) + ' ' + p.name + 'の 球数 ' + e.pc + '球'); continue; }
+    if (e.k === 'pcx') { ui.log(tm(e.t) + ' ⚾ ' + p.name + 'の 球数が ' + e.pc + '球に。' + (e.hs ? '100球を こえたので この 打者で 交代(高校野球の 球数制限)' : 'ここで 降板。ブルペンに あとを 託す'), 's'); await ui.wait(700); continue; }
     if (e.k === 'pos') ui.log(tm(e.t) + ' ' + fill(fbPick(SP.LINE.pos), e.s === 'U' ? us : them, e.s === 'U' ? them : us, e.s === 'U' ? uP() : tP()));
     if (e.k === 'ch') ui.log(tm(e.t) + ' ' + fill(fbPick(SP.LINE.ch), e.s === 'U' ? us : them, e.s === 'U' ? them : us, e.s === 'U' ? uP() : tP()));
     if (e.k === 'gU') { su += e.v; ui.log(tm(e.t) + ' ' + fill(fbPick(SP.LINE.gl), us, them, uP()), 'g'); ui.goal(); }
@@ -19038,8 +19055,21 @@ async function slRunMatch(SP, F, m, ui, o) {
   if (me) { R.r += su > st ? .3 : su < st ? -.2 : 0; if (SP.key === 'bb' && p.pos === 'P' && R.start && su > st) R.a++; R.r = +fbCl(R.r + fbR(-.2, .2), 3, 10).toFixed(1); }
   R.gf = su; R.ga = st; R.win = su > st; R.lose = su < st; return R;
 }
+/* プロの 投手の 役割(先発 SP・中継ぎ RP・抑え CL)。試合を こなす 中で 最適な 役割へ(抑え→先発、先発→中継ぎ などの 転向も) */
+const SL_PROLE = { SP: '先発', RP: '中継ぎ', CL: '抑え' };
+function slPRole(F) { const p = F.p; if (!p.prole) { const sta = p.st.sta || 50, pit = p.st.pit || 50, ctl = p.st.ctl || 50; p.prole = sta >= 60 ? 'SP' : pit >= ctl + 4 && pit >= 60 ? 'CL' : 'RP'; p.prl = []; } return p.prole; }
+function slPRoleReview(SP, F, R, ev) {
+  const p = F.p; if (SP.key !== 'bb' || p.pos !== 'P' || !R.prole || !R.played) return; p.prl = (p.prl || []).concat([R.r]).slice(-8); if (p.prl.length < 8) return;
+  const avg = p.prl.reduce((a, x) => a + x, 0) / p.prl.length, sta = p.st.sta || 50, pit = p.st.pit || 50, old = p.prole; let nw = old, why = '';
+  if (old === 'SP' && avg < 5.9) { nw = 'RP'; why = '先発で 長い イニングが もたず、短い イニングで 力を 出す 中継ぎへ'; }
+  else if (old === 'RP' && avg >= 7 && sta >= 58) { nw = 'SP'; why = '中継ぎで 結果を 出し、スタミナも あるので 先発ローテーション入り'; }
+  else if (old === 'RP' && avg >= 7 && pit >= 62) { nw = 'CL'; why = '中継ぎでの 安定感と 球威を 買われて 守護神に'; }
+  else if (old === 'CL' && avg < 5.7) { nw = 'RP'; why = '抑えで 失敗が 続き、中継ぎで 立て直す'; }
+  else if (old === 'CL' && avg >= 7.2 && sta >= 62) { nw = 'SP'; why = '抑えでの 圧倒的な 投球と スタミナを 買われて 先発に 転向'; }
+  if (nw !== old) { p.prole = nw; p.prl = []; ev.push(['🔄 ' + SL_PROLE[old] + 'から ' + SL_PROLE[nw] + 'へ 転向', why]); slNews(F, p.name + '、' + SL_PROLE[old] + 'から ' + SL_PROLE[nw] + 'へ 配置転換', 's'); }
+}
 function slAfter(SP, F, m, R) {
-  m.done = 1; m.res = [R.gf, R.ga, R.win, R.lose]; const p = F.p, ev = [];
+  m.done = 1; m.res = [R.gf, R.ga, R.win, R.lose]; const p = F.p, ev = []; try { slPRoleReview(SP, F, R, ev); if (R.prole === 'CL' && R.win && R.played) { F.ss.sv = (F.ss.sv || 0) + 1; } if (R.prole === 'RP' && R.played && R.r >= 6.5) F.ss.hd = (F.ss.hd || 0) + 1; } catch (e) { }
   if (F.table && m.comp === 'lg') { const me = F.team.club, T = F.table; if (T[me]) { T[me][3]++; T[me][1] += R.gf; T[me][2] += R.ga; T[me][0] += R.win ? 2 : R.lose ? 0 : 1; } if (m.opp.id && T[m.opp.id]) { const o = T[m.opp.id]; o[3]++; o[1] += R.ga; o[2] += R.gf; o[0] += R.lose ? 2 : R.win ? 0 : 1; }
     Object.keys(T).forEach(id => { if (id === me || id === m.opp.id) return; const c = slClub(SP, id), w = Math.random() < .5 + (c.str - 80) / 60; T[id][3]++; T[id][0] += w ? 2 : 0; }); }
   if (F.phase === 'player' && R.played) { const s = F.ss; s.apps++; s.g += R.g; s.a += R.a; s.rs += R.r; s.tags.push(...R.tags); F.tot.apps++; F.tot.g += R.g; F.tot.a += R.a; if (m.nat) F.tot.caps++;
@@ -19123,7 +19153,7 @@ function slRun(SP) {
     async function events(ev) { for (const e of ev || []) { if (!alive) return; try { sfx('lv'); } catch (x) { } await modal(`<h3 style="font-size:19px">${esc(e[0])}</h3><p>${esc(e[1])}</p>`); } }
     const tabs = () => [['home', '🏠ホーム'], ['me', '👤' + (F.phase === 'player' ? '選手' : '経歴')], ['inbox', '📥受信箱' + (F.inbox.filter(x => !x.done).length ? '(' + F.inbox.filter(x => !x.done).length + ')' : '')], ['lu', '📋編成'], ['news', '📰ニュース'], ['tbl', '🏆順位'], ['bank', '💴送金']];
     function head() { if (!F) return `<div class="hd"><b>${SP.ic} ${esc(SP.name)}</b><span>自分が 主人公の ${SP.life || (SP.key === 'bb' ? '野球' : 'ラグビー')}人生</span></div>`; const p = F.p;
-      return `<div class="hd"><b>${esc(p.name)}</b><span>${p.age}歳 ${F.phase === 'player' ? SP.POS[p.pos][0] : '監督'}</span><span>${esc(slTeamName(SP, F))}</span><span>${F.y}年 第${F.w}週</span><span>💰${fbMoney(F.money)}</span><span>⭐${p.fans}人</span></div>`; }
+      return `<div class="hd"><b>${esc(p.name)}</b><span>${p.age}歳 ${F.phase === 'player' ? SP.POS[p.pos][0] + (SP.key === 'bb' && p.pos === 'P' && p.prole && F.team && (F.team.kind === 'pro' || F.team.kind === 'ind') ? '(' + SL_PROLE[p.prole] + ')' : '') : '監督'}</span><span>${esc(slTeamName(SP, F))}</span><span>${F.y}年 第${F.w}週</span><span>💰${fbMoney(F.money)}</span><span>⭐${p.fans}人</span></div>`; }
     function render() { if (!alive || busy) return; let b = '';
       if (!F) b = setupHTML(); else if (view === 'home') b = F.phase === 'player' ? homeHTML() : F.c && F.c.job ? coachHTML() + slCoachPlusHTML(SP, F) + spxTacHTML(SP, F) : retiredHTML(); else if (view === 'me') b = meHTML() + spSubHTML(SP, F) + spxSubPosHTML(SP, F) + slAgentHTML(SP, F); else if (view === 'lu') b = spLineupHTML(SP, F); else if (view === 'inbox') b = inboxHTML(); else if (view === 'news') b = '<h3>📰 ニュース</h3><div class="card">' + (F.news.map(n => `<div class="lg ${n.k}">${n.y}年 第${n.w}週 ${esc(n.t)}</div>`).join('') || '…') + '</div>'; else if (view === 'tbl') b = tblHTML(); else if (view === 'bank') b = bankHTML();
       ov.innerHTML = head() + '<div class="bd">' + b + '</div><div class="ft">' + (F ? tabs().map(t => `<button class="${view === t[0] ? 'on' : ''}" data-a="v_${t[0]}">${t[1]}</button>`).join('') : '') + '<button data-a="quit">✖ やめる</button></div>'; }
@@ -20986,18 +21016,25 @@ function dunWallSeg(sg, t) {
 }
 
 /* ショーケース: 上から のぞきこむ 3段の 陳列(奥ほど 高く 小さく)・ガラスと LED */
+/* ショーケースの 品ぞろえ: 解禁ずみの カード + シーズンパックの カード(マスターデッキ専用は のぞく)。毎日 入れかわり、新弾の カードは 多めに 並ぶ */
+function cgCasePool(g) { const out = cgPool(g).slice(), seen = new Set(out.map(c => c.id)), ym = typeof cgYm === 'function' ? cgYm(cgMonth()) : '', fresh = new Set(); let newest = '';
+  try { Object.keys(CG_AI.sets || {}).forEach(k => { const L = CG_AI.sets[k] || [], t = (CG_AI.themes || {})[k - CG_AI_K0]; if (!L.length || L[0].g !== g || (t && t.master != null) || (t && t.season && t.season > ym)) return; if (t && t.season && t.season > newest) newest = t.season; });
+    Object.keys(CG_AI.sets || {}).forEach(k => { const L = CG_AI.sets[k] || [], t = (CG_AI.themes || {})[k - CG_AI_K0]; if (!L.length || L[0].g !== g || (t && t.master != null) || (t && t.season && t.season > ym)) return; L.forEach(c => { if (c.md || seen.has(c.id)) return; seen.add(c.id); out.push(c); if (t && t.season === newest) fresh.add(c.id); }); }); } catch (e) { }
+  return { out, fresh }; }
+try { window.__casePool = g => { const P = cgCasePool(g); return { all: P.out.length, fresh: P.fresh.size, rar: [0, 1, 2, 3].map(r => P.out.filter(c => c.r === r).length) }; }; } catch (e) { }
 cardShowcase = function (o) {
   cgEnsureCss();
-  const D = cgData(), day = typeof cgDayKey === 'function' ? String(cgDayKey()) : '', seed = (RMSEED * 131 + o.c * 17 + o.r * 7 + day.split('').reduce((a, ch) => a + ch.charCodeAt(0), 0)) >>> 0, rng = mulb(seed);
+  const D = cgData(), day = typeof cgDayKey === 'function' ? String(cgDayKey()) : '', hr = Math.floor(cgJst().getUTCHours() / 12), seed = cgHash(RMSEED + ':' + day + ':' + hr + ':' + o.c + ':' + o.r) >>> 0, rng = mulb(seed); /* 毎日(昼と 夜で)入れかわる */
   D.caseSold = D.caseSold && D.caseSold.day === day ? D.caseSold : { day, ids: {} }; D.wish = D.wish || {};
-  const pick = (g, rar, n) => { const P = cgPool(g).filter(c => c.r === rar); const out = []; for (let i = 0; i < n && P.length; i++) out.push(P.splice(Math.floor(rng() * P.length), 1)[0]); return out; };
-  const gS = cgCaseGame(o), rows = [pick(gS, 3, 5), pick(gS, 2, 5), pick(gS, 1, 3).concat(pick(gS, 0, 2))];
+  const gS = cgCaseGame(o), CP = cgCasePool(gS);
+  const pick = (g, rar, n) => { const all = CP.out.filter(c => c.r === rar), F = all.filter(c => CP.fresh.has(c.id)), Rr = all.filter(c => !CP.fresh.has(c.id)), out = []; const nf = Math.min(F.length, Math.ceil(n * .4)); for (let i = 0; i < nf; i++) out.push(F.splice(Math.floor(rng() * F.length), 1)[0]); while (out.length < n && (Rr.length || F.length)) { const L = Rr.length ? Rr : F; out.push(L.splice(Math.floor(rng() * L.length), 1)[0]); } return out; };
+  const rows = [pick(gS, 3, 5), pick(gS, 2, 5), pick(gS, 1, 3).concat(pick(gS, 0, 2))];
   rows.forEach(r => r.splice(5)); const list = rows.flat(); if (!list.length) return talk([{ who: '', text: 'ショーケースは からっぽだ。' }]);
   const price = c => Math.round(cgBuyVal(c) * (c.r === 3 ? 1.6 : 1.3)), rowName = ['奥の 段 ・ UR', '中の 段 ・ SR', '手前の 段 ・ R・N'];
   const RS = [0.6, 0.8, 1], RT = [8, 30, 54], CW = 97, CH = 150, GAP = 150;
   return new Promise(res => {
     const ov = document.createElement('div'); ov.id = 'scase3';
-    const slot = (c, i) => `<div class="sl" data-i="${i}"><div class="sh"></div><div class="cd"><div class="cv">${cgCardHTML(c, { big: 1, cls: 'big' })}${c.r >= 2 ? `<div class="holo ${c.r === 2 ? 'sr' : ''}"></div>` : ''}</div><div class="ac"></div>${D.caseSold.ids[c.id] ? '<div class="sold">SOLD</div>' : ''}</div><div class="st"></div><div class="tg">${price(c).toLocaleString()}<i>${CG_RARN[c.r]}${D.wish[c.id] ? ' ♥' : ''}</i></div></div>`;
+    const slot = (c, i) => `<div class="sl" data-i="${i}"><div class="sh"></div><div class="cd"><div class="cv">${cgCardHTML(c, { big: 1, cls: 'big' })}${c.r >= 2 ? `<div class="holo ${c.r === 2 ? 'sr' : ''}"></div>` : ''}</div><div class="ac"></div>${CP.fresh.has(c.id) ? '<div style="position:absolute;left:2px;top:2px;background:#ff4a6a;color:#fff;font-size:9px;font-weight:900;border-radius:4px;padding:0 3px;z-index:3">🆕新弾</div>' : ''}${D.caseSold.ids[c.id] ? '<div class="sold">SOLD</div>' : ''}</div><div class="st"></div><div class="tg">${price(c).toLocaleString()}<i>${CG_RARN[c.r]}${D.wish[c.id] ? ' ♥' : ''}</i></div></div>`;
     let k0 = 0; const rowsHtml = rows.map((r, ri) => { const h = `<div class="step" style="top:${RT[ri] + 12 * RS[ri]}%;height:${7 * RS[ri] + 3}%"></div><div class="rw" data-r="${ri}" style="top:${RT[ri]}%;transform:scale(${RS[ri]})">${r.map((c, ci) => slot(c, k0 + ci)).join('')}</div>`; k0 += r.length; return h; }).join('');
     ov.innerHTML = `<style>
 #scase3{position:fixed;inset:0;z-index:100000;background:#0c0709;color:#fff;font:14px 'Hiragino Sans','Meiryo',sans-serif;user-select:none;-webkit-user-select:none;overflow:hidden;display:flex;flex-direction:column}
@@ -22500,11 +22537,15 @@ const KS_CAL = w => w >= 13 && w <= 17 ? ['summer', w - 13] : w >= 19 && w <= 24
 function ksMonth(w) { return ((Math.floor((w - 1) / 4) + 3) % 12) + 1; }
 async function ksGame(K, ui, opp, lb) {
   const T = ksTeam(K), O = { bat: opp.str * .9, fld: opp.str * .85, pit: opp.str * .92 }; let u = 0, t = 0, pinch = 0, chance = 0; const line = [], say = x => ui.log(x);
+  /* 高校野球の 球数制限: 1人 1試合 100球まで。100球を こえた 打者で 強制交代(相手も 同じ) */
+  let cur = T.P, pc = 0, opc = 0, oSwap = 0; const used = new Set([cur]);
+  const nextP = () => { const L = K.P.filter(m => !m.out && !used.has(m)).sort((a, b) => (b.pos === '投') - (a.pos === '投') || (b.st.pit * .5 + b.st.ctl * .35 + b.st.sta * .15) - (a.st.pit * .5 + a.st.ctl * .35 + a.st.sta * .15)); return L[0] || null; };
+  const pitVal = m => m.st.pit * .5 + m.st.ctl * .35 + m.st.sta * .15 - (m.fat || 0) * .15;
   say('⚾ ' + lb + ' ' + K.school + ' 対 ' + opp.n + '(相手 力 ' + opp.str + ')'); await ui.wait(400);
   for (let inn = 1; inn <= 9; inn++) {
     let ru = 0, rt = 0; const pr = (a, b) => Math.max(.05, Math.min(.6, .22 + (a - b) / 90));
     /* 表: 相手の 攻撃 */
-    let p = pr(O.bat, T.pit + (inn > 6 ? -T.P.fat * .1 : 0)); if (inn >= 5 && Math.random() < .35 && !pinch) { pinch = 1; const c = await ui.ask(inn + '回表 ピンチ! ランナー2・3塁', [['k', '続投(エースを 信じる)'], ['r', '継投(リリーフへ)'], ['w', '敬遠して 満塁策'], ['f', '前進守備']]); if (c == null) return null; if (c === 'r') { T.pit += 6; say('　→ 継投! 2番手が マウンドへ'); } else if (c === 'w') { p += .05; say('　→ 敬遠で 満塁策'); if (Math.random() < .5) { rt -= 1; say('　→ 併殺で 切り抜けた!'); } } else if (c === 'f') { if (Math.random() < .55) { rt -= 1; say('　→ 前進守備で 本塁封殺!'); } else { rt += 1; say('　→ 前進守備の 頭を 越された…'); } } else { if (T.P.st.sta > 60 && Math.random() < .55) { rt -= 1; say('　→ エースが 気迫の 三振!'); } else say('　→ 続投'); } }
+    let p = pr(O.bat, T.pit + (inn > 6 ? -(cur.fat || 0) * .1 : 0)); if (inn >= 5 && Math.random() < .35 && !pinch) { pinch = 1; const c = await ui.ask(inn + '回表 ピンチ! ランナー2・3塁', [['k', '続投(エースを 信じる)'], ['r', '継投(リリーフへ)'], ['w', '敬遠して 満塁策'], ['f', '前進守備']]); if (c == null) return null; if (c === 'r') { const nx = nextP(); if (nx) { used.add(nx); cur = nx; pc = 0; T.pit = pitVal(nx) + 4; say('　→ 継投! ' + nx.n + 'が マウンドへ'); } else { T.pit += 6; say('　→ 継投! 2番手が マウンドへ'); } } else if (c === 'w') { p += .05; say('　→ 敬遠で 満塁策'); if (Math.random() < .5) { rt -= 1; say('　→ 併殺で 切り抜けた!'); } } else if (c === 'f') { if (Math.random() < .55) { rt -= 1; say('　→ 前進守備で 本塁封殺!'); } else { rt += 1; say('　→ 前進守備の 頭を 越された…'); } } else { if (T.P.st.sta > 60 && Math.random() < .55) { rt -= 1; say('　→ エースが 気迫の 三振!'); } else say('　→ 続投'); } }
     for (let i = 0; i < 4; i++) if (Math.random() < p) rt++; rt = Math.max(0, rt - (Math.random() < T.fld / 140 ? 1 : 0));
     /* 裏: こちらの 攻撃 */
     let q = pr(T.bat, O.pit); if ((inn === 3 || inn === 6 || inn === 8) && !(chance & (1 << inn))) { chance |= 1 << inn; const c = await ui.ask(inn + '回裏 チャンス! ノーアウト1・2塁(' + u + '−' + (t + rt) + ')', [['h', '強攻(打たせる)'], ['b', '送りバント'], ['s', 'スクイズ'], ['r', '盗塁(ダブルスチール)'], ['p', '代打を 送る']]); if (c == null) return null;
@@ -22514,8 +22555,10 @@ async function ksGame(K, ui, opp, lb) {
       else if (c === 'r') { const sp = T.L.reduce((a, m) => a + m.st.spd, 0) / T.L.length; if (Math.random() < .3 + sp / 200) { q += .15; say('　→ ダブルスチール 成功!'); if (Math.random() < q) { ru += 1; say('　→ 内野ゴロの 間に 1点'); } } else say('　→ 盗塁 失敗…'); }
       else { const bench = K.P.filter(m => !m.out && !T.L.includes(m)).sort((a, b) => b.st.con - a.st.con)[0]; if (bench && Math.random() < .3 + bench.st.con / 200) { ru += 2; say('　→ 代打 ' + bench.n + 'が 走者一掃の 二塁打!'); } else say('　→ 代打 起用も 凡退'); } }
     for (let i = 0; i < 4; i++) if (Math.random() < q) ru++; ru = Math.max(0, ru - (Math.random() < O.fld / 140 ? 1 : 0));
-    t += rt; u += ru; line.push(rt + '-' + ru); T.P.fat = Math.min(100, T.P.fat + 4);
-    if (inn % 3 === 0 || inn === 9) { say(inn + '回 終了 ' + K.school + ' ' + u + ' − ' + t + ' ' + opp.n); await ui.wait(300); }
+    t += rt; u += ru; line.push(rt + '-' + ru); cur.fat = Math.min(100, (cur.fat || 0) + 4);
+    { const add = fbI(12, 18) + rt * 5 + Math.round(Math.max(0, 55 - cur.st.ctl) / 6); if (pc + add > 100) { const nx = nextP(), cnt = 100 + fbI(1, 6); say(inn + '回表 ' + cur.n + 'の 球数が ' + cnt + '球。100球を こえたので この 打者で 交代(球数制限)'); if (nx) { used.add(nx); say('　→ ' + nx.n + 'が マウンドへ'); cur = nx; T.pit = pitVal(nx); pc = add - (100 - pc); } else { pc = add; T.pit -= 6; say('　→ 投げられる 投手が いない… 野手が マウンドへ'); } } else pc += add; }
+    { opc += fbI(12, 18) + ru * 5; if (opc > 100 && !oSwap) { oSwap = 1; say(inn + '回裏 ' + opp.n + 'の 先発、球数 ' + (100 + fbI(1, 6)) + '球で 交代(球数制限)'); O.pit -= 4; } }
+    if (inn % 3 === 0 || inn === 9) { say(inn + '回 終了 ' + K.school + ' ' + u + ' − ' + t + ' ' + opp.n + '(' + cur.n + ' 球数 ' + pc + ')'); await ui.wait(300); }
     if (inn === 9 && u === t) { const w = Math.random() < .5 + (T.bat - O.bat) / 100; if (w) u++; else t++; say('延長 タイブレークの すえ ' + (w ? 'サヨナラ勝ち!' : '惜敗…')); }
   }
   return { u, t, win: u > t };
@@ -23823,6 +23866,62 @@ function spxEngine(X) {
   return st;
 }
 { const _sa2 = spfAttach; spfAttach = function (kind, host, ui) { const r = _sa2.apply(this, arguments); try { if (host && host._spx && !host._spx.eng) { const st = spxEngine(host._spx); try { window.__spxSt = st; window.__spxX = host._spx; } catch (e) { } } } catch (e) { } return r; }; }
+/* =====================================================================
+   V140: スポーツの 臨場感 — スタジアムの 情報(会場・観客数・天気・LIVE)・観客席(ウェーブ・総立ち・フラッシュ)・
+   実況と 解説の テロップ・歓声(Web Audio の 環境音: ふだんは ざわめき、チャンスで 高まり、得点で 大歓声)・
+   得点の 画面ゆれ・リプレイ表示・試合終了の 演出。全スポーツ(サッカー・野球・ラグビー・アメフト・バスケ)共通
+   ===================================================================== */
+const SPV_VENUE = { fb: ['ことばスタジアム', '港町フットボールパーク', '王都ナショナルスタジアム', '雪原アリーナ'], bb: ['ことばドーム', '港町ボールパーク', '王都スタジアム', '甲子の森球場'], rg: ['ことばラグビー場', '港町オーバル', '王都ナショナルスタジアム'], af: ['ことばフィールド', '王都ボウル', '港町スタジアム'], bk: ['ことばアリーナ', '王都ガーデン', '港町ドーム'] };
+const SPV_CALL = {
+  goal: { fb: ['ゴーーール!!', '決めたーっ!', 'ネットを 揺らした!'], bb: ['打ったーっ!', '入ったーー!', 'タイムリー!'], rg: ['トラーイ!!', 'グラウンディング!', '押しこんだ!'], af: ['タッチダウーン!!', 'エンドゾーンへ!', '走りきった!'], bk: ['決めたーっ!', 'ブザービーター級!', 'リングに 吸いこまれた!'] },
+  lost: ['決められた…', '痛い 失点…', '相手に 流れが…'],
+  big: ['ビッグプレー!', 'スタジアムが 揺れる!', '見事な プレー!'],
+  ana: ['解説「いまのは 判断が 早かった」', '解説「この 1点は 大きいですよ」', '解説「スタンドの 声援が 背中を 押しましたね」', '解説「ここから 試合が 動きますよ」', '解説「集中力が 光りました」'],
+  anaL: ['解説「切りかえが 大事です」', '解説「まだ 時間は ありますよ」', '解説「守備の 連係を 確認したい ところ」']
+};
+function spvAudio() { const A = typeof AUD !== 'undefined' ? AUD : null; if (!A || !A.ctx || A.mute || A.ctx.state !== 'running' || !A.noise) return null;
+  try { const c = A.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g = c.createGain(); s.buffer = A.noise; s.loop = true; f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = .6; f2.type = 'lowpass'; f2.frequency.value = 1800; g.gain.value = 0;
+    s.connect(f); f.connect(f2); f2.connect(g); g.connect(A.master); s.start(); g.gain.linearRampToValueAtTime(.05, c.currentTime + 1.5);
+    const to = (v, d) => { try { const t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(v, t + (d || .4)); } catch (e) { } };
+    return { swell: () => { to(.12, .6); setTimeout(() => to(.05, 1.6), 1500); }, roar: () => { to(.32, .15); f.frequency.value = 900; setTimeout(() => { to(.06, 3); f.frequency.value = 700; }, 2600); }, groan: () => { to(.1, .2); f.frequency.value = 420; setTimeout(() => { to(.04, 2); f.frequency.value = 700; }, 1200); }, stop: () => { try { to(0, .6); setTimeout(() => { try { s.stop(); } catch (e) { } }, 900); } catch (e) { } } }; } catch (e) { return null; } }
+{ const _sa3 = spfAttach; spfAttach = function (kind, host, ui) { const r = _sa3.apply(this, arguments); if (!host || !host.appendChild || !r || r === ui && !host._spx) return r;
+  try {
+    const K = ['fb', 'bb', 'rg', 'af', 'bk'].includes(kind) ? kind : 'fb', pick = L => L[Math.floor(Math.random() * L.length)], esc = t => String(t).replace(/[<>&]/g, '');
+    const cv0 = host.querySelector('canvas'), wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;max-width:520px;margin:0 auto';
+    const bar = document.createElement('div'), att = (8 + Math.floor(Math.random() * 38)) * 1000 + Math.floor(Math.random() * 900), wx = pick(['☀ 晴れ', '⛅ くもり', '🌙 ナイター', '🌧 小雨']);
+    bar.style.cssText = 'display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:10px;color:#cde;padding:3px 6px;background:linear-gradient(90deg,#0b1630,#1a2a50);border-radius:6px 6px 0 0;margin-top:6px';
+    bar.innerHTML = '<span>🏟 ' + pick(SPV_VENUE[K]) + '</span><span>観客 ' + att.toLocaleString() + '人</span><span>' + wx + '</span><span style="color:#ff5a6a;font-weight:900">● LIVE</span>';
+    const st = document.createElement('canvas'), SW = 360, SH = 26, dpr = Math.min(2, window.devicePixelRatio || 1); st.width = SW * dpr; st.height = SH * dpr; st.style.cssText = 'display:block;width:100%;height:auto;background:#141c34';
+    const cap = document.createElement('div'); cap.style.cssText = 'position:absolute;left:0;right:0;top:58px;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;z-index:4';
+    if (cv0 && cv0.parentNode === host) { host.insertBefore(wrap, cv0); wrap.appendChild(bar); wrap.appendChild(st); wrap.appendChild(cv0); cv0.style.marginTop = '0'; cv0.style.borderRadius = '0 0 8px 8px'; wrap.appendChild(cap); } else return r;
+    const sc = st.getContext('2d'); sc.scale(dpr, dpr); const fans = []; for (let i = 0; i < 150; i++) fans.push({ x: (i % 50) * 7.3 + 3, row: Math.floor(i / 50), col: i % 50 < 25 ? (i % 3 ? '#4a9aff' : '#cfe4ff') : (i % 3 ? '#ff5a5a' : '#ffd0d0'), ph: Math.random() * 6 });
+    let ex = .15, wave = -1, flashes = [], alive = true, au = null, tStart = performance.now();
+    const drawStand = tm => { if (!alive) return; if (!host.isConnected) { alive = false; if (au) au.stop(); return; }
+      sc.fillStyle = '#141c34'; sc.fillRect(0, 0, SW, SH); for (let rr = 0; rr < 3; rr++) { sc.fillStyle = 'rgba(255,255,255,' + (.04 + rr * .02) + ')'; sc.fillRect(0, rr * 8 + 1, SW, 7); }
+      if (wave >= 0) { wave += 4; if (wave > SW + 40) wave = -1; } else if (Math.random() < .0015) wave = 0;
+      fans.forEach(f => { const w = wave >= 0 ? Math.max(0, 1 - Math.abs(f.x - wave) / 18) : 0, j = Math.max(0, Math.sin(tm / 90 + f.ph)) * ex * 4 + w * 5; sc.fillStyle = f.col; sc.fillRect(f.x, 18 - f.row * 8 - j, 4, 5); if (ex > .5 || w > .5) { sc.fillRect(f.x - 1, 16 - f.row * 8 - j, 1, 2); sc.fillRect(f.x + 4, 16 - f.row * 8 - j, 1, 2); } });
+      if (ex > .6 && Math.random() < .5) flashes.push({ x: Math.random() * SW, y: Math.random() * SH, l: 6 }); flashes.forEach(fl => { sc.fillStyle = 'rgba(255,255,255,' + (fl.l / 6) + ')'; sc.beginPath(); sc.arc(fl.x, fl.y, 2, 0, 7); sc.fill(); fl.l--; }); flashes = flashes.filter(fl => fl.l > 0);
+      ex = Math.max(.15, ex - .004); requestAnimationFrame(drawStand); };
+    requestAnimationFrame(drawStand);
+    const ensureAu = () => { if (!au) au = spvAudio(); return au; };
+    const say = (t, big, col) => { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'background:' + (big ? 'linear-gradient(90deg,#ffcc33,#ff7a1a)' : 'rgba(10,16,40,.85)') + ';color:' + (big ? '#1a0a00' : (col || '#fff')) + ';font-weight:900;font-size:' + (big ? 14 : 10) + 'px;padding:' + (big ? '2px 12px' : '1px 7px') + ';border-radius:6px;box-shadow:0 2px 8px #0008;opacity:0;transform:scale(' + (big ? 1.4 : 1) + ');transition:all .25s ease-out;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis';
+      cap.appendChild(d); requestAnimationFrame(() => { d.style.opacity = '1'; d.style.transform = 'scale(1)'; }); setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 300); }, big ? 1900 : 2600); while (cap.children.length > 2) cap.firstChild.remove(); };
+    const shake = () => { try { wrap.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-4px,2px)' }, { transform: 'translate(4px,-2px)' }, { transform: 'translate(-3px,1px)' }, { transform: 'translate(0,0)' }], { duration: 380 }); } catch (e) { } };
+    let sU = 0, sT = 0, hU = '', hT = '';
+    const head0 = r.head, log0 = r.log, ask0 = r.ask;
+    r.head = (a, b, x, y, ...rest) => { hU = a; hT = b; if (typeof x === 'number') sU = x; if (typeof y === 'number') sT = y; return head0(a, b, x, y, ...rest); };
+    r.log = (t, k) => { const T = String(t);
+      try { if (k === 'g' || /ゴール!|トライ|タッチダウン|ホームラン|タイムリー/.test(T) && k !== 'b') { ex = 1; wave = 0; ensureAu(); au && au.roar(); shake(); say(pick(SPV_CALL.goal[K]), true); setTimeout(() => say('▶ REPLAY', false, '#ffd86a'), 1400); setTimeout(() => say(pick(SPV_CALL.ana), false, '#bfe0ff'), 2300); }
+        else if (k === 'b') { ex = .45; ensureAu(); au && au.groan(); say(pick(SPV_CALL.lost)); setTimeout(() => say(pick(SPV_CALL.anaL), false, '#bfe0ff'), 1600); }
+        else if (/チャンス|ピンチ|出番|マウンドへ|満塁|ゴール前|レッドゾーン|残り/.test(T)) { ex = Math.max(ex, .6); ensureAu(); au && au.swell(); say('実況「' + T.replace(/^\S+\s/, '').slice(0, 30) + '」'); }
+        else if (k === 'h' || k === 's') { ex = Math.max(ex, .5); if (/試合終了|ゲームセット|ノーサイド/.test(T)) { ensureAu(); au && au.roar(); say((K === 'bb' ? 'ゲームセット!' : K === 'rg' ? 'ノーサイド!' : '試合終了!') + ' ' + sU + ' − ' + sT, true); setTimeout(() => { if (au) au.stop(); }, 3500); } else say('実況「' + T.replace(/^\S+\s/, '').slice(0, 30) + '」'); }
+        else if (/試合終了/.test(T)) { ensureAu(); au && au.roar(); say((K === 'bb' ? 'ゲームセット!' : K === 'rg' ? 'ノーサイド!' : '試合終了!') + ' ' + sU + ' − ' + sT, true); setTimeout(() => { if (au) au.stop(); }, 3500); }
+        else if (/✨|ナイス|好投|三振|ファインプレー|インターセプト|スティール|ブロック/.test(T)) { ex = Math.max(ex, .7); say(pick(SPV_CALL.big)); }
+        else if (Math.random() < .25) say('実況「' + T.replace(/^\S+\s/, '').slice(0, 28) + '」'); } catch (e) { }
+      return log0(t, k); };
+    r.ask = (q, opts, auto) => { try { ex = Math.max(ex, .55); ensureAu(); au && au.swell(); } catch (e) { } return ask0(q, opts, auto); };
+  } catch (e) { }
+  return r; }; }
 /* =====================================================================
    V136: 本編の 選択場面を ふやす —
    ・道中の 場面(戦い 以外): 各ステージの 手前に 2つ(1章 およそ 10場面)。町・野営・旅の 人・仲間との 会話 など
