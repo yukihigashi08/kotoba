@@ -15155,7 +15155,7 @@ function cgFillBoard(D, role, g, month) {
     if (B.some(x => x.wk === w) || (w === now && !late)) continue;
     const r = cgRng(cgHash(role.title + ':' + g + ':' + w)); let best = null, bv = -1;
     P.forEach(p => { const th = cgPersonaTheme(g, p, month), v = (mt ? mt[th] || 50 : 50) / 100 + p.lv * 0.08 + r() * 0.5; if (v > bv) { bv = v; best = p; } });
-    const dk = cgPersonaDeck(g, best, month, cgCurReg(g)); B.push({ wk: w, n: best.n, style: best.style, th: dk.th, main: dk.main, extra: dk.extra || [], pl: 0 });
+    const dk = cgPersonaDeck(g, best, month, cgCurReg(g)); B.push({ wk: w, n: best.n, style: best.style, th: dk.th, label: dk.label, main: dk.main, extra: dk.extra || [], pl: 0 });
   }
   B.sort((a, b) => b.wk - a.wk); B.length = Math.min(B.length, 7);
 }
@@ -15223,7 +15223,7 @@ function cgDeckPhoto(g, main, seed, mat) {
 function cgBoardHTML(D, role, g, esc) {
   const B = cgBoard(D, role, g); if (!B.length) return '<div class="card lg">まだ 優勝デッキは ありません</div>';
   return B.map(x => { const s = cgDeckSummary(g, { main: x.main, th: x.th }); const nm = c => esc(c[0].n) + '×' + c[1];
-    return `<div class="card"><div class="row"><b>${esc(cgWeekLabel(x.wk))}</b><span>🏆 ${esc(x.n)}${x.pl ? '(あなた)' : ''}</span><span class="lg">${esc((CG_TH[g][x.th] || ['?'])[0])}デッキ${x.style ? ' ・ ' + CG_STYLE_JA[x.style] : ''}</span></div><div class="lg">中心: ${s.core.map(nm).join('、') || '-'}</div><div class="lg">汎用カード: ${s.tech.map(nm).join('、') || 'なし(テーマ1本)'}</div>${cgDeckPhoto(g, x.main, cgHash(x.n + ':' + x.wk))}${cgRecipeHTML(g, x, esc)}</div>`; }).join('');
+    return `<div class="card"><div class="row"><b>${esc(cgWeekLabel(x.wk))}</b><span>🏆 ${esc(x.n)}${x.pl ? '(あなた)' : ''}</span><span class="lg">${esc(cgDkName(g, x))}${x.style ? ' ・ ' + CG_STYLE_JA[x.style] : ''}</span></div><div class="lg">中心: ${s.core.map(nm).join('、') || '-'}</div><div class="lg">汎用カード: ${s.tech.map(nm).join('、') || 'なし(テーマ1本)'}</div>${cgDeckPhoto(g, x.main, cgHash(x.n + ':' + x.wk))}${cgRecipeHTML(g, x, esc)}</div>`; }).join('');
 }
 function cgTourHTML(D, role, g, M, esc, deckSel) {
   cgFillBoard(D, role, g, M); const R = cgShopRegion(role), wk = cgWeekKey(), T = (D.wtour = D.wtour || {}), key = role.title + ':' + g, done = T[key] === wk, y = cgYear(), Q = ((D.qual = D.qual || {})[g] || {})[y], W = ((D.world = D.world || {})[g] || {})[y];
@@ -15251,10 +15251,10 @@ async function cgWeeklyTour(ctx, role, g, dk) {
   const rnd = (L, r) => { const x = L.filter(c => c.r === r); return x[Math.floor(Math.random() * x.length)]; };
   for (let rd = 0; rd < 5; rd++) {
     const p = opp[Math.min(opp.length - 1, rd * 6 + Math.floor(Math.random() * 6))] || opp[rd], od = cgPersonaDeck(g, p, M, reg);
-    await popup('<h3>' + RD[rd] + '</h3>あいて: ' + esc(p.n) + (p.from ? '(' + esc(p.from) + 'から)' : '') + ' ・ ' + esc(CG_TH[g][od.th][0]) + 'デッキ ・ ' + CG_STYLE_JA[p.style]);
+    await popup('<h3>' + RD[rd] + '</h3>あいて: ' + esc(p.n) + (p.from ? '(' + esc(p.from) + 'から)' : '') + ' ・ ' + esc(cgDkName(g, od)) + ' ・ ' + CG_STYLE_JA[p.style]);
     const r = await cgBattleUI(ov, g, dk, od, p.n, AI[rd]);
     if (r.abort || r.win !== 0) { D.stat[g][1]++;
-      if (rd === 3) { /* 3位決定戦 */ const q = opp[opp.length - 1 - Math.floor(Math.random() * 3)], qd = cgPersonaDeck(g, q, M, reg); await popup('<h3>3位決定戦</h3>あいて: ' + esc(q.n) + ' ・ ' + esc(CG_TH[g][qd.th][0]) + 'デッキ'); const r3 = await cgBattleUI(ov, g, dk, qd, q.n, .06); if (!r3.abort && r3.win === 0) { prize = 900; place = '3位'; D.stat[g][0]++; } else { place = '4位'; D.stat[g][1]++; } }
+      if (rd === 3) { /* 3位決定戦 */ const q = opp[opp.length - 1 - Math.floor(Math.random() * 3)], qd = cgPersonaDeck(g, q, M, reg); await popup('<h3>3位決定戦</h3>あいて: ' + esc(q.n) + ' ・ ' + esc(cgDkName(g, qd))); const r3 = await cgBattleUI(ov, g, dk, qd, q.n, .06); if (!r3.abort && r3.win === 0) { prize = 900; place = '3位'; D.stat[g][0]++; } else { place = '4位'; D.stat[g][1]++; } }
       else place = ['1回戦 敗退', '2回戦 敗退', 'ベスト8'][rd] || 'ベスト16';
       champ = rd === 4 ? { p, od } : null; break; }
     D.stat[g][0]++; prize = PAY[rd]; if (rd === 4) place = '優勝'; else if (rd === 3) place = '準優勝';
@@ -15263,7 +15263,7 @@ async function cgWeeklyTour(ctx, role, g, dk) {
   S.coins = (S.coins || 0) + prize;
   /* 景品: 2位・3位は 解禁ずみの カードから SR / R 1枚 */
   let gift = ''; try { const pool = cgPool(g); const gc = place === '準優勝' ? rnd(pool, 2) : place === '3位' ? rnd(pool, 1) : null; if (gc) { cgAdd(g, gc.id, 1); gift = '<div style="display:flex;justify-content:center">' + cgCardHTML(gc, { big: 1, cls: 'big pop' }) + '</div>景品カード「' + esc(gc.n) + '」を もらった!'; } } catch (e) { }
-  if (place !== '優勝') { const wP = champ ? champ.p : opp[opp.length - 1], wd = champ ? champ.od : cgPersonaDeck(g, wP, M, reg); cgBoard(D, role, g).unshift({ wk, n: wP.n, style: wP.style, th: wd.th, main: wd.main, extra: wd.extra || [], pl: 0 }); save();
+  if (place !== '優勝') { const wP = champ ? champ.p : opp[opp.length - 1], wd = champ ? champ.od : cgPersonaDeck(g, wP, M, reg); cgBoard(D, role, g).unshift({ wk, n: wP.n, style: wP.style, th: wd.th, label: wd.label, main: wd.main, extra: wd.extra || [], pl: 0 }); save();
     await popup('<h3>' + esc(place) + '</h3>' + (prize ? '賞金 ' + prize + '🪙 を 手に入れた。<br>' : '') + gift + '<br>今日の 優勝は ' + esc(wP.n) + '。掲示板に のったよ。'); return; }
   const th = (() => { const c = {}; dk.main.forEach(id => { const t = cgCard(id).th; if (t >= 0) c[t] = (c[t] || 0) + 1; }); return +(Object.keys(c).sort((a, b) => c[b] - c[a])[0] || 0); })();
   cgBoard(D, role, g).unshift({ wk, n: (S.chars && S.chars.hero && S.chars.hero.name) || 'ソラ', th, main: dk.main.slice(), extra: (dk.extra || []).slice(), pl: 1 });
@@ -15281,7 +15281,7 @@ async function cgWorldChamp(ctx, g, dk) {
   await popup('<h3>🌏 ' + y + '年 世界大会</h3>各地の 予選を 勝ちぬいた 16人の トーナメント。4回 勝てば 世界王者!');
   for (let rd = 0; rd < 4; rd++) {
     const o = opp[rd], od = cgPersonaDeck(g, o.p, M, reg);
-    await popup('<h3>' + ['1回戦', '2回戦', '準決勝', '決勝'][rd] + '</h3>あいて: ' + esc(o.p.n) + '(' + esc(o.area) + '代表 ・ ' + esc(CG_TH[g][od.th][0]) + 'デッキ)');
+    await popup('<h3>' + ['1回戦', '2回戦', '準決勝', '決勝'][rd] + '</h3>あいて: ' + esc(o.p.n) + '(' + esc(o.area) + '代表 ・ ' + esc(cgDkName(g, od)) + ')');
     const r = await cgBattleUI(ov, g, dk, od, o.p.n, [.1, .07, .04, .02][rd]);
     if (r.abort || r.win !== 0) { D.world[g][y] = { win: 0, rd, champ: o.p.n + '(' + o.area + ')' }; S.coins += [0, 300, 800, 1500][rd]; save(); await popup('<h3>' + ['1回戦', '2回戦', '準決勝', '決勝'][rd] + 'で 敗退…</h3>' + (rd ? [0, 300, 800, 1500][rd] + '🪙 を 手に入れた。' : '') + '<br>来年も 予選から がんばろう!'); return; }
   }
@@ -22040,7 +22040,7 @@ async function cgRestrictTour(ctx, role, g, dk) { const { ov, popup, D, M, esc }
   /* 相手の デッキも 条件に 合わせる(合わない カードは 抜いて 条件に 合う カードで うめる) */
   const fit = od => { if (!f.ok) return od; const pool = cgPool(g).filter(c => f.ok(c) && c.t !== 'x'), main = od.main.filter(id => f.ok(cgCard(id))); let i = 0; while (main.length < od.main.length && pool.length && i++ < 400) { const c = pool[Math.floor(Math.random() * pool.length)]; if (main.filter(x => x === c.id).length < 3) main.push(c.id); } return Object.assign({}, od, { main, extra: (od.extra || []).filter(id => f.ok(cgCard(id))) }); };
   let prize = 0;
-  for (let rd = 0; rd < 3; rd++) { const p = P[rd % P.length], od = fit(cgPersonaDeck(g, p, M, reg)); await popup('<h3>' + f.n + ' ' + ['1回戦', '準決勝', '決勝'][rd] + '</h3>あいて: ' + esc(p.n) + '(' + esc(CG_TH[g][od.th][0]) + 'デッキ)');
+  for (let rd = 0; rd < 3; rd++) { const p = P[rd % P.length], od = fit(cgPersonaDeck(g, p, M, reg)); await popup('<h3>' + f.n + ' ' + ['1回戦', '準決勝', '決勝'][rd] + '</h3>あいて: ' + esc(p.n) + '(' + esc(cgDkName(g, od)) + ')');
     const r = await cgBattleUI(ov, g, dk, od, p.n, [.18, .1, .05][rd]); if (r.abort || r.win !== 0) { D.stat[g][1]++; S.coins += prize; save(); await popup('<h3>' + (rd ? '敗退…' : '1回戦で 敗退…') + '</h3>' + (prize ? '賞金 ' + prize + '🪙' : '')); return; }
     D.stat[g][0]++; prize = [200, 500, 1000][rd]; }
   S.coins += prize; let gift = ''; try { const L = cgPool(g).filter(c => c.r === 2), gc = L[Math.floor(Math.random() * L.length)]; if (gc) { cgAdd(g, gc.id, 1); gift = '<div style="display:flex;justify-content:center">' + cgCardHTML(gc, { big: 1, cls: 'big pop' }) + '</div>景品「' + esc(gc.n) + '」'; } } catch (e) { }
@@ -23303,6 +23303,8 @@ let CG_OWN = null;
 { const _p = cgPool; cgPool = function (g) { const L = _p.apply(this, arguments); return CG_OWN ? L.filter(c => (CG_OWN[c.id] || 0) > 0) : L; }; }
 { const _l = cgLimit; cgLimit = function (g, id, reg) { const v = _l.apply(this, arguments); return CG_OWN ? Math.min(v, CG_OWN[id] || 0) : v; }; }
 const cgNpcThN = (g, t) => { const T = CG_TH[g] && CG_TH[g][t]; return (Array.isArray(T) ? T[0] : T && (T.n || T.name)) || (typeof cgThemeName === 'function' ? cgThemeName(g, t) : '') || '?'; };
+/* デッキの 名前(マスターデッキ・テーマデッキを 買って 使う NPC は その 商品名) */
+function cgDkName(g, d) { return d && d.label ? d.label : ((CG_TH[g] && CG_TH[g][d && d.th]) || ['?'])[0] + 'デッキ'; }
 const CG_NPC_SHOP = { pack: 150, rule: 180, reg: 120, theme: 600, newdeck: 900, master: 1500, sl: 300, mt: 500 };
 function cgNpcKey(p, g) { return (p.home || p.region || '') + '|' + p.n + '|' + g; }
 function cgNpcState(p, g) { const D = cgData(); D.npc = D.npc || {}; const k = cgNpcKey(p, g); return D.npc[k] || null; }
@@ -23333,6 +23335,10 @@ function cgNpcBonus(P, g, th) { return c => { if (!c) return 0; let b = 0; const
   if (P.sub != null && P.sub !== 'auto' && c.th === P.sub) b += 2.2;
   if (P.pet && c.id === P.pet) b += 50; return b; }; }
 function cgNpcRebuild(N, g, p, M, reg) {
+  /* マスターデッキ・テーマデッキを 買った ファンは その デッキで 戦う(公式の 規制は 組む ときに まもる) */
+  if (N.prod) { try { const before0 = JSON.stringify(N.dk && N.dk.main); let dk = null;
+      if (N.prod.kind === 'md') dk = cgMdDeck(g, N.prod.n); else { const d = (cgNewDecks(g) || []).find(x => x.name === N.prod.name); if (d) dk = cgNewDeckList(g, d); }
+      if (dk && dk.main && dk.main.length >= CG_G[g].deck * .9) { N.dk = { main: dk.main.slice(), extra: (dk.extra || []).slice(), th: -1, label: N.prod.label }; if (JSON.stringify(N.dk.main) !== before0) { N.ver = (N.ver || 0) + 1; } return; } } catch (e) { } }
   const before = JSON.stringify(N.dk && N.dk.main), P = cgNpcPers(N, p, g);
   CG_OWN = N.own; let dk = null;
   try { let th = N.th != null ? N.th : cgPersonaTheme(g, p, M);
@@ -23350,16 +23356,23 @@ function cgNpcInit(p, g, M, reg) {
   const N = D.npc[k] = { own: {}, th, sl: null, mt: null, log: [], ver: 0, day: cgWeekKey(), coins: 800 + (p.lv || 0) * 600 };
   try { const dk = cgThemeDeckPro(g, th); cgNpcAdd(N, dk.main.concat(dk.extra || [])); cgNpcAdd(N, dk.main.concat(dk.extra || [])); N.log.unshift({ d: N.day, t: '最初の テーマデッキを 2つ 買った' }); } catch (e) { }
   const r = cgRng((p.seed || cgHash(k)) >>> 0); for (let i = 0; i < 4 + (p.lv || 0) * 3; i++) { const b = cgNpcBuyOne(N, g, p, r, M); if (b.length) N.log.unshift({ d: N.day, t: b.join('・') + 'を 買った' }); }
+  try { const W = cgNpcFanWant(N, g, p, M); if (W) { N.coins += W.price; if (cgNpcFanBuy(N, g, W)) N.log.unshift({ d: N.day, t: W.label + 'を 発売日に 買った(お気に入りの デッキ)' }); } } catch (e) { } /* ファンは 発売日に 買って いる */
   const gs = cgNpcGoods(p.n); N.sl = N.sl || gs.sl; N.mt = N.mt || (gs.mt && cgItemInfo(gs.mt) ? gs.mt : null);
   cgNpcRebuild(N, g, p, M, reg); return N;
 }
+/* NPC の 一部(全員 では ない)は マスターデッキ・テーマデッキの ファン: 新しい デッキが 出たら お金を ためて 買い、その デッキで 戦う */
+function cgNpcFan(p, g) { const h = cgHash((p.seed || 0) + ':fan:' + g) % 100; return h < 25 ? 'md' : h < 50 ? 'deck' : null; }
+function cgNpcFanWant(N, g, p, M) { const f = cgNpcFan(p, g); if (!f) return null;
+  if (f === 'md') { const n = cgMdCount() - 1; if (n < 0 || (N.prod && N.prod.kind === 'md' && N.prod.n === n)) return null; const I = cgMdInfo(g, n); return { kind: 'md', n, label: 'マスターデッキ「' + I.name + '」', price: CG_NPC_SHOP.master }; }
+  const L = (typeof cgNewDecks === 'function' ? cgNewDecks(g) : []) || []; const d = L[0]; if (!d || (N.prod && N.prod.kind === 'deck' && N.prod.name === d.name)) return null; return { kind: 'deck', name: d.name, label: 'テーマデッキ「' + d.name + '」', price: CG_NPC_SHOP.newdeck }; }
+function cgNpcFanBuy(N, g, W) { try { const dk = W.kind === 'md' ? cgMdDeck(g, W.n) : cgNewDeckList(g, (cgNewDecks(g) || []).find(x => x.name === W.name)); if (!dk || !dk.main) return false; cgNpcAdd(N, dk.main.concat(dk.extra || [])); N.coins -= W.price; N.prod = { kind: W.kind, n: W.n, name: W.name, label: W.label }; return true; } catch (e) { return false; } }
 function cgNpcTick(N, g, p, M, reg) {
   const today = cgWeekKey(); if (N.day >= today) return; const days = Math.min(14, today - N.day); N.day = today; const r = cgRng(((p.seed || 1) ^ today) >>> 0);
-  for (let d = 0; d < days; d++) { N.coins += 120 + (p.lv || 0) * 90; if (N.coins < 150) continue; const n = 1 + (r() < .3 + (p.lv || 0) * .15 ? 1 : 0); for (let i = 0; i < n && N.coins >= 150; i++) { const b = cgNpcBuyOne(N, g, p, r, M); if (b.length) N.log.unshift({ d: today - days + d + 1, t: b.join('・') + 'を 買った' }); } }
+  for (let d = 0; d < days; d++) { N.coins += 120 + (p.lv || 0) * 90; const W = cgNpcFanWant(N, g, p, M); if (W) { if (N.coins >= W.price && cgNpcFanBuy(N, g, W)) N.log.unshift({ d: today - days + d + 1, t: W.label + 'を 発売日に あわせて 買った! この デッキで 大会に 出る' }); continue; /* 新しい デッキの ために お金を ためる */ } if (N.coins < 150) continue; const n = 1 + (r() < .3 + (p.lv || 0) * .15 ? 1 : 0); for (let i = 0; i < n && N.coins >= 150; i++) { const b = cgNpcBuyOne(N, g, p, r, M); if (b.length) N.log.unshift({ d: today - days + d + 1, t: b.join('・') + 'を 買った' }); } }
   N.log = N.log.slice(0, 12); cgNpcRebuild(N, g, p, M, reg);
 }
 { const _pd = cgPersonaDeck; cgPersonaDeck = function (g, p, month, reg, theme) {
-    try { if (p && p.n && theme == null) { const N = cgNpcInit(p, g, month, reg); cgNpcTick(N, g, p, month, reg); if (N.dk && N.dk.main && N.dk.main.length) { CG_NPC_GOODS[p.n] = { sl: N.sl, mt: N.mt }; return { main: N.dk.main.slice(), extra: (N.dk.extra || []).slice(), th: N.dk.th, by: p.n, style: p.style, sl: N.sl, mt: N.mt, ver: N.ver }; } } } catch (e) { }
+    try { if (p && p.n && theme == null) { const N = cgNpcInit(p, g, month, reg); cgNpcTick(N, g, p, month, reg); if (N.dk && N.dk.main && N.dk.main.length) { CG_NPC_GOODS[p.n] = { sl: N.sl, mt: N.mt }; return { main: N.dk.main.slice(), extra: (N.dk.extra || []).slice(), th: N.dk.th, label: N.dk.label, by: p.n, style: p.style, sl: N.sl, mt: N.mt, ver: N.ver }; } } } catch (e) { }
     return _pd.apply(this, arguments); }; }
 const CG_NPC_GOODS = {};
 { const _g = cgNpcGoods; cgNpcGoods = function (name) { const x = CG_NPC_GOODS[name], o = x && (x.sl || x.mt) ? { sl: x.sl || _g(name).sl, mt: x.mt } : _g(name); if (o.mt && !cgItemInfo(o.mt)) o.mt = 'mi' + (Math.abs(cgHash(String(name))) % 3); return o; }; }
@@ -23400,8 +23413,8 @@ function cgNpcWarm(role, g) { try { const key = (role && role.title || '') + '|'
 function cgNpcNewsHTML(g, esc) {
   const D = cgData(), L = Object.keys(D.npc || {}).filter(k => k.endsWith('|' + g)).map(k => [k, D.npc[k]]).filter(x => x[1].log && x[1].log.length).sort((a, b) => (b[1].log[0].d || 0) - (a[1].log[0].d || 0)).slice(0, 6);
   if (!L.length) return '';
-  return '<h3>🧑‍🤝‍🧑 常連プレイヤーの 近況</h3><div class="card lg">' + L.map(([k, N]) => { const nm = k.split('|')[1], th = cgNpcThN(g, N.dk && N.dk.th), sl = N.sl && cgItemInfo(N.sl), mt = N.mt && cgItemInfo(N.mt);
-    return '<div style="margin:4px 0;border-bottom:1px solid #ffffff1a;padding-bottom:4px"><b>' + esc(nm) + '</b> ・ 「' + esc(th) + '」デッキ(第' + (N.ver || 1) + '版 ・ 持ちカード ' + Object.keys(N.own).length + '種)<br><small>' + (N.pers ? '💭 ' + esc(cgNpcPersTxt(N.pers)) + (N.pers.pet && cgCard(N.pers.pet) ? ' ・ お気に入り「' + esc(cgCard(N.pers.pet).n) + '」' : '') + '<br>' : '') + N.log.slice(0, 2).map(x => esc(x.t)).join(' / ') + (sl || mt ? '<br>🎴 ' + (sl ? esc(sl.name) : '') + (mt ? ' ・ ' + esc(mt.name) : '') : '') + '</small></div>'; }).join('') + '</div>';
+  return '<h3>🧑‍🤝‍🧑 常連プレイヤーの 近況</h3><div class="card lg">' + L.map(([k, N]) => { const nm = k.split('|')[1], th = N.dk && N.dk.label ? N.dk.label : cgNpcThN(g, N.dk && N.dk.th), sl = N.sl && cgItemInfo(N.sl), mt = N.mt && cgItemInfo(N.mt);
+    return '<div style="margin:4px 0;border-bottom:1px solid #ffffff1a;padding-bottom:4px"><b>' + esc(nm) + '</b> ・ ' + (N.dk && N.dk.label ? esc(th) : '「' + esc(th) + '」デッキ') + '(第' + (N.ver || 1) + '版 ・ 持ちカード ' + Object.keys(N.own).length + '種)<br><small>' + (N.pers ? '💭 ' + esc(cgNpcPersTxt(N.pers)) + (N.pers.pet && cgCard(N.pers.pet) ? ' ・ お気に入り「' + esc(cgCard(N.pers.pet).n) + '」' : '') + '<br>' : '') + N.log.slice(0, 2).map(x => esc(x.t)).join(' / ') + (sl || mt ? '<br>🎴 ' + (sl ? esc(sl.name) : '') + (mt ? ' ・ ' + esc(mt.name) : '') : '') + '</small></div>'; }).join('') + '</div>';
 }
 window.__npc = { state: (p, g) => cgNpcState(p, g), deck: (g, p) => cgPersonaDeck(g, p, cgMonth(), cgCurReg(g)), news: g => cgNpcNewsHTML(g, x => String(x)) };
 
