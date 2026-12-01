@@ -8939,7 +8939,7 @@ async function fightMatch(M, pc, ec, lv) {
     let slow = 0, cutT = 0, cutF = null, cutName = '', cutDur = 1.15, pendS = null, wf = null, round = 1, timer = 60, phase = 'vs', pt = 0, banner = '', bT = 2.8, shots = [], sparks = [], flash = 0, koT = 0, hitstop = 0, info = '';
     const keys = O.keys; const pad = { L: 0, R: 0, U: 0, D: 0, G: 0 }; window.__fpad = pad; window.__fO = O; window.__fstate = () => ({ px: Math.round(P.x), pst: P.st, ehp: Math.round(E.hp), pat: P.atk && P.atk.n });
     const input = () => ({ L: pad.L || keys.ArrowLeft || keys.KeyA, R: pad.R || keys.ArrowRight || keys.KeyD, U: pad.U || keys.ArrowUp || keys.KeyW, D: pad.D || keys.ArrowDown || keys.KeyS, G: pad.G || keys.KeyG || keys.ShiftLeft || keys.ShiftRight });
-    const press = k => { if (k === 'S') { doSuper(P, E); return; } if (k === 'A' || k === 'B' || k === 'C') { if (phase === 'fight' && cutT <= 0 && P.ground !== false && !['hit', 'knock', 'ko', 'atk', 'sp', 'block'].includes(P.st)) { const F0 = FIGHTERS[P.ch]; special(P, k === 'A' ? F0.s1 : k === 'B' ? F0.s2 : F0.s3, k === 'A' ? 'a' : k === 'B' ? 'b' : 'c'); } return; } if (phase === 'fight' && cutT <= 0) attackInput(P, E, k); };
+    const press = k => { if (k === 'S') { doSuper(P, E); return; } if (k === 'A' || k === 'B' || k === 'C') { if (phase === 'fight' && cutT <= 0 && P.ground !== false && !['hit', 'knock', 'ko', 'atk', 'sp', 'block'].includes(P.st)) { const F0 = FIGHTERS[P.ch]; special(P, k === 'A' ? F0.s1 : k === 'B' ? F0.s2 : F0.s3, k === 'A' ? 'a' : k === 'B' ? 'b' : 'c'); } return; } if (phase === 'fight' && cutT <= 0) attackInput(P, E, k); }; try { window.__fpress = press; } catch (e) { }
     O.onKey = (code, down) => { if (!down) return; if (code === 'KeyJ' || code === 'KeyZ') press('P'); if (code === 'KeyK' || code === 'KeyX') press('K'); if (code === 'KeyL' || code === 'KeyC' || code === 'Space') press('S'); };
     const relTok = (f, o, inp) => { const fw = f.dir === 1 ? inp.R : inp.L, bw = f.dir === 1 ? inp.L : inp.R; const d = inp.D ? 'D' : ''; return d + (fw ? 'F' : bw ? 'B' : inp.U ? 'U' : ''); };
     const pushTok = (f, tok, now) => { if (f.lastDir !== tok) { f.lastDir = tok; f.buf.push({ tok, t: now }); if (f.buf.length > 8) f.buf.shift(); } };
@@ -8996,8 +8996,8 @@ async function fightMatch(M, pc, ec, lv) {
           if (a.dashA) f.x += f.dir * a.dashA * F.spd * dt;
           if (a.sk === 'warp' && !f.warped) { f.warped = true; f.x = Math.max(X0, Math.min(X1, o.x + o.dir * 46)); f.dir = -f.dir; spark(f.x, f.y - 36, '#ff8ae0', 10); }
           if (a.up && f.ground) { f.vy = -330; f.ground = false; }
-          if (a.spawn && !f.spawned) { f.spawned = true; shots.push({ x: f.x + f.dir * 24, y: f.y - 38, vx: f.dir * (a.big ? 260 : 230), dmg: a.dmg, col: a.col || '#7ad8ff', by: f, r: a.super ? 22 : a.big ? 15 : 10, life: 2.2 }); if (f.ch === 7) shots.push({ x: f.x + f.dir * 24, y: f.y - 60, vx: f.dir * 190, dmg: a.dmg, col: a.col || '#fff', by: f, r: 8, life: 2.2 }); }
-          if (a.bolt && !f.spawned) { f.spawned = true; shots.push({ bolt: true, x: o.x, t: 0, dmg: a.dmg, by: f, col: '#fff27a', life: .6 }); }
+          if (a.spawn && !f.spawned) { f.spawned = true; shots.push({ x: f.x + f.dir * 24, y: f.y - 38, vx: f.dir * (a.big ? 260 : 230), dmg: a.dmg, col: a.col || '#7ad8ff', nm: a.name, sup: !!a.super, by: f, r: a.super ? 22 : a.big ? 15 : 10, life: 2.2 }); if (f.ch === 7) shots.push({ x: f.x + f.dir * 24, y: f.y - 60, vx: f.dir * 190, dmg: a.dmg, col: a.col || '#fff', nm: a.name, sup: !!a.super, by: f, r: 8, life: 2.2 }); }
+          if (a.bolt && !f.spawned) { f.spawned = true; shots.push({ bolt: true, x: o.x, t: 0, dmg: a.dmg, nm: a.name, gy: GY, by: f, col: '#fff27a', life: .6 }); }
           if (!f.hit || (a.multi && Math.floor((f.at - a.su) / (a.ac / a.multi)) > (f.hitN || 0))) {
             const dx = (o.x - f.x) * f.dir, inRange = a.rng > 0 && dx > -6 && dx < a.rng + 14 && Math.abs(o.y - f.y) < (a.air ? 70 : 52);
             const airHit = !o.ground && a.h === 'l' ? false : true;
@@ -9018,7 +9018,7 @@ async function fightMatch(M, pc, ec, lv) {
         if (inp.G) { f.st = 'block'; f.crouchB = !!inp.D; f.stun = .05; f.vx = 0; f.wv = 0; }
         else if (inp.D) { f.st = 'crouch'; f.vx = 0; f.wv = 0; }
         else if (bw && (o.st === 'atk' || o.st === 'sp' || (o.shotNear))) { f.st = 'block'; f.crouchB = false; f.stun = .05; f.vx = 0; f.wv = 0; }
-        else { const tg = (fw ? 1 : bw ? -.78 : 0) * 132 * F.spd; f.wv = (f.wv || 0) + (tg - (f.wv || 0)) * Math.min(1, dt * 16); if (Math.abs(f.wv) < 2 && !tg) f.wv = 0; f.x += f.dir * f.wv * dt; f.walkD = (f.walkD || 0) + Math.abs(f.wv * dt); f.st = Math.abs(f.wv) > 4 ? 'walk' : 'idle'; }
+        else { const tg = (fw ? 1 : bw ? -.78 : 0) * 132 * F.spd; f.wv = (f.wv || 0) + (tg - (f.wv || 0)) * Math.min(1, dt * (Math.abs(tg) > Math.abs(f.wv || 0) ? 7.5 : 11)); /* 人の ように じわっと 加速・止まる */ if (Math.abs(f.wv) < 2 && !tg) f.wv = 0; f.x += f.dir * f.wv * dt; f.walkD = (f.walkD || 0) + Math.abs(f.wv * dt); f.st = Math.abs(f.wv) > 4 ? 'walk' : 'idle'; }
         if (inp.U && f.st !== 'crouch' && !inp.G) { f.vy = -390; f.ground = false; f.st = 'jump'; f.vx = fw ? f.dir * 120 : bw ? -f.dir * 105 : 0; f.wv = 0; }
       } else { f.vy += 1050 * dt; f.y += f.vy * dt; f.x += f.vx * dt; if (f.y >= GY) { f.y = GY; f.vy = 0; f.ground = true; f.st = 'idle'; f.vx = 0; } }
       if (f.st === 'block' && !inp.G && !(bw && (o.st === 'atk' || o.st === 'sp'))) f.st = 'idle';
@@ -9067,7 +9067,7 @@ async function fightMatch(M, pc, ec, lv) {
       // 描画
       c.fillStyle = 'rgba(0,0,0,.35)'; [P, E].forEach(f => { c.beginPath(); c.ellipse(f.x, GY + 3, 20 - (GY - f.y) * .08, 5, 0, 0, TAU); c.fill(); });
       const order = [P, E].sort((a, b) => a.y - b.y); order.forEach(f => drawFighter(c, f, t));
-      shots.forEach(s => { if (s.bolt) { const a = s.t < .35 ? .3 + .3 * Math.sin(t * 40) : 1; c.strokeStyle = 'rgba(255,242,122,' + a + ')'; c.lineWidth = s.t < .35 ? 2 : 10; c.shadowColor = '#fff27a'; c.shadowBlur = 20; c.beginPath(); let yy = 0; c.moveTo(s.x, 0); while (yy < GY) { yy += 30; c.lineTo(s.x + (Math.random() - .5) * 22, yy); } c.stroke(); c.shadowBlur = 0; return; } c.save(); c.globalCompositeOperation = 'lighter'; const dr = s.vx > 0 ? -1 : 1; for (let k = 6; k >= 1; k--) { c.globalAlpha = .12 * (7 - k); c.fillStyle = s.col; c.beginPath(); c.arc(s.x + dr * k * 7, s.y + Math.sin(t * 30 + k) * 2, s.r * (1 - k * .1), 0, TAU); c.fill(); } c.globalAlpha = 1; const rg2 = c.createRadialGradient(s.x, s.y, 1, s.x, s.y, s.r * 1.9); rg2.addColorStop(0, '#fff'); rg2.addColorStop(.35, s.col); rg2.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = rg2; c.beginPath(); c.arc(s.x, s.y, s.r * 1.9, 0, TAU); c.fill(); c.restore(); });
+      shots.forEach(s => { if (window.__fxShot && window.__fxShot(c, s, t)) return; if (s.bolt) { const a = s.t < .35 ? .3 + .3 * Math.sin(t * 40) : 1; c.strokeStyle = 'rgba(255,242,122,' + a + ')'; c.lineWidth = s.t < .35 ? 2 : 10; c.shadowColor = '#fff27a'; c.shadowBlur = 20; c.beginPath(); let yy = 0; c.moveTo(s.x, 0); while (yy < GY) { yy += 30; c.lineTo(s.x + (Math.random() - .5) * 22, yy); } c.stroke(); c.shadowBlur = 0; return; } c.save(); c.globalCompositeOperation = 'lighter'; const dr = s.vx > 0 ? -1 : 1; for (let k = 6; k >= 1; k--) { c.globalAlpha = .12 * (7 - k); c.fillStyle = s.col; c.beginPath(); c.arc(s.x + dr * k * 7, s.y + Math.sin(t * 30 + k) * 2, s.r * (1 - k * .1), 0, TAU); c.fill(); } c.globalAlpha = 1; const rg2 = c.createRadialGradient(s.x, s.y, 1, s.x, s.y, s.r * 1.9); rg2.addColorStop(0, '#fff'); rg2.addColorStop(.35, s.col); rg2.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = rg2; c.beginPath(); c.arc(s.x, s.y, s.r * 1.9, 0, TAU); c.fill(); c.restore(); });
       for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; if (s.txt != null) { s.life -= dt; if (s.life <= 0) { sparks.splice(i, 1); continue; } s.y += s.vy * dt; c.save(); c.globalAlpha = Math.min(1, s.life * 2.2); ctext(c, String(s.txt), s.x, s.y, s.big ? 20 : 14, s.big ? '#ff8a3a' : '#fff6a0', 'center', 900, '#400'); c.restore(); continue; } if (s.ring) { s.life -= dt; if (s.life <= 0) { sparks.splice(i, 1); continue; } const q = 1 - s.life / .3, m = s.big ? 1.5 : 1; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - q; c.strokeStyle = s.col; c.lineWidth = (5 * (1 - q) + 1) * m; c.beginPath(); c.arc(s.x, s.y, (6 + q * 26) * m, 0, TAU); c.stroke(); for (let k = 0; k < 8; k++) { const a = k * TAU / 8 + s.rot, r0 = (8 + q * 12) * m, r1 = (16 + q * 30) * m; c.beginPath(); c.moveTo(s.x + Math.cos(a) * r0, s.y + Math.sin(a) * r0); c.lineTo(s.x + Math.cos(a) * r1, s.y + Math.sin(a) * r1); c.stroke(); } c.fillStyle = '#fff'; c.globalAlpha = (1 - q) * .9; c.beginPath(); c.arc(s.x, s.y, 7 * (1 - q) * m, 0, TAU); c.fill(); c.restore(); continue; } s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 500 * dt; s.life -= dt; if (s.life <= 0) { sparks.splice(i, 1); continue; } c.fillStyle = s.col; c.globalAlpha = Math.min(1, s.life * 3); c.fillRect(s.x, s.y, 3, 3); c.globalAlpha = 1; }
       [P, E].forEach(f => { if (f.spT > 0) { f.spT -= dt; if (f.spName) { c.save(); c.globalAlpha = Math.min(1, f.spT * 3); ctext(c, f.spName, f.x, f.y - 108, 12, '#ffe9a0', 'center', 900, '#000'); c.restore(); } } });
       if (flash > 0) { flash -= dt; c.fillStyle = 'rgba(255,255,255,' + Math.min(.5, flash * 3) + ')'; c.fillRect(-200, -200, 800, 700); }
@@ -11996,7 +11996,7 @@ function sfHud(c, t, P, E, timer, dt, lv) {
     c.fillStyle = '#e8283a'; c.fillRect(fx(f.hpTr), 10, fw(f.hpTr), 16);
     const gg = c.createLinearGradient(0, 10, 0, 26); const low = pr < .3; gg.addColorStop(0, low ? '#ff9a7a' : '#fff7a0'); gg.addColorStop(.5, low ? '#ff3a3a' : '#ffc82a'); gg.addColorStop(1, low ? '#b01a1a' : '#e88a0a'); c.fillStyle = gg; c.fillRect(fx(pr), 10, fw(pr), 16);
     c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(fx(pr), 11, fw(pr), 3); if (low && Math.sin(t * 14) > 0) { c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(fx(pr), 10, fw(pr), 16); }
-    c.restore(); c.strokeStyle = '#c8b8ff'; c.lineWidth = 1.2; para(x0, w, 10, 16); c.stroke();
+    c.restore(); c.strokeStyle = '#c8b8ff'; c.lineWidth = 1.2; para(x0, w, 10, 16); c.stroke(); ctext(c, Math.max(0, Math.ceil(f.hp)) + ' / ' + Math.round(f.hpMax), right ? x0 + 8 : x1 - 8, 22, 8, '#1a0a00', right ? 'left' : 'right', 900);
     // ドライブゲージ(ULT)
     const sg = Math.min(1, f.sg / 100), full = f.sg >= 100; const segs = 6; for (let i = 0; i < segs; i++) { const sw = (w - 5 * 2) / segs, sx = right ? x1 - (i + 1) * (sw + 2) + 2 : x0 + i * (sw + 2); const fill = Math.max(0, Math.min(1, sg * segs - i)); c.fillStyle = '#0a0414'; c.fillRect(sx, 30, sw, 6); c.fillStyle = full ? (Math.sin(t * 12) > 0 ? '#fff27a' : '#ffa02a') : '#3adf8a'; c.fillRect(sx + .5, 30.5, (sw - 1) * fill, 5); }
     // 名前
@@ -22705,10 +22705,7 @@ const SF_FX = [];
       e.sp.forEach(p => { const d = p.v * e.t; c.fillStyle = Math.random() < .5 ? e.ac : e.col; c.beginPath(); c.arc(e.x + Math.cos(p.a) * d, e.y + Math.sin(p.a) * d, p.s, 0, TAU); c.fill(); }); }
     c.restore(); }
   const r = _h.apply(this, arguments);
-  /* 体力ゲージ(大きく・数字つき)— ステージの 下に */
-  [[P, 8, 172, '#7ab0ff'], [E, 188, 352, '#ff8a8a']].forEach(([f, x0, x1, col]) => { const w = x1 - x0, pr = Math.max(0, f.hp / f.hpMax), y = 316; c.save(); c.fillStyle = 'rgba(0,0,0,.72)'; rr(c, x0 - 2, y - 2, w + 4, 26, 6); c.fill(); c.fillStyle = '#3a1020'; c.fillRect(x0, y + 10, w, 12);
-    const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, pr < .3 ? '#ff4a4a' : '#5aff8a'); g.addColorStop(1, pr < .3 ? '#ff9a4a' : '#d8ff5a'); c.fillStyle = g; c.fillRect(f === E ? x1 - w * pr : x0, y + 10, w * pr, 12);
-    c.strokeStyle = col; c.lineWidth = 1.5; c.strokeRect(x0, y + 10, w, 12); ctext(c, (FIGHTERS[f.ch] || {}).n || '', f === E ? x1 - 2 : x0 + 2, y + 5, 10, col, f === E ? 'right' : 'left', 900, '#000'); ctext(c, 'HP ' + Math.max(0, Math.ceil(f.hp)) + ' / ' + Math.round(f.hpMax), f === E ? x0 + 2 : x1 - 2, y + 5, 10, '#fff', f === E ? 'left' : 'right', 800, '#000'); c.restore(); });
+  /* 体力の 数字は 上の ゲージに まとめた(下の 重複ゲージは 削除) */
   return r; }; }
 /* 生成イラスト(Sonnet が 描写を 書き、fal.ai で 生成)が あれば 対戦中の キャラを 絵で 描く。なければ これまでの 描画 */
 const _df0 = drawFighter;
@@ -24275,6 +24272,151 @@ async function gcTournament(M, kind, world, pick, play) {
     const B0 = bugS(); if (!Object.keys(B0.own).length) { await talk([{ who: '', text: 'まずは いつもの バトルで カードを 手に入れよう!' }]); continue; }
     await gcTournament(M, 'bug', a === 'tw', async () => { const ids = Object.keys(B0.own).map(Number).sort((x, y) => BUGS[y].rar - BUGS[x].rar || x - y); const pk = await waitAct('<h2>大会で つかう カード</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' + ids.map(i => '<button data-act="c' + i + '" style="background:none;border:0;padding:0">' + bugImg(i) + '</button>').join('') + '</div><div class="list"><button class="btn" data-act="back">もどる</button></div>'); return pk === 'back' ? null : BUGS[+pk.slice(1)]; },
       async (mine, op, rd) => { if (op.bug == null) { const lo = [0, 2, 4][op.lv], hi = [1, 3, 5][op.lv] + (a === 'tw' && rd >= 3 ? 0 : 0), pool = BUGS.filter(b => b.rar >= lo && b.rar <= hi); op.bug = (pool.length ? pool : BUGS)[Math.floor(Math.random() * (pool.length || BUGS.length))]; } const r = await bugBattle(mine, op.bug); return r === 'quit' ? 'quit' : !!r; }); } }; }
+/* =====================================================================
+   V146: 格闘ゲームの 見た目と 動き — 試合会場の 雰囲気(スポットライト・観客・床の つや・ほこり)、
+   キャラ どうしが 重ならない(押しあい)、人間らしい 動き(体重移動の 傾き・歩きの 上下・着地の しずみ・呼吸)
+   ===================================================================== */
+{ const _fs = window.fightStage; window.fightStage = function (c, t, GY, ec, P, E) {
+  const r = _fs.apply(this, arguments);
+  try {
+    /* 押しあい: 地上で 近づきすぎたら おたがいを 押しもどす */
+    if (P && E && P.st !== 'ko' && E.st !== 'ko') { const d = E.x - P.x, ad = Math.abs(d), MIN = 48; if (ad < MIN && Math.abs(P.y - E.y) < 40) { const push = (MIN - ad) / 2, s0 = d >= 0 ? 1 : -1; P.x = Math.max(22, Math.min(338, P.x - s0 * push)); E.x = Math.max(22, Math.min(338, E.x + s0 * push)); } }
+    /* スポットライト・観客の シルエット・床の つや・舞う ほこり */
+    c.save(); const hz = GY - 118;
+    for (let i = 0; i < 2; i++) { const x = i ? 300 : 60, sw = Math.sin(t * .6 + i * 2) * 30; const g = c.createLinearGradient(x, 0, x + sw, GY); g.addColorStop(0, 'rgba(255,240,200,.16)'); g.addColorStop(1, 'rgba(255,240,200,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(x - 8, 0); c.lineTo(x + 8, 0); c.lineTo(x + sw + 70, GY); c.lineTo(x + sw - 70, GY); c.closePath(); c.fill(); }
+    c.fillStyle = 'rgba(10,6,24,.55)'; for (let i = 0; i < 46; i++) { const x = i * 8 + 2, b = Math.max(0, Math.sin(t * 5 + i * 1.7)) * 2.5, y = hz + 6 + (i % 3) * 3 - b; c.beginPath(); c.arc(x, y, 3.4, 0, TAU); c.fill(); c.fillRect(x - 3.5, y + 2, 7, 7); }
+    const fg = c.createLinearGradient(0, GY - 6, 0, GY + 24); fg.addColorStop(0, 'rgba(255,255,255,.10)'); fg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = fg; c.fillRect(0, GY - 6, 360, 30);
+    c.strokeStyle = 'rgba(255,255,255,.06)'; c.lineWidth = 1; for (let i = -6; i <= 6; i++) { c.beginPath(); c.moveTo(180 + i * 18, GY); c.lineTo(180 + i * 60, GY + 40); c.stroke(); }
+    for (let i = 0; i < 14; i++) { const x = (i * 53 + t * (6 + i % 4)) % 360, y = 60 + (i * 37 + Math.sin(t + i) * 10) % (GY - 70); c.fillStyle = 'rgba(255,240,210,' + (.15 + .15 * Math.sin(t * 2 + i)) + ')'; c.fillRect(x, y, 1.5, 1.5); }
+    const vg = c.createRadialGradient(180, GY * .55, 80, 180, GY * .55, 260); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(8,0,24,.38)'); c.fillStyle = vg; c.fillRect(0, 0, 360, GY + 40);
+    c.restore();
+  } catch (e) { }
+  return r; }; }
+{ const _dfx = drawFighter; drawFighter = function (c, f, t) {
+  try {
+    /* 体重移動: 進む 方向へ 少し 前傾、歩くと 上下、着地で しずむ、立ち止まると ゆっくり 呼吸 */
+    const now = performance.now() / 1000, dt = Math.min(.05, now - (f._lt || now)); f._lt = now;
+    const v = f.ground !== false ? (f.dir || 1) * (f.wv || 0) : (f.vx || 0), sp = Math.abs(v);
+    f._ph = (f._ph || 0) + sp * dt * .09; if (f._air && f.ground !== false) { f._land = .14; } f._air = f.ground === false; f._land = Math.max(0, (f._land || 0) - dt);
+    const lean = Math.max(-.07, Math.min(.07, v / 132 * .055)), bob = f.st === 'walk' || sp > 8 ? -Math.abs(Math.sin(f._ph * Math.PI)) * 2.2 : Math.sin(now * 2.2 + (f.ch || 0)) * .8, sq = f._land > 0 ? f._land / .14 * .08 : 0;
+    c.save(); c.translate(f.x, f.y); c.rotate(lean); c.scale(1 + sq * .6, 1 - sq); c.translate(-f.x, -f.y + bob);
+    const r = _dfx.apply(this, arguments); c.restore();
+    try { const self = this, drawG = () => { c.save(); c.translate(f.x, f.y); c.rotate(lean); c.translate(-f.x, -f.y); _dfx.call(self, c, f, t); c.restore(); }; fxMelee(c, f, dt, drawG); fxParts(c, f, dt); } catch (e) { }
+    return r;
+  } catch (e) { try { c.restore(); } catch (e2) { } return _dfx.apply(this, arguments); }
+}; }
+/* =====================================================================
+   V147: 技ごとの 固有エフェクト — 12人 × 2技(+超必殺)に それぞれ 専用の 演出
+   飛び道具: 風の うず / 棒の 衝撃波 / 星 / 炎 / 月 / 三日月 / 手裏剣 / 雷(枝分かれ+地面の 衝撃)
+   近接: ためのオーラ → 発動中の 軌跡(昇り斬り・爪・鉄拳)・連打の 着弾・突進の 残像と 砂ぼこり・投げの 地割れ・瞬間移動の 煙と 分身
+   ===================================================================== */
+const FXK = [['wind', 'windKick'], ['hail', 'whirl'], ['quake', 'charge'], ['staff', 'heaven'], ['fists', 'hook'], ['starWarp', 'star'], ['fire', 'claw'], ['moon', 'crescent'], ['thunder', 'spark'], ['bear', 'sumo'], ['shuriken', 'shadow'], ['iron', 'megaton']];
+const FXC = { wind: '#9affd8', windKick: '#9affd8', hail: '#bfe8ff', whirl: '#c8ffe8', quake: '#c8a060', charge: '#e0b070', staff: '#d8b8ff', heaven: '#f0e0ff', fists: '#ff5a4a', hook: '#ff7a3a', starWarp: '#ffe9a0', star: '#ffe9a0', fire: '#ff7a2a', claw: '#ffb02a', moon: '#d8c8ff', crescent: '#ffe9a0', thunder: '#fff27a', spark: '#ffe02a', bear: '#d89a50', sumo: '#e0a060', shuriken: '#d8d8e8', shadow: '#a080ff', iron: '#e8d8a0', megaton: '#ffd23a' };
+function fxStyle(ch, nm) { const F = FIGHTERS[ch], K = FXK[ch]; if (!F || !K) return null; return F.s2 && nm === F.s2[0] ? K[1] : K[0]; }
+function fxRgba(h, a) { h = String(h || '#fff').replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); const n = parseInt(h, 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+function fxStarPath(c, x, y, r, rot, n, inner) { c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, rr = i % 2 ? r * (inner || .45) : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); }
+function fxPart(o, p) { (o._fxp = o._fxp || []).push(Object.assign({ life: .5, max: .5, sz: 2, vx: 0, vy: 0, g: 0, k: 'dot' }, p, { max: p.life || .5 })); if (o._fxp.length > 160) o._fxp.splice(0, o._fxp.length - 160); }
+function fxParts(c, o, dt) {
+  const L = o._fxp; if (!L || !L.length) return; c.save(); c.globalCompositeOperation = 'lighter';
+  for (let i = L.length - 1; i >= 0; i--) { const p = L[i]; p.life -= dt; if (p.life <= 0) { L.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; const a = Math.max(0, p.life / p.max);
+    if (p.k === 'dust') { c.globalCompositeOperation = 'source-over'; c.fillStyle = fxRgba(p.col, .35 * a); c.beginPath(); c.arc(p.x, p.y, p.sz * (1.6 - a * .6), 0, TAU); c.fill(); c.globalCompositeOperation = 'lighter'; }
+    else if (p.k === 'star') { c.fillStyle = fxRgba(p.col, a); fxStarPath(c, p.x, p.y, p.sz, p.life * 8, 4, .35); c.fill(); }
+    else if (p.k === 'hex') { c.strokeStyle = fxRgba(p.col, a); c.lineWidth = 1.2; c.beginPath(); for (let j = 0; j < 3; j++) { const an = j * Math.PI / 3 + p.life * 4; c.moveTo(p.x - Math.cos(an) * p.sz, p.y - Math.sin(an) * p.sz); c.lineTo(p.x + Math.cos(an) * p.sz, p.y + Math.sin(an) * p.sz); } c.stroke(); }
+    else if (p.k === 'line') { c.strokeStyle = fxRgba(p.col, a * .8); c.lineWidth = p.sz; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .06, p.y - p.vy * .06); c.stroke(); }
+    else if (p.k === 'ring') { c.strokeStyle = fxRgba(p.col, a * .9); c.lineWidth = 2 + 3 * a; c.beginPath(); c.ellipse(p.x, p.y, p.sz * (2 - a) * 1.6, p.sz * (2 - a) * .45, 0, 0, TAU); c.stroke(); }
+    else if (p.k === 'rock') { c.globalCompositeOperation = 'source-over'; c.fillStyle = fxRgba(p.col, Math.min(1, a * 1.5)); c.save(); c.translate(p.x, p.y); c.rotate(p.life * 9); c.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * .7); c.restore(); c.globalCompositeOperation = 'lighter'; }
+    else { c.fillStyle = fxRgba(p.col, a); c.beginPath(); c.arc(p.x, p.y, p.sz * (.5 + a * .5), 0, TAU); c.fill(); } }
+  c.restore(); }
+/* ---- 飛び道具 ---- */
+window.__fxShot = function (c, s, t) {
+  try {
+    const st = s.by ? fxStyle(s.by.ch, s.nm) : null; if (!st) return false;
+    const now = performance.now() / 1000, dt = Math.min(.05, now - (s._lt || now)); s._lt = now; s._age = (s._age || 0) + dt;
+    if (s.bolt) {
+      const pre = s.t < .35, gx = s.x, GYb = s.gy || 304; c.save(); c.globalCompositeOperation = 'lighter';
+      if (pre) { const a = .25 + .25 * Math.sin(t * 40); c.fillStyle = fxRgba('#fff27a', a * .5); c.beginPath(); c.ellipse(gx, GYb, 26, 6, 0, 0, TAU); c.fill(); c.strokeStyle = fxRgba('#fff27a', a); c.lineWidth = 1.5; for (let i = 0; i < 5; i++) { const an = t * 6 + i * 1.256; c.beginPath(); c.moveTo(gx + Math.cos(an) * 30, GYb + Math.sin(an) * 8); c.lineTo(gx + Math.cos(an) * 12, GYb + Math.sin(an) * 3); c.stroke(); } c.restore(); return true; }
+      if (!s._seg || Math.random() < .5) { const seg = []; let x = gx, y = 0; while (y < GYb) { y += 18 + Math.random() * 14; x = gx + (Math.random() - .5) * 26; seg.push([x, Math.min(y, GYb)]); } s._seg = seg; s._br = [0, 1].map(() => { const st0 = seg[2 + Math.floor(Math.random() * (seg.length - 4))] || seg[0]; const b = [st0]; let bx = st0[0], by = st0[1]; const dir = Math.random() < .5 ? -1 : 1; for (let k = 0; k < 4; k++) { bx += dir * (8 + Math.random() * 12); by += 10 + Math.random() * 12; b.push([bx, by]); } return b; }); }
+      const path = (pts, x0, y0) => { c.beginPath(); c.moveTo(x0, y0); pts.forEach(p => c.lineTo(p[0], p[1])); c.stroke(); };
+      c.shadowColor = '#fff27a'; c.shadowBlur = 24; c.strokeStyle = 'rgba(255,240,120,.55)'; c.lineWidth = 14; path(s._seg, gx, 0); c.strokeStyle = '#fffbe0'; c.lineWidth = 4; path(s._seg, gx, 0);
+      c.lineWidth = 2; c.strokeStyle = 'rgba(255,250,200,.85)'; s._br.forEach(b => path(b.slice(1), b[0][0], b[0][1]));
+      const fl = c.createRadialGradient(gx, GYb, 2, gx, GYb, 60); fl.addColorStop(0, 'rgba(255,255,230,.9)'); fl.addColorStop(1, 'rgba(255,240,120,0)'); c.fillStyle = fl; c.beginPath(); c.ellipse(gx, GYb, 60, 18, 0, 0, TAU); c.fill();
+      c.shadowBlur = 0; c.restore();
+      if (!s._boom) { s._boom = 1; for (let i = 0; i < 18; i++) fxPart(s.by, { x: gx, y: GYb - 4, vx: (Math.random() - .5) * 260, vy: -Math.random() * 220, g: 600, col: i % 3 ? '#fff27a' : '#ffffff', life: .45, sz: 2, k: i % 2 ? 'line' : 'dot' }); fxPart(s.by, { x: gx, y: GYb, col: '#fff27a', life: .4, sz: 22, k: 'ring' }); }
+      return true;
+    }
+    const dr = s.vx > 0 ? 1 : -1, R = s.r * (s.sup ? 1.25 : 1), x = s.x, y = s.y, col = FXC[st] || s.col;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const glow = (rad, a) => { const g = c.createRadialGradient(x, y, 1, x, y, rad); g.addColorStop(0, fxRgba('#ffffff', a)); g.addColorStop(.35, fxRgba(col, a * .8)); g.addColorStop(1, fxRgba(col, 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y, rad, 0, TAU); c.fill(); };
+    if (st === 'wind') {
+      glow(R * 1.8, .55); c.lineWidth = 2.2; for (let k = 0; k < 3; k++) { const a0 = -t * 14 * dr + k * 2.09; c.strokeStyle = fxRgba(k ? col : '#ffffff', .85 - k * .2); c.beginPath(); c.arc(x, y, R * (.7 + k * .35), a0, a0 + 1.9); c.stroke(); }
+      for (let k = 1; k <= 5; k++) { c.strokeStyle = fxRgba(col, .45 - k * .07); c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - dr * (R + k * 8), y + Math.sin(t * 20 + k) * R * .7); c.quadraticCurveTo(x - dr * (R + k * 8 + 10), y, x - dr * (R + k * 8 + 18), y - Math.sin(t * 20 + k) * R * .5); c.stroke(); }
+      if (Math.random() < .5) fxPart(s.by, { x: x - dr * R, y: y + (Math.random() - .5) * R * 2, vx: -dr * 40, vy: (Math.random() - .5) * 40, col, life: .4, sz: 3, k: 'hex' });
+    } else if (st === 'staff') {
+      for (let k = 0; k < 3; k++) { const ph = ((t * 3 + k / 3) % 1); c.strokeStyle = fxRgba(col, (1 - ph) * .9); c.lineWidth = 3 - ph * 2; c.beginPath(); c.ellipse(x - dr * ph * 18, y, R * .5 + ph * 4, R * (1.2 + ph * 1.6), 0, dr > 0 ? -1.3 : 1.84, dr > 0 ? 1.3 : 4.44); c.stroke(); }
+      c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, R * .5, R * 1.3, 0, dr > 0 ? -1.2 : 1.94, dr > 0 ? 1.2 : 4.34); c.stroke(); glow(R * 1.2, .35);
+    } else if (st === 'star') {
+      glow(R * 2.2, .5); c.fillStyle = '#fffbe8'; fxStarPath(c, x, y, R * 1.1, t * 9, 5, .45); c.fill(); c.strokeStyle = col; c.lineWidth = 1.5; c.stroke();
+      if (Math.random() < .7) fxPart(s.by, { x: x - dr * R * .6, y: y + (Math.random() - .5) * R, vx: -dr * (30 + Math.random() * 40), vy: (Math.random() - .5) * 50, col: Math.random() < .5 ? col : '#ffffff', life: .5, sz: 2.4 + Math.random() * 2, k: 'star' });
+    } else if (st === 'fire') {
+      for (let k = 0; k < 14; k++) { const q = k / 14, fx = x - dr * q * R * 3.2 + Math.sin(t * 30 + k * 2.1) * 2, fy = y + Math.sin(t * 25 + k) * q * R * .8 - q * 4, rr = R * (1.15 - q * .8); c.fillStyle = q < .2 ? 'rgba(255,250,210,.55)' : q < .5 ? 'rgba(255,170,40,' + (.5 - q * .3) + ')' : 'rgba(230,60,20,' + (.4 - q * .35) + ')'; c.beginPath(); c.arc(fx, fy, rr, 0, TAU); c.fill(); }
+      glow(R * 1.6, .6); if (Math.random() < .8) fxPart(s.by, { x, y: y + (Math.random() - .5) * R, vx: -dr * (20 + Math.random() * 50), vy: -30 - Math.random() * 60, col: Math.random() < .5 ? '#ffb02a' : '#ff5a1a', life: .5 + Math.random() * .3, sz: 1.8, k: 'dot' });
+    } else if (st === 'moon' || st === 'crescent') {
+      const big = st === 'crescent', rr = R * (big ? 1.5 : 1.1), rot = big ? t * 10 * dr : -.3 * dr;
+      for (let k = 3; k >= 1; k--) { c.globalAlpha = .18 * (4 - k); c.fillStyle = col; c.save(); c.translate(x - dr * k * 9, y); c.rotate(rot - k * .2 * dr); c.beginPath(); c.arc(0, 0, rr, -1.2, 1.2 + Math.PI * .0, false); c.arc(rr * .45, 0, rr * .82, 1.25, -1.25, true); c.closePath(); c.fill(); c.restore(); }
+      c.globalAlpha = 1; glow(rr * 1.5, .35); c.save(); c.translate(x, y); c.rotate(rot); c.shadowColor = col; c.shadowBlur = 14; c.fillStyle = '#fffdf0'; c.beginPath(); c.arc(0, 0, rr, -1.2, 1.2); c.arc(rr * .45, 0, rr * .82, 1.25, -1.25, true); c.closePath(); c.fill(); c.shadowBlur = 0; c.restore();
+      if (Math.random() < .4) fxPart(s.by, { x, y: y + (Math.random() - .5) * rr * 2, vx: -dr * 20, vy: (Math.random() - .5) * 20, col: '#ffffff', life: .6, sz: 1.6, k: 'star' });
+    } else if (st === 'shuriken') {
+      c.globalCompositeOperation = 'source-over'; for (let k = 1; k <= 3; k++) { c.strokeStyle = 'rgba(220,220,240,' + (.35 - k * .1) + ')'; c.lineWidth = 2; c.beginPath(); c.arc(x - dr * k * 5, y, R * 1.1, 0, TAU); c.stroke(); }
+      c.save(); c.translate(x, y); c.rotate(t * 30 * dr); const g = c.createLinearGradient(-R, -R, R, R); g.addColorStop(0, '#f4f4ff'); g.addColorStop(.5, '#8a8aa0'); g.addColorStop(1, '#3a3a4a'); c.fillStyle = g; fxStarPath(c, 0, 0, R * 1.25, 0, 4, .3); c.fill(); c.fillStyle = '#1a1a24'; c.beginPath(); c.arc(0, 0, R * .22, 0, TAU); c.fill(); c.restore();
+      c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1; for (let k = 0; k < 3; k++) { const yy = y + (k - 1) * R * .7; c.beginPath(); c.moveTo(x - dr * R * 1.4, yy); c.lineTo(x - dr * (R * 1.4 + 22 + k * 6), yy); c.stroke(); }
+    } else { c.restore(); return false; }
+    c.restore(); return true;
+  } catch (e) { return false; }
+};
+/* ---- 近接・移動の 技 ---- */
+function fxMelee(c, f, dt, ghost) {
+  const a = f.atk, st = (f.st === 'sp' || (a && a.kind === 's')) && a ? fxStyle(f.ch, a.name) : null;
+  const col = st ? FXC[st] : null, dir = f.dir || 1, x = f.x, y = f.y;
+  if (st) {
+    const at = f.at || 0, su = a.su, ac = a.ac, act = at >= su && at < su + ac, q = act ? (at - su) / ac : 0, post = at >= su + ac ? (at - su - ac) / Math.max(.01, a.rc) : 0;
+    /* ため: オーラ */
+    if (at < su + .02) { c.save(); c.globalCompositeOperation = 'lighter'; const k = Math.min(1, at / Math.max(.01, su)), g = c.createRadialGradient(x, y - 40, 4, x, y - 40, 56); g.addColorStop(0, fxRgba(col, .32 * k)); g.addColorStop(1, fxRgba(col, 0)); c.fillStyle = g; c.beginPath(); c.ellipse(x, y - 40, 40, 58, 0, 0, TAU); c.fill(); c.restore(); if (Math.random() < .6) { const an = Math.random() * TAU; fxPart(f, { x: x + Math.cos(an) * 36, y: y - 40 + Math.sin(an) * 48, vx: -Math.cos(an) * 90, vy: -Math.sin(an) * 110, col, life: .3, sz: 1.6, k: 'line' }); } }
+    const sk = a.sk;
+    if (sk === 'rise' && (act || post < .6)) {
+      const al = act ? 1 : 1 - post / .6, prog = act ? q : 1; c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x + dir * 10, y);
+      const arc = (rad, w, cl, off) => { c.strokeStyle = cl; c.lineWidth = w; c.beginPath(); const s0 = dir > 0 ? Math.PI * .55 : Math.PI * .45, e0 = dir > 0 ? -Math.PI * .45 : -Math.PI * .55 + Math.PI * 2; const e = s0 + ((dir > 0 ? -1 : 1) * Math.PI) * prog; c.arc(off * dir, -40, rad, s0, e, dir > 0); c.stroke(); };
+      if (st === 'claw') { for (let k = 0; k < 3; k++) arc(34 + k * 7, 3, fxRgba(k === 1 ? '#fff3c0' : col, .9 * al), k * 4 - 4); }
+      else if (st === 'heaven') { c.shadowColor = col; c.shadowBlur = 16; c.strokeStyle = fxRgba('#ffffff', .9 * al); c.lineWidth = 5; c.beginPath(); c.moveTo(dir * 14, 10); c.lineTo(dir * 20, -40 - 70 * prog); c.stroke(); c.strokeStyle = fxRgba(col, .6 * al); c.lineWidth = 14; c.stroke(); c.shadowBlur = 0; if (Math.random() < .6) fxPart(f, { x: x + dir * 30, y: y - 40 - 70 * prog, vx: (Math.random() - .5) * 60, vy: -40, col: '#ffffff', life: .5, sz: 2.5, k: 'star' }); }
+      else if (st === 'iron') { arc(38, 10, fxRgba(col, .45 * al), 0); arc(38, 3, fxRgba('#ffffff', .95 * al), 0); if (act && Math.random() < .8) fxPart(f, { x: x + dir * 30, y: y - 50 - Math.random() * 30, vx: dir * (60 + Math.random() * 120), vy: -Math.random() * 160, g: 500, col: '#ffe9a0', life: .4, sz: 1.5, k: 'line' }); }
+      else { arc(36, 12, fxRgba(col, .35 * al), 0); arc(36, 3, fxRgba('#ffffff', .9 * al), 0); if (Math.random() < .5) fxPart(f, { x: x + dir * 20, y: y - 20, vx: (Math.random() - .5) * 40, vy: -120, col, life: .4, sz: 3, k: 'hex' }); }
+      c.restore();
+    }
+    if (sk === 'multi' && act && Math.random() < .55) {
+      const hx = x + dir * (26 + Math.random() * 26), hy = y - 30 - Math.random() * 40;
+      if (st === 'hail') { for (let k = 0; k < 3; k++) fxPart(f, { x: hx, y: hy, vx: dir * 40 + (Math.random() - .5) * 120, vy: (Math.random() - .5) * 120, col: '#dff4ff', life: .35, sz: 4, k: 'hex' }); fxPart(f, { x: hx, y: hy, col: '#bfe8ff', life: .2, sz: 6, k: 'star' }); }
+      else { fxPart(f, { x: hx, y: hy, col: '#fff0e0', life: .16, sz: 9, k: 'star' }); for (let k = 0; k < 4; k++) { const an = Math.random() * TAU; fxPart(f, { x: hx, y: hy, vx: Math.cos(an) * 200, vy: Math.sin(an) * 200, col, life: .15, sz: 2, k: 'line' }); } }
+    }
+    if (sk === 'multi' && act && st === 'fists') { c.save(); c.globalCompositeOperation = 'lighter'; for (let k = 0; k < 3; k++) { const fx2 = x + dir * (30 + ((q * 7 + k * .33) % 1) * 22), fy = y - 44 + (k - 1) * 12; c.fillStyle = fxRgba(col, .35); c.beginPath(); c.ellipse(fx2, fy, 10, 6, 0, 0, TAU); c.fill(); } c.restore(); }
+    if (sk === 'rush' && act) {
+      if (ghost) { c.save(); c.globalAlpha = .22; const ox = f.x; for (let k = 2; k >= 1; k--) { f.x = ox - dir * k * 16; try { ghost(); } catch (e) { } } f.x = ox; c.restore(); }
+      c.save(); c.globalCompositeOperation = 'lighter'; for (let k = 0; k < 6; k++) { const ly = y - 12 - ((k * 13 + q * 40) % 70), lx = x - dir * (20 + (k * 17) % 30); c.strokeStyle = fxRgba(col, .5); c.lineWidth = 1.5; c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx - dir * (30 + k * 6), ly); c.stroke(); } c.restore();
+      if (Math.random() < .7) fxPart(f, { x: x - dir * 12, y: y - 2, vx: -dir * (40 + Math.random() * 60), vy: -20 - Math.random() * 30, col: st === 'spark' ? '#ffe02a' : '#c8b090', life: .5, sz: 5, k: st === 'spark' ? 'line' : 'dust' });
+      if (st === 'whirl') { c.save(); c.globalCompositeOperation = 'lighter'; for (let k = 0; k < 4; k++) { c.strokeStyle = fxRgba(col, .6 - k * .1); c.lineWidth = 2; c.beginPath(); c.ellipse(x, y - 14 - k * 18, 18 + k * 6, 5 + k, 0, q * 30 + k, q * 30 + k + 4); c.stroke(); } c.restore(); }
+      if (st === 'spark') { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,240,140,.85)'; c.lineWidth = 1.5; for (let k = 0; k < 3; k++) { c.beginPath(); let px = x - dir * 10, py = y - 70 + Math.random() * 60; c.moveTo(px, py); for (let j = 0; j < 4; j++) { px += dir * (6 + Math.random() * 6); py += (Math.random() - .5) * 14; c.lineTo(px, py); } c.stroke(); } c.restore(); }
+      if (st === 'megaton' || st === 'sumo' || st === 'charge') { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = fxRgba(col, .6); c.lineWidth = 3; c.beginPath(); c.arc(x + dir * 10, y - 40, 46, dir > 0 ? -.7 : Math.PI - .7, dir > 0 ? .7 : Math.PI + .7); c.stroke(); c.restore(); }
+      if (st === 'hook') { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = fxRgba(col, .8); c.lineWidth = 4; c.beginPath(); c.arc(x + dir * 18, y - 46, 26, dir > 0 ? -2.2 + q * 2 : Math.PI + 2.2 - q * 2, dir > 0 ? -.4 + q * 2 : Math.PI + .4 - q * 2, dir < 0); c.stroke(); c.restore(); }
+    }
+    if (sk === 'grab' && (act || post < .5) && !f._gq) { f._gq = 1; const big = st === 'bear'; for (let k = 0; k < 2; k++) fxPart(f, { x: x + dir * 20, y: y, col: big ? '#ffd08a' : '#e0c080', life: .5 + k * .2, sz: 22 + k * 10, k: 'ring' }); for (let k = 0; k < 12; k++) fxPart(f, { x: x + dir * 20 + (Math.random() - .5) * 30, y: y - 2, vx: (Math.random() - .5) * 200, vy: -80 - Math.random() * 200, g: 700, col: '#8a6a40', life: .7, sz: 3 + Math.random() * 3, k: 'rock' }); }
+    if (sk === 'grab' && (act || post < .8)) { c.save(); c.strokeStyle = 'rgba(40,24,10,' + (.7 * (1 - post)) + ')'; c.lineWidth = 2; for (let k = 0; k < 5; k++) { const an = -Math.PI * (.1 + k * .2); c.beginPath(); c.moveTo(x + dir * 20, y + 1); let px = x + dir * 20, py = y + 1; for (let j = 0; j < 3; j++) { px += Math.cos(an) * 12 * (k % 2 ? 1 : -1) + (j % 2 ? 4 : -4); py += 2.5; c.lineTo(px, py); } c.stroke(); } c.restore(); }
+    if (sk === 'warp') {
+      if (f.warped && !f._ws) { f._ws = 1; const ox = f._px != null ? f._px : x; for (let k = 0; k < 14; k++) fxPart(f, { x: ox + (Math.random() - .5) * 30, y: y - 10 - Math.random() * 70, vx: (Math.random() - .5) * 40, vy: -20 - Math.random() * 40, col: st === 'shadow' ? '#6a50c0' : '#ffe9a0', life: .6, sz: st === 'shadow' ? 7 : 3, k: st === 'shadow' ? 'dust' : 'star' }); for (let k = 0; k < 10; k++) fxPart(f, { x: x + (Math.random() - .5) * 30, y: y - 10 - Math.random() * 70, vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 120, col: st === 'shadow' ? '#a080ff' : '#ffffff', life: .4, sz: 2.5, k: 'star' }); f._wx = ox; f._wt = .5; }
+      if (f._wt > 0 && ghost) { f._wt -= dt; c.save(); c.globalAlpha = Math.max(0, f._wt) * (st === 'shadow' ? .9 : .5); try { if (st === 'shadow' && 'filter' in c) c.filter = 'brightness(0.15) saturate(0)'; } catch (e) { } const ox = f.x, od = f.dir; const xs = st === 'shadow' ? [f._wx, (f._wx + ox) / 2] : [f._wx]; xs.forEach(gx => { f.x = gx; f.dir = -od; try { ghost(); } catch (e) { } }); f.x = ox; f.dir = od; try { c.filter = 'none'; } catch (e) { } c.restore(); }
+    }
+  }
+  if (!f.atk || !f.warped) { f._ws = 0; }
+  if (!f.atk) f._gq = 0;
+  if (!(f.st === 'sp' && f.warped)) f._px = f.x;
+}
 /* =====================================================================
    V136: 本編の 選択場面を ふやす —
    ・道中の 場面(戦い 以外): 各ステージの 手前に 2つ(1章 およそ 10場面)。町・野営・旅の 人・仲間との 会話 など
