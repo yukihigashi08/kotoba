@@ -8291,7 +8291,7 @@ function monPic(id) {
     try { for (const k in _monImg) if (k.split(':')[0] === String(id)) delete _monImg[k]; } catch (e) { }
     /* もう 画面に 出ている 仮の 絵(自動で 描いた もの)を 図鑑の 絵に 差しかえる */
     try { document.querySelectorAll('img').forEach(el => { const r = _monRev[el.src]; if (r && String(r[0]) === String(id)) el.src = monImg(id, r[1]); }); } catch (e) { }
-    (im._wait || []).forEach(f => f()); im._wait = null; }; im.onerror = () => { im._ok = -1; (im._wait || []).forEach(f => f()); im._wait = null; }; im.src = e.image_path; }
+    (im._wait || []).forEach(f => f()); im._wait = null; }; im.onerror = () => { /* 通信が 一時的に 失敗した ときは 少し 待って 読みなおす(2回まで) */ im._try = (im._try || 0) + 1; if (im._try <= 2 && !/^data:/.test(e.image_path)) { setTimeout(() => { im.src = e.image_path + (e.image_path.includes('?') ? '&' : '?') + 'r=' + im._try; }, 800 * im._try); return; } im._ok = -1; (im._wait || []).forEach(f => f()); im._wait = null; }; im.src = e.image_path; }
   return im._ok === 1 ? im : null;
 }
 /* 指定モンスターの絵を 先に 読みこむ(最大 ms ミリ秒 まつ) */
@@ -19008,7 +19008,7 @@ async function slRunMatch(SP, F, m, ui, o) {
       else if (bbRole === 'RP') { ev.push({ t: fbI(52, 66), k: 'pin', txt: '中継ぎとして マウンドへ' }); for (let i = 0, n = fbI(1, 2); i < n; i++) ev.push({ t: fbI(67, 78), k: 'me', sit: fbPick(['p1', 'p3', 'p4']) }); }
       else if (bbRole === 'CL') { ev.push({ t: 81, k: 'pin', txt: '守護神として 9回の マウンドへ' }); for (let i = 0, n = fbI(1, 2); i < n; i++) ev.push({ t: fbI(82, 89), k: 'me', sit: fbPick(['p1', 'p3']) }); } }
     if ((pro && bbRole === 'SP' && o.role === 'start') || (hs && o.role === 'start')) {
-      const lim = hs ? 100 : Math.round(92 + ((p.st.sta || 50) - 50) * .5 + fbI(-6, 8)); let pc = 0;
+      const lim = hs ? 100 : 9999; let pc = 0; /* 球数制限は 高校野球だけ(プロは 制限なし。球数は 表示のみ) */
       for (let inn = 1; inn <= 9; inn++) { const add = fbI(12, 19) + Math.round(Math.max(0, 55 - (p.st.ctl || 50)) / 6), t0 = (inn - 1) * 10;
         if (pc + add > lim) { const t1 = t0 + Math.max(1, Math.round((lim - pc) / add * 9)); ev.push({ t: t1, k: 'pcx', pc: lim + fbI(1, 5), hs, inn }); ev.forEach(e => { if (e.k === 'me' && e.t > t1) e.k = 'skip'; }); R0.pc = lim; break; }
         pc += add; if (inn % 3 === 0) ev.push({ t: inn * 10 - .5, k: 'pci', pc, inn }); R0.pc = pc; } } }
@@ -23908,9 +23908,49 @@ function spvAudio() { const A = typeof AUD !== 'undefined' ? AUD : null; if (!A 
       cap.appendChild(d); requestAnimationFrame(() => { d.style.opacity = '1'; d.style.transform = 'scale(1)'; }); setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 300); }, big ? 1900 : 2600); while (cap.children.length > 2) cap.firstChild.remove(); };
     const shake = () => { try { wrap.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-4px,2px)' }, { transform: 'translate(4px,-2px)' }, { transform: 'translate(-3px,1px)' }, { transform: 'translate(0,0)' }], { duration: 380 }); } catch (e) { } };
     let sU = 0, sT = 0, hU = '', hT = '';
+    /* --- V141: もっと リアルに: 試合前の 入場・本格的な スコアボード・天気と 照明・カメラ寄り・効果音・振動・試合後の スタッツ --- */
+    const AUc = () => { const A = typeof AUD !== 'undefined' ? AUD : null; return A && A.ctx && !A.mute && A.ctx.state === 'running' ? A : null; };
+    const snd = kd => { const A = AUc(); if (!A) return; try { const c = A.ctx, t = c.currentTime;
+        if (kd === 'whistle') { [0, .18].forEach(d => { const o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sine'; o.frequency.value = 2900; l.frequency.value = 38; lg.gain.value = 160; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.08, t + d + .02); g.gain.linearRampToValueAtTime(0, t + d + (d ? .55 : .14)); o.connect(g); g.connect(A.master); o.start(t + d); l.start(t + d); o.stop(t + d + .6); l.stop(t + d + .6); }); }
+        else if (kd === 'crack' || kd === 'kick') { const b = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); b.buffer = A.noise; f.type = kd === 'crack' ? 'highpass' : 'lowpass'; f.frequency.value = kd === 'crack' ? 2500 : 300; g.gain.setValueAtTime(kd === 'crack' ? .35 : .5, t); g.gain.exponentialRampToValueAtTime(.001, t + (kd === 'crack' ? .09 : .16)); b.connect(f); f.connect(g); g.connect(A.master); b.start(t); b.stop(t + .2);
+          const o = c.createOscillator(), g2 = c.createGain(); o.type = kd === 'crack' ? 'triangle' : 'sine'; o.frequency.setValueAtTime(kd === 'crack' ? 1400 : 120, t); o.frequency.exponentialRampToValueAtTime(kd === 'crack' ? 600 : 50, t + .12); g2.gain.setValueAtTime(.2, t); g2.gain.exponentialRampToValueAtTime(.001, t + .15); o.connect(g2); g2.connect(A.master); o.start(t); o.stop(t + .16); }
+        else if (kd === 'fanfare') { [523, 659, 784, 1047].forEach((fq, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = fq; g.gain.setValueAtTime(0, t + i * .11); g.gain.linearRampToValueAtTime(.045, t + i * .11 + .02); g.gain.linearRampToValueAtTime(0, t + i * .11 + (i === 3 ? .5 : .12)); o.connect(g); g.connect(A.master); o.start(t + i * .11); o.stop(t + i * .11 + .55); }); }
+      } catch (e) { } };
+    const vib = L => { try { navigator.vibrate && navigator.vibrate(L); } catch (e) { } };
+    /* 天気と 照明(フィールドの 上に 重ねる) */
+    const fieldBox = document.createElement('div'); fieldBox.style.cssText = 'position:relative'; wrap.insertBefore(fieldBox, cv0); fieldBox.appendChild(cv0); fieldBox.appendChild(cap); cap.style.top = '22px';
+    const wcv = document.createElement('canvas'); wcv.width = 360; wcv.height = 150; wcv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border-radius:0 0 8px 8px'; fieldBox.appendChild(wcv); const wc = wcv.getContext('2d');
+    const rain = /雨/.test(wx), night = /ナイター/.test(wx), drops = Array.from({ length: rain ? 70 : 0 }, () => ({ x: Math.random() * 380, y: Math.random() * 150, v: 4 + Math.random() * 3 }));
+    const drawW = tm => { if (!alive) return; wc.clearRect(0, 0, 360, 150);
+      if (night) { wc.fillStyle = 'rgba(0,10,40,.28)'; wc.fillRect(0, 0, 360, 150); [[20, 0], [340, 0], [20, 150], [340, 150]].forEach(([x, y]) => { const g = wc.createRadialGradient(x, y, 2, x, y, 150); g.addColorStop(0, 'rgba(255,250,220,.35)'); g.addColorStop(1, 'rgba(255,250,220,0)'); wc.fillStyle = g; wc.fillRect(0, 0, 360, 150); }); }
+      if (rain) { wc.strokeStyle = 'rgba(200,220,255,.45)'; wc.lineWidth = 1; wc.beginPath(); drops.forEach(d => { d.y += d.v; d.x -= 1; if (d.y > 150) { d.y = -5; d.x = Math.random() * 380; } wc.moveTo(d.x, d.y); wc.lineTo(d.x - 2, d.y + 7); }); wc.stroke(); wc.fillStyle = 'rgba(40,60,90,.12)'; wc.fillRect(0, 0, 360, 150); }
+      requestAnimationFrame(drawW); };
+    if (rain || night) requestAnimationFrame(drawW);
+    /* スコアボード(野球は イニングごとの 得点・ほかは 時計・支配率・チャンス・勢い) */
+    const board = document.createElement('div'); board.style.cssText = 'font:10px/1.35 monospace;color:#e8f0ff;background:#06101f;padding:3px 6px;border-top:1px solid #2a3a60;overflow-x:auto;white-space:nowrap'; wrap.insertBefore(board, st);
+    const line = { U: [], T: [] }, cnt = { U: { at: 0, sh: 0 }, T: { at: 0, sh: 0 } }, mom = []; let clock = '', lastInn = 0;
+    const sideOf = T => { const iU = hU ? T.indexOf(hU) : -1, iT = hT ? T.indexOf(hT) : -1; return iU >= 0 && (iT < 0 || iU < iT) ? 'U' : iT >= 0 ? 'T' : ''; };
+    const nmS = t => esc(String(t || '').slice(0, 7));
+    const drawBoard = () => { try {
+        if (K === 'bb') { const n = Math.max(9, line.U.length, line.T.length), row = (nm, L, tot) => '<tr><td style="padding-right:6px;color:#ffd86a">' + nmS(nm) + '</td>' + Array.from({ length: n }, (_, i) => '<td style="text-align:center;min-width:12px">' + (L[i] == null ? (i < lastInn ? 0 : '') : L[i]) + '</td>').join('') + '<td style="padding-left:6px;font-weight:900;color:#fff">' + tot + '</td></tr>';
+          board.innerHTML = '<table style="border-collapse:collapse"><tr style="opacity:.6"><td></td>' + Array.from({ length: n }, (_, i) => '<td style="text-align:center">' + (i + 1) + '</td>').join('') + '<td style="padding-left:6px">R</td></tr>' + row(hT, line.T, sT) + row(hU, line.U, sU) + '</table>'; }
+        else { const a = cnt.U.at + cnt.T.at, pos = a ? Math.round(cnt.U.at / a * 100) : 50, m = mom.slice(-8), mv = m.reduce((x, y) => x + (y === 'U' ? 1 : -1), 0);
+          board.innerHTML = '⏱ ' + esc(clock || '0分') + ' ・ 支配率 ' + pos + '%−' + (100 - pos) + '% ・ チャンス ' + cnt.U.sh + '−' + cnt.T.sh + ' ・ 勢い <span style="display:inline-block;width:70px;height:6px;background:#ff5a5a;border-radius:3px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:' + (50 + mv * 6) + '%;background:#4a9aff"></span></span>'; } } catch (e) { } };
+    drawBoard();
+    const intro = () => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,#0b1a40ee,#000d);color:#fff;border-radius:8px;opacity:0;transition:opacity .4s';
+      d.innerHTML = '<div style="font-size:11px;color:#9ac">' + esc(bar.firstChild ? bar.firstChild.textContent : '') + ' ・ ' + esc(wx) + '</div><div style="font-weight:900;font-size:15px;margin:4px 0"><span style="color:#7ab8ff">' + esc(hU) + '</span> <span style="opacity:.6">vs</span> <span style="color:#ff8a8a">' + esc(hT) + '</span></div><div style="font:900 26px Georgia,serif;letter-spacing:2px;color:#ffd86a;text-shadow:0 0 12px #ffb000">' + ({ bb: 'PLAY BALL!', rg: 'KICK OFF!', af: 'KICK OFF!', bk: 'TIP OFF!' }[K] || 'KICK OFF!') + '</div><div style="font-size:10px;margin-top:4px">観客 ' + att.toLocaleString() + '人が 見守る 中…</div>';
+      wrap.appendChild(d); requestAnimationFrame(() => { d.style.opacity = '1'; }); snd('fanfare'); setTimeout(() => snd('whistle'), 900); ex = .9; setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 450); }, 1600); };
+    const finale = () => { const a = cnt.U.at + cnt.T.at, pos = a ? Math.round(cnt.U.at / a * 100) : 50, d = document.createElement('div'); d.style.cssText = 'position:absolute;left:8%;right:8%;top:30%;z-index:6;background:#0b1630f2;border:1px solid #ffd86a;border-radius:10px;padding:8px;color:#fff;font-size:11px;text-align:center;box-shadow:0 6px 20px #000a;opacity:0;transition:opacity .4s';
+      d.innerHTML = '<div style="font-weight:900;color:#ffd86a">📊 試合 スタッツ</div><div style="font-size:16px;font-weight:900;margin:3px 0">' + esc(hU) + ' ' + sU + ' − ' + sT + ' ' + esc(hT) + '</div>' + (K === 'bb' ? '' : '<div>支配率 ' + pos + '% − ' + (100 - pos) + '%</div>') + '<div>' + (K === 'bb' ? '好機' : 'チャンス') + ' ' + cnt.U.sh + ' − ' + cnt.T.sh + '</div><div>攻撃回数 ' + cnt.U.at + ' − ' + cnt.T.at + '</div><div style="margin-top:3px;color:#9ac">観客 ' + att.toLocaleString() + '人</div>';
+      wrap.appendChild(d); requestAnimationFrame(() => { d.style.opacity = '1'; }); snd('whistle'); setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 450); }, 5200); };
     const head0 = r.head, log0 = r.log, ask0 = r.ask;
-    r.head = (a, b, x, y, ...rest) => { hU = a; hT = b; if (typeof x === 'number') sU = x; if (typeof y === 'number') sT = y; return head0(a, b, x, y, ...rest); };
+    r.head = (a, b, x, y, tl, ...rest) => { const first = !hU && a; hU = a; hT = b; const pu = sU, pt = sT; if (typeof x === 'number') sU = x; if (typeof y === 'number') sT = y;
+      try { if (tl) clock = String(tl); if (K === 'bb') { const mm = /(\d+)回/.exec(String(tl || '')); if (mm) { const i = +mm[1] - 1; lastInn = Math.max(lastInn, i); if (sU > pu) line.U[i] = (line.U[i] || 0) + (sU - pu); if (sT > pt) line.T[i] = (line.T[i] || 0) + (sT - pt); } } drawBoard(); if (first) setTimeout(intro, 50); } catch (e) { }
+      return head0(a, b, x, y, tl, ...rest); };
     r.log = (t, k) => { const T = String(t);
+      try { const sd = sideOf(T) || (k === 'g' ? 'U' : k === 'b' ? 'T' : ''); if (sd) { cnt[sd].at++; mom.push(sd); if (/チャンス|シュート|ヒット|安打|ゴール前|レッドゾーン|ピンチ|好機|満塁|トライ|タッチダウン|ゴール|タイムリー|スリー|ダンク/.test(T)) cnt[sd].sh++; }
+        if (k === 'g' || k === 'b' || /ゴール!|ホームラン|タイムリー|トライ|タッチダウン/.test(T)) { snd(K === 'bb' ? 'crack' : 'kick'); if (k !== 'b' && sd !== 'T') vib([60, 40, 120]); }
+        if (/試合終了|ゲームセット|ノーサイド/.test(T)) setTimeout(finale, 2400); else if (/前半 終了|5回 終了|ハーフタイム/.test(T)) snd('whistle'); drawBoard(); } catch (e) { }
       try { if (k === 'g' || /ゴール!|トライ|タッチダウン|ホームラン|タイムリー/.test(T) && k !== 'b') { ex = 1; wave = 0; ensureAu(); au && au.roar(); shake(); say(pick(SPV_CALL.goal[K]), true); setTimeout(() => say('▶ REPLAY', false, '#ffd86a'), 1400); setTimeout(() => say(pick(SPV_CALL.ana), false, '#bfe0ff'), 2300); }
         else if (k === 'b') { ex = .45; ensureAu(); au && au.groan(); say(pick(SPV_CALL.lost)); setTimeout(() => say(pick(SPV_CALL.anaL), false, '#bfe0ff'), 1600); }
         else if (/チャンス|ピンチ|出番|マウンドへ|満塁|ゴール前|レッドゾーン|残り/.test(T)) { ex = Math.max(ex, .6); ensureAu(); au && au.swell(); say('実況「' + T.replace(/^\S+\s/, '').slice(0, 30) + '」'); }
@@ -23919,7 +23959,8 @@ function spvAudio() { const A = typeof AUD !== 'undefined' ? AUD : null; if (!A 
         else if (/✨|ナイス|好投|三振|ファインプレー|インターセプト|スティール|ブロック/.test(T)) { ex = Math.max(ex, .7); say(pick(SPV_CALL.big)); }
         else if (Math.random() < .25) say('実況「' + T.replace(/^\S+\s/, '').slice(0, 28) + '」'); } catch (e) { }
       return log0(t, k); };
-    r.ask = (q, opts, auto) => { try { ex = Math.max(ex, .55); ensureAu(); au && au.swell(); } catch (e) { } return ask0(q, opts, auto); };
+    r.ask = (q, opts, auto) => { try { ex = Math.max(ex, .55); ensureAu(); au && au.swell(); if (!auto) { cv0.style.transition = 'transform .5s ease'; cv0.style.transform = 'scale(1.12)'; fieldBox.style.overflow = 'hidden'; } if (K === 'bb' && /打席|ストレート|カウント|甘い/.test(String(q))) say('⚾ ' + (138 + Math.floor(Math.random() * 20)) + 'km/h ' + pick(['ストレート', 'スライダー', 'フォーク', 'カーブ', 'チェンジアップ']), false, '#ffd86a'); } catch (e) { }
+      return Promise.resolve(ask0(q, opts, auto)).then(v => { try { cv0.style.transform = ''; } catch (e) { } return v; }); };
   } catch (e) { }
   return r; }; }
 /* =====================================================================
