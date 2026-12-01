@@ -14631,7 +14631,8 @@ const _cgCardBase = cgCard; cgCard = function (id) {
   return _cgCardBase(id);
 };
 const _cgSetNameBase = cgSetName; cgSetName = function (g, k) { if (k >= CG_AI_P0) { const p = cgAiPack(k); return 'シーズンパック「' + (p ? cgAiPackTitle(p) : '???') + '」'; } if (k >= CG_AI_K0) { const t = CG_AI.themes[k - CG_AI_K0]; return 'シーズンパック「' + (t ? t.season_theme : '???') + '」'; } return _cgSetNameBase(g, k); };
-const _cgTextBase = cgText; cgText = function (c) { const t = _cgTextBase(c); return c && c.ai && c.ai.fl ? (t ? t + ' ' : '') + '『' + c.ai.fl + '』' : (t || (c && c.ai ? '効果なし' : t)); };
+const _cgTextBase = cgText; cgText = function (c) { const t = _cgTextBase(c); return t || (c && c.ai ? '効果なし' : t) /* 効果欄に セリフ(フレーバーテキスト)は 出さない */; };
+try { window.__cgText = c => cgText(c); } catch (e) { }
 window.__cgAI = { CG_AI, load: cgAiLoad, set: (g, k) => cgSet(g, k), card: id => cgCard(id), name: (g, k) => cgSetName(g, k), text: c => cgText(c), html: (c, o) => cgCardHTML(c, o), pack: (g, k) => cgOpenPack(g, k), rows: cgAiPackRows, label: cgAiSeasonLabel };
 
 /* ===== V49m: 新パックのお知らせ ===== */
