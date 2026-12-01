@@ -9194,7 +9194,7 @@ async function bugBattle(mineB, foeB) {
     const mk = b => ({ b, hp: bugHp(b), max: bugHp(b), guard: 0, boost: 0, poison: 0, stun: 0, ox: 0, oy: 0, sh: 0, flash: 0, ax: 0, kb: 0, lift: 0, ph: Math.random() * 6, nudge: 0 });
     const Y = mk(mineB), F = mk(foeB); let bfx = [], dust = [], log = ['カードを セット中…'], phase = 'scan', scan = 0, busy = true, hands = null, turn = 0, pops = [], banner = '';
     const say = s => { log.push(s); if (log.length > 3) log.shift(); };
-    const mvOf = (f, h) => { const m = bugMv(f.b, h); return { n: m.n, p: m.p * (1 + .15 * f.b.rar), e: m.e }; };
+    const mvOf = (f, h) => { const m = bugMv(f.b, h); return { n: m.n, p: m.p * 1.6 * (1 + .18 * f.b.rar), e: m.e }; }; /* わざの 威力を 強化(1.6倍) */
     const pop = (f, txt, col) => pops.push({ f, txt, col, t: 0 });
     const hit = async (att, def, mv, side) => {
       say(att.b.name + ' の ' + mv.n + '!'); const dir = side === 'y' ? -1 : 1;
@@ -17664,6 +17664,7 @@ function fbBuildSched(F) {
   if (!t) { F.sched = []; return; }
   if (t.kind === 'school') {
     const opp = () => { const s = fbPick(FB_SCHOOL.filter(x => x[0] !== t.n)); return { n: s[0], str: s[1] + fbI(-3, 3) }; };
+    ['準々決勝', '準決勝', '決勝'].forEach((r, i) => S.push({ w: 1 + i, comp: 'spr', ko: 'spr', lb: '春の 新人戦(県大会) ' + r, opp: { n: fbName('jp').split(' ')[0] + '高校', str: fbI(40, 52) + i * 2 } })); /* 春の 大会 */
     [4, 7].forEach(w => S.push({ w, comp: 'pr', lb: '練習試合', opp: { n: fbName('jp').split(' ')[0] + '高校', str: fbI(38, 50) } }));
     [10, 12].forEach((w, i) => S.push({ w, comp: 'ihq', ko: 'ih', lb: 'インターハイ予選 ' + (i ? '決勝' : '準決勝'), opp: { n: fbName('jp').split(' ')[0] + '高校', str: fbI(42, 54) } }));
     [14, 16, 18].forEach((w, i) => S.push({ w, comp: 'ih', ko: 'ih', lb: 'インターハイ ' + ['1回戦', '準決勝', '決勝'][i], opp: opp(), big: i === 2 }));
@@ -17728,7 +17729,7 @@ const FB_LINE = {
 function fbFill(t, A, B, P) { return t.replace(/\{A\}/g, A).replace(/\{B\}/g, B).replace(/\{P\}/g, P); }
 /* m: 日程の 1試合, role: 'start'|'sub'|'' , coach: 監督モードの 補正 */
 async function fbRunMatch(F, m, ui, o) {
-  o = o || {}; const me = o.me !== false && !!o.role, p = F.p; try { const kd = F.team && F.team.kind; window.__spvCtx = { sp: 'fb', hs: kd === 'school', big: m.comp === 'sen' || m.comp === 'ih', summer: m.comp === 'ih' || m.comp === 'ihq', pro: kd === 'pro' || (F.team && !!F.team.club), lb: m.lb || '', ko: !!m.ko, school: kd === 'school' ? (F.team.n || '') : '' }; } catch (e) { }
+  o = o || {}; const me = o.me !== false && !!o.role, p = F.p; try { const kd = F.team && F.team.kind; window.__spvCtx = { sp: 'fb', hs: kd === 'school', big: m.comp === 'sen' || m.comp === 'ih', summer: m.comp === 'ih' || m.comp === 'ihq', spring: m.comp === 'spr', pro: kd === 'pro' || (F.team && !!F.team.club), lb: m.lb || '', ko: !!m.ko, school: kd === 'school' ? (F.team.n || '') : '' }; } catch (e) { }
   const us = o.usName || (F.team ? (F.team.club ? fbClub(F.team.club).n : F.team.n) : '日本代表'), them = m.opp.n;
   let ts = o.usStr != null ? o.usStr : fbTeamStr(F); const os = m.opp.str;
   if (me && o.role === 'start') ts += (fbOvr(p) - ts) * 0.08;
@@ -18617,7 +18618,7 @@ const FB_ASIA = [['アル・ヒラリー', 77, 'サウジ'], ['アル・ナス�
 const FB_SAM = [['リオ・フラメンゴス', 81], ['サンパウロ・パルメイラス', 81], ['ブエノス・ボカーノ', 79], ['リーベル・プラテンセ', 80], ['モンテレイ・ラヤードス', 76]];
 const FB_ASN = [['韓国', 77], ['イラン', 76], ['オーストラリア', 75], ['サウジアラビア', 73], ['カタール', 72], ['ウズベキスタン', 71], ['イラク', 70], ['UAE', 70], ['ヨルダン', 70], ['中国', 66], ['オマーン', 66], ['バーレーン', 64], ['北朝鮮', 63], ['ベトナム', 62], ['タイ', 62]];
 const FB_CUPN = { cl: 'チャンピオンズカップ', el: 'ヨーロッパカップ', acl: 'アジアチャンピオンズカップ' };
-const FB_TITLE = { ih: 'インターハイ 優勝', sen: '全国高校選手権 優勝', cl: 'チャンピオンズカップ 優勝', el: 'ヨーロッパカップ 優勝', acl: 'アジアチャンピオンズカップ 優勝', cwc: 'クラブワールドカップ 優勝', wc: 'ワールドカップ 優勝', as: 'アジアカップ 優勝' };
+const FB_TITLE = { spr: '春の 新人戦 優勝', ih: 'インターハイ 優勝', sen: '全国高校選手権 優勝', cl: 'チャンピオンズカップ 優勝', el: 'ヨーロッパカップ 優勝', acl: 'アジアチャンピオンズカップ 優勝', cwc: 'クラブワールドカップ 優勝', wc: 'ワールドカップ 優勝', as: 'アジアカップ 優勝' };
 function fbFree(S, w, max) { max = max || 39; while (S.some(x => x.w === w) && w < max) w++; return w; }
 function fbQuick(a, b) { return [fbPois(1.3 * Math.exp((a - b) / 16)), fbPois(1.3 * Math.exp((b - a) / 16))]; }
 function fbQual(F, c) {
@@ -18996,6 +18997,12 @@ function slBuildSched(SP, F) {
     const pool = SP.SCHOOL.filter(s => s[0] !== t.n && s[0] + '高校' !== t.n);
     [6, 9, 12, 15, 18, 21, 24].forEach((w, i) => { const o = pool[(i + F.y) % pool.length]; F.sched.push({ w, comp: 'reg', lb: t.kind === 'school' ? '地区大会' : '独立リーグ', opp: { n: o[0] + (t.kind === 'school' ? '高校' : ' クラブ'), str: o[1] + (t.kind === 'ind' ? 6 : 0) } }); });
     /* 夏の 大会: 野球は 地方大会(県予選)を 勝ちぬくと 全国(甲子園)へ / ほかの 競技は 夏の 全国大会(県予選 → 全国) */
+    /* 春の 大会: 野球は 春の 選抜(秋の 実績や チーム力で 選ばれたら 全国)・ほかの 競技も 春の 大会 */
+    if (t.kind === 'school') { const op2 = i => { const o = fbPick(SP.SCHOOL.filter(s => s[0] !== t.n && s[0] + '高校' !== t.n)); return { n: o[0] + '高校', str: o[1] + i * 2 }; };
+      if (SP.key === 'bb') { const sel = (t.str || 50) >= 58 || (F.aw || []).some(a => a.y === F.y - 1) || Math.random() < .25;
+        if (sel) ['1回戦', '2回戦', '準決勝', '決勝'].forEach((r, i) => F.sched.push({ w: 1 + i, comp: 'spr', ko: 1, sel: 1, lb: '春の 選抜高校野球大会 ' + r, fin: i === 3, opp: op2(i) }));
+        else ['準々決勝', '準決勝', '決勝'].forEach((r, i) => F.sched.push({ w: 2 + i, comp: 'spr', ko: 1, lb: '春季 県大会 ' + r, fin: i === 2, opp: op2(i - 3) })); }
+      else ['準々決勝', '準決勝', '決勝'].forEach((r, i) => F.sched.push({ w: 2 + i, comp: 'spr', ko: 1, lb: (SP.springCup || '春の 高校大会') + ' ' + r, fin: i === 2, opp: op2(i - 1) })); }
     if (t.kind === 'school') { const op = i => { const o = fbPick(SP.SCHOOL.filter(s => s[0] !== t.n && s[0] + '高校' !== t.n)); return { n: o[0] + '高校', str: o[1] + i * 2 }; };
       if (SP.key === 'bb') ['1回戦', '2回戦', '3回戦', '準決勝', '決勝'].forEach((r, i) => F.sched.push({ w: 25 + i, comp: 'cup', ko: 1, pref: 1, lb: '夏の 地方大会(県予選) ' + r, opp: op(i - 3) }));
       else [['県予選 準決勝', 25], ['県予選 決勝', 26], ['全国 準々決勝', 27], ['全国 準決勝', 28], ['全国 決勝', 29]].forEach(([r, w], i) => F.sched.push({ w, comp: 'ih', ko: 1, summer: 1, lb: (SP.summerCup || '夏の 全国高校大会') + ' ' + r, fin: i === 4, opp: op(i - 1) })); }
@@ -19044,7 +19051,7 @@ function slAct(SP, F, a) {
 function slRole(SP, F) { const p = F.p; if (p.inj) return ''; const d = slOvr(SP, p) - slTeamStr(SP, F) + (p.trust - 50) / 10 + (p.cond - 60) / 20; return d >= -3 ? 'start' : d >= -9 ? 'sub' : ''; }
 /* ---- 試合 ---- */
 async function slRunMatch(SP, F, m, ui, o) {
-  o = o || {}; const R0 = {}; try { const kd = F.team && F.team.kind; window.__spvCtx = { sp: SP.key, hs: kd === 'school', big: (m.comp === 'cup' && !m.pref) || m.comp === 'intl' || (m.comp === 'ih' && /全国/.test(m.lb || '')), summer: SP.key === 'bb' || m.comp === 'ih', pro: kd === 'pro' || kd === 'ind', lb: m.lb || '', ko: !!m.ko, school: kd === 'school' ? (o.usName || slTeamName(SP, F)) : '' }; } catch (e) { } const p = F.p, me = !!o.role, us = o.usName || slTeamName(SP, F), them = m.opp.n; let ts = o.usStr != null ? o.usStr : slTeamStr(SP, F); const os = m.opp.str;
+  o = o || {}; const R0 = {}; try { const kd = F.team && F.team.kind; window.__spvCtx = { sp: SP.key, hs: kd === 'school', big: (m.comp === 'cup' && !m.pref) || (m.comp === 'spr' && !!m.sel) || m.comp === 'intl' || (m.comp === 'ih' && /全国/.test(m.lb || '')), summer: (SP.key === 'bb' && m.comp !== 'spr') || m.comp === 'ih', spring: m.comp === 'spr', pro: kd === 'pro' || kd === 'ind', lb: m.lb || '', ko: !!m.ko, school: kd === 'school' ? (o.usName || slTeamName(SP, F)) : '' }; } catch (e) { } const p = F.p, me = !!o.role, us = o.usName || slTeamName(SP, F), them = m.opp.n; let ts = o.usStr != null ? o.usStr : slTeamStr(SP, F); const os = m.opp.str;
   if (me && o.role === 'start') ts += (slOvr(SP, p) - ts) * .08;
   let [sU, sT] = SP.score(ts + (o.atk || 0), os - (o.dfn || 0)); if (me) sU = Math.round(sU * (SP.meMul || .8));
   const chunks = n => { if (SP.chunks) return SP.chunks(n); const L = []; if (SP.key === 'bb') { for (let i = 0; i < n; i++) L.push(1); return L; } while (n >= 7 && Math.random() < .6) { L.push(7); n -= 7; } while (n >= 5) { L.push(5); n -= 5; } while (n >= 3) { L.push(3); n -= 3; } return L; };
@@ -19140,7 +19147,7 @@ function slAfter(SP, F, m, R) {
     p.trust = fbCl(p.trust + (R.r - 6.4) * 3, 0, 100); p.fans = Math.round(p.fans * (1 + Math.max(0, R.r - 6) * .04) + (m.comp === 'intl' ? 4000 : m.comp === 'lg' ? 300 : 30) * Math.max(0, R.r - 6)); p.fat = fbCl(p.fat + 14, 0, 100); if (Math.random() < .03) { p.inj = fbI(1, 5); ev.push(['🚑 ケガ…', p.name + 'は 全治 ' + p.inj + '週の ケガ']); } }
   if (m.ko) { if (R.lose) { F.sched = F.sched.filter(x => !(x.comp === m.comp && x.w > m.w)); slNews(F, slTeamName(SP, F) + 'は ' + m.lb + 'で 敗退', 'b'); }
     else if (m.pref && R.win && /決勝/.test(m.lb || '')) { ev.push(['🎉 甲子園 出場 決定!!', '夏の 地方大会を 勝ちぬいた! 全国の 舞台へ!']); slNews(F, slTeamName(SP, F) + '、夏の 地方大会 優勝! 甲子園へ', 's'); }
-    else if (m.fin) { const t = m.comp === 'ih' ? (SP.summerCup || '夏の 全国高校大会') + ' 優勝' : m.comp === 'cup' ? SP.schoolCup + ' 優勝' : m.comp === 'intl' ? SP.intl + ' 優勝' : '優勝'; F.aw.push({ y: F.y, n: t }); F.tot.titles++; if (m.comp === 'intl') F.tot.intlW++; ev.push(['🏆 ' + t + '!!', (m.nat ? '日本代表' : slTeamName(SP, F)) + 'が 頂点に!']); slNews(F, (m.nat ? '日本代表' : slTeamName(SP, F)) + 'が ' + t, 's'); } }
+    else if (m.fin) { const t = m.comp === 'spr' ? m.lb.replace(/\s*決勝$/, '') + ' 優勝' : m.comp === 'ih' ? (SP.summerCup || '夏の 全国高校大会') + ' 優勝' : m.comp === 'cup' ? SP.schoolCup + ' 優勝' : m.comp === 'intl' ? SP.intl + ' 優勝' : '優勝'; F.aw.push({ y: F.y, n: t }); F.tot.titles++; if (m.comp === 'intl') F.tot.intlW++; ev.push(['🏆 ' + t + '!!', (m.nat ? '日本代表' : slTeamName(SP, F)) + 'が 頂点に!']); slNews(F, (m.nat ? '日本代表' : slTeamName(SP, F)) + 'が ' + t, 's'); } }
   if (F.team && F.team.club && F.phase === 'player') { const sal = F.p.sal || 0; F.money += Math.round(sal / 40); }
   return ev;
 }
@@ -24108,6 +24115,7 @@ function spvSpeak(t, o) { o = o || {}; try { if (!SPV_VOICE || (typeof AUD !== '
    ・プロサッカー: 選手入場の アンセム・サポーターの チャントと 太鼓・スタジアムDJの ゴールコール(名前コール)・
      イエローカード・アディショナルタイムの ボード・勝利の チャント
    ===================================================================== */
+try { SL_SPORTS.rg.springCup = '春の 全国高校ラグビー選抜大会'; if (SL_SPORTS.af) SL_SPORTS.af.springCup = '春の 高校アメフト 春季大会'; if (SL_SPORTS.bk) SL_SPORTS.bk.springCup = '春の 高校バスケ 新人大会'; } catch (e) { }
 try { SL_SPORTS.rg.summerCup = '夏の 高校セブンズ全国大会'; if (SL_SPORTS.af) SL_SPORTS.af.summerCup = '夏の 全国高校サマーボウル'; if (SL_SPORTS.bk) SL_SPORTS.bk.summerCup = '夏の 全国高校総体(インターハイ)'; } catch (e) { }
 const SPV_TUNE = {
   brass: [[[523, 2], [523, 1], [587, 1], [659, 2], [784, 2], [659, 2], [587, 2], [523, 4]], [[392, 1], [523, 1], [659, 2], [659, 1], [587, 1], [523, 2], [587, 2], [659, 4]], [[659, 2], [784, 2], [880, 2], [784, 1], [659, 1], [587, 2], [659, 2], [523, 4]]],
@@ -24149,16 +24157,17 @@ function spvSiren() {
     const venue = t => { const sp0 = bar && bar.querySelector('span'); if (sp0) sp0.textContent = t; };
     const setup = () => {
       C = window.__spvCtx || {};
-      if (C.hs && (K === 'bb' || C.summer)) { if (bar) bar.insertAdjacentHTML('beforeend', '<span style="color:#ff9a5a">🔥 ' + (31 + Math.floor(Math.random() * 6)) + '℃</span>'); if (K !== 'bk') cv0.style.animation = 'spvHaze 2.4s ease-in-out infinite'; if (C.big && K === 'bb') venue('🏟 甲子の森球場'); }
+      if (C.hs && C.spring) { if (bar) bar.insertAdjacentHTML('beforeend', '<span style="color:#ffb8d8">🌸 ' + (14 + Math.floor(Math.random() * 7)) + '℃</span>'); if (C.big && K === 'bb') venue('🏟 甲子の森球場'); }
+      else if (C.hs && (K === 'bb' || C.summer)) { if (bar) bar.insertAdjacentHTML('beforeend', '<span style="color:#ff9a5a">🔥 ' + (31 + Math.floor(Math.random() * 6)) + '℃</span>'); if (K !== 'bk') cv0.style.animation = 'spvHaze 2.4s ease-in-out infinite'; if (C.big && K === 'bb') venue('🏟 甲子の森球場'); }
       else if (C.hs && (K === 'rg' || K === 'fb')) { if (bar) bar.insertAdjacentHTML('beforeend', '<span style="color:#9ad8ff">❄ ' + (2 + Math.floor(Math.random() * 6)) + '℃</span>'); const br = document.createElement('div'); br.style.cssText = 'position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at 50% 60%,#ffffff22,transparent 60%);animation:spvBreath 3s ease-in-out infinite'; field.appendChild(br); if (C.big) venue(K === 'rg' ? '🏟 花ヶ丘ラグビー場' : '🏟 ことば国立スタジアム'); }
     };
     const opening = () => {
       if (C.hs && K === 'bb') {
-        spvSiren(); const first = C.big && /1回戦/.test(C.lb);
+        spvSiren(); const first = C.big && /1回戦/.test(C.lb) && !C.spring;
         big((first ? T1('第108回 夏の 全国高校野球大会', '#fff') + T2('開会式 ・ 入場行進 ・ 選手宣誓<br>「宣誓! 我々 選手一同は、仲間への 感謝を 胸に、最後まで 全力で プレーする ことを 誓います!」') + '<div style="height:8px"></div>' : '') + T1('整列! 礼!') + T2('「お願いします!」') + T2(esc(hU) + ' 対 ' + esc(hT)), first ? 5200 : 3200, 'radial-gradient(circle,#2a1a00dd,#000d)');
         setTimeout(() => spvSpeak(first ? '宣誓! 我々 選手一同は、最後まで 全力で プレーする ことを 誓います!' : 'お願いします!', { pri: 1, rate: 1, pitch: 1.1 }), first ? 900 : 1200);
       } else if (C.hs) {
-        big(T1(C.summer ? '夏の 全国大会へ' : K === 'rg' ? '花園への 道' : K === 'fb' ? '目指せ 国立!' : '全国の 舞台へ', '#fff') + T2('両チーム 整列・礼「お願いします!」') + T2(esc(hU) + ' 対 ' + esc(hT)), 3000, 'radial-gradient(circle,#0a1a40dd,#000d)'); spvSpeak('お願いします!', { pri: 1 });
+        big(T1(C.spring ? '春の 大会' : C.summer ? '夏の 全国大会へ' : K === 'rg' ? '花園への 道' : K === 'fb' ? '目指せ 国立!' : '全国の 舞台へ', '#fff') + T2('両チーム 整列・礼「お願いします!」') + T2(esc(hU) + ' 対 ' + esc(hT)), 3000, 'radial-gradient(circle,#0a1a40dd,#000d)'); spvSpeak('お願いします!', { pri: 1 });
       } else if (C.pro && K === 'fb') {
         spvTone(SPV_TUNE.anthem, { type: 'sawtooth', voices: [1, 1.5, 2], vol: .028, beat: .22, drum: .2 });
         big(T1('選手 入場', '#fff') + T2('アンセムが 鳴りひびき 両チームの 選手が ピッチへ') + T2('ゴール裏は ' + esc(hU) + 'の コレオで 埋めつくされた!'), 3400, 'radial-gradient(circle,#001a50dd,#000d)'); spvSpeak('選手 入場です! スタジアムは 満員の サポーター!', { pri: 1 });
@@ -24223,6 +24232,49 @@ function spvSiren() {
   } catch (e) { }
   return r;
 }; }
+/* =====================================================================
+   V145: 格ゲー・むしバトルの 大会モード(全国大会 16人 / 世界大会 32人)。
+   初級・中級・上級の 参加者を バランスよく。組み合わせは 抽選(トーナメント表つき)。
+   ===================================================================== */
+const GC_COUNTRY = ['アメリカ', 'ブラジル', 'フランス', '韓国', '中国', 'メキシコ', 'イギリス', 'ドイツ', 'スペイン', 'イタリア', 'タイ', 'オーストラリア', 'カナダ', 'インド', 'エジプト', 'ケニア'];
+const GC_PREF = ['北海道', '宮城', '東京', '神奈川', '愛知', '大阪', '兵庫', '広島', '福岡', '沖縄', '新潟', '静岡', '京都', '熊本'];
+function gcTourField(world) {
+  const n = world ? 31 : 15, mix = world ? [10, 10, 11] : [5, 5, 5], out = [], used = new Set();
+  [0, 1, 2].forEach(lv => { for (let i = 0; i < mix[lv]; i++) { let nm = ''; for (let t = 0; t < 20 && (!nm || used.has(nm)); t++) nm = world && Math.random() < .75 ? fbName('x') : fbName('jp'); used.add(nm);
+    out.push({ n: nm, lv, tag: ['初級', '中級', '上級'][lv] + '・' + (world ? (/・/.test(nm) ? GC_COUNTRY[Math.floor(Math.random() * GC_COUNTRY.length)] : '日本') : GC_PREF[Math.floor(Math.random() * GC_PREF.length)]) }); } });
+  return out.slice(0, n);
+}
+try { window.__gcField = w => gcTourField(w); } catch (e) { }
+async function gcTourShow(title, B, RD, btn) { const esc = t => String(t).replace(/[<>&]/g, ''); return waitAct('<h2>' + title + '</h2><p class="note">' + (btn ? '' : '') + '★ = あなた。下線は 勝ち、取り消し線は 負け。</p>' + cgBracketHTML(B, esc, RD) + '<div class="list"><button class="btn primary" data-act="go">' + (btn || '次へ') + '</button></div>'); }
+async function gcTournament(M, kind, world, pick, play) {
+  const title = (world ? '🌏 世界大会' : '🗾 全国大会') + '(' + (kind === 'fight' ? '格闘ゲーム' : 'むしバトル') + ')', P = gcTourField(world), ME = { n: (S.chars && S.chars.hero && S.chars.hero.name) || 'あなた', lv: 1, me: 1 }, B = cgBracket(P, ME);
+  const RD = world ? ['1回戦(32→16)', '2回戦(16→8)', '準々決勝', '準決勝', '決勝'] : ['1回戦(16→8)', '準々決勝', '準決勝', '決勝'], PAY = world ? [20, 40, 80, 150, 400] : [10, 20, 40, 120];
+  const me = await pick(); if (me == null) return;
+  await talk([{ who: '', text: title + 'に エントリー! ' + (world ? '32人' : '16人') + 'の トーナメント。参加者は 初級・中級・上級が バランスよく。組み合わせは 抽選で きまった!' }]);
+  await gcTourShow(title + ' 組み合わせ', B, RD, '1回戦へ'); let place = '';
+  for (let rd = 0; rd < RD.length; rd++) {
+    const op = cgBracketOpp(B); await talk([{ who: '', text: RD[rd] + ': あいては ' + op.n + '(' + op.tag + ')' }]);
+    const won = await play(me, op, rd); if (won === 'quit') { place = '棄権'; cgBracketAdvance(B, false); break; }
+    cgBracketAdvance(B, !!won);
+    if (!won) { place = rd === RD.length - 1 ? '準優勝' : rd === RD.length - 2 ? 'ベスト4' : RD[rd] + ' 敗退'; break; }
+    M.gc += PAY[rd]; save(); if (rd === RD.length - 1) place = '優勝';
+    else await gcTourShow(title + ' ' + RD[rd] + ' 終了', B, RD, RD[rd + 1] + 'へ');
+  }
+  const champ = cgBracketFinish(B); await gcTourShow(title + ' 結果: ' + place, B, RD, 'とじる');
+  if (place === '優勝') { const bonus = world ? 500 : 150; M.gc += bonus; S.seen = S.seen || {}; S.seen[kind + (world ? 'World' : 'Nat')] = 1; save(); await talk([{ who: '', text: '🏆 ' + title + ' 優勝!! ボーナス ゲームコイン +' + bonus + '枚! ' + (world ? '世界の 頂点に 立った!' : '日本一に なった!') }]); }
+  else await talk([{ who: '', text: title + 'は ' + place + '。優勝は ' + champ.n + '(' + (champ.tag || '') + ')。また 挑戦しよう!' }]);
+}
+{ const _fg = fightGame; fightGame = async function (M, o) {
+  for (;;) { const a = await waitAct('<h2>🥊 格闘ゲーム</h2><p class="note">いつもの 3人ぬき か、大会に 出場して 全国・世界の 強者と たたかおう(初級・中級・上級が バランスよく 参加)。</p><div class="list"><button class="btn primary" data-act="normal">🎮 3人ぬき(いつもの モード)</button><button class="btn" data-act="tn">🗾 全国大会(16人)<small>' + (S.seen && S.seen.fightNat ? '🏆 優勝ずみ' : '日本中の 腕自慢が あつまる') + '</small></button><button class="btn" data-act="tw">🌏 世界大会(32人)<small>' + (S.seen && S.seen.fightWorld ? '🏆 優勝ずみ' : '世界の 強者と 対戦') + '</small></button><button class="btn" data-act="back">もどる</button></div>');
+    if (a === 'back') return; if (a === 'normal') { await _fg.call(this, M, o); return; }
+    await gcTournament(M, 'fight', a === 'tw', async () => { const c = await waitAct('<h2>つかう キャラを えらぼう</h2><div class="list">' + FIGHTERS.map((f, i) => '<button class="btn" data-act="f' + i + '">' + f.n + '<small>' + f.t + ' ・ ' + f.d + '</small></button>').join('') + '<button class="btn" data-act="back">もどる</button></div>'); return c === 'back' ? null : +c.slice(1); },
+      async (pc, op, rd) => { let ec = op.fi; if (ec == null) { ec = Math.floor(Math.random() * FIGHTERS.length); if (ec === pc) ec = (ec + 1) % FIGHTERS.length; op.fi = ec; } await talk([{ who: '', text: FIGHTERS[pc].n + ' VS ' + FIGHTERS[ec].n + '(' + op.n + ')' }]); const r = await fightMatch(M, pc, ec, Math.min(2, op.lv + (a === 'tw' && rd >= 3 ? 1 : 0))); return !!r; }); } }; }
+{ const _bg = bugGame; bugGame = async function (M, o) {
+  for (;;) { const a = await waitAct('<h2>🪲 むしバトル</h2><p class="note">いつもの バトル か、大会に 出場して 全国・世界の むし使いと たたかおう(初級・中級・上級が バランスよく 参加)。</p><div class="list"><button class="btn primary" data-act="normal">🎮 いつもの バトル</button><button class="btn" data-act="tn">🗾 全国大会(16人)<small>' + (S.seen && S.seen.bugNat ? '🏆 優勝ずみ' : '日本中の むし使いが あつまる') + '</small></button><button class="btn" data-act="tw">🌏 世界大会(32人)<small>' + (S.seen && S.seen.bugWorld ? '🏆 優勝ずみ' : '世界の むし使いと 対戦') + '</small></button><button class="btn" data-act="back">もどる</button></div>');
+    if (a === 'back') return; if (a === 'normal') { await _bg.call(this, M, o); return; }
+    const B0 = bugS(); if (!Object.keys(B0.own).length) { await talk([{ who: '', text: 'まずは いつもの バトルで カードを 手に入れよう!' }]); continue; }
+    await gcTournament(M, 'bug', a === 'tw', async () => { const ids = Object.keys(B0.own).map(Number).sort((x, y) => BUGS[y].rar - BUGS[x].rar || x - y); const pk = await waitAct('<h2>大会で つかう カード</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' + ids.map(i => '<button data-act="c' + i + '" style="background:none;border:0;padding:0">' + bugImg(i) + '</button>').join('') + '</div><div class="list"><button class="btn" data-act="back">もどる</button></div>'); return pk === 'back' ? null : BUGS[+pk.slice(1)]; },
+      async (mine, op, rd) => { if (op.bug == null) { const lo = [0, 2, 4][op.lv], hi = [1, 3, 5][op.lv] + (a === 'tw' && rd >= 3 ? 0 : 0), pool = BUGS.filter(b => b.rar >= lo && b.rar <= hi); op.bug = (pool.length ? pool : BUGS)[Math.floor(Math.random() * (pool.length || BUGS.length))]; } const r = await bugBattle(mine, op.bug); return r === 'quit' ? 'quit' : !!r; }); } }; }
 /* =====================================================================
    V136: 本編の 選択場面を ふやす —
    ・道中の 場面(戦い 以外): 各ステージの 手前に 2つ(1章 およそ 10場面)。町・野営・旅の 人・仲間との 会話 など
