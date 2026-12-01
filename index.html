@@ -2907,6 +2907,7 @@ async function menuScreen(atFire) {
       (S.ended2 && (S.ch || 1) === 2 ? '<button class="btn primary" data-act="ch3">第3章へ すすむ<small>城のある 王都へ</small></button>' : '') +
       [3,4,5,6,7,8,9,10,11].map(k=>S['ended'+k] && (S.ch||1)===k ? '<button class="btn primary" data-act="ch'+(k+1)+'">第'+(k+1)+'章へ すすむ<small>あたらしい 大陸へ</small></button>' : '').join('') +
       '<button class="btn" data-act="coinshop">ことばコイン<small>' + (S.coins || 0) + ' 枚(パン屋・港町の お店で つかえる)</small></button><button class="btn" data-act="quests">依頼帳<small>町の 人から うけた 依頼</small></button><button class="btn" data-act="secrets">なかまの ひみつ帳<small>うわさ ・ 手がかり ・ 関係</small></button><button class="btn" data-act="lives">いきものの ことば図鑑<small>たたかった 相手の くらし と その あと</small></button>' +
+      '<button class="btn" data-act="monart">📥 図鑑の 絵を まとめて 読みこむ<small>モンスターの 絵を 端末に 保存(すぐ 表示・通信が 不安定でも 安心)</small></button>' +
       '<button class="btn" data-act="mons">モンスター<small>仲間 ' + (S.mon ? S.mon.team.length : 0) + ' / 6 ・ 闘技場 ・ ことだまスタジアム</small></button>' +
       '<button class="btn" data-act="extra">やりこみ<small>星かけら ' + (S.frags || 0) + ' / ' + FRAG_TOTAL + ' ・ 称号 ・ ひみつの 扉</small></button>' +
       '<button class="btn" data-act="wmap">せかいちず<small>この 世界の ぜんぶを 見わたす</small></button>' + (vAnyOwn() ? '<button class="btn" data-act="veh">のりもの<small>' + (S.veh && S.veh.cur ? VDEF[S.veh.cur].name + ' に のり中' : 'ウマ・車・ひこうき ・ カスタマイズ') + '</small></button>' : '') +
@@ -2932,6 +2933,7 @@ async function menuScreen(atFire) {
     else if (a === 'ch2') { await startChapter2(); return 'back'; }
     else if (a === 'ch3') { await startChapter3(); return 'back'; }
     else if (/^ch(4|5|6|7|8|9|10|11|12)$/.test(a)) { await startChapterG(+a.slice(2)); return 'back'; }
+    else if (a === 'monart') await monBulkUI();
     else if (a === 'coinshop') await talk([{ who: '', text: 'ことばコインは、港町の 道具屋と 武具屋で つかえる。いま 持っているのは ' + (S.coins || 0) + ' 枚。' }]);
     else if (a === 'quests') await questBook();
     else if (a === 'savescr') await saveScreen();
@@ -8279,9 +8281,36 @@ function monArtStatusHTML() {
   const M = MON_PIC.map, n = M ? Object.keys(M).length : 0, ok = Object.values(MON_PIC.img || {}).filter(im => im && im._ok === 1).length, ng = Object.values(MON_PIC.img || {}).filter(im => im && im._ok === -1).length;
   const err = (window.__kdErr || []).length, dataUri = M ? Object.values(M).filter(e => /^data:/.test(e.image_path || '')).length : 0, isPack = typeof window.__monReady !== 'undefined';
   const st = !M ? '⏳ 図鑑データを まだ 読みこみ中' : (isPack && dataUri < n * .9) ? '⚠ 図鑑の 絵が 一部 読みこめて いない(' + dataUri + '/' + n + ')' : ng ? '⚠ 図鑑の 絵の 表示に 失敗 ' + ng + '体' : '✅ 図鑑の 絵 OK';
-  return '<p class="note" style="font-size:11px;opacity:.8">' + st + '(図鑑 ' + n + '体 ・ 表示ずみ ' + ok + (ng ? ' ・ 失敗 ' + ng : '') + (err ? ' ・ 画像パック 失敗 ' + err : '') + ')</p>';
+  return '<p class="note" style="font-size:11px;opacity:.8">' + st + '(図鑑 ' + n + '体 ・ 表示ずみ ' + ok + (ng ? ' ・ 失敗 ' + ng : '') + (err ? ' ・ 画像パック 失敗 ' + err : '') + ') <button class="btn" style="font-size:11px;padding:2px 8px;margin-left:4px" onclick="window.__monBulk && window.__monBulk()">📥 まとめて 読みこむ</button></p>';
 }
 try { window.__monStat = () => monArtStatusHTML(); } catch (e) { }
+/* ===== 図鑑の 絵を まとめて 読みこむ(端末に 保存。つぎから すぐ 表示・通信が 不安定でも 古い 絵に ならない) ===== */
+const MON_CACHE = 'kotoba-mon-art-v1';
+function monSrc(im, path) { if (!path) return; if (/^data:/.test(path) || typeof caches === 'undefined') { im.src = path; return; }
+  caches.open(MON_CACHE).then(c => c.match(path)).then(r => r ? r.blob() : null).then(b => { im.src = b ? URL.createObjectURL(b) : path; }).catch(() => { im.src = path; }); }
+async function monArtList(all) { try { if (MON_PIC.p) await MON_PIC.p; } catch (e) { } const M = MON_PIC.map || {}, L = []; Object.values(M).forEach(e => { [e.image_path].concat(all ? [e.side_path, e.back_path] : []).forEach(p => { if (p && !/^data:/.test(p)) L.push(p); }); }); return L; }
+async function monArtSaved() { try { if (typeof caches === 'undefined') return -1; const c = await caches.open(MON_CACHE); return (await c.keys()).length; } catch (e) { return -1; } }
+async function monBulkLoad(all, prog, stop) { const L = await monArtList(all), c = await caches.open(MON_CACHE); let done = 0, ng = 0, i = 0;
+  const one = async p => { for (let t = 0; t < 3; t++) { try { if (await c.match(p)) return true; const r = await fetch(p, { cache: 'no-cache' }); if (r.ok) { await c.put(p, r); return true; } } catch (e) { } await new Promise(r => setTimeout(r, 500 * (t + 1))); } return false; };
+  const worker = async () => { while (i < L.length && !stop()) { const p = L[i++]; if (!(await one(p))) ng++; done++; prog(done, L.length, ng); } };
+  await Promise.all(Array.from({ length: 6 }, worker)); return { done, n: L.length, ng }; }
+async function monBulkUI() {
+  if (typeof caches === 'undefined') { try { await talk([{ who: '', text: 'この ブラウザでは 絵を 端末に 保存できない(ふつうに 読みこんで 表示するよ)。' }]); } catch (e) { } return; }
+  const saved = await monArtSaved(), nF = (await monArtList(false)).length, nA = (await monArtList(true)).length;
+  if (!nF) { try { await talk([{ who: '', text: 'この 版は 図鑑の 絵が 最初から ぜんぶ 入っているので、読みこみは いらないよ。' }]); } catch (e) { } return; }
+  return new Promise(res => { const d = document.createElement('div'); d.id = 'monbulk'; d.style.cssText = 'position:fixed;inset:0;z-index:100002;background:#000a;display:flex;align-items:center;justify-content:center;font:14px/1.6 "Zen Maru Gothic",sans-serif;color:#fff';
+    let stop = false, busy = false; const close = () => { stop = true; d.remove(); res(); };
+    d.innerHTML = '<div style="width:min(92vw,420px);background:linear-gradient(135deg,#1a2050,#0e1430);border:2px solid #ffd86a;border-radius:14px;padding:14px"><b style="font-size:16px">📥 図鑑の 絵を まとめて 読みこむ</b><p style="font-size:12px;opacity:.85;margin:6px 0">モンスターの 絵を 端末に 保存します。保存すると つぎから すぐ 表示され、通信が 不安定でも 古い 絵に なりません。<br>いま 保存ずみ: <b id="mbS">' + saved + '</b> 枚</p>'
+      + '<div style="display:grid;gap:6px"><button class="btn primary" id="mbF">前向きの 絵だけ(' + nF + '枚・約20MB)<small>マップ・カジノ・図鑑で 使う 絵</small></button><button class="btn" id="mbA">ぜんぶ(' + nA + '枚・約60MB)<small>戦闘の 横向き・後ろ姿も</small></button></div>'
+      + '<div id="mbP" style="display:none;margin-top:10px"><div style="height:12px;background:#ffffff22;border-radius:6px;overflow:hidden"><div id="mbB" style="height:100%;width:0;background:linear-gradient(90deg,#4ad8ff,#ffd86a)"></div></div><div id="mbT" style="font-size:12px;margin-top:4px"></div></div>'
+      + '<p style="font-size:11px;opacity:.7;margin:8px 0 0">Wi-Fi での 読みこみが おすすめ。とちゅうで とじても、読みこんだ ぶんは 保存されます。</p><button class="btn" id="mbX" style="margin-top:8px;width:100%">とじる</button></div>';
+    document.body.appendChild(d); const $q = id => d.querySelector('#' + id);
+    const run = async all => { if (busy) return; busy = true; $q('mbF').disabled = $q('mbA').disabled = true; $q('mbP').style.display = 'block'; $q('mbX').textContent = '中止して とじる';
+      const r = await monBulkLoad(all, (k, n, ng) => { $q('mbB').style.width = (k / n * 100).toFixed(1) + '%'; $q('mbT').textContent = k + ' / ' + n + ' 枚' + (ng ? '(失敗 ' + ng + ')' : ''); }, () => stop);
+      if (stop) return; $q('mbT').textContent = '✅ 完了: ' + (r.done - r.ng) + ' / ' + r.n + ' 枚 保存' + (r.ng ? '(失敗 ' + r.ng + ' 枚。もう一度 おすと 読みなおす)' : ''); $q('mbS').textContent = await monArtSaved(); busy = false; $q('mbF').disabled = $q('mbA').disabled = false; $q('mbX').textContent = 'とじる';
+      /* 表示に 失敗していた 絵は 読みなおす */ try { Object.keys(MON_PIC.img || {}).forEach(k => { const im = MON_PIC.img[k]; if (im && im._ok === -1) delete MON_PIC.img[k]; }); } catch (e) { } };
+    $q('mbF').onclick = () => run(false); $q('mbA').onclick = () => run(true); $q('mbX').onclick = close; }); }
+try { window.__monBulk = () => monBulkUI(); } catch (e) { }
 function monPic(id) {
   const M = MON_PIC.map; if (!M) return null; const sp = spById(id), e = M[sp.id]; if (!e || e.motif !== sp.mname) return null;
   let im = MON_PIC.img[sp.id];
@@ -8291,7 +8320,7 @@ function monPic(id) {
     try { for (const k in _monImg) if (k.split(':')[0] === String(id)) delete _monImg[k]; } catch (e) { }
     /* もう 画面に 出ている 仮の 絵(自動で 描いた もの)を 図鑑の 絵に 差しかえる */
     try { document.querySelectorAll('img').forEach(el => { const r = _monRev[el.src]; if (r && String(r[0]) === String(id)) el.src = monImg(id, r[1]); }); } catch (e) { }
-    (im._wait || []).forEach(f => f()); im._wait = null; }; im.onerror = () => { /* 通信が 一時的に 失敗した ときは 少し 待って 読みなおす(2回まで) */ im._try = (im._try || 0) + 1; if (im._try <= 2 && !/^data:/.test(e.image_path)) { setTimeout(() => { im.src = e.image_path + (e.image_path.includes('?') ? '&' : '?') + 'r=' + im._try; }, 800 * im._try); return; } im._ok = -1; (im._wait || []).forEach(f => f()); im._wait = null; }; im.src = e.image_path; }
+    (im._wait || []).forEach(f => f()); im._wait = null; }; im.onerror = () => { /* 通信が 一時的に 失敗した ときは 少し 待って 読みなおす(2回まで) */ im._try = (im._try || 0) + 1; if (im._try <= 2 && !/^data:/.test(e.image_path)) { setTimeout(() => { im.src = e.image_path + (e.image_path.includes('?') ? '&' : '?') + 'r=' + im._try; }, 800 * im._try); return; } im._ok = -1; (im._wait || []).forEach(f => f()); im._wait = null; }; monSrc(im, e.image_path); }
   return im._ok === 1 ? im : null;
 }
 /* 指定モンスターの絵を 先に 読みこむ(最大 ms ミリ秒 まつ) */
@@ -16584,14 +16613,14 @@ btHud = function (t) {
 const SIDE = {};
 function sidePic(id) {
   const M = MON_PIC.map, sp = spById(id), e = M && M[sp.id]; if (!e || !e.side_path) return null;
-  let im = SIDE[sp.id]; if (!im) { im = SIDE[sp.id] = new Image(); im.onload = () => { im._ok = 1; (im._w || []).forEach(f => f()); im._w = null; }; im.onerror = () => { im._ok = -1; (im._w || []).forEach(f => f()); im._w = null; }; { const sp0 = e.side_path, fx = window.__kdFix; if (fx && fx(sp0) === sp0 && window.__packsReady) window.__packsReady.then(() => { im.src = fx(sp0); }); else im.src = fx ? fx(sp0) : sp0; } }
+  let im = SIDE[sp.id]; if (!im) { im = SIDE[sp.id] = new Image(); im.onload = () => { im._ok = 1; (im._w || []).forEach(f => f()); im._w = null; }; im.onerror = () => { im._ok = -1; (im._w || []).forEach(f => f()); im._w = null; }; { const sp0 = e.side_path, fx = window.__kdFix; if (fx && fx(sp0) === sp0 && window.__packsReady) window.__packsReady.then(() => { im.src = fx(sp0); }); else if (fx) im.src = fx(sp0); else monSrc(im, sp0); } }
   return im._ok === 1 ? im : null;
 }
 /* 自分の モンスター用: 背中側(右後ろから 横顔が 見える 角度)の 絵 public/monsters/back/<id>.webp */
 const BACK = {};
 function backPic(id) {
   const M = MON_PIC.map, sp = spById(id), e = M && M[sp.id]; if (!e || !e.back_path) return null;
-  let im = BACK[sp.id]; if (!im) { im = BACK[sp.id] = new Image(); im.onload = () => { im._ok = 1; (im._w || []).forEach(f => f()); im._w = null; }; im.onerror = () => { im._ok = -1; (im._w || []).forEach(f => f()); im._w = null; }; im.src = e.back_path; }
+  let im = BACK[sp.id]; if (!im) { im = BACK[sp.id] = new Image(); im.onload = () => { im._ok = 1; (im._w || []).forEach(f => f()); im._w = null; }; im.onerror = () => { im._ok = -1; (im._w || []).forEach(f => f()); im._w = null; }; monSrc(im, e.back_path); }
   return im._ok === 1 ? im : null;
 }
 function backReady(ids, ms) {
