@@ -4328,7 +4328,7 @@ const GT_MAT = ['', '木の', '潮風の', '騎士の', '氷結の', '砂塵の'
 const WPN_BASE = { sword: ['ソード', 'atk', 1], axe: ['アックス', 'atk', 1.25], sickle: ['サイス', 'atk', 1.05], whip: ['ウィップ', 'atk', 0.85], fist: ['ナックル', 'atk', 0.8], spear: ['スピア', 'atk', 1.1], bow: ['ボウ', 'atk', 0.95], dagger: ['ダガー', 'atk', 0.8], hammer: ['ハンマー', 'atk', 1.3], shield: ['シールド', 'atk', 0.6], claw: ['クロー', 'atk', 0.9], spell: ['ロッド', 'mag', 1], heal: ['ワンド', 'mag', 0.9], song: ['ハープ', 'mag', 0.95] };
 const HEAVY = ['axe', 'hammer', 'shield', 'spear', 'claw'];
 const gearTier = () => clamp(CHN || 1, 1, 12);
-const GEAR_NAMES = {"sword": ["ブロンズブレード", "潮騒のサーベル", "騎士剣ロイヤルガード", "フロストエッジ", "砂塵剣ミラージュ", "星剣アストライア", "翠刃エメラルダ", "炎剣イグニス", "蒼海剣リヴァイア", "天空剣ゼフィロス", "時剣クロノエッジ", "始原剣オリジン"], "axe": ["ウッドカッター", "いかり斧マリナー", "近衛のバトルアックス", "氷砕斧グレイシャー", "砂漠斧デザートファング", "流星斧メテオライト", "樹王の大斧", "溶岩斧ヴォルカヌス", "海鳴斧トライデンス", "嵐斧ストームブレイカー", "刻斧タイムリーパー", "終焉斧ラグナロク"], "sickle": ["草刈りの小鎌", "潮風のシックル", "黒衣のデスサイズ", "氷鎌コキュートス", "砂鎌サンドリーパー", "月鎌ルナエクリプス", "翠鎌ヴァインハーヴェスト", "焔鎌ブレイズサイズ", "深淵鎌アビスリーパー", "天鎌セレスティアル", "刻鎌クロノサイズ", "冥鎌ネメシス"], "whip": ["レザーウィップ", "船乗りのロープウィップ", "王宮のローズウィップ", "氷鞭アイシクルテイル", "砂鞭デザートスネーク", "星鞭ミルキーウェイ", "茨鞭ソーンバインド", "炎鞭サラマンダー", "海鞭クラーケンテイル", "雷鞭ライトニングラッシュ", "刻鞭チェーンオブタイム", "龍鞭ドラゴンテイル"], "fist": ["かわのグローブ", "錨のナックルダスター", "鉄拳ガントレット", "氷拳フロストフィスト", "砂拳デューンブレイカー", "星拳スターバースト", "獣拳ワイルドクロー", "爆炎拳ヴォルカニック", "海神拳ポセイドン", "天拳ヘヴンズフィスト", "刻拳クロノインパクト", "神拳ゴッドハンド"], "spell": ["見習いのロッド", "潮読みのロッド", "宮廷魔導士の杖", "氷杖ブリザード", "砂杖ミラージュスタッフ", "星杖スターゲイザー", "世界樹の枝", "炎杖イフリート", "海杖アクアマリン", "天杖オーロラ", "時杖アワーグラス", "創世杖ジェネシス"], "spear": ["ウッドスピア", "銛ハープーン", "騎士槍ランスロード", "氷槍アイスランス", "砂槍スコーピオン", "星槍シリウス", "翠槍ヴェルデランス", "炎槍ブレイズランス", "海槍トリアイナ", "天槍ゲイルスピア", "刻槍クロノランス", "神槍グングニル"], "bow": ["ショートボウ", "カモメの弓", "王宮のロングボウ", "氷弓フロストアロー", "砂弓デザートイーグル", "星弓オリオン", "翠弓シルヴァンボウ", "炎弓フェニックス", "海弓コーラルボウ", "天弓レインボウ", "刻弓タイムアロー", "神弓アルテミス"], "dagger": ["ナイフ", "船乗りのカトラス", "銀のダガー", "氷刃スノウファング", "砂刃シャムシール", "星刃ミーティア", "翠刃ヴァイパー", "炎刃サラマンドラ", "海刃シーサーペント", "天刃ウィンドカッター", "刻刃セコンドハンド", "影刃ファントム"], "hammer": ["木づち", "いかりハンマー", "騎士団のウォーハンマー", "氷槌グレイシャーメイス", "砂槌サンドクラッシャー", "星槌ギャラクシー", "樹槌ガイアメイス", "炎槌ミョルニル", "海槌タイダルハンマー", "雷槌トールハンマー", "刻槌クロノクラッシュ", "巨神槌ティターン"], "shield": ["ウッドシールド", "貝がらのバックラー", "王国のカイトシールド", "氷盾アイスウォール", "砂盾デザートガード", "星盾スターリング", "翠盾ユグドラシル", "炎盾サラマンダーガード", "海盾アトランティス", "天盾イージス", "刻盾クロノガード", "聖盾アヴァロン"], "claw": ["けものの爪", "カニのハサミ", "鉄爪アイアンクロー", "氷爪フロストクロー", "砂爪デザートタロン", "星爪スタークロー", "翠爪タイガーリーフ", "炎爪ヘルハウンド", "海爪クラーケンクロー", "天爪グリフォン", "刻爪クロノタロン", "龍爪ドラゴンクロー"], "heal": ["若葉のワンド", "潮だまりのワンド", "聖職者のワンド", "雪花のワンド", "オアシスのワンド", "月光のワンド", "精霊のワンド", "不死鳥のワンド", "真珠のワンド", "天使のワンド", "砂時計のワンド", "命のワンド・エデン"], "song": ["木のリュート", "潮風のマンドリン", "宮廷のリュート", "氷のハープ・グラス", "砂漠のウード", "星のハープ・セレナーデ", "森のフルート", "炎のハープ・カンタータ", "人魚のハープ", "天空のハープ・アリア", "時のオルゴール", "始まりの竪琴"], "a_c": ["旅人のチュニック", "セーラーコート", "近衛のジャケット", "スノーマント", "デザートマント", "星屑のコート", "翠樹のチュニック", "耐火のレザー", "マリンコート", "風切りのマント", "時渡りのコート", "始原のクロース"], "a_h": ["かわのよろい", "うろこのよろい", "騎士団のプレート", "氷結のメイル", "砂竜のスケイル", "星鋼のアーマー", "樹皮のよろい", "火竜のメイル", "海竜のスケイル", "天空のプレート", "時の鎧クロノメイル", "神鎧オリハルコン"], "a_r": ["見習いのローブ", "潮騒のローブ", "宮廷魔導士のローブ", "雪の精のローブ", "砂漠の賢者のローブ", "星詠みのローブ", "森の巫女のローブ", "炎の魔導衣", "深海のローブ", "天女の羽衣", "時の賢者のローブ", "創世のローブ"], "x_r": ["ちからのリング", "潮風のリング", "騎士の指輪", "氷晶のリング", "砂金のリング", "流星のリング", "翠玉のリング", "紅蓮のリング", "海神のリング", "天空のリング", "刻のリング", "覇王のリング"], "x_m": ["ちえのアミュレット", "真珠のアミュレット", "賢者のアミュレット", "雪結晶のアミュレット", "太陽のアミュレット", "星座のアミュレット", "精霊のアミュレット", "炎精のアミュレット", "人魚のアミュレット", "天使のアミュレット", "時計塔のアミュレット", "創世のアミュレット"], "x_t": ["まもりのタリスマン", "貝がらのタリスマン", "王家のタリスマン", "氷壁のタリスマン", "砂嵐のタリスマン", "月のタリスマン", "大樹のタリスマン", "火山のタリスマン", "深海のタリスマン", "虹のタリスマン", "刻印のタリスマン", "永遠のタリスマン"]};
+const GEAR_NAMES = {"sword": ["ブロンズブレード", "潮騒のサーベル", "騎士剣ロイヤルガード", "フロストエッジ", "砂塵剣ミラージュ", "星剣アストライア", "翠刃エメラルダ", "炎剣イグニス", "蒼海剣リヴァイア", "天空剣ゼフィロス", "時剣クロノエッジ", "始原剣オリジン"], "axe": ["ウッドカッター", "いかり斧マリナー", "近衛のバトルアックス", "氷砕斧グレイシャー", "砂漠斧デザートファング", "流星斧メテオライト", "樹王の大斧", "溶岩斧ヴォルカヌス", "海鳴斧トライデンス", "嵐斧ストームブレイカー", "刻斧タイムリーパー", "終焉斧ラグナロク"], "sickle": ["草刈りの小鎌", "潮風のシックル", "黒衣のデスサイズ", "氷鎌コキュートス", "砂鎌サンドリーパー", "月鎌ルナエクリプス", "翠鎌ヴァインハーヴェスト", "焔鎌ブレイズサイズ", "深淵鎌アビスリーパー", "天鎌セレスティアル", "刻鎌クロノサイズ", "冥鎌ネメシス"], "whip": ["レザーウィップ", "船乗りのロープウィップ", "王宮のローズウィップ", "氷鞭アイシクルテイル", "砂鞭デザートスネーク", "星鞭ミルキーウェイ", "茨鞭ソーンバインド", "炎鞭サラマンダー", "海鞭クラーケンテイル", "雷鞭ライトニングラッシュ", "刻鞭チェーンオブタイム", "龍鞭ドラゴンテイル"], "fist": ["かわのグローブ", "錨のナックルダスター", "鉄拳ガントレット", "氷拳フロストフィスト", "砂拳デューンブレイカー", "星拳スターバースト", "獣拳ワイルドクロー", "爆炎拳ヴォルカニック", "海神拳ポセイドン", "天拳ヘヴンズフィスト", "刻拳クロノインパクト", "神拳ヘヴンリーパーム"], "spell": ["見習いのロッド", "潮読みのロッド", "宮廷魔導士の杖", "氷杖ブリザード", "砂杖ミラージュスタッフ", "星杖スターゲイザー", "世界樹の枝", "炎杖イフリート", "海杖アクアマリン", "天杖オーロラ", "時杖アワーグラス", "創世杖ジェネシス"], "spear": ["ウッドスピア", "銛ハープーン", "騎士槍ランスロード", "氷槍アイスランス", "砂槍スコーピオン", "星槍シリウス", "翠槍ヴェルデランス", "炎槍ブレイズランス", "海槍トリアイナ", "天槍ゲイルスピア", "刻槍クロノランス", "神槍グングニル"], "bow": ["ショートボウ", "カモメの弓", "王宮のロングボウ", "氷弓フロストアロー", "砂弓デザートイーグル", "星弓オリオン", "翠弓シルヴァンボウ", "炎弓フェニックス", "海弓コーラルボウ", "天弓レインボウ", "刻弓タイムアロー", "神弓アルテミス"], "dagger": ["ナイフ", "船乗りのカトラス", "銀のダガー", "氷刃スノウファング", "砂刃シャムシール", "星刃ミーティア", "翠刃ヴァイパー", "炎刃サラマンドラ", "海刃シーサーペント", "天刃ウィンドカッター", "刻刃セコンドハンド", "影刃ファントム"], "hammer": ["木づち", "いかりハンマー", "騎士団のウォーハンマー", "氷槌グレイシャーメイス", "砂槌サンドクラッシャー", "星槌ギャラクシー", "樹槌ガイアメイス", "炎槌ミョルニル", "海槌タイダルハンマー", "雷槌トールハンマー", "刻槌クロノクラッシュ", "巨神槌ティターン"], "shield": ["ウッドシールド", "貝がらのバックラー", "王国のカイトシールド", "氷盾アイスウォール", "砂盾デザートガード", "星盾スターリング", "翠盾ユグドラシル", "炎盾サラマンダーガード", "海盾アトランティス", "天盾イージス", "刻盾クロノガード", "聖盾アヴァロン"], "claw": ["けものの爪", "カニのハサミ", "鉄爪アイアンクロー", "氷爪フロストクロー", "砂爪デザートタロン", "星爪スタークロー", "翠爪タイガーリーフ", "炎爪ヘルハウンド", "海爪クラーケンクロー", "天爪グリフォン", "刻爪クロノタロン", "龍爪ドラゴンクロー"], "heal": ["若葉のワンド", "潮だまりのワンド", "聖職者のワンド", "雪花のワンド", "オアシスのワンド", "月光のワンド", "精霊のワンド", "不死鳥のワンド", "真珠のワンド", "天使のワンド", "砂時計のワンド", "命のワンド・エデン"], "song": ["木のリュート", "潮風のマンドリン", "宮廷のリュート", "氷のハープ・グラス", "砂漠のウード", "星のハープ・セレナーデ", "森のフルート", "炎のハープ・カンタータ", "人魚のハープ", "天空のハープ・アリア", "時のオルゴール", "始まりの竪琴"], "a_c": ["旅人のチュニック", "セーラーコート", "近衛のジャケット", "スノーマント", "デザートマント", "星屑のコート", "翠樹のチュニック", "耐火のレザー", "マリンコート", "風切りのマント", "時渡りのコート", "始原のクロース"], "a_h": ["かわのよろい", "うろこのよろい", "騎士団のプレート", "氷結のメイル", "砂竜のスケイル", "星鋼のアーマー", "樹皮のよろい", "火竜のメイル", "海竜のスケイル", "天空のプレート", "時の鎧クロノメイル", "神鎧オリハルコン"], "a_r": ["見習いのローブ", "潮騒のローブ", "宮廷魔導士のローブ", "雪の精のローブ", "砂漠の賢者のローブ", "星詠みのローブ", "森の巫女のローブ", "炎の魔導衣", "深海のローブ", "天女の羽衣", "時の賢者のローブ", "創世のローブ"], "x_r": ["ちからのリング", "潮風のリング", "騎士の指輪", "氷晶のリング", "砂金のリング", "流星のリング", "翠玉のリング", "紅蓮のリング", "海神のリング", "天空のリング", "刻のリング", "覇王のリング"], "x_m": ["ちえのアミュレット", "真珠のアミュレット", "賢者のアミュレット", "雪結晶のアミュレット", "太陽のアミュレット", "星座のアミュレット", "精霊のアミュレット", "炎精のアミュレット", "人魚のアミュレット", "天使のアミュレット", "時計塔のアミュレット", "創世のアミュレット"], "x_t": ["まもりのタリスマン", "貝がらのタリスマン", "王家のタリスマン", "氷壁のタリスマン", "砂嵐のタリスマン", "月のタリスマン", "大樹のタリスマン", "火山のタリスマン", "深海のタリスマン", "虹のタリスマン", "刻印のタリスマン", "永遠のタリスマン"]};
 for (let n = 1; n <= 12; n++) {
   const m = GT_MAT[n], pw = 3 + n * 3;
   Object.keys(WPN_BASE).forEach(cat => { const b = WPN_BASE[cat], e = { name: GEAR_NAMES[cat][n - 1], slot: 'w', cat, gt: n, price: 50 + n * n * 12 + n * 40 }; e[b[1]] = Math.round(pw * b[2]);
@@ -8369,7 +8369,7 @@ drawMon = function (x, y, k, t, o, id) {
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.translate(x, y + lift); g.rotate(sway * (flip ? -1 : 1)); g.scale((flip ? -1 : 1) * sx, sy); if (o.back) g.filter = 'brightness(0.82)';
   const src = src0;
-  try { g.drawImage(src, -D / 2, -D, D, D); } catch (e) { try { g.drawImage(im, -D / 2, -D, D, D); } catch (e2) { } } g.restore();
+  try { g.drawImage(src, -D / 2, -D, D, D); try { if (g.canvas) g.canvas._art = 1; } catch (e3) { } } catch (e) { try { g.drawImage(im, -D / 2, -D, D, D); } catch (e2) { } } g.restore();
 };
 window.__monPic = { MON_PIC, cv: (id, size) => monCv(id, size) };
 function casRun(setup, size) {
@@ -8928,7 +8928,7 @@ const FIGHTERS = [
   { n: 'テツジ', t: '鋼の 重戦士', d: 'すごく かたい。反撃が 得意。', hp: 130, spd: .85, pw: 1.2, rc: 4, hair: 9, skin: '#d8b898', hc: '#8a8a9a', top: '#6a7a8a', bot: '#3a4a5a', acc: '#ffd23a', s1: ['アイアン・ブロー', 'rise', 24], s2: ['メガトン・ダッシュ', 'rush', 20] }
 ];
 /* 全員に 飛び道具(↓→+K / ボタン操作の 技3)。もともと 弾を もつ キャラは 大きな 溜め弾 */
-[['しんくう波', 15, '#9affd8'], ['けりかぜ', 11, '#ffb0e0'], ['岩つぶて', 16, '#d8a86a'], ['こうりん弾', 15, '#d8b8ff'], ['ソニック・ジャブ', 11, '#ffd8a0'], ['ほしくず ばくだん', 14, '#fff0a0'], ['ほのおの 大玉', 19, '#ff8a3a'], ['まんげつ ほう', 16, '#e8d8ff'], ['らいきゅう', 15, '#fff27a'], ['どんぐり ショット', 13, '#c89a5a'], ['くない 乱れうち', 10, '#c8d8e8'], ['てっきゅう', 17, '#a8b0c0']].forEach((x, i) => { if (FIGHTERS[i]) FIGHTERS[i].s3 = [x[0], 'proj', x[1], x[2], 1]; });
+[['しんくう波', 15, '#9affd8'], ['けりかぜ', 11, '#ffb0e0'], ['岩つぶて', 16, '#d8a86a'], ['こうりん弾', 15, '#d8b8ff'], ['音速ジャブ', 11, '#ffd8a0'], ['ほしくず ばくだん', 14, '#fff0a0'], ['ほのおの 大玉', 19, '#ff8a3a'], ['まんげつ ほう', 16, '#e8d8ff'], ['らいきゅう', 15, '#fff27a'], ['どんぐり ショット', 13, '#c89a5a'], ['くない 乱れうち', 10, '#c8d8e8'], ['てっきゅう', 17, '#a8b0c0']].forEach((x, i) => { if (FIGHTERS[i]) FIGHTERS[i].s3 = [x[0], 'proj', x[1], x[2], 1]; });
 function fightLevelAI(lv) { return { react: .45 - lv * .09, aggr: .35 + lv * .1, block: .35 + lv * .15 }; }
 async function fightMatch(M, pc, ec, lv) {
   let result = null;
@@ -12676,7 +12676,7 @@ function tallSprite(ch, key) {
   };
 })();
 
-/* ===== V48t: 室内を 透視(ななめに傾いた床)で表示 — ドラクエ9ふう ===== */
+/* ===== V48t: 室内を 透視(ななめに傾いた床)で表示 — ななめ見下ろしの 透視 ===== */
 const Q3K = .3, Q3YB = 64, Q3YF = 236, Q3S0 = 1 / (1 + Q3K), Q3C = (Q3YF - Q3YB) / (1 - Q3S0), Q3YH = Q3YF - Q3C, Q3Y0 = 32, Q3H = 208;
 const q3S = t => 1 / (1 + Q3K * (1 - t));
 function q3p(x, y) { const t = Math.max(-.1, Math.min(1.15, (y - Q3Y0) / Q3H)), s = q3S(t); return { x: 160 + (x - 160) * s, y: Q3YH + Q3C * s, s }; }
@@ -15850,7 +15850,7 @@ const KS = (() => {
 
 /* ===== ゲーム会社シム: 株式市場(株価・倒産・合併・新規上場)/ 自社の 上場・株主総会 / 他社株の 売買と 買収(50%超) ===== */
 const GDM_COS = ['ピコピコ堂', 'ドットワークス', 'ネオンソフト', 'ほしぞらゲームズ', 'カラクリ工房', 'まるまるソフト', 'ミライ遊戯', 'ことだまスタジオ', 'ペンギンアーツ'];
-const GDM_NEW1 = ['ルミナ', 'ギャラクシー', 'コメット', 'ピクセル', 'サンライズ', 'ブルーオーシャン', 'トイボックス', 'キラボシ', 'アトリエ', 'マジカル', 'ハヤテ', 'フロンティア'];
+const GDM_NEW1 = ['ルミナ', 'ギャラクシー', 'コメット', 'ピクセル', 'サンライト', 'ブルーオーシャン', 'トイボックス', 'キラボシ', 'アトリエ', 'マジカル', 'ハヤテ', 'フロンティア'];
 const GDM_NEW2 = ['ソフト', 'ゲームス', 'スタジオ', 'エンタテインメント', 'インタラクティブ', '工房', 'ワークス', '遊戯'];
 const GDM_HWN = ['ギャラクシーボックス', 'ピコステーション', 'ドリームキューブ', 'スターポッド', 'ネオビジョン', 'ハッピーパッド', 'ミラクルギア'];
 const GDM_SCAN = [['不正会計が 発覚', .55, .75], ['個人情報の 流出', .7, .85], ['看板タイトルが 発売延期', .8, .9], ['開発チームの 大量退職', .75, .88], ['ゲーム内の 重大バグで 回収騒ぎ', .72, .86], ['社長の 失言が 炎上', .82, .92]];
@@ -17725,7 +17725,7 @@ const FB_LINE = {
 function fbFill(t, A, B, P) { return t.replace(/\{A\}/g, A).replace(/\{B\}/g, B).replace(/\{P\}/g, P); }
 /* m: 日程の 1試合, role: 'start'|'sub'|'' , coach: 監督モードの 補正 */
 async function fbRunMatch(F, m, ui, o) {
-  o = o || {}; const me = o.me !== false && !!o.role, p = F.p;
+  o = o || {}; const me = o.me !== false && !!o.role, p = F.p; try { const kd = F.team && F.team.kind; window.__spvCtx = { sp: 'fb', hs: kd === 'school', big: m.comp === 'sen' || m.comp === 'ih', pro: kd === 'pro' || (F.team && !!F.team.club), lb: m.lb || '', ko: !!m.ko, school: kd === 'school' ? (F.team.n || '') : '' }; } catch (e) { }
   const us = o.usName || (F.team ? (F.team.club ? fbClub(F.team.club).n : F.team.n) : '日本代表'), them = m.opp.n;
   let ts = o.usStr != null ? o.usStr : fbTeamStr(F); const os = m.opp.str;
   if (me && o.role === 'start') ts += (fbOvr(p) - ts) * 0.08;
@@ -18739,7 +18739,7 @@ const FB_SKL = {
   volley: ['ダイレクトボレー', 's', 's', 62, 8, .14, .08, ['a4']],
   header: ['打点の 高い ヘディング', 's', 's', 60, 8, .12, .08, ['a4']],
   curl: ['コントロールカーブ', 's', 's', 62, 8, .12, .1, ['a7', 'a2']],
-  drive: ['ドライブシュート', 's', 's', 66, 10, .12, .1, ['a8', 'a2']],
+  drive: ['急降下シュート', 's', 's', 66, 10, .12, .1, ['a8', 'a2']],
   toe: ['トーキック', 's', 's', 54, 4, .1, .06, ['a1', 'a8']],
   near: ['ニアサイド撃ち抜き', 's', 's', 64, 10, .12, .08, ['a3', 'a7']],
   ground: ['グラウンダーシュート', 's', 's', 56, 4, .1, .06, ['a8', 'a1']],
@@ -18903,9 +18903,13 @@ const SL_SPORTS = {
       hr_k: ['ホームラン王の 一撃', 'b', 'p', 62, 10, .14, .16, [], 'sl'], hitm: ['安打製造機', 'b', 'h', 60, 10, .16, .08, [], 'av'], godspd: ['神速', 'r', 'sh', 60, 10, .16, .08, [], 'sp'], iron: ['鉄壁の 守り', 'f', 'dct', 60, 10, .14, 0, [], 'wl'], gowan: ['剛腕', 'p', 'fko', 60, 10, .14, .1, [], 'ac']
     },
     START: ['arch', 'wide', 'bunt', 'eye', 'steal', 'dive', 'laser', 'heat', 'fork', 'ctl'],
-    LG: { jp: ['ジャパン・プロ野球リーグ', '🇯🇵'], us: ['ノースアメリカン・リーグ', '🇺🇸'] },
-    CLUBS: [['jp', '東京スターズ', 80], ['jp', '大阪ブレイカーズ', 79], ['jp', '名古屋ドルフィンズ', 76], ['jp', '福岡ファルコンズ', 81], ['jp', '札幌ノーザンベアーズ', 75], ['jp', '横浜マリナーズ', 74], ['jp', '広島レッドウイングス', 77], ['jp', '仙台イーグレッツ', 73], ['jp', '神戸シーホース', 76], ['jp', '千葉サンダース', 72],
-      ['us', 'ニューポート・ブルージェイズ', 90], ['us', 'ベイシティ・オーシャンズ', 89], ['us', 'シルバーレイク・タイタンズ', 87], ['us', 'ローンスター・レンジャーズ', 85], ['us', 'ゴールデンゲート・シールズ', 88], ['us', 'ミッドウェスト・バイソンズ', 84], ['us', 'サンライズ・ヒーラーズ', 83], ['us', 'ハーバー・パイレーツ', 82]],
+    LG: { jp: ['ジャパン・プロ野球リーグ', '🇯🇵'], us: ['北米 メジャーリーグ', '🇺🇸'], usAAA: ['北米 マイナーリーグ AAA', '🇺🇸'], usAA: ['北米 マイナーリーグ AA', '🇺🇸'], usA: ['北米 マイナーリーグ A', '🇺🇸'] },
+    CLUBS: [['jp', '東京スターズ', 80], ['jp', '大阪ブレイカーズ', 79], ['jp', '名古屋ブルーフィンズ', 76], ['jp', '福岡ファルコンズ', 81], ['jp', '札幌ノーザンベアーズ', 75], ['jp', '横浜マリナーズ', 74], ['jp', '広島レッドウイングス', 77], ['jp', '仙台イーグレッツ', 73], ['jp', '神戸シーホース', 76], ['jp', '千葉サンダース', 72],
+      ['us', 'ニューポート・ブルーバーズ', 90], ['us', 'ベイシティ・オーシャンズ', 89], ['us', 'シルバーレイク・タイタンズ', 87], ['us', 'ローンスター・ラングラーズ', 85], ['us', 'ゴールデンゲート・シールズ', 88], ['us', 'ミッドウェスト・バイソンズ', 84], ['us', 'サンライト・ヒーラーズ', 83], ['us', 'ハーバー・パイレーツ', 82],
+      /* マイナーリーグ(メジャーの 下に AAA・AA・A の 3段階) */
+      ['usAAA', 'ソルトフラット・ビーズ(AAA)', 80], ['usAAA', 'デザートスプリングス・スコーピオンズ(AAA)', 79], ['usAAA', 'リバーベンド・キャッツ(AAA)', 78], ['usAAA', 'プレーリー・ハウンズ(AAA)', 77], ['usAAA', 'ノースウッズ・ムース(AAA)', 77], ['usAAA', 'コーストライン・ガルズ(AAA)', 76],
+      ['usAA', 'レッドクレイ・アルマジロズ(AA)', 72], ['usAA', 'ハイランド・ホークス(AA)', 71], ['usAA', 'ミルタウン・ロケッツ(AA)', 70], ['usAA', 'バイユー・ゲイターズ(AA)', 70], ['usAA', 'パインバレー・オウルズ(AA)', 69], ['usAA', 'ダストボウル・ツイスターズ(AA)', 68],
+      ['usA', 'コーンフィールド・クロウズ(A)', 64], ['usA', 'ハーバータウン・クラブス(A)', 63], ['usA', 'メープルヒル・スクワーレルズ(A)', 62], ['usA', 'サンドラピッズ・トラウツ(A)', 62], ['usA', 'オーチャード・ピーチズ(A)', 61], ['usA', 'ブルーリッジ・フォクシーズ(A)', 60]],
     SCHOOL: [['青陵学院', 62], ['大阪栄光', 64], ['横浜学舎', 61], ['仙台育成', 59], ['明星台', 58], ['福岡工大附', 57], ['市立海浜', 50], ['県立緑ヶ丘', 46]],
     schoolCup: '夏の 全国高校野球大会', intl: '世界野球大会', NAT: [['アメリカ', 88], ['ドミニカ', 85], ['韓国', 80], ['ベネズエラ', 82], ['キューバ', 81], ['台湾', 78], ['メキシコ', 79], ['オランダ', 75]],
     statLb: pos => pos === 'P' ? ['奪三振', '勝利'] : ['安打', '打点'],
@@ -18948,10 +18952,10 @@ const SL_SPORTS = {
     },
     START: ['handoff', 'step', 'maul', 'longp', 'place', 'catchg', 'jackal', 'dominate', 'quicktap', 'counter'],
     LG: { jp: ['ジャパン・ラグビーリーグ', '🇯🇵'], sh: ['サザン・スーパーリーグ', '🌏'], eu: ['ヨーロッパ・プレミアラグビー', '🇪🇺'] },
-    CLUBS: [['jp', '東京ブラックホークス', 78], ['jp', '大阪スティーラーズ', 77], ['jp', '埼玉ワイルドナイツ', 80], ['jp', '神戸レッドストーム', 79], ['jp', '静岡ブルーシャーク', 75], ['jp', '福岡レッドボアーズ', 72], ['jp', '浦安ロケッツ', 74], ['jp', '横浜キャノンズ', 73],
+    CLUBS: [['jp', '東京ブラックホークス', 78], ['jp', '大阪アイアンハーツ', 77], ['jp', '埼玉ワイルドホーンズ', 80], ['jp', '神戸レッドストーム', 79], ['jp', '静岡ブルーシャーク', 75], ['jp', '福岡レッドボアーズ', 72], ['jp', '浦安ロケッツ', 74], ['jp', '横浜ハーバーズ', 73],
       ['sh', 'オークランド・ストームズ', 89], ['sh', 'カンタベリー・ブレイズ', 88], ['sh', 'シドニー・ワラーズ', 84], ['sh', 'ケープ・ライオンズ', 86], ['sh', 'ハイヴェルト・ブルズ', 85],
       ['eu', 'ロンドン・ハーレクインズ', 85], ['eu', 'トゥールーズ・ルージュ', 90], ['eu', 'ダブリン・レンスターズ', 89], ['eu', 'ボルドー・オーシャンズ', 84], ['eu', 'エディンバラ・サーティーンズ', 82]],
-    SCHOOL: [['東福丘', 62], ['桐蔭学舎', 64], ['京都成章院', 60], ['大阪桐生', 61], ['御所実業', 58], ['常翔学園台', 57], ['市立港北', 49], ['県立山の辺', 45]],
+    SCHOOL: [['東福丘', 62], ['桐蔭学舎', 64], ['京都成章院', 60], ['大阪桐生', 61], ['御山実業', 58], ['常翔学園台', 57], ['市立港北', 49], ['県立山の辺', 45]],
     schoolCup: '冬の 全国高校ラグビー大会', intl: '世界ラグビー杯', NAT: [['ニュージーランド', 92], ['南アフリカ', 91], ['アイルランド', 90], ['フランス', 89], ['イングランド', 86], ['オーストラリア', 85], ['スコットランド', 83], ['アルゼンチン', 82]],
     statLb: () => ['トライ', '得点'],
     goalTxt: (n, us) => n + 'が トライ! ' + us + 'に 5点!',
@@ -19032,7 +19036,7 @@ function slAct(SP, F, a) {
 function slRole(SP, F) { const p = F.p; if (p.inj) return ''; const d = slOvr(SP, p) - slTeamStr(SP, F) + (p.trust - 50) / 10 + (p.cond - 60) / 20; return d >= -3 ? 'start' : d >= -9 ? 'sub' : ''; }
 /* ---- 試合 ---- */
 async function slRunMatch(SP, F, m, ui, o) {
-  o = o || {}; const R0 = {}; const p = F.p, me = !!o.role, us = o.usName || slTeamName(SP, F), them = m.opp.n; let ts = o.usStr != null ? o.usStr : slTeamStr(SP, F); const os = m.opp.str;
+  o = o || {}; const R0 = {}; try { const kd = F.team && F.team.kind; window.__spvCtx = { sp: SP.key, hs: kd === 'school', big: m.comp === 'cup' || m.comp === 'intl', pro: kd === 'pro' || kd === 'ind', lb: m.lb || '', ko: !!m.ko, school: kd === 'school' ? (o.usName || slTeamName(SP, F)) : '' }; } catch (e) { } const p = F.p, me = !!o.role, us = o.usName || slTeamName(SP, F), them = m.opp.n; let ts = o.usStr != null ? o.usStr : slTeamStr(SP, F); const os = m.opp.str;
   if (me && o.role === 'start') ts += (slOvr(SP, p) - ts) * .08;
   let [sU, sT] = SP.score(ts + (o.atk || 0), os - (o.dfn || 0)); if (me) sU = Math.round(sU * (SP.meMul || .8));
   const chunks = n => { if (SP.chunks) return SP.chunks(n); const L = []; if (SP.key === 'bb') { for (let i = 0; i < n; i++) L.push(1); return L; } while (n >= 7 && Math.random() < .6) { L.push(7); n -= 7; } while (n >= 5) { L.push(5); n -= 5; } while (n >= 3) { L.push(3); n -= 3; } return L; };
@@ -19090,7 +19094,7 @@ async function slRunMatch(SP, F, m, ui, o) {
     }
     ui.head(us, them, su, st, tm(e.t), m.lb); await ui.wait(o.fast ? 200 : 750);
   }
-  if (m.ko && su === st) { const w = Math.random() < .5 + (ts - os) / 80; if (w) su++; else st++; ui.log(SP.key === 'bb' ? '延長戦の 末に 決着!' : '延長戦の 末に 決着!', 's'); }
+  if (m.ko && su === st) { const w = Math.random() < .5 + (ts - os) / 80; if (w) su++; else st++; const hs = F.team && F.team.kind === 'school'; ui.log(SP.key === 'bb' ? (hs ? '延長 10回から タイブレーク(無死1・2塁から)! 激闘の 末に 決着!' : '延長戦の 末に 決着!') : '延長戦の 末に 決着!', 's'); }
   ui.log('— 試合終了 ' + su + ' − ' + st + ' —', 's');
   if (me) { R.r += su > st ? .3 : su < st ? -.2 : 0; if (SP.key === 'bb' && p.pos === 'P' && R.start && su > st) R.a++; R.r = +fbCl(R.r + fbR(-.2, .2), 3, 10).toFixed(1); }
   R.gf = su; R.ga = st; R.win = su > st; R.lose = su < st; return R;
@@ -19108,8 +19112,20 @@ function slPRoleReview(SP, F, R, ev) {
   else if (old === 'CL' && avg >= 7.2 && sta >= 62) { nw = 'SP'; why = '抑えでの 圧倒的な 投球と スタミナを 買われて 先発に 転向'; }
   if (nw !== old) { p.prole = nw; p.prl = []; ev.push(['🔄 ' + SL_PROLE[old] + 'から ' + SL_PROLE[nw] + 'へ 転向', why]); slNews(F, p.name + '、' + SL_PROLE[old] + 'から ' + SL_PROLE[nw] + 'へ 配置転換', 's'); }
 }
+/* 北米の 野球: メジャー ⇄ マイナー(AAA・AA・A)の 昇格・降格(シーズン中も 成績で 動く) */
+const SL_TIER = ['usA', 'usAA', 'usAAA', 'us'], SL_TIER_OVR = { usAA: 64, usAAA: 70, us: 76 };
+function slTierMove(SP, F, R, ev) {
+  if (SP.key !== 'bb' || !F.team || !F.team.club || F.phase !== 'player') return; const cur = slClub(SP, F.team.club); if (!cur || SL_TIER.indexOf(cur.lg) < 0 || !R.played) return;
+  const p = F.p; p.trl = (p.trl || []).concat([R.r]).slice(-8); if (p.trl.length < 8) return; const avg = p.trl.reduce((a, x) => a + x, 0) / p.trl.length, ovr = slOvr(SP, p), i = SL_TIER.indexOf(cur.lg);
+  let to = null, txt = ''; if (i < 3 && avg >= 7 && ovr >= SL_TIER_OVR[SL_TIER[i + 1]]) { to = SL_TIER[i + 1]; txt = to === 'us' ? '⬆ メジャー昇格!!' : '⬆ ' + SP.LG[to][0].replace('北米 ', '') + 'へ 昇格!'; }
+  else if (i > 0 && avg < (i === 3 ? 5.6 : 5.3)) { to = SL_TIER[i - 1]; txt = '⬇ ' + SP.LG[to][0].replace('北米 ', '') + 'へ 降格…'; }
+  if (!to) return; const L = slClubs(SP).filter(c => c.lg === to), nc = L[Math.floor(Math.random() * L.length)]; if (!nc) return; p.trl = [];
+  F.team.club = nc.id; F.table = {}; L.forEach(c => { F.table[c.id] = [0, 0, 0, 0]; }); const others = L.filter(c => c.id !== nc.id); let k = 0;
+  F.sched.forEach(x => { if (x.comp === 'lg' && x.w > F.w && !x.done) { const o = others[k++ % others.length]; x.lb = SP.LG[to][0]; x.opp = { n: o.n, str: o.str, id: o.id }; } });
+  ev.push([txt, p.name + 'は ' + nc.n + 'へ(' + SP.LG[to][0] + ')' + (to === 'us' ? '。夢の 舞台に 立つ!' : '')]); slNews(F, p.name + '、' + nc.n + 'へ ' + (SL_TIER.indexOf(to) > i ? '昇格' : '降格'), SL_TIER.indexOf(to) > i ? 's' : 'b');
+}
 function slAfter(SP, F, m, R) {
-  m.done = 1; m.res = [R.gf, R.ga, R.win, R.lose]; const p = F.p, ev = []; try { slPRoleReview(SP, F, R, ev); if (R.prole === 'CL' && R.win && R.played) { F.ss.sv = (F.ss.sv || 0) + 1; } if (R.prole === 'RP' && R.played && R.r >= 6.5) F.ss.hd = (F.ss.hd || 0) + 1; } catch (e) { }
+  m.done = 1; m.res = [R.gf, R.ga, R.win, R.lose]; const p = F.p, ev = []; try { slTierMove(SP, F, R, ev); } catch (e) { } try { slPRoleReview(SP, F, R, ev); if (R.prole === 'CL' && R.win && R.played) { F.ss.sv = (F.ss.sv || 0) + 1; } if (R.prole === 'RP' && R.played && R.r >= 6.5) F.ss.hd = (F.ss.hd || 0) + 1; } catch (e) { }
   if (F.table && m.comp === 'lg') { const me = F.team.club, T = F.table; if (T[me]) { T[me][3]++; T[me][1] += R.gf; T[me][2] += R.ga; T[me][0] += R.win ? 2 : R.lose ? 0 : 1; } if (m.opp.id && T[m.opp.id]) { const o = T[m.opp.id]; o[3]++; o[1] += R.ga; o[2] += R.gf; o[0] += R.lose ? 2 : R.win ? 0 : 1; }
     Object.keys(T).forEach(id => { if (id === me || id === m.opp.id) return; const c = slClub(SP, id), w = Math.random() < .5 + (c.str - 80) / 60; T[id][3]++; T[id][0] += w ? 2 : 0; }); }
   if (F.phase === 'player' && R.played) { const s = F.ss; s.apps++; s.g += R.g; s.a += R.a; s.rs += R.r; s.tags.push(...R.tags); F.tot.apps++; F.tot.g += R.g; F.tot.a += R.a; if (m.nat) F.tot.caps++;
@@ -19134,7 +19150,7 @@ function slSeasonEnd(SP, F) {
     else { F.team = { kind: 'ind', n: (SP.indName || (SP.key === 'bb' ? '独立リーグ ' : 'クラブチーム ')) + fbPick(['北陸', '四国', '九州', '関東']), str: 58 }; ev.push(['🎓 卒業', 'プロからの 声は なかった… ' + F.team.n + 'で 腕を みがこう']); } }
   else if (F.team && F.team.kind === 'ind') { if (ovr >= 58) slClubs(SP).filter(c => c.lg === 'jp').sort((a, b) => a.str - b.str).slice(0, 2).forEach(c => slIn(F, 'offer', { club: c.id, sal: 400, t: '📩 入団の 誘い: ' + c.n })); }
   else if (F.team && F.team.club) { const cur = slClub(SP, F.team.club);
-    slClubs(SP).filter(c => c.id !== cur.id && c.str > cur.str - 2 && c.str <= ovr + (c.lg === 'jp' ? 6 : 3) && (c.lg === 'jp' || ovr >= 78)).sort(() => Math.random() - .5).slice(0, 3)
+    slClubs(SP).filter(c => c.id !== cur.id && c.str > cur.str - 2 && c.str <= ovr + (c.lg === 'jp' ? 6 : 3) && (c.lg === 'jp' || (c.lg === 'us' && ovr >= 78))).concat(SP.key === 'bb' && cur.lg === 'jp' && ovr >= 66 && ovr < 78 ? slClubs(SP).filter(c => c.lg === (ovr >= 72 ? 'usAAA' : 'usAA')).slice(0, 1) : []).sort(() => Math.random() - .5).slice(0, 3)
       .forEach(c => slIn(F, 'offer', { club: c.id, sal: Math.round(500 + Math.pow(1.12, ovr - 60) * 600 * (c.lg === 'jp' ? 1 : 2.5)), t: '📩 ' + (c.lg !== cur.lg ? '海外移籍の オファー: ' : '移籍の オファー: ') + c.n + '(' + SP.LG[c.lg][0] + ')' })); }
   if (p.age >= 40) { ev.push(['👋 引退', '体力の 限界… ' + p.name + 'は 現役を 引退する']); slRetire(SP, F); }
   return ev;
@@ -19421,7 +19437,7 @@ SL_SPORTS.bk = {
   },
   START: ['step', 'cross', 'catch3', 'dunk', 'ft', 'noLook', 'pnr', 'block', 'steal', 'board'],
   LG: { jp: ['ジャパン・バスケットリーグ', '🇯🇵'], us: ['ノースアメリカン・バスケットリーグ', '🇺🇸'] },
-  CLUBS: [['jp', '東京ブルーホークス', 78], ['jp', '大阪エボルブ', 77], ['jp', '仙台ノーザンウィンズ', 74], ['jp', '名古屋ゴールデンアローズ', 79], ['jp', '琉球シーサーズ', 80], ['jp', '広島ブルーフレイムズ', 76], ['jp', '横浜スカイウォーカーズ', 73], ['jp', '札幌ポーラースターズ', 72],
+  CLUBS: [['jp', '東京ブルーホークス', 78], ['jp', '大阪エボルブ', 77], ['jp', '仙台ノーザンウィンズ', 74], ['jp', '名古屋ゴールデンアローズ', 79], ['jp', '琉球シーサーズ', 80], ['jp', '広島ブルーフレイムズ', 76], ['jp', '横浜スカイランナーズ', 73], ['jp', '札幌ポーラースターズ', 72],
     ['us', 'ベイシティ・コメッツ', 91], ['us', 'ニューポート・スカイラインズ', 89], ['us', 'サンセット・フレアーズ', 88], ['us', 'グレートレイク・ウルブズ', 85], ['us', 'デザート・サンズ', 86], ['us', 'ハーバー・マーリンズ', 84], ['us', 'ミッドウェスト・ストーム', 87], ['us', 'ロッキー・ピークス', 83]],
   SCHOOL: [['洛北学院', 62], ['開星台', 63], ['北陵', 60], ['白鴎館', 59], ['中京学舎', 61], ['九州栄光', 58], ['市立緑川', 49], ['県立朝日ヶ丘', 45]],
   schoolCup: '冬の 全国高校バスケ選手権', intl: '世界バスケットボール大会', NAT: [['アメリカ', 96], ['フランス', 88], ['スペイン', 87], ['セルビア', 87], ['カナダ', 86], ['ドイツ', 86], ['オーストラリア', 85], ['アルゼンチン', 82]],
@@ -22565,7 +22581,7 @@ async function fbHalfTime(ev, idx, ui, su, st) { const c = await ui.ask('ハー�
 const KS_KEY = 'kotoba-koshien', KS_ST = { con: 'ミート', pow: 'パワー', spd: '走力', def: '守備', arm: '肩', pit: '球威', ctl: '制球', sta: 'スタミナ' };
 const KS_POS = ['投', '捕', '一', '二', '三', '遊', '左', '中', '右'];
 const KS_MENU = { bat: ['🏏 打撃練習', ['con', 'pow']], fld: ['🧤 守備練習', ['def', 'arm']], run: ['🏃 走塁・体力', ['spd', 'sta']], pit: ['⚾ 投げこみ', ['pit', 'ctl']], game: ['⚔ 実戦形式', ['con', 'def', 'pit']], rest: ['😴 休養', []] };
-const KS_OPP = ['明星台', '大阪栄光', '横浜学舎', '仙台育成', '福岡工大附', '青陵学院', '市立海浜', '県立緑ヶ丘', '北嶺工業', '南海学園', '城東実業', '聖光学院前', '浜風商業', '山の手第一', '若葉台', '利根川工'];
+const KS_OPP = ['明星台', '大阪栄光', '横浜学舎', '仙台育成', '福岡工大附', '青陵学院', '市立海浜', '県立緑ヶ丘', '北嶺工業', '南海学園', '城東実業', '聖空学院', '浜風商業', '山の手第一', '若葉台', '利根川工'];
 function ksLoad() { return spSlotRead(KS_KEY, spSlotCur(KS_KEY)); }
 function ksSave(K) { try { localStorage.setItem(spSlotKey(KS_KEY, spSlotCur(KS_KEY)), JSON.stringify(K)); } catch (e) { } }
 function ksMember(gr, pos, base) { const st = {}; Object.keys(KS_ST).forEach(k => st[k] = Math.round(base + fbR(-8, 8))); if (pos === '投') { st.pit += 12; st.ctl += 8; st.sta += 6; st.con -= 8; } else { st.pit = Math.round(st.pit * .5); st.ctl = Math.round(st.ctl * .5); } return { n: fbName('jp'), gr, pos, st, pot: fbI(60, 92), fat: 10 }; }
@@ -22581,11 +22597,12 @@ async function ksGame(K, ui, opp, lb) {
   let cur = T.P, pc = 0, opc = 0, oSwap = 0; const used = new Set([cur]);
   const nextP = () => { const L = K.P.filter(m => !m.out && !used.has(m)).sort((a, b) => (b.pos === '投') - (a.pos === '投') || (b.st.pit * .5 + b.st.ctl * .35 + b.st.sta * .15) - (a.st.pit * .5 + a.st.ctl * .35 + a.st.sta * .15)); return L[0] || null; };
   const pitVal = m => m.st.pit * .5 + m.st.ctl * .35 + m.st.sta * .15 - (m.fat || 0) * .15;
-  say('⚾ ' + lb + ' ' + K.school + ' 対 ' + opp.n + '(相手 力 ' + opp.str + ')'); await ui.wait(400);
+  say('⚾ ' + lb + ' ' + K.school + ' 対 ' + opp.n + '(相手 力 ' + opp.str + ')'); const KO = /甲子園/.test(lb || '');
+  try { spvSiren(); } catch (e) { } if (KO && /1回戦/.test(lb)) say('🎌 開会式 ・ 入場行進 ・ 選手宣誓「最後まで 全力で プレーする ことを 誓います!」'); say('🚨 サイレンが 鳴りひびく… 整列! 礼!「お願いします!」' + (KO ? ' ・ 🔥 気温 ' + (31 + fbI(0, 5)) + '℃、アルプスは 全校応援の ブラスバンド' : '')); await ui.wait(400);
   for (let inn = 1; inn <= 9; inn++) {
     let ru = 0, rt = 0; const pr = (a, b) => Math.max(.05, Math.min(.6, .22 + (a - b) / 90));
     /* 表: 相手の 攻撃 */
-    let p = pr(O.bat, T.pit + (inn > 6 ? -(cur.fat || 0) * .1 : 0)); if (inn >= 5 && Math.random() < .35 && !pinch) { pinch = 1; const c = await ui.ask(inn + '回表 ピンチ! ランナー2・3塁', [['k', '続投(エースを 信じる)'], ['r', '継投(リリーフへ)'], ['w', '敬遠して 満塁策'], ['f', '前進守備']]); if (c == null) return null; if (c === 'r') { const nx = nextP(); if (nx) { used.add(nx); cur = nx; pc = 0; T.pit = pitVal(nx) + 4; say('　→ 継投! ' + nx.n + 'が マウンドへ'); } else { T.pit += 6; say('　→ 継投! 2番手が マウンドへ'); } } else if (c === 'w') { p += .05; say('　→ 敬遠で 満塁策'); if (Math.random() < .5) { rt -= 1; say('　→ 併殺で 切り抜けた!'); } } else if (c === 'f') { if (Math.random() < .55) { rt -= 1; say('　→ 前進守備で 本塁封殺!'); } else { rt += 1; say('　→ 前進守備の 頭を 越された…'); } } else { if (T.P.st.sta > 60 && Math.random() < .55) { rt -= 1; say('　→ エースが 気迫の 三振!'); } else say('　→ 続投'); } }
+    let p = pr(O.bat, T.pit + (inn > 6 ? -(cur.fat || 0) * .1 : 0)); if (inn >= 5 && Math.random() < .35 && !pinch) { pinch = 1; const c = await ui.ask(inn + '回表 ピンチ! ランナー2・3塁', [['k', '続投(エースを 信じる)'], ['r', '継投(リリーフへ)'], ['w', '敬遠して 満塁策'], ['f', '前進守備']]); if (c == null) return null; if (c === 'k') say('　→ ⏱ タイム! 伝令が マウンドへ。「お前の 球を 信じろ!」'); if (c === 'r') { const nx = nextP(); if (nx) { used.add(nx); cur = nx; pc = 0; T.pit = pitVal(nx) + 4; say('　→ 継投! ' + nx.n + 'が マウンドへ'); } else { T.pit += 6; say('　→ 継投! 2番手が マウンドへ'); } } else if (c === 'w') { p += .05; say('　→ 敬遠で 満塁策'); if (Math.random() < .5) { rt -= 1; say('　→ 併殺で 切り抜けた!'); } } else if (c === 'f') { if (Math.random() < .55) { rt -= 1; say('　→ 前進守備で 本塁封殺!'); } else { rt += 1; say('　→ 前進守備の 頭を 越された…'); } } else { if (T.P.st.sta > 60 && Math.random() < .55) { rt -= 1; say('　→ エースが 気迫の 三振!'); } else say('　→ 続投'); } }
     for (let i = 0; i < 4; i++) if (Math.random() < p) rt++; rt = Math.max(0, rt - (Math.random() < T.fld / 140 ? 1 : 0));
     /* 裏: こちらの 攻撃 */
     let q = pr(T.bat, O.pit); if ((inn === 3 || inn === 6 || inn === 8) && !(chance & (1 << inn))) { chance |= 1 << inn; const c = await ui.ask(inn + '回裏 チャンス! ノーアウト1・2塁(' + u + '−' + (t + rt) + ')', [['h', '強攻(打たせる)'], ['b', '送りバント'], ['s', 'スクイズ'], ['r', '盗塁(ダブルスチール)'], ['p', '代打を 送る']]); if (c == null) return null;
@@ -22599,8 +22616,13 @@ async function ksGame(K, ui, opp, lb) {
     { const add = fbI(12, 18) + rt * 5 + Math.round(Math.max(0, 55 - cur.st.ctl) / 6); if (pc + add > 100) { const nx = nextP(), cnt = 100 + fbI(1, 6); say(inn + '回表 ' + cur.n + 'の 球数が ' + cnt + '球。100球を こえたので この 打者で 交代(球数制限)'); if (nx) { used.add(nx); say('　→ ' + nx.n + 'が マウンドへ'); cur = nx; T.pit = pitVal(nx); pc = add - (100 - pc); } else { pc = add; T.pit -= 6; say('　→ 投げられる 投手が いない… 野手が マウンドへ'); } } else pc += add; }
     { opc += fbI(12, 18) + ru * 5; if (opc > 100 && !oSwap) { oSwap = 1; say(inn + '回裏 ' + opp.n + 'の 先発、球数 ' + (100 + fbI(1, 6)) + '球で 交代(球数制限)'); O.pit -= 4; } }
     if (inn % 3 === 0 || inn === 9) { say(inn + '回 終了 ' + K.school + ' ' + u + ' − ' + t + ' ' + opp.n + '(' + cur.n + ' 球数 ' + pc + ')'); await ui.wait(300); }
-    if (inn === 9 && u === t) { const w = Math.random() < .5 + (T.bat - O.bat) / 100; if (w) u++; else t++; say('延長 タイブレークの すえ ' + (w ? 'サヨナラ勝ち!' : '惜敗…')); }
+    if (inn === 9 && u === t) { const w = Math.random() < .5 + (T.bat - O.bat) / 100; if (w) u++; else t++; say('延長 10回から タイブレーク(無死1・2塁から)… 激闘の すえ ' + (w ? 'サヨナラ勝ち!' : '惜敗…')); }
+    if (inn >= 8 && line.length >= 2) { const pv = line[line.length - 2].split('-').map(Number); if ((u - ru > t - rt) !== (u > t) && u !== t && KO) say('👹 甲子園には 魔物が すむ… ' + inn + '回に 試合が ひっくり返った!'); }
   }
+  try { spvSiren(); } catch (e) { } say('🚨 試合終了の サイレン。整列! 礼!「ありがとうございました!」');
+  if (u > t) { say('🎵 ' + K.school + 'の 校歌が ' + (KO ? '甲子園' : '球場') + 'に 流れる… スタンドの 拍手が 鳴りやまない'); try { spvTone(SPV_TUNE.kouka, { type: 'triangle', voices: [1, 1.25, 1.5], vol: .05, beat: .3, lp: 1800 }); } catch (e) { } }
+  else say(KO ? '😢 選手たちが 涙を こらえて 甲子園の 土を 袋に つめる…「また ここに 戻ってくる」' : '😢 3年生の 夏が 終わった… この 悔しさを 後輩たちに');
+  await ui.wait(600);
   return { u, t, win: u > t };
 }
 function ksTrain(K) { const M = KS_MENU[K.menu] || KS_MENU.bat; K.P.forEach((m, i) => { if (m.out) return; if (K.menu === 'rest') { m.fat = Math.max(0, m.fat - 30); return; } const mul = (i === K.focus ? 2.2 : 1) * Math.max(.2, (m.pot - ksOvr(m)) / 40) * (1 - m.fat / 160); M[1].forEach(k => { m.st[k] = Math.min(99, +(m.st[k] + fbR(.3, 1.1) * mul).toFixed(1)); }); m.fat = Math.max(0, Math.min(100, m.fat + (K.menu === 'game' ? 6 : 4) - 3)); }); }
@@ -23645,9 +23667,11 @@ const MJ_TILE_IDS = (() => { const a = [], ids = [20, 160, 300, 440]; for (let k
 function monArtDone(id) { try { if (!MON_PIC.map) return false; const sp = spById(id), e = MON_PIC.map[sp.id]; if (!e || e.motif !== sp.mname) return true; monPic(id); const im = MON_PIC.img[sp.id]; return !!(im && im._ok); } catch (e) { return true; } }
 {
   const _mjT = mjTile, _djI = djImg, _tlI = tileImg;
-  mjTile = function (k, aka) { const r = _mjT(k, aka); if (!monArtDone(MJ_TILE_IDS[k])) delete _mt[k + (aka ? 'a' : '')]; return r; };
-  djImg = function (i, w) { const r = _djI(i, w); if (!monArtDone(DJ_IDS[i])) delete _dj[i + ':' + w]; return r; };
-  tileImg = function (i, w) { const r = _tlI(i, w); if (!monArtDone(MJ_TILE_IDS[i])) delete _tc[i + ':' + w]; return r; };
+  /* 図鑑の 絵で 描けて いない 牌(読みこみ前・iPhone で 絵が 一時的に 描けなかった)は 取っておかず、つぎに 描きなおす */
+  const artOk = (id, sz) => { if (!monArtDone(id)) return false; try { const c = monCv(id, sz); if (c._art) return true; if (monPic(id)) { const k = id + ':' + sz; if (_monCv[k] === c) delete _monCv[k]; } return !monPic(id) && MON_PIC.map && !(MON_PIC.map[spById(id).id]); } catch (e) { return true; } };
+  mjTile = function (k, aka) { const r = _mjT(k, aka); if (!artOk(MJ_TILE_IDS[k], 80)) delete _mt[k + (aka ? 'a' : '')]; return r; };
+  djImg = function (i, w) { const r = _djI(i, w); if (!artOk(DJ_IDS[i], 90)) delete _dj[i + ':' + w]; return r; };
+  tileImg = function (i, w) { const r = _tlI(i, w); if (!artOk(MJ_TILE_IDS[i], 80)) delete _tc[i + ':' + w]; return r; };
   const _mjG = mahjongGame;
   mahjongGame = async function (M) { try { panel.innerHTML = '<p class="note" style="text-align:center">図鑑の 絵を 読みこみ中…</p>'; } catch (e) { } try { await monPicReady(MJ_TILE_IDS.concat(SLOT_IDS.slice(0, 6)), 12000); } catch (e) { } return _mjG(M); };
   const _dnG = donjaraGame;
@@ -24030,7 +24054,7 @@ function spvSpeak(t, o) { o = o || {}; try { if (!SPV_VOICE || (typeof AUD !== '
     const trumpet = t0 => { const X = A(); if (!X) return; try { const c = X.ctx, M = TPT[tptI++ % TPT.length]; M.forEach((fq, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = fq; g.gain.setValueAtTime(0, t0 + i * .2); g.gain.linearRampToValueAtTime(.025, t0 + i * .2 + .02); g.gain.linearRampToValueAtTime(0, t0 + i * .2 + .18); o.connect(g); g.connect(X.master); o.start(t0 + i * .2); o.stop(t0 + i * .2 + .2); }); } catch (e) { } };
     const beat = t0 => { const X = A(); if (!X) return; try { const c = X.ctx; [0, .16].forEach(d => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(70, t0 + d); o.frequency.exponentialRampToValueAtTime(40, t0 + d + .12); g.gain.setValueAtTime(.25, t0 + d); g.gain.exponentialRampToValueAtTime(.001, t0 + d + .14); o.connect(g); g.connect(X.master); o.start(t0 + d); o.stop(t0 + d + .15); }); } catch (e) { } };
     const cheer = setInterval(() => { if (!alive) { clearInterval(cheer); return; } const X = A(); if (!X) return; const t0 = X.ctx.currentTime + .05;
-      if (tense) { beat(t0); return; } if (Date.now() < atkUntil) { if (K === 'bb') { if (Math.random() < .55) trumpet(t0); else [0, .35, .7].forEach(d => clap(t0 + d)); } else [0, .3, .6, 1.2, 1.5].forEach(d => clap(t0 + d)); } }, 1900);
+      if (tense) { beat(t0); return; } if (window.__spvCheer && Date.now() < atkUntil && window.__spvCheer(K, t0)) return; if (Date.now() < atkUntil) { if (K === 'bb') { if (Math.random() < .55) trumpet(t0); else [0, .35, .7].forEach(d => clap(t0 + d)); } else [0, .3, .6, 1.2, 1.5].forEach(d => clap(t0 + d)); } }, 1900);
     /* 勝負どころ: 赤い ふち + 鼓動 */ const vig = document.createElement('div'); vig.style.cssText = 'position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 40px 12px rgba(255,30,60,.7);opacity:0;border-radius:0 0 8px 8px'; field.appendChild(vig);
     /* ---- V143: ビデオ判定・ハーフタイムショー・他会場速報・ビッグフラッグ(コレオ)・プレーヤー・オブ・ザ・マッチ ---- */
     const scorers = {}, apps = {}; let shownMvp = false;
@@ -24039,7 +24063,7 @@ function spvSpeak(t, o) { o = o || {}; try { if (!SPV_VOICE || (typeof AUD !== '
     const REV = { fb: ['📺 VAR チェック中…', 'ゴール 認定!'], bb: ['📺 リクエスト(ビデオ判定)', '判定 変わらず ホームイン!'], rg: ['📺 TMO 確認中…', 'トライ 認定!'], af: ['📺 チャレンジ(ビデオ判定)', 'タッチダウン 成立!'], bk: ['📺 リプレイ 確認中…', 'ゴール カウント!'] };
     const maybeReview = () => { if (Math.random() > .25) return; const R = REV[K]; setTimeout(() => { const d = ovl('<div style="text-align:center;font:900 15px sans-serif;color:#fff"><div style="font-size:12px;color:#9ad8ff">' + R[0] + '</div><div class="rv" style="margin-top:4px;color:#ffd86a">…</div></div>', 2600); spvSpeak(R[0].replace('📺', '') , { pri: 1, rate: 1 }); setTimeout(() => { const e = d.querySelector('.rv'); if (e) { e.textContent = '✅ ' + R[1]; e.style.color = '#7aff9a'; } spvSpeak(R[1], { pri: 1, rate: 1.1, pitch: 1.2 }); }, 1500); }, 900); };
     /* 2) ハーフタイム・イニング間の ショー(マスコットの コトベア) */
-    const halftime = () => { ovl('<div style="text-align:center;color:#fff"><div style="font:900 13px sans-serif;color:#ffd86a">' + (K === 'bb' ? '🎺 5回 終了 グラウンド整備' : '🎉 ハーフタイム ショー') + '</div><div style="font-size:34px;animation:spvDance .5s ease-in-out infinite alternate">🐻</div><div style="font-size:10px">マスコットの コトベアが ダンスで 盛りあげる!</div><div style="font:900 14px sans-serif;margin-top:3px">' + esc(hU) + ' ' + sU + ' − ' + sT + ' ' + esc(hT) + '</div></div>', 3000, 'background:radial-gradient(circle,#2a1a5acc,#000c)'); };
+    const halftime = () => { ovl('<div style="text-align:center;color:#fff"><div style="font:900 13px sans-serif;color:#ffd86a">' + (K === 'bb' ? '🎺 5回 終了' : '⏸ ハーフタイム') + '</div><div style="font-size:11px;margin:4px 0">' + (window.__spvCtx && window.__spvCtx.hs ? (K === 'bb' ? 'グラウンド整備 ・ 両校 応援団の エール交換' : '円陣を 組んで 後半へ 声を かけあう') : 'ここまでの 流れを 確認') + '</div><div style="font:900 14px sans-serif;margin-top:3px">' + esc(hU) + ' ' + sU + ' − ' + sT + ' ' + esc(hT) + '</div></div>', 3000, 'background:radial-gradient(circle,#2a1a5acc,#000c)'); };
     if (!document.getElementById('spvDanceCss')) { const st2 = document.createElement('style'); st2.id = 'spvDanceCss'; st2.textContent = '@keyframes spvDance{from{transform:translateY(0) rotate(-10deg)}to{transform:translateY(-8px) rotate(10deg)}}@keyframes spvFlag{0%{transform:translateX(-100%) skewX(-8deg)}15%,85%{transform:translateX(0) skewX(4deg)}100%{transform:translateX(100%) skewX(-8deg)}}'; document.head.appendChild(st2); }
     /* 3) 他会場 速報(LED に ときどき 流れる) */
     const CLUBS = { fb: ['FC', 'ユナイテッド', 'シティ'], bb: ['ブレーブス', 'ファイターズ', 'スターズ'], rg: ['ラガーズ', 'ブレイブス', 'スティーラーズ'], af: ['ナイツ', 'ウォリアーズ', 'イーグルス'], bk: ['ホークス', 'サンダース', 'ロケッツ'] }, TOWNS = ['港町', '王都', '雪原', '砂の国', '星の海', '火山', '雲上', '時の国'];
@@ -24059,7 +24083,7 @@ function spvSpeak(t, o) { o = o || {}; try { if (!SPV_VOICE || (typeof AUD !== '
         const goal = k === 'g' || (k !== 'b' && /ゴール!|トライ!|タッチダウン|ホームラン|タイムリー/.test(T) && sd !== 'T');
         if (goal) { const nm = nameIn(T); if (nm) scorers[nm] = (scorers[nm] || 0) + 1; choreo(); maybeReview(); ledGoal(K === 'bb' ? 'NICE BATTING!!' : K === 'rg' ? 'TRY!!' : K === 'af' ? 'TOUCHDOWN!!' : 'GOAL!!'); if (nm) lower(K === 'bb' ? '⚾ 得点' : K === 'rg' ? '🏉 TRY' : K === 'af' ? '🏈 TD' : K === 'bk' ? '🏀 得点' : '⚽ GOAL', nm, hU); spvSpeak((pick(SPV_CALL.goal[K])) + (nm ? ' ' + nm + '!' : ''), { pri: 1, rate: 1.25, pitch: 1.3 }); }
         else if (k === 'b') { const nm = nameIn(T); if (nm) lower('失点', nm, hT); spvSpeak(pick(SPV_CALL.lost), { pri: 1, rate: 1.05, pitch: .9 }); }
-        else if (/の 出番!/.test(T)) { const nm = (/\s?([^\s]+)の 出番/.exec(T) || [])[1] || ''; if (nm) apps[nm] = (apps[nm] || 0) + 1; lower(K === 'bb' ? '⚾ 打席' : '★ 出番', nm, ''); if (K === 'bb') spvSpeak('バッター、' + nm, { pri: 1, rate: .9, pitch: .95 }); else spvSpeak(nm + '、ここが 見せ場だ!', { pri: 1 }); }
+        else if (/の 出番!/.test(T)) { const nm = (/\s?([^\s]+)の 出番/.exec(T) || [])[1] || ''; if (nm) apps[nm] = (apps[nm] || 0) + 1; lower(K === 'bb' ? '⚾ 打席' : '★ 出番', nm, ''); if (K === 'bb') { const C = window.__spvCtx || {}; spvSpeak(C.hs ? 'バッターは、' + nm + 'くん。' : 'バッター、' + nm, { pri: 1, rate: .9, pitch: .95 }); if (C.hs) setTimeout(() => spvSpeak('かっとばせー、' + nm + '!', { rate: 1.1, pitch: 1.2 }), 2200); } else spvSpeak(nm + '、ここが 見せ場だ!', { pri: 1 }); }
         else if (/前半 終了|5回 終了|ハーフタイム/.test(T)) halftime();
         else if (/試合終了|ゲームセット|ノーサイド/.test(T)) { tense = false; setTimeout(mvp, 8000); spvSpeak((K === 'bb' ? 'ゲームセット! ' : '試合終了! ') + hU + ' ' + sU + ' 対 ' + sT + ' ' + hT, { pri: 1, rate: 1.05 }); setTimeout(() => { alive = false; }, 6000); }
         else if (/チャンス|ピンチ|満塁|ゴール前|レッドゾーン/.test(T) && Math.random() < .6) spvSpeak(T.replace(/^\S+\s/, '').slice(0, 26)); } catch (e) { }
@@ -24067,6 +24091,128 @@ function spvSpeak(t, o) { o = o || {}; try { if (!SPV_VOICE || (typeof AUD !== '
     r.ask = (q, opts, auto) => { try { if (!auto) { tense = true; vig.style.animation = 'spvBeat .8s ease-in-out infinite'; vig.style.opacity = '.6'; if (/ピンチ|満塁|9回|サヨナラ|PK|ラスト|残り/.test(String(q))) spvSpeak('ここは 大きな 勝負どころ!', { rate: 1.1 }); } } catch (e) { }
       return Promise.resolve(ask0(q, opts, auto)).then(v => { tense = false; vig.style.animation = 'none'; vig.style.opacity = '0'; return v; }); };
   } catch (e) { } return r; }; }
+/* =====================================================================
+   V144: 高校スポーツの 魅力と プロサッカーの 熱狂
+   ・高校野球(甲子園): サイレン・整列と 礼・開会式と 選手宣誓・夏の 暑さ(気温・陽炎)・アルプスの ブラスバンドと チャンステーマ・
+     「かっとばせー」・「バッターは ○○くん」・伝令・甲子園の 魔物・タイブレーク・勝てば 校歌斉唱/負ければ 甲子園の 土
+   ・高校ラグビー(花園)・高校サッカー(選手権): 整列と 礼・冬の 寒さ・ノーサイドの 精神・応援席への あいさつ・3年生の 最後の 冬
+   ・プロサッカー: 選手入場の アンセム・サポーターの チャントと 太鼓・スタジアムDJの ゴールコール(名前コール)・
+     イエローカード・アディショナルタイムの ボード・勝利の チャント
+   ===================================================================== */
+const SPV_TUNE = {
+  brass: [[[523, 2], [523, 1], [587, 1], [659, 2], [784, 2], [659, 2], [587, 2], [523, 4]], [[392, 1], [523, 1], [659, 2], [659, 1], [587, 1], [523, 2], [587, 2], [659, 4]], [[659, 2], [784, 2], [880, 2], [784, 1], [659, 1], [587, 2], [659, 2], [523, 4]]],
+  chance: [[784, 1], [784, 1], [880, 1], [784, 1], [988, 2], [880, 2], [784, 1], [784, 1], [880, 1], [784, 1], [1047, 4]],
+  kouka: [[392, 3], [440, 1], [494, 2], [523, 2], [494, 2], [440, 2], [392, 4], [440, 3], [494, 1], [523, 2], [587, 2], [523, 2], [494, 2], [440, 4], [392, 6]],
+  anthem: [[392, 2], [523, 2], [587, 2], [659, 4], [587, 2], [523, 2], [659, 2], [784, 6]],
+  chant: [[440, 2], [440, 1], [494, 1], [523, 2], [494, 2], [440, 2], [392, 2], [440, 4]]
+};
+function spvTone(notes, o) {
+  o = o || {}; const X = typeof AUD !== 'undefined' ? AUD : null; if (!X || !X.ctx || X.mute || X.ctx.state !== 'running') return 0;
+  try {
+    const c = X.ctx, b = o.beat || .16; let t = c.currentTime + .05;
+    notes.forEach(([fq, d]) => {
+      (o.voices || [1]).forEach((mul, vi) => { const os = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(); os.type = o.type || 'sawtooth'; os.frequency.value = fq * mul; f.type = 'lowpass'; f.frequency.value = o.lp || 2200; const v = (o.vol || .03) / (vi + 1); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .03); g.gain.setValueAtTime(v, t + d * b * .8); g.gain.linearRampToValueAtTime(0, t + d * b); os.connect(f); f.connect(g); g.connect(X.master); os.start(t); os.stop(t + d * b + .02); });
+      if (o.drum) { const k = c.createOscillator(), kg = c.createGain(); k.frequency.setValueAtTime(110, t); k.frequency.exponentialRampToValueAtTime(45, t + .1); kg.gain.setValueAtTime(o.drum, t); kg.gain.exponentialRampToValueAtTime(.001, t + .12); k.connect(kg); kg.connect(X.master); k.start(t); k.stop(t + .13); }
+      t += d * b;
+    });
+    return t - c.currentTime;
+  } catch (e) { return 0; }
+}
+/* 試合開始・終了の サイレン */
+function spvSiren() {
+  const X = typeof AUD !== 'undefined' ? AUD : null; if (!X || !X.ctx || X.mute || X.ctx.state !== 'running') return;
+  try {
+    const c = X.ctx, t = c.currentTime, g = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400;
+    [1, 1.01].forEach((m, i) => { const o = c.createOscillator(); o.type = i ? 'square' : 'sawtooth'; o.frequency.setValueAtTime(180 * m, t); o.frequency.linearRampToValueAtTime(620 * m, t + 1.2); o.frequency.setValueAtTime(620 * m, t + 3.2); o.frequency.linearRampToValueAtTime(200, t + 4.6); o.connect(g); o.start(t); o.stop(t + 4.7); });
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .5); g.gain.setValueAtTime(.05, t + 3.6); g.gain.linearRampToValueAtTime(0, t + 4.6); g.connect(f); f.connect(X.master);
+  } catch (e) { }
+}
+{ const _sa5 = spfAttach; spfAttach = function (kind, host, ui) {
+  const r = _sa5.apply(this, arguments);
+  try {
+    const wrap = host && host.querySelector && host.querySelector('.spv-wrap'), field = wrap && wrap.querySelector('.spv-field'), cv0 = field && field.querySelector('canvas'), bar = wrap && wrap.querySelector('.spv-bar'); if (!field || !cv0) return r;
+    const K = ['fb', 'bb', 'rg', 'af', 'bk'].includes(kind) ? kind : 'fb', esc = t => String(t).replace(/[<>&]/g, '');
+    let C = {}, hU = '', hT = '', sU = 0, sT = 0, clock = '', started = false, ended = false, lead = 0, cardShown = false, brI = 0; const addShown = {};
+    const big = (html, ms, bg) => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:6px;pointer-events:none;opacity:0;transition:opacity .35s;background:' + (bg || '#000b'); d.innerHTML = html; field.appendChild(d); requestAnimationFrame(() => { d.style.opacity = '1'; }); setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 400); }, ms); };
+    const T1 = (t, c) => '<div style="font:900 18px Georgia,serif;letter-spacing:1px;color:' + (c || '#ffd86a') + ';text-shadow:0 0 10px #000">' + t + '</div>', T2 = t => '<div style="font-size:11px;margin-top:4px;line-height:1.5">' + t + '</div>';
+    if (!document.getElementById('spvHsCss')) { const st = document.createElement('style'); st.id = 'spvHsCss'; st.textContent = '@keyframes spvHaze{0%,100%{filter:blur(0) saturate(1.15)}50%{filter:blur(.6px) saturate(1.25) brightness(1.05)}}@keyframes spvBreath{0%,100%{opacity:0}50%{opacity:.5}}'; document.head.appendChild(st); }
+    const venue = t => { const sp0 = bar && bar.querySelector('span'); if (sp0) sp0.textContent = t; };
+    const setup = () => {
+      C = window.__spvCtx || {};
+      if (C.hs && K === 'bb') { if (bar) bar.insertAdjacentHTML('beforeend', '<span style="color:#ff9a5a">🔥 ' + (31 + Math.floor(Math.random() * 6)) + '℃</span>'); cv0.style.animation = 'spvHaze 2.4s ease-in-out infinite'; if (C.big) venue('🏟 甲子の森球場'); }
+      if (C.hs && (K === 'rg' || K === 'fb')) { if (bar) bar.insertAdjacentHTML('beforeend', '<span style="color:#9ad8ff">❄ ' + (2 + Math.floor(Math.random() * 6)) + '℃</span>'); const br = document.createElement('div'); br.style.cssText = 'position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at 50% 60%,#ffffff22,transparent 60%);animation:spvBreath 3s ease-in-out infinite'; field.appendChild(br); if (C.big) venue(K === 'rg' ? '🏟 花ヶ丘ラグビー場' : '🏟 ことば国立スタジアム'); }
+    };
+    const opening = () => {
+      if (C.hs && K === 'bb') {
+        spvSiren(); const first = C.big && /1回戦/.test(C.lb);
+        big((first ? T1('第108回 夏の 全国高校野球大会', '#fff') + T2('開会式 ・ 入場行進 ・ 選手宣誓<br>「宣誓! 我々 選手一同は、仲間への 感謝を 胸に、最後まで 全力で プレーする ことを 誓います!」') + '<div style="height:8px"></div>' : '') + T1('整列! 礼!') + T2('「お願いします!」') + T2(esc(hU) + ' 対 ' + esc(hT)), first ? 5200 : 3200, 'radial-gradient(circle,#2a1a00dd,#000d)');
+        setTimeout(() => spvSpeak(first ? '宣誓! 我々 選手一同は、最後まで 全力で プレーする ことを 誓います!' : 'お願いします!', { pri: 1, rate: 1, pitch: 1.1 }), first ? 900 : 1200);
+      } else if (C.hs) {
+        big(T1(K === 'rg' ? '花園への 道' : K === 'fb' ? '目指せ 国立!' : '全国の 舞台へ', '#fff') + T2('両チーム 整列・礼「お願いします!」') + T2(esc(hU) + ' 対 ' + esc(hT)), 3000, 'radial-gradient(circle,#0a1a40dd,#000d)'); spvSpeak('お願いします!', { pri: 1 });
+      } else if (C.pro && K === 'fb') {
+        spvTone(SPV_TUNE.anthem, { type: 'sawtooth', voices: [1, 1.5, 2], vol: .028, beat: .22, drum: .2 });
+        big(T1('選手 入場', '#fff') + T2('アンセムが 鳴りひびき 両チームの 選手が ピッチへ') + T2('ゴール裏は ' + esc(hU) + 'の コレオで 埋めつくされた!'), 3400, 'radial-gradient(circle,#001a50dd,#000d)'); spvSpeak('選手 入場です! スタジアムは 満員の サポーター!', { pri: 1 });
+      }
+    };
+    /* 応援(V142 の 手拍子・トランペットの 代わりに 鳴らす) */
+    window.__spvCheer = (k) => {
+      const c = window.__spvCtx || {};
+      if (k === 'bb' && c.hs) { const chance = Date.now() < (window.__spvChance || 0); spvTone(chance ? SPV_TUNE.chance : SPV_TUNE.brass[brI++ % 3], { type: 'sawtooth', voices: [1, 1.5], vol: .028, beat: chance ? .12 : .17, drum: .22, lp: 2600 }); return true; }
+      if (k === 'fb' && (c.pro || c.hs)) { spvTone(SPV_TUNE.chant, { type: 'sawtooth', voices: [1, .5], vol: .022, beat: .2, drum: .3, lp: 900 }); return true; }
+      if (c.hs) { spvTone([[220, 1], [220, 1], [330, 2]], { type: 'square', vol: .01, beat: .2, drum: .3 }); return true; }
+      return false;
+    };
+    const head0 = r.head, log0 = r.log, ask0 = r.ask;
+    r.head = (a, b, x, y, tl, ...rest) => {
+      hU = a; hT = b; const pu = sU, pt = sT; if (typeof x === 'number') sU = x; if (typeof y === 'number') sT = y; if (tl) clock = String(tl);
+      try {
+        if (!started && a) { started = true; setup(); setTimeout(opening, 1900); }
+        /* 甲子園の 魔物(8回 以降の 逆転・同点) */
+        const inn = +((/(\d+)回/.exec(clock) || [])[1] || 0), nl = Math.sign(sU - sT);
+        if (C.hs && K === 'bb' && inn >= 8 && lead && nl !== lead && nl !== Math.sign(pu - pt) && !ended) { big(T1('👹 甲子園には 魔物が すむ…!', '#ff8a8a') + T2('終盤の 大逆転劇に スタンドが 総立ち!'), 2600, '#200a0abb'); spvSpeak('甲子園には、魔物が すむ!', { pri: 1, pitch: .9 }); }
+        if (inn && nl) lead = nl;
+        /* アディショナルタイム(サッカー) */
+        const mn = +((/(\d+)分/.exec(clock) || [])[1] || 0);
+        if (K === 'fb' && mn) [[44, '前半'], [89, '後半']].forEach(([m0, h]) => { if (mn >= m0 && !addShown[m0]) { addShown[m0] = 1; const n = 1 + Math.floor(Math.random() * 5); big('<div style="background:#111;border:3px solid #2aff6a;border-radius:6px;padding:4px 14px;font:900 28px monospace;color:#2aff6a">+' + n + '</div>' + T2(h + 'の アディショナルタイムは ' + n + '分'), 1800, 'transparent'); spvSpeak('アディショナルタイムは ' + n + '分', { rate: 1.1 }); } });
+      } catch (e) { }
+      return head0(a, b, x, y, tl, ...rest);
+    };
+    r.log = (t, k) => {
+      const T = String(t);
+      try {
+        if (/チャンス|満塁|得点圏|1・2塁|2・3塁/.test(T) && hU && T.indexOf(hU) >= 0) { window.__spvChance = Date.now() + 9000; if (C.hs && K === 'bb') spvSpeak('チャンス! チャンス! ' + hU + '!', { rate: 1.2, pitch: 1.3 }); }
+        /* スタジアムDJの ゴールコール + サポーターの 名前コール */
+        if (C.pro && K === 'fb' && (k === 'g' || (/ゴール!/.test(T) && hU && T.indexOf(hU) >= 0))) { const nm = /([぀-ヿ一-鿿]{1,6})\s([぀-ヿ一-鿿]{1,6})/.exec(T) || []; if (nm[2]) setTimeout(() => { spvSpeak('ゴール! 決めたのは… ' + nm[1] + ' ' + nm[2] + '!', { pri: 1, rate: 1.05, pitch: 1.1 }); setTimeout(() => spvSpeak(nm[2] + '! ' + nm[2] + '!', { rate: 1.1, pitch: .8, vol: .7 }), 2600); }, 1500); }
+        /* イエローカード */
+        if (C.pro && K === 'fb' && !cardShown && (/ファウル|反則|ラフ/.test(T) || Math.random() < .03)) { cardShown = true; big('<div style="width:30px;height:42px;background:#ffd400;border-radius:4px;box-shadow:0 0 16px #ffd400"></div>' + T2('🟨 イエローカード! 主審が 高く かかげる'), 1700, '#0008'); spvSpeak('イエローカード!', { rate: 1.1 }); }
+        if (!ended && /試合終了|ゲームセット|ノーサイド/.test(T)) {
+          ended = true; const win = sU > sT;
+          setTimeout(() => {
+            if (C.hs && K === 'bb') {
+              spvSiren(); big(T1('整列! 礼!') + T2('「ありがとうございました!」'), 2600, 'radial-gradient(circle,#2a1a00dd,#000d)'); spvSpeak('ありがとうございました!', { pri: 1 });
+              setTimeout(() => {
+                if (win) { spvTone(SPV_TUNE.kouka, { type: 'triangle', voices: [1, 1.25, 1.5], vol: .05, beat: .3, lp: 1800 }); big(T1('🎵 校歌斉唱', '#fff') + T2(esc(C.school || hU) + 'の 校歌が グラウンドに 流れる…') + T2('スタンドの 拍手が 鳴りやまない'), 6000, 'radial-gradient(circle,#1a3a1add,#000d)'); spvSpeak(esc(C.school || hU) + '、校歌 斉唱。', { pri: 1, rate: .95 }); }
+                else big((C.big ? T1('甲子園の 土', '#e8c8a0') + T2('選手たちが 涙を こらえて 甲子園の 土を 袋に つめる…') : T1('夏が 終わる', '#e8c8a0') + T2('ベンチで 泣き崩れる 3年生。この 悔しさを 後輩たちに')) + T2('「また ここに 戻ってくる」'), 5200, 'radial-gradient(circle,#2a1a10dd,#000d)');
+              }, 2800);
+            } else if (C.hs && K === 'rg') {
+              big(T1('ノーサイド', '#fff') + T2('試合が 終われば 敵も 味方も ない。両チームが 花道を つくり エールを 送りあう') + (win ? '' : T2('3年生の 最後の 冬が 終わった…')), 4600, 'radial-gradient(circle,#0a2a1add,#000d)'); spvSpeak('ノーサイド!', { pri: 1 });
+            } else if (C.hs && K === 'fb') {
+              big(T1(win ? '応援席へ あいさつ' : '最後の 冬', '#fff') + T2(win ? '選手が 応援席の 前に 整列して 深く 礼「ありがとうございました!」' : 'ピッチに 倒れこむ 3年生。仲間が 肩を 抱いて 立ちあがらせる') + (C.big && win ? T2('国立の 舞台へ また 一歩!') : ''), 4200, 'radial-gradient(circle,#0a1a40dd,#000d)'); spvSpeak('ありがとうございました!', { pri: 1 });
+            } else if (C.pro && K === 'fb' && win) {
+              spvTone(SPV_TUNE.chant.concat(SPV_TUNE.chant), { type: 'sawtooth', voices: [1, .5], vol: .03, beat: .19, drum: .35, lp: 900 }); big(T1('勝利の チャント', '#fff') + T2('選手と サポーターが いっしょに 勝利の 歌を うたう!'), 3800, 'radial-gradient(circle,#001a50dd,#000d)');
+            }
+          }, 1800);
+        }
+      } catch (e) { }
+      return log0(t, k);
+    };
+    r.ask = (q, opts, auto) => {
+      try { if (C.hs && K === 'bb' && /ピンチ|満塁|4番/.test(String(q)) && !auto) { big(T1('⏱ タイム!', '#fff') + T2('ベンチから 伝令が マウンドへ 走る。内野陣が 集まって 声を かけあう'), 2200, '#000a'); spvSpeak('伝令です。', { rate: 1 }); } } catch (e) { }
+      return ask0(q, opts, auto);
+    };
+  } catch (e) { }
+  return r;
+}; }
 /* =====================================================================
    V136: 本編の 選択場面を ふやす —
    ・道中の 場面(戦い 以外): 各ステージの 手前に 2つ(1章 およそ 10場面)。町・野営・旅の 人・仲間との 会話 など
