@@ -23334,11 +23334,57 @@ function cgNpcBonus(P, g, th) { return c => { if (!c) return 0; let b = 0; const
   if ((CG_NPC_TECH[P.tech] || []).some(w => txt.includes(w))) b += 1.1;
   if (P.sub != null && P.sub !== 'auto' && c.th === P.sub) b += 2.2;
   if (P.pet && c.id === P.pet) b += 50; return b; }; }
+/* =====================================================================
+   常連 と それ以外: 常連以外(各地から 来た 参加者 など)は 商品(マスターデッキ・テーマデッキ・パックの テーマ)を そのまま 使う。
+   常連は 型に はまらず 自由に 組む: マスターデッキ + テーマデッキ/パックの カード / パックの テーマで 組む /
+   相性の 良い テーマ どうしを 組み合わせる / テーマデッキを パックの カードで 強化 / 自分で 組む(これまで どおり)
+   ===================================================================== */
+function cgDeckTribes(g, ids) { const t = {}; (ids || []).forEach(id => { const c = cgCard(id); if (c && cgIsUnitC(c)) { const k = c.tb || cgTribeOf(c); if (k) t[k] = (t[k] || 0) + 1; } }); return Object.keys(t).sort((a, b) => t[b] - t[a]).slice(0, 2); }
+function cgProducts(g, M) {
+  const out = [], ym = cgYm(M);
+  try { for (let n = 0; n < cgMdCount(); n++) { const d = cgMdDeck(g, n); if (d && d.main && d.main.length) out.push({ kind: 'md', key: 'md:' + n, label: 'マスターデッキ「' + cgMdInfo(g, n).name + '」', name: cgMdInfo(g, n).name, d, tb: [cgMdInfo(g, n).a, cgMdInfo(g, n).b], series: '' }); } } catch (e) { }
+  try { (cgNewDecks(g) || []).forEach(x => { const d = cgNewDeckList(g, x); if (d && d.main && d.main.length >= CG_G[g].deck * .9) out.push({ kind: 'td', key: 'deck:' + x.name, label: 'テーマデッキ「' + x.name + '」', name: x.name, d, tb: cgDeckTribes(g, d.main), series: x.series || '' }); }); } catch (e) { }
+  try { cgAiKs(g).forEach(k => { const t = (CG_AI.themes || {})[k - CG_AI_K0]; if (!t || t.master != null || !t.season || t.season > ym) return; const d = cgThemeDeckPro(g, -1, t.tag || ''); if (d && d.main && d.main.length >= CG_G[g].deck * .9) out.push({ kind: 'pack', key: 'ai:' + t.theme_id, label: '「' + (t.season_theme || t.tag) + '」(パックの テーマ)', name: t.season_theme || t.tag, d, tb: cgDeckTribes(g, d.main), series: t.tag || '' }); }); } catch (e) { }
+  try { for (let t = 0; t < cgThemesAt(g, M); t++) { const d = cgThemeDeckPro(g, t); if (d && d.main && d.main.length >= CG_G[g].deck * .9) out.push({ kind: 'base', key: 'base:' + t, label: 'テーマデッキ「' + CG_TH[g][t][0] + '」', name: CG_TH[g][t][0], d, th: t, tb: cgDeckTribes(g, d.main), series: CG_TH[g][t][0] }); } } catch (e) { }
+  return out;
+}
+/* パーツ(商品の デッキ)を 割合で まぜ、のこりを 相性の 良い カード(種族・シリーズ名・効果文)で うめる */
+function cgMixDeck(g, parts, tb, series, reg, label, persona) {
+  const G = CG_G[g], main = [], ex = [], cnt = {}, lim = id => Math.min(G.cp, reg ? cgLimit(g, id, reg) : G.cp);
+  const put = (L, id, max) => { if (L.length >= max || (cnt[id] || 0) >= lim(id)) return false; cnt[id] = (cnt[id] || 0) + 1; L.push(id); return true; };
+  parts.forEach(([d, share]) => { const q = Math.round(G.deck * share); let n = 0; for (const id of d.main || []) { if (n >= q) break; if (put(main, id, G.deck)) n++; } });
+  parts.forEach(([d]) => (d.extra || []).forEach(id => put(ex, id, G.ex)));
+  const tx = c => { try { return cgText(c) || ''; } catch (e) { return ''; } }, ser = (series || []).filter(Boolean);
+  const syn = c => (cgIsUnitC(c) && tb.includes(c.tb || cgTribeOf(c)) ? 2 : 0) + (ser.some(s => (c.n || '').startsWith(s) || tx(c).includes('「' + s + '」')) ? 3 : 0) + (tb.some(t => tx(c).includes(t)) ? 1 : 0) + (persona ? persona(c) : 0);
+  const pool = []; { const seen = new Set(); cgPool(g).concat(Object.values((CG_AI && CG_AI.byId) || {}).filter(c => c.g === g && !c.md)).forEach(c => { if (c && !seen.has(c.id)) { seen.add(c.id); pool.push(c); } }); }
+  const ranked = pool.map(c => [c, cgScore(c) + syn(c)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  for (const [c] of ranked) { if (main.length >= G.deck) break; if (c.t === 'x') continue; put(main, c.id, G.deck); put(main, c.id, G.deck); }
+  if (G.ex) for (const [c] of ranked) { if (ex.length >= G.ex) break; if (c.t !== 'x') continue; put(ex, c.id, G.ex); }
+  return { main: main.slice(0, G.deck), extra: ex.slice(0, G.ex), th: -1, label };
+}
+/* 常連以外: 商品を そのまま */
+function cgProductDeck(g, p, M) { const P = cgProducts(g, M); if (!P.length) return null; const h = cgHash((p.seed || 0) + ':prod:' + g + ':' + M), r = h % 100;
+  const pick = k => { const L = P.filter(x => x.kind === k); return L.length ? L[(h >>> 8) % L.length] : null; };
+  const x = (r < 20 && pick('md')) || (r < 45 && (pick('td') || pick('base'))) || (r < 75 && pick('pack')) || pick('base') || P[0];
+  return { main: x.d.main.slice(), extra: (x.d.extra || []).slice(), th: x.th != null ? x.th : -1, label: x.label, prod: x.key }; }
+/* 常連: 自由に 組む(月ごとに 組み方が かわる ことも ある) */
+function cgNpcFreeDeck(N, g, p, M, reg) {
+  const P = cgProducts(g, M); if (!P.length) return null; const h = cgHash((p.seed || 0) + ':free:' + g + ':' + M), r = (h >>> 3) % 100, pk = (L, s) => L.length ? L[(h >>> s) % L.length] : null;
+  const mds = P.filter(x => x.kind === 'md'), tds = P.filter(x => x.kind === 'td' || x.kind === 'base'), packs = P.filter(x => x.kind === 'pack');
+  const near = (a, L) => L.filter(x => x !== a && x.tb.some(t => a.tb.includes(t)));
+  const persona = cgPersonaBonus(p, -99);
+  let mode = N.prod && N.prod.kind === 'md' ? 'mdmix' : N.prod && N.prod.kind === 'deck' ? 'tdboost' : r < 25 ? 'packtheme' : r < 50 ? 'combo' : r < 75 ? 'tdboost' : 'own'; /* マスター混成は マスターデッキの ファンだけ */
+  if (mode === 'mdmix') { const A = (N.prod && N.prod.kind === 'md' && mds.find(x => x.key === 'md:' + N.prod.n)) || pk(mds, 5); if (!A) mode = 'combo'; else { const B = pk(near(A, tds.concat(packs)), (p.seed % 13) + 9); return cgMixDeck(g, B ? [[A.d, .6], [B.d, .25]] : [[A.d, .7]], A.tb, [A.series, B && B.series], reg, A.name + (B ? '×' + B.name : '') + '(マスター混成)', persona); } }
+  if (mode === 'packtheme') { const A = pk(packs, 5); if (A) { CG_PERSONA = persona; try { const d = cgThemeDeckPro(g, -1, A.series); return cgMixDeck(g, [[d, .85]], A.tb, [A.series], reg, A.name + '(自作)', persona); } finally { CG_PERSONA = null; } } mode = 'combo'; }
+  if (mode === 'combo') { const L = packs.concat(tds), A = pk(L, 5), B = A ? pk(near(A, L), (p.seed % 11) + 11) : null; if (A && B) return cgMixDeck(g, [[A.d, .5], [B.d, .38]], [...new Set(A.tb.concat(B.tb))].slice(0, 2), [A.series, B.series], reg, A.name + '×' + B.name, persona); mode = 'tdboost'; }
+  if (mode === 'tdboost') { const A = (N.prod && N.prod.kind === 'deck' && tds.find(x => x.key === 'deck:' + N.prod.name)) || pk(tds, 5); if (A) return cgMixDeck(g, [[A.d, .72]], A.tb, [A.series], reg, A.name + '(パックの カードで 強化)', persona); }
+  return null; /* own: これまで どおり 自分で 組む */
+}
 function cgNpcRebuild(N, g, p, M, reg) {
-  /* マスターデッキ・テーマデッキを 買った ファンは その デッキで 戦う(公式の 規制は 組む ときに まもる) */
-  if (N.prod) { try { const before0 = JSON.stringify(N.dk && N.dk.main); let dk = null;
-      if (N.prod.kind === 'md') dk = cgMdDeck(g, N.prod.n); else { const d = (cgNewDecks(g) || []).find(x => x.name === N.prod.name); if (d) dk = cgNewDeckList(g, d); }
-      if (dk && dk.main && dk.main.length >= CG_G[g].deck * .9) { N.dk = { main: dk.main.slice(), extra: (dk.extra || []).slice(), th: -1, label: N.prod.label }; if (JSON.stringify(N.dk.main) !== before0) { N.ver = (N.ver || 0) + 1; } return; } } catch (e) { } }
+  /* 常連は 型に はまらず 自由に 組む(公式の 規制は 組む ときに まもる)。足りない カードは シングルで そろえる */
+  try { const before0 = JSON.stringify(N.dk && N.dk.main), prevL = N.dk && N.dk.label, dk = cgNpcFreeDeck(N, g, p, M, reg);
+    if (dk && dk.main && dk.main.length >= CG_G[g].deck) { const need = {}; dk.main.concat(dk.extra || []).forEach(id => { need[id] = (need[id] || 0) + 1; }); let bought = 0; Object.keys(need).forEach(id => { const d = need[id] - (N.own[id] || 0); if (d > 0) { N.own[id] = need[id]; bought += d; } });
+      N.dk = { main: dk.main.slice(), extra: (dk.extra || []).slice(), th: -1, label: dk.label }; if (JSON.stringify(N.dk.main) !== before0) { N.ver = (N.ver || 0) + 1; N.log.unshift({ d: cgWeekKey(), t: (prevL !== dk.label ? '新しい デッキ「' + dk.label + '」を 組んだ' : 'デッキ「' + dk.label + '」を 調整') + (bought ? '(シングルで ' + bought + '枚 そろえた)' : '') }); } return; } } catch (e) { }
   const before = JSON.stringify(N.dk && N.dk.main), P = cgNpcPers(N, p, g);
   CG_OWN = N.own; let dk = null;
   try { let th = N.th != null ? N.th : cgPersonaTheme(g, p, M);
@@ -23372,6 +23418,7 @@ function cgNpcTick(N, g, p, M, reg) {
   N.log = N.log.slice(0, 12); cgNpcRebuild(N, g, p, M, reg);
 }
 { const _pd = cgPersonaDeck; cgPersonaDeck = function (g, p, month, reg, theme) {
+    try { if (p && p.n && theme == null && p.from) { const d = cgProductDeck(g, p, month); if (d && d.main.length >= CG_G[g].deck * .9) return Object.assign(d, { by: p.n, style: p.style }); } } catch (e) { } /* 常連以外は 商品を そのまま */
     try { if (p && p.n && theme == null) { const N = cgNpcInit(p, g, month, reg); cgNpcTick(N, g, p, month, reg); if (N.dk && N.dk.main && N.dk.main.length) { CG_NPC_GOODS[p.n] = { sl: N.sl, mt: N.mt }; return { main: N.dk.main.slice(), extra: (N.dk.extra || []).slice(), th: N.dk.th, label: N.dk.label, by: p.n, style: p.style, sl: N.sl, mt: N.mt, ver: N.ver }; } } } catch (e) { }
     return _pd.apply(this, arguments); }; }
 const CG_NPC_GOODS = {};
