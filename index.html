@@ -13851,8 +13851,8 @@ function cgMetaSim(g, month, reg, n, seed) {
 function cgNextReg(g, q, prev, fast) {
   const month = q * 3, nt = cgThemesAt(g, month), m = cgMetaSim(g, month, prev, fast ? 8 : q >= 6 ? 36 : 22, g * 9973 + q * 131 + 11); const ban = Object.assign({}, prev ? prev.ban : {}), msg = []; const order = m.wr.map((w, i) => i).sort((a, b) => m.wr[b] - m.wr[a]);
   const avg = m.wr.reduce((a, b) => a + b, 0) / nt; const top = order[0];
-  [order[0], order[1]].forEach((t, rank) => { if (m.wr[t] < .56 - rank * .04) return; const d = m.decks[t], cards = []; d.main.forEach(id => { const c = cgCard(id); if (c.th === t && !cards.find(x => x.id === id)) cards.push(c); }); cards.sort((a, b) => cgScore(b) - cgScore(a)); const k = cards.slice(0, 2 - rank); k.forEach((c, i) => { const cur = ban[c.id] == null ? CG_G[g].cp : ban[c.id]; const nx = Math.max(0, cur - (i === 0 ? 1 : 1) - (cur <= 1 ? 1 : 0)); if (nx < cur) { ban[c.id] = nx; msg.push('「' + CG_TH[g][t][0] + '」デッキが 勝ちすぎ → 「' + c.n + '」を ' + ['禁止', '1枚制限', '2枚制限'][nx]); } }); });
-  for (const id in ban) { const c = cgCard(id); if (c.th >= 0 && c.th < nt && m.wr[c.th] < avg - .08 && Math.random() >= 2) { } if (c.th >= 0 && c.th < nt && m.wr[c.th] < avg - .09) { const nx = ban[id] + 1; msg.push('「' + c.n + '」の 制限が かわった(' + (nx >= CG_G[g].cp ? '解除' : ['禁止', '1枚制限', '2枚制限'][nx]) + ')'); if (nx >= CG_G[g].cp) delete ban[id]; else ban[id] = nx; } }
+  [order[0], order[1]].forEach((t, rank) => { if (m.wr[t] < .56 - rank * .04) return; const d = m.decks[t], cards = []; d.main.forEach(id => { const c = cgCard(id); if (c.th === t && !cards.find(x => x.id === id)) cards.push(c); }); cards.sort((a, b) => cgScore(b) - cgScore(a)); const k = cards.slice(0, 2 - rank); k.forEach((c, i) => { const cur = ban[c.id] == null ? CG_G[g].cp : ban[c.id]; const nx = Math.max(0, cur - (i === 0 ? 1 : 1) - (cur <= 1 ? 1 : 0)); if (nx < cur) { ban[c.id] = nx; msg.push('「' + CG_TH[g][t][0] + '」デッキが 勝ちすぎ → 「' + c.n + '」を ' + ['禁止', '制限', '準制限'][nx]); } }); });
+  for (const id in ban) { const c = cgCard(id); if (c.th >= 0 && c.th < nt && m.wr[c.th] < avg - .08 && Math.random() >= 2) { } if (c.th >= 0 && c.th < nt && m.wr[c.th] < avg - .09) { const nx = ban[id] + 1; msg.push('「' + c.n + '」の 制限が かわった(' + (nx >= CG_G[g].cp ? '解除' : ['禁止', '制限', '準制限'][nx]) + ')'); if (nx >= CG_G[g].cp) delete ban[id]; else ban[id] = nx; } }
   return { q, month, ban, top, wr: m.wr.map(x => Math.round(x * 100)), msg: msg.length ? msg : ['今期は 規制なし'] };
 }
 
@@ -14013,7 +14013,7 @@ function cardShop(role) {
       else if (view === 'howto') { b = tabs() + cgHowToHTML(g, esc); f = '<button data-a="v_home">←もどる</button>'; }
       else if (view === 'rules') { b = tabs() + cgRuleGuide(g, M(), esc); f = '<button data-a="v_home">←もどる</button>'; }
       else if (view === 'news') { const reg = cgCurReg(g), regs = (D.reg && D.reg[g]) || []; const mt = D.meta && D.meta[g]; b = tabs() + '<h3>NPCたちの 大会環境</h3><div class="card lg">' + (mt ? 'いまの 環境(NPC対戦の 勝率):' : '集計中…') + '</div>' + (mt ? '<div class="card">' + mt.map((w, i) => [w, i]).sort((a, b) => b[0] - a[0]).map(x => `<div class="row" style="flex-wrap:nowrap"><span style="width:90px">${esc(CG_TH[g][x[1]][0])}</span><div class="bar" style="flex:1"><i style="width:${Math.min(100, x[0])}%"></i></div><span style="width:40px;text-align:right">${x[0]}%</span></div>`).join('') + '</div>' : '');
-        b += '<h3>レギュレーション(制限・禁止)</h3><div class="card">'; const bans = reg ? Object.keys(reg.ban) : []; b += bans.length ? bans.map(id => { const c = cgCard(id); return `<div class="lg">・<b style="color:${CG_RARC[c.r]}">${esc(c.n)}</b> … ${['禁止', '1枚制限', '2枚制限'][reg.ban[id]]}</div>`; }).join('') : '<div class="lg">いまは 制限カードは ありません</div>'; b += '</div><h3>改訂の きろく</h3><div class="card">' + (regs.length > 1 ? regs.map((r, i) => r ? `<div class="lg"><b>第${i}期 (${cgMonthLabel(i * 3)}〜)</b> 最強: ${esc(CG_TH[g][r.top][0])} (${r.wr[r.top]}%)<br>${r.msg.map(esc).join('<br>')}</div>` : '').reverse().join('') : '<div class="lg">まだ 改訂は ありません(3か月ごと)</div>') + '</div>'; b += cgOffRegHTML(g, esc); f = '<button data-a="v_home">←もどる</button>'; }
+        b += '<h3>レギュレーション(制限・禁止)</h3><div class="card">'; const bans = reg ? Object.keys(reg.ban) : []; b += bans.length ? bans.map(id => { const c = cgCard(id); return `<div class="lg">・<b style="color:${CG_RARC[c.r]}">${esc(c.n)}</b> … ${['禁止', '制限', '準制限'][reg.ban[id]]}</div>`; }).join('') : '<div class="lg">いまは 制限カードは ありません</div>'; b += '</div><h3>改訂の きろく</h3><div class="card">' + (regs.length > 1 ? regs.map((r, i) => r ? `<div class="lg"><b>第${i}期 (${cgMonthLabel(i * 3)}〜)</b> 最強: ${esc(CG_TH[g][r.top][0])} (${r.wr[r.top]}%)<br>${r.msg.map(esc).join('<br>')}</div>` : '').reverse().join('') : '<div class="lg">まだ 改訂は ありません(3か月ごと)</div>') + '</div>'; b += cgOffRegHTML(g, esc); f = '<button data-a="v_home">←もどる</button>'; }
       ov.innerHTML = head() + '<div class="bd">' + b + '</div><div class="ft">' + f + '</div>' + (msg ? '' : ''); wire();
     }
     function wire() { const q = id => $(id); const fs = q('#fs'); if (fs) fs.onchange = () => { flt.set = +fs.value; render(); }; const ft = q('#ft'); if (ft) ft.onchange = () => { flt.ty = ft.value; render(); }; const fq = q('#fq'); if (fq) fq.onchange = () => { flt.q = fq.value.trim(); render(); }; const dn = q('#dnm'); if (dn) dn.onchange = () => { ed.name = dn.value.slice(0, 12); }; }
@@ -15056,24 +15056,24 @@ const _cgCurReg0 = cgCurReg;
 cgCurReg = function (g) {
   const base = _cgCurReg0(g), off = cgOffLimits(g), ks = Object.keys(off); if (!ks.length) return base;
   const ban = Object.assign({}, base ? base.ban : {}); ks.forEach(k => { ban[k] = ban[k] == null ? off[k] : Math.min(ban[k], off[k]); });
-  return Object.assign({}, base || { q: 0, msg: [] }, { ban, msg: (base ? base.msg : []).concat(ks.map(k => '公式: 「' + cgCard(k).n + '」' + ['禁止', '1枚制限', '2枚制限'][off[k]])) });
+  return Object.assign({}, base || { q: 0, msg: [] }, { ban, msg: (base ? base.msg : []).concat(ks.map(k => '公式: 「' + cgCard(k).n + '」' + ['禁止', '制限', '準制限'][off[k]])) });
 };
 function cgOffRegHTML(g, esc) {
   const R = cgOffR(g); if (!R) return '';
-  const lab = n => ['禁止', '1枚制限', '2枚制限', '制限なし'][Math.min(3, n)];
+  const lab = n => ['禁止', '制限', '準制限', '制限なし'][Math.min(3, n)];
   const mo = (R.months || [])[R.months.length - 1], ls = Object.keys(R.limits || {});
   let h = '<h3>公式レギュレーション(シーズンパック・3か月ごと改訂)</h3><p class="note">改訂は 1・4・7・10月の 1日。つぎの 改訂: ' + (() => { const d = new Date(Date.now() + 9 * 3600e3), y = d.getUTCFullYear(), m = d.getUTCMonth() + 1, n = [4, 7, 10, 13].find(x => x > m); return (n > 12 ? (y + 1) + '年 1' : y + '年 ' + n) + '月 1日'; })() + '</p>';
   const KB = { theme: ['テーマ', '#4a8a6a'], new: ['🆕新テーマ', '#d8a020'], master: ['👑マスター', '#9aa8c8'], deck: ['📦テーマデッキ', '#c06a4a'], base: ['基本', '#6a7a9a'] };
   const kb = k => { const b = KB[k] || KB.theme; return `<span style="background:${b[1]};color:#fff;border-radius:4px;padding:0 2px;font-size:9px;white-space:nowrap;width:62px;flex:none;text-align:center">${b[0]}</span>`; };
   const upd = mo && mo.updated ? (() => { const d = new Date(mo.updated); return (d.getMonth() + 1) + '月' + d.getDate() + '日 更新'; })() : '';
-  if (mo) h += '<div class="card"><div class="lg">' + esc(mo.season) + ' の 公式 環境(カードの 強さ。初期カードの 平均 = 100)' + (upd ? ' <small>' + upd + '</small>' : '') + '</div>' + (mo.tier || []).slice(0, 12).map(t => `<div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center">${kb(t.kind || 'theme')}<span style="width:112px;flex:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px">${esc(t.name)}${t.role === '環境テーマ' ? ' 🔥' : ''}</span><div class="bar" style="flex:1"><i style="width:${Math.max(5, Math.min(100, (t.pct - 60) * 1.8))}%"></i></div><span style="width:44px;text-align:right">${t.pct}</span></div>`).join('') + '<div class="lg">🔥 = 環境テーマ(期間限定で やや強め)。新しい パック・マスターデッキ・テーマデッキが 出るたびに 書きなおす。👑マスターデッキは 特別商品なので 規制の 対象外。</div></div>';
+  if (mo) h += '<div class="card"><div class="lg">' + esc(mo.season) + ' の 公式 環境 トップ12(' + (mo.source === '対戦' ? '公式の 総当たり 対戦の 勝率' : 'カードの 強さ。初期カードの 平均 = 100') + ')' + (upd ? ' <small>' + upd + '</small>' : '') + '</div>' + (mo.tier || []).slice(0, 12).map((t, i) => `<div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center"><span style="width:16px;text-align:right;font-size:11px">${i + 1}</span>${kb(t.kind || 'theme')}<span style="width:112px;flex:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px">${esc(t.name)}${t.role === '環境テーマ' ? ' 🔥' : ''}</span><div class="bar" style="flex:1"><i style="width:${t.wr != null ? Math.min(100, t.wr) : Math.max(5, Math.min(100, (t.pct - 60) * 1.8))}%"></i></div><span style="width:44px;text-align:right">${t.wr != null ? t.wr + '%' : t.pct}</span></div>`).join('') + '<div class="lg">🔥 = 環境テーマ(期間限定で やや強め)。新しい パック・マスターデッキ・テーマデッキが 出るたびに 書きなおす。改訂(3か月ごと)では 👑マスターデッキも 規制の 対象。禁止は 1回 3枚まで、制限・準制限は 枚数の 上限なし。環境が 進んで 戻しても 問題ない カードは 1段階ずつ 規制解除。</div></div>';
   /* 実際の 大会の 結果(随時 集計)。公式の 規制の 判断にも 使う */
   try { const E = cgData().meta2 && cgData().meta2[g]; if (E && E.list && E.list.length) { const dl = t => { const d = new Date(t); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; };
-    h += '<div class="card"><div class="lg">🏟 いまの 大会環境(実際の 対戦の 勝率・' + (E.t ? dl(E.t) + ' 集計' : '') + '。2週間ごと・新発売の たびに 更新)</div>' + E.list.slice(0, 8).map(x => `<div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center"><span style="width:16px;text-align:right;font-size:11px">${x.rank}</span>${kb(x.kind)}<span style="width:112px;flex:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px">${esc(x.n)}</span><div class="bar" style="flex:1;height:10px"><i style="width:${Math.min(100, x.wr)}%"></i></div><span style="width:36px;text-align:right;font-size:11px">${x.wr}%</span></div>`).join('')
+    h += '<div class="card"><div class="lg">🏟 いまの 大会環境(実際の 対戦の 勝率・' + (E.t ? dl(E.t) + ' 集計' : '') + '。2週間ごと・新発売の たびに 更新)</div>' + E.list.slice(0, 12).map(x => `<div class="row" style="flex-wrap:nowrap;gap:4px;align-items:center"><span style="width:16px;text-align:right;font-size:11px">${x.rank}</span>${kb(x.kind)}<span style="width:112px;flex:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px">${esc(x.n)}</span><div class="bar" style="flex:1;height:10px"><i style="width:${Math.min(100, x.wr)}%"></i></div><span style="width:36px;text-align:right;font-size:11px">${x.wr}%</span></div>`).join('')
       + '<div class="lg">対象: 基本 ' + E.list.filter(x => x.kind === 'base').length + ' ・ テーマ ' + E.list.filter(x => x.kind === 'theme' || x.kind === 'new').length + '(新テーマ ' + E.list.filter(x => x.kind === 'new').length + ') ・ マスター ' + E.list.filter(x => x.kind === 'master').length + ' ・ テーマデッキ ' + E.list.filter(x => x.kind === 'deck').length + '</div></div>'; } } catch (e) { }
   h += '<div class="card">' + (ls.length ? ls.map(id => { const L = R.limits[id]; return `<div class="lg">・<b>${esc(L.name)}</b>(${esc(L.theme)}) … <b>${lab(L.n)}</b>(${esc(L.since)}〜)<br><small>${esc(L.reason || '')}</small></div>`; }).join('') : '<div class="lg">いまは 公式の 制限カードは ありません</div>') + '</div>';
   const hs = (R.history || []).filter(x => x.changes && x.changes.length).slice(-6).reverse();
-  if (hs.length) h += '<h3>公式 改訂の きろく(理由つき)</h3><div class="card">' + hs.map(x => `<div class="lg"><b>${esc(x.season)}</b> ${esc(x.summary || '')}${x.changes.map(c => `<br>・「${esc(c.name)}」 ${lab(c.from)} → <b>${lab(c.to)}</b><br><small>理由: ${esc(c.reason || '')}</small>`).join('')}</div>`).join('') + '</div>';
+  if (hs.length) h += '<h3>公式 改訂の きろく(理由つき)</h3><div class="card">' + hs.map(x => `<div class="lg"><b>${esc(x.season)}</b> ${esc(x.summary || '')}${x.changes.map(c => `<br>・「${esc(c.name)}」 ${lab(c.from)} → <b>${lab(c.to)}</b>${(c.jump || 0) >= 2 ? ' <small style="color:#ff9a7a">(いきなり)</small>' : ''}<br><small>理由: ${esc(c.reason || '')}</small>`).join('')}</div>`).join('') + '</div>';
   return h;
 }
 /* 改訂が あった 月は、ゲーム中に 1回だけ お知らせ */
@@ -15081,7 +15081,7 @@ function cgRegCheck() {
   try {
     if (typeof S === 'undefined' || !S || document.hidden || document.getElementById('cg-rel') || document.getElementById('cgb') || !CG_OFFREG.d) return;
     S.cgRegSeen = S.cgRegSeen || {}; const items = [];
-    [0, 1, 2].forEach(g => { const R = cgOffR(g), x = R && (R.history || []).slice(-1)[0]; if (x && x.changes && x.changes.length && !S.cgRegSeen[g + ':' + x.season]) { S.cgRegSeen[g + ':' + x.season] = 1; x.changes.slice(0, 3).forEach(c => items.push(CG_G[g].ic + ' ' + CG_G[g].n + ' 「' + c.name + '」 → ' + ['禁止', '1枚制限', '2枚制限', '制限なし'][Math.min(3, c.to)])); } });
+    [0, 1, 2].forEach(g => { const R = cgOffR(g), x = R && (R.history || []).slice(-1)[0]; if (x && x.changes && x.changes.length && !S.cgRegSeen[g + ':' + x.season]) { S.cgRegSeen[g + ':' + x.season] = 1; x.changes.slice(0, 3).forEach(c => items.push(CG_G[g].ic + ' ' + CG_G[g].n + ' 「' + c.name + '」 → ' + ['禁止', '制限', '準制限', '制限なし'][Math.min(3, c.to)])); } });
     if (!items.length) return; save();
     const e2 = t => String(t).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
     const d = document.createElement('div'); d.id = 'cg-rel';
@@ -15091,7 +15091,7 @@ function cgRegCheck() {
   } catch (e) { }
 }
 setTimeout(() => { cgRegCheck(); setInterval(cgRegCheck, 60000); }, 20000);
-window.__cgReg = { cur: g => cgCurReg(g), html: g => cgOffRegHTML(g, t => String(t)), check: cgRegCheck, casLineup: w => casLineup(w) };
+window.__cgReg = { setData: d => { CG_OFFREG.d = d; }, lim: g => cgOffLimits(g), cur: g => cgCurReg(g), html: g => cgOffRegHTML(g, t => String(t)), check: cgRegCheck, casLineup: w => casLineup(w) };
 
 /* ===== カードショップ: 3章から 各町に 1軒 / 地域ごとの 常連プレイヤー / 週1の 店舗大会と 掲示板 / 年1の 世界大会(店舗大会の 優勝者だけ) ===== */
 const CG_REGION = {
@@ -15446,7 +15446,7 @@ function cgEnvHTML(g, sec, esc, role) {
     const R = role || { title: 'ことば市場', type: 'shop' }; try { cgFillBoard(D, R, g, cgMonth()); } catch (e) { }
     h += '<h3>🏆 ' + esc(G.n) + 'の 優勝デッキ(' + esc(R.title) + ')</h3><div class="card lg">この 店の 店舗大会で 優勝した デッキ(直近 7回)。大会は 毎日 開かれ、夜(20時)に 結果が のる。</div>' + cgBoardHTML(D, R, g, esc);
   } else if (sec === 'reg') {
-    const bans = reg ? Object.keys(reg.ban) : [], grp = [[0, '🚫 禁止'], [1, '① 1枚制限'], [2, '② 2枚制限']];
+    const bans = reg ? Object.keys(reg.ban) : [], grp = [[0, '🚫 禁止'], [1, '① 制限(1枚)'], [2, '② 準制限(2枚)']];
     h += '<h3>⚖ ' + esc(G.n) + 'の 現行レギュレーション</h3><div class="card lg">' + (reg ? '第' + reg.q + '期(' + cgMonthLabel(reg.q * 3) + '〜)。3か月ごとに 改訂。公式の 制限も ふくむ。' : 'いまは 規制なし(3か月ごとに 改訂)') + '</div>';
     h += grp.map(([n, lb]) => { const L = bans.filter(id => reg.ban[id] === n); return '<div class="card"><b>' + lb + '</b>(' + L.length + '枚)' + (L.length ? L.map(id => { const c = cgCard(id); return `<div class="lg" data-a="d_${c.id}">・<b style="color:${CG_RARC[c.r]}">${esc(c.n)}</b> <small>${esc(c.tg === '*' ? '汎用' : (CG_TH[g][c.th] || [c.tg])[0])}</small></div>`; }).join('') : '<div class="lg">なし</div>') + '</div>'; }).join('');
   } else if (sec === 'hist') {
@@ -22048,7 +22048,8 @@ async function cgRestrictTour(ctx, role, g, dk) { const { ov, popup, D, M, esc }
 /* ---- V100b: テーマデッキは シリーズ特化(「〇〇」と 名の 付く カード + 〇〇と シナジーの ある カード + 汎用カード)。シリーズ外・シナジーなしは 入れない ---- */
 const _cgTDP = {};
 function cgThemeDeckPro(g, t, wOverride) {
-  const key = g + ':' + t + ':' + cgMonth() + ':' + (wOverride || ''); if (_cgTDP[key]) return _cgTDP[key];
+  let RL = null, rs = ''; try { RL = cgCurReg(g); rs = JSON.stringify(cgOffLimits(g)); } catch (e) { } /* 公式の 制限・禁止を まもる */
+  const key = g + ':' + t + ':' + cgMonth() + ':' + (wOverride || '') + ':' + rs; if (_cgTDP[key]) return _cgTDP[key];
   const G = CG_G[g], w = wOverride || (CG_TH[g][t] || [''])[0], all = cgPool(g).concat(typeof CG_AI !== 'undefined' ? Object.values(CG_AI.byId || {}).filter(c => c.g === g && !c.md) : []), names = CG_TH[g].map(x => x[0]).filter(x => x && x !== w);
   const tx = c => { try { return cgText(c) || ''; } catch (e) { return ''; } };
   /* 新テーマ(パックの テーマ)は その テーマの カードも シリーズに 入れる(シリーズ名が 名前の 先頭に ない 古い カードが あっても デッキが 組める ように) */
@@ -22063,7 +22064,7 @@ function cgThemeDeckPro(g, t, wOverride) {
   const genAll = all.filter(c => c.t !== 'x' && c.th < 0 && (!c.tg || c.tg === '*') && !inS(c) && !syn(c) && !other(c) && !/と 名の 付く/.test(tx(c)));
   const strong = genAll.slice().sort((a, b) => sc(b) - sc(a)), cut = strong.length ? sc(strong[Math.min(strong.length - 1, Math.floor(strong.length * .15))]) : 99;
   const N = genAll.filter(c => (cgIsUnitC(c) ? tribes.includes(c.tb || cgTribeOf(c)) && sc(c) >= cut - 1 : sc(c) >= cut)).sort((a, b) => sc(b) - sc(a));
-  const main = [], cnt = {}, add = (c, lim) => { if ((cnt[c.id] || 0) >= Math.min(lim, G.cp)) return false; cnt[c.id] = (cnt[c.id] || 0) + 1; main.push(c.id); return true; };
+  const main = [], cnt = {}, add = (c, lim) => { if ((cnt[c.id] || 0) >= Math.min(lim, G.cp, RL ? cgLimit(g, c.id, RL) : G.cp)) return false; cnt[c.id] = (cnt[c.id] || 0) + 1; main.push(c.id); return true; };
   const genMax = Math.round(G.deck * .15);
   for (const lim of [2, 3]) for (const c of S.concat(Y)) { if (main.length >= G.deck - genMax) break; add(c, lim); }
   let gi = 0; for (const c of N) { if (main.length >= G.deck || gi >= genMax) break; if (add(c, 1)) gi++; }
@@ -22130,7 +22131,8 @@ function cgMdCount() { return Math.floor(cgMonth() / 4) + 1; } /* 11月・3月�
 function cgMdInfo(g, n) { const P = CG_MD_PAIRS[(n + g * 3) % CG_MD_PAIRS.length], k = n * 4; return { g, n, a: P[0], b: P[1], name: P[2], style: P[3], k, label: cgMonthLabel(k) }; }
 const _cgMdC = {};
 function cgMdDeck(g, n) {
-  const D = cgData(); D.md = D.md || {}; const key = g + ':' + n; if (D.md[key] && D.md[key].main && D.md[key].v === 2) return D.md[key];
+  const D = cgData(); D.md = D.md || {}; let RL = null, rs = ''; try { RL = cgCurReg(g); rs = JSON.stringify(cgOffLimits(g)); } catch (e) { } /* 公式の 制限・禁止は マスターデッキにも かかる */
+  const key = g + ':' + n + (rs.length > 2 ? ':' + rs : ''); if (D.md[g + ':' + n] && D.md[g + ':' + n].main && D.md[g + ':' + n].v === 2 && (D.md[g + ':' + n].rs || '') === rs) return D.md[g + ':' + n];
   if (_cgMdC[key]) return _cgMdC[key];
   /* テーマ(2つの 種族)に 特化: 専用カード(マスターデッキ用に 作った MR) + 同じ 種族の カードだけ。汎用・ほかの 種族は 入れない */
   const I = cgMdInfo(g, n), G = CG_G[g], TB = [I.a, I.b], tbOf = c => c.tb || cgTribeOf(c), U = c => cgIsUnitC(c) && c.t !== 'x';
@@ -22142,7 +22144,7 @@ function cgMdDeck(g, n) {
   const isNew = c => c.ai && c.ai.md === n;
   const mainC = all.filter(c => c.t !== 'x' && !isNew(c) && (U(c) ? TB.includes(tbOf(c)) : (c.ai && c.ai.tribe && TB.includes(c.ai.tribe)) || TB.some(t => tx(c).includes(t)))).sort((x, y) => sc(y) - sc(x));
   const exC = all.filter(c => c.t === 'x' && !isNew(c) && onTb(c)).sort((x, y) => sc(y) - sc(x));
-  const main = [], ex = [], cnt = {}, put = (L, c, lim, max) => { if (L.length >= max || (cnt[c.id] || 0) >= Math.min(lim, G.cp)) return false; cnt[c.id] = (cnt[c.id] || 0) + 1; L.push(c.id); return true; };
+  const main = [], ex = [], cnt = {}, put = (L, c, lim, max) => { if (L.length >= max || (cnt[c.id] || 0) >= Math.min(lim, G.cp, RL ? cgLimit(g, c.id, RL) : G.cp)) return false; cnt[c.id] = (cnt[c.id] || 0) + 1; L.push(c.id); return true; };
   /* 1) 専用カード: 全種類を 2枚ずつ → 強い 順に 3枚目 */
   const NM = NEW.filter(c => c.t !== 'x').sort((x, y) => sc(y) - sc(x)), NX = NEW.filter(c => c.t === 'x').sort((x, y) => sc(y) - sc(x));
   /* 強い 順に 3枚ずつ(弱い 専用カードは 入らない ことも ある)→ 足りなければ 2枚ずつ */
@@ -22165,7 +22167,7 @@ function cgMdDeck(g, n) {
   const mr = core.map((id, i) => g + '-M' + n + '-' + i), base = {}; core.forEach((id, i) => { base[mr[i]] = id; });
   const sw = id => { const i = core.indexOf(id); return i >= 0 ? mr[i] : id; };
   const ace = NEW.length ? (NM.concat(NX).sort((x, y) => (y.r - x.r) || (sc(y) - sc(x)))[0] || {}).id : mr[0];
-  const R = { main: main.slice(0, G.deck).map(sw), extra: ex.slice(0, G.ex).map(sw), base, ace, info: I, v: 2 };
+  const R = { main: main.slice(0, G.deck).map(sw), extra: ex.slice(0, G.ex).map(sw), base, ace, info: I, v: 2, rs };
   return (_cgMdC[key] = R);
 }
 try { window.__mdAll = () => { const out = []; for (const g of [0, 1]) { const all = cgPool(g).concat(Object.values(CG_AI.byId || {}).filter(c => c.g === g)), seen = new Set(), U = {}, S = {}; all.forEach(c => { if (!c || seen.has(c.id)) return; seen.add(c.id); if (cgIsUnitC(c)) { const k = cgTribeOf(c) + (c.t === 'x' ? '/x' : ''); U[k] = (U[k] || 0) + 1; } else { S[c.t] = (S[c.t] || 0) + 1; } }); out.push(g + ' total ' + seen.size + ' ' + JSON.stringify(U) + ' nonunit ' + JSON.stringify(S)); } return out; }; } catch (e) { }
@@ -23856,7 +23858,7 @@ function cgEnvArch(g) {
   try { (typeof cgNewDecks === 'function' ? cgNewDecks(g) : []).forEach(x => { const d = cgNewDeckList(g, x); if (ok(d)) out.push({ k: 'deck:' + x.name, n: 'TD「' + x.name + '」', kind: 'deck', d }); }); } catch (e) { }
   return out; }
 const cgEnvPeriod = () => Math.floor((Date.now() + 9 * 3600e3) / (14 * 86400e3)); /* 2週間ごとの 区切り(日本時間) */
-function cgEnvSig(g) { try { const M = cgMonth(), ym = cgYm(M); const ai = cgAiKs(g).filter(k => { const t = (CG_AI.themes || {})[k - CG_AI_K0]; return t && t.master == null && t.season && t.season <= ym; }); return [cgThemesAt(g, M), ai.map(k => k + ':' + (CG_AI.sets[k] || []).length).join('.'), cgMdCount(), (typeof cgNewDecks === 'function' ? cgNewDecks(g).length : 0), (cgCurReg(g) || {}).q].join('|'); } catch (e) { return ''; } }
+function cgEnvSig(g) { try { const M = cgMonth(), ym = cgYm(M); const ai = cgAiKs(g).filter(k => { const t = (CG_AI.themes || {})[k - CG_AI_K0]; return t && t.master == null && t.season && t.season <= ym; }); return [cgThemesAt(g, M), ai.map(k => k + ':' + (CG_AI.sets[k] || []).length).join('.'), cgMdCount(), (typeof cgNewDecks === 'function' ? cgNewDecks(g).length : 0), (cgCurReg(g) || {}).q, Object.keys(cgOffLimits(g)).length + ':' + Object.values(cgOffLimits(g)).join('')].join('|'); } catch (e) { return ''; } }
 const CG_ENV_SPAN = 14 * 86400e3; /* 2週間ごとに 集計しなおす */
 function cgEnvNeeds(g) { const D = cgData(), E = D.meta2 && D.meta2[g]; return !E || E.sig !== cgEnvSig(g) || !E.t || Date.now() - E.t >= CG_ENV_SPAN; }
 function cgEnvUpdate(g) {
@@ -23881,9 +23883,13 @@ function cgEnvHTML2(g, E, esc) {
   const cnt = k => L.filter(x => x.kind === k).length;
   const dl = t => { const d = new Date(t); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; };
   return '<div class="card lg">集計: ' + (E.day ? E.day.replace(/^(\d+)-(\d+)-(\d+)$/, '$1年$2月$3日') : cgMonthLabel(E.at)) + '(' + L.length + 'デッキ・' + (E.games || 0) + '試合)。2週間ごとに 集計しなおす(次は ' + (E.next ? dl(E.next) : '2週間後') + 'ごろ)。新しい パック・マスターデッキ・テーマデッキが 出た ときも 集計しなおすよ。<br>内訳: 基本 ' + cnt('base') + ' ・ テーマ ' + (cnt('theme') + cnt('new')) + ' ・ マスター ' + cnt('master') + ' ・ テーマデッキ ' + cnt('deck') + '</div>'
-    + (notes.length ? '<div class="card lg">' + notes.join('<br>') + '</div>' : '') + '<div class="card">' + L.map(row).join('') + '</div>';
+    + (notes.length ? '<div class="card lg">' + notes.join('<br>') + '</div>' : '') + '<div class="card"><div class="lg">トップ12</div>' + L.slice(0, 12).map(row).join('') + (L.length > 12 ? '<div class="lg" style="opacity:.7">ほか ' + (L.length - 12) + 'デッキ</div>' : '') + '</div>';
 }
 try { window.__mdVs = (g, per) => { const A = cgEnvArch(g), m = A.find(x => x.kind === 'master'); if (!m) return null; let w = 0, n = 0; const r = cgRng(12345); A.filter(x => x !== m).forEach(o => { for (let i = 0; i < per; i++) { const first = i % 2; const s = cgAuto(first ? [o.d, m.d] : [m.d, o.d], Math.floor(r() * 4e9), g, .3); if (s.win === (first ? 1 : 0)) w++; n++; } }); return Math.round(w / n * 100) + '% (' + n + '試合)'; }; } catch (e) { }
+/* 公式レギュレーション用: 実際の 対戦(AI同士)の 勝率を 書き出す(scripts/env_tally.mjs → data/env_tally.json → update_regulation.py) */
+try { window.__envTally = (g, per) => { const A = cgEnvArch(g), na = A.length, r = cgRng((g * 104729 + 7) >>> 0), W = Array(na).fill(0), Gm = Array(na).fill(0), first = Array(na).fill(0), fw = Array(na).fill(0);
+  for (let a = 0; a < na; a++) for (let b = a + 1; b < na; b++) for (let i = 0; i < (per || 6); i++) { const sw = i % 2, d = sw ? [A[b].d, A[a].d] : [A[a].d, A[b].d]; let s; try { s = cgAuto(d, Math.floor(r() * 4e9), g, .3); } catch (e) { continue; } const w = (s.win === 0) !== !!sw ? a : b; W[w]++; Gm[a]++; Gm[b]++; }
+  return A.map((x, i) => ({ k: x.k, n: x.n, kind: x.kind, wr: Gm[i] ? Math.round(W[i] / Gm[i] * 1000) / 10 : 50, games: Gm[i], theme_id: x.k.startsWith('ai:') ? +x.k.slice(3) : null, md: x.k.startsWith('md:') ? +x.k.slice(3) : null, series: x.d && x.d.series || '' })).sort((p, q) => q.wr - p.wr); }; } catch (e) { }
 try { window.__env = { arch: g => cgEnvArch(g).map(x => x.k + ' ' + x.n + ' ' + x.d.main.length), update: g => { cgEnvUpdate(g); return cgData().meta2[g]; }, sig: cgEnvSig, html: g => cgEnvHTML2(g, cgData().meta2[g], x => String(x)) }; } catch (e) { }
 /* =====================================================================
    V139: 海と 空で 出会う モンスターも 図鑑の モンスターに — 海(はじまりの 船旅の 章)は 海に すむ 図鑑の モンスター、空は 空を とぶ 図鑑の モンスター

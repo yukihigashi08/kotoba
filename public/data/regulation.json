@@ -43,75 +43,122 @@
     },
     {
      "season": "2026-12",
-     "top_theme": 15,
-     "top_name": "封蝋便の渡り鳥局",
+     "top_theme": 34,
+     "top_name": "マスターデッキ「光と 闇の 双翼」",
      "tier": [
       {
-       "theme_id": 15,
-       "name": "封蝋便の渡り鳥局",
-       "pct": 104.3,
-       "role": "標準",
-       "kind": "theme"
-      },
-      {
-       "theme_id": 14,
-       "name": "影絵座の月夜芝居",
-       "pct": 103.2,
-       "role": "標準",
-       "kind": "theme"
-      },
-      {
-       "theme_id": 13,
-       "name": "花火玉の夏宵工房",
-       "pct": 101.5,
-       "role": "標準",
-       "kind": "theme"
-      },
-      {
-       "theme_id": 12,
-       "name": "苔灯籠の朝露茶寮",
-       "pct": 97.8,
-       "role": "標準",
-       "kind": "theme"
-      },
-      {
-       "theme_id": 11,
-       "name": "夜光蛾の標本博物館",
-       "pct": 96.5,
-       "role": "標準",
-       "kind": "theme"
-      },
-      {
+       "key": "md:0",
        "theme_id": 34,
        "name": "マスターデッキ「光と 闇の 双翼」",
+       "kind": "master",
+       "wr": 89.4,
        "pct": 84.2,
-       "role": "標準",
-       "kind": "master"
+       "role": "標準"
       },
       {
+       "key": "ai:23",
        "theme_id": 23,
        "name": "雪原の氷穴釣り小屋",
+       "kind": "new",
+       "wr": 87.2,
        "pct": 69.7,
-       "role": "標準",
-       "kind": "new"
+       "role": "標準"
       },
       {
-       "theme_id": 24,
-       "name": "硝子林檎の時計果樹園",
-       "pct": 66.7,
-       "role": "標準",
-       "kind": "new"
-      },
-      {
+       "key": "ai:22",
        "theme_id": 22,
        "name": "錆鉄の天秤市場",
+       "kind": "new",
+       "wr": 65.6,
        "pct": 65.3,
-       "role": "標準",
-       "kind": "new"
+       "role": "標準"
+      },
+      {
+       "key": "base:7",
+       "theme_id": null,
+       "name": "古王",
+       "kind": "base",
+       "wr": 55,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:0",
+       "theme_id": null,
+       "name": "炎獣",
+       "kind": "base",
+       "wr": 52.8,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:5",
+       "theme_id": null,
+       "name": "月影",
+       "kind": "base",
+       "wr": 50,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:3",
+       "theme_id": null,
+       "name": "森妖",
+       "kind": "base",
+       "wr": 47.8,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:2",
+       "theme_id": null,
+       "name": "雷竜",
+       "kind": "base",
+       "wr": 47.2,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:4",
+       "theme_id": null,
+       "name": "機巧",
+       "kind": "base",
+       "wr": 45,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:1",
+       "theme_id": null,
+       "name": "氷精",
+       "kind": "base",
+       "wr": 43.3,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:6",
+       "theme_id": null,
+       "name": "星霊",
+       "kind": "base",
+       "wr": 43.3,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "ai:12",
+       "theme_id": 12,
+       "name": "苔灯籠の朝露茶寮",
+       "kind": "theme",
+       "wr": 39.4,
+       "pct": 97.8,
+       "role": "標準"
       }
      ],
      "snapshot": true,
-     "updated": "2026-12-01T02:57:36Z"
+     "updated": "2026-12-01T06:18:09Z",
+     "top_key": "md:0",
+     "source": "対戦"
     }
    ],
    "history": [
@@ -166,75 +213,122 @@
     },
     {
      "season": "2026-12",
-     "top_theme": 7,
-     "top_name": "砂時計の隊商路",
+     "top_theme": 35,
+     "top_name": "マスターデッキ「冥府の 魔導」",
      "tier": [
       {
-       "theme_id": 7,
-       "name": "砂時計の隊商路",
-       "pct": 103.3,
-       "role": "標準",
-       "kind": "theme"
-      },
-      {
-       "theme_id": 9,
-       "name": "紙風車の凧揚げ丘",
-       "pct": 103.1,
-       "role": "標準",
-       "kind": "theme"
-      },
-      {
-       "theme_id": 8,
-       "name": "泡沫浮島の湯屋めぐり",
-       "pct": 102.2,
-       "role": "標準",
-       "kind": "theme"
-      },
-      {
+       "key": "md:0",
        "theme_id": 35,
        "name": "マスターデッキ「冥府の 魔導」",
+       "kind": "master",
+       "wr": 78.1,
        "pct": 100.5,
-       "role": "標準",
-       "kind": "master"
+       "role": "標準"
       },
       {
-       "theme_id": 6,
-       "name": "蜜蝋灯りの地底花園",
-       "pct": 100.0,
-       "role": "標準",
-       "kind": "theme"
-      },
-      {
-       "theme_id": 10,
-       "name": "釉薬灯す登り窯の里",
-       "pct": 99.0,
-       "role": "標準",
-       "kind": "theme"
-      },
-      {
-       "theme_id": 27,
-       "name": "鈴音の雪解け温室街",
-       "pct": 79.7,
-       "role": "環境テーマ",
-       "kind": "new"
-      },
-      {
+       "key": "ai:26",
        "theme_id": 26,
        "name": "琥珀蜂蜜の灯台港",
+       "kind": "new",
+       "wr": 63.5,
        "pct": 75.0,
-       "role": "環境テーマ",
-       "kind": "new"
+       "role": "環境テーマ"
       },
       {
-       "theme_id": 28,
-       "name": "風鈴砂漠の星屑縫い",
-       "pct": 71.0,
-       "role": "環境テーマ",
-       "kind": "new"
+       "key": "base:3",
+       "theme_id": null,
+       "name": "エンジェル",
+       "kind": "base",
+       "wr": 61.5,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:4",
+       "theme_id": null,
+       "name": "デーモン",
+       "kind": "base",
+       "wr": 56.8,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:0",
+       "theme_id": null,
+       "name": "ドラゴン",
+       "kind": "base",
+       "wr": 55.7,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:7",
+       "theme_id": null,
+       "name": "ニンジャ",
+       "kind": "base",
+       "wr": 55.2,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:6",
+       "theme_id": null,
+       "name": "サイバー",
+       "kind": "base",
+       "wr": 53.6,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:2",
+       "theme_id": null,
+       "name": "ビースト",
+       "kind": "base",
+       "wr": 53.1,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "ai:8",
+       "theme_id": 8,
+       "name": "泡沫浮島の湯屋めぐり",
+       "kind": "theme",
+       "wr": 51,
+       "pct": 102.2,
+       "role": "標準"
+      },
+      {
+       "key": "ai:27",
+       "theme_id": 27,
+       "name": "鈴音の雪解け温室街",
+       "kind": "new",
+       "wr": 48.4,
+       "pct": 79.7,
+       "role": "環境テーマ"
+      },
+      {
+       "key": "base:1",
+       "theme_id": null,
+       "name": "マーメイド",
+       "kind": "base",
+       "wr": 47.9,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:5",
+       "theme_id": null,
+       "name": "ゴーレム",
+       "kind": "base",
+       "wr": 47.9,
+       "pct": null,
+       "role": "標準"
       }
      ],
      "snapshot": true,
-     "updated": "2026-12-01T02:57:36Z"
+     "updated": "2026-12-01T06:18:09Z",
+     "top_key": "md:0",
+     "source": "対戦"
     }
    ],
    "history": [
@@ -289,75 +383,122 @@
     },
     {
      "season": "2026-12",
-     "top_theme": 1,
-     "top_name": "灯火綿の晩秋市",
+     "top_theme": 30,
+     "top_name": "硝子吹きの蛍火工房",
      "tier": [
       {
-       "theme_id": 1,
-       "name": "灯火綿の晩秋市",
-       "pct": 103.2,
-       "role": "標準",
-       "kind": "theme"
-      },
-      {
-       "theme_id": 31,
-       "name": "羅針盤の珊瑚迷宮",
-       "pct": 101.5,
-       "role": "環境テーマ",
-       "kind": "new"
-      },
-      {
-       "theme_id": 3,
-       "name": "雨苔の歯車水路",
-       "pct": 101.2,
-       "role": "標準",
-       "kind": "theme"
-      },
-      {
-       "theme_id": 5,
-       "name": "潮だまりの貝殻楽団",
-       "pct": 101.2,
-       "role": "標準",
-       "kind": "theme"
-      },
-      {
+       "key": "ai:30",
        "theme_id": 30,
        "name": "硝子吹きの蛍火工房",
+       "kind": "new",
+       "wr": 79.2,
        "pct": 100.7,
-       "role": "環境テーマ",
-       "kind": "new"
+       "role": "環境テーマ"
       },
       {
-       "theme_id": 32,
-       "name": "鉱石楽の星屑採掘坑",
-       "pct": 100.2,
-       "role": "環境テーマ",
-       "kind": "new"
-      },
-      {
-       "theme_id": 2,
-       "name": "霜硝子の星読み塔",
-       "pct": 99.6,
-       "role": "標準",
-       "kind": "theme"
-      },
-      {
-       "theme_id": 4,
-       "name": "雲織りの彩糸谷",
-       "pct": 99.5,
-       "role": "標準",
-       "kind": "theme"
-      },
-      {
+       "key": "md:0",
        "theme_id": 36,
        "name": "マスターデッキ「紅蓮竜の 咆哮」",
+       "kind": "master",
+       "wr": 75.5,
        "pct": 96.7,
-       "role": "標準",
-       "kind": "master"
+       "role": "標準"
+      },
+      {
+       "key": "ai:31",
+       "theme_id": 31,
+       "name": "羅針盤の珊瑚迷宮",
+       "kind": "new",
+       "wr": 73.4,
+       "pct": 101.5,
+       "role": "環境テーマ"
+      },
+      {
+       "key": "ai:32",
+       "theme_id": 32,
+       "name": "鉱石楽の星屑採掘坑",
+       "kind": "new",
+       "wr": 66.7,
+       "pct": 100.2,
+       "role": "環境テーマ"
+      },
+      {
+       "key": "ai:1",
+       "theme_id": 1,
+       "name": "灯火綿の晩秋市",
+       "kind": "theme",
+       "wr": 53.1,
+       "pct": 103.2,
+       "role": "標準"
+      },
+      {
+       "key": "base:2",
+       "theme_id": null,
+       "name": "魔導院",
+       "kind": "base",
+       "wr": 52.1,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:4",
+       "theme_id": null,
+       "name": "機械軍",
+       "kind": "base",
+       "wr": 51.6,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:3",
+       "theme_id": null,
+       "name": "忍者衆",
+       "kind": "base",
+       "wr": 50.5,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:0",
+       "theme_id": null,
+       "name": "騎士団",
+       "kind": "base",
+       "wr": 49,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:7",
+       "theme_id": null,
+       "name": "商会",
+       "kind": "base",
+       "wr": 45.8,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:1",
+       "theme_id": null,
+       "name": "海賊団",
+       "kind": "base",
+       "wr": 43.8,
+       "pct": null,
+       "role": "標準"
+      },
+      {
+       "key": "base:5",
+       "theme_id": null,
+       "name": "獣の群れ",
+       "kind": "base",
+       "wr": 42.2,
+       "pct": null,
+       "role": "標準"
       }
      ],
      "snapshot": true,
-     "updated": "2026-12-01T02:57:36Z"
+     "updated": "2026-12-01T06:18:09Z",
+     "top_key": "ai:30",
+     "source": "対戦"
     }
    ],
    "history": [
@@ -370,7 +511,7 @@
    ]
   }
  },
- "updated_at": "2026-12-01T02:57:36Z",
+ "updated_at": "2026-12-01T06:18:09Z",
  "season": "2026-11",
  "baseline_season": "2026-11",
  "snapshot_season": "2026-12"
