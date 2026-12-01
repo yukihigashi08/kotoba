@@ -9001,7 +9001,7 @@ async function fightMatch(M, pc, ec, lv) {
           if (a.spawn && !f.spawned) { f.spawned = true; shots.push({ x: f.x + f.dir * 24, y: f.y - 38, vx: f.dir * (a.big ? 260 : 230), dmg: a.dmg, col: a.col || '#7ad8ff', nm: a.name, sup: !!a.super, by: f, r: a.super ? 22 : a.big ? 15 : 10, life: 2.2 }); if (f.ch === 7) shots.push({ x: f.x + f.dir * 24, y: f.y - 60, vx: f.dir * 190, dmg: a.dmg, col: a.col || '#fff', nm: a.name, sup: !!a.super, by: f, r: 8, life: 2.2 }); }
           if (a.bolt && !f.spawned) { f.spawned = true; shots.push({ bolt: true, x: o.x, t: 0, dmg: a.dmg, nm: a.name, gy: GY, by: f, col: '#fff27a', life: .6 }); }
           if (!f.hit || (a.multi && Math.floor((f.at - a.su) / (a.ac / a.multi)) > (f.hitN || 0))) {
-            const dx = (o.x - f.x) * f.dir, inRange = a.rng > 0 && dx > -6 && dx < a.rng + 14 && Math.abs(o.y - f.y) < (a.air ? 70 : 52);
+            const dx = (o.x - f.x) * f.dir, inRange = a.rng > 0 && dx > -6 && dx < a.rng + 20 && Math.abs(o.y - f.y) < (a.air ? 70 : 52);
             const airHit = !o.ground && a.h === 'l' ? false : true;
             const crouchMiss = a.h === 'h' && (o.st === 'crouch' || (o.st === 'block' && o.crouchB)) && !a.kd;
             if (inRange && airHit && !crouchMiss && !a.spawn && !a.bolt && o.st !== 'ko' && !(a.up === undefined && o.st === 'knock')) { if (a.multi) f.hitN = (f.hitN || 0) + 1; else f.hit = true; hurt(o, f, a, 1); }
@@ -9097,7 +9097,7 @@ async function fightMatch(M, pc, ec, lv) {
       if (btnMode) { const sb = (x, y, S, k, col) => cbtn(O, x, y, x === 148 ? 62 : 66, 40, S[0].slice(0, 6), () => press(k), { col, tc: '#fff', size: 11, r: 14, glow: 'rgba(255,160,80,.5)' }); sb(214, 552, fcn.s1, 'A', ['#ffb07a', '#d8601a']); sb(148, 552, fcn.s2, 'B', ['#a88aff', '#5a3ad8']); if (fcn.s3) sb(214, 596, fcn.s3, 'C', ['#7ad8ff', '#1a7ad8']); }
       cbtn(O, 286, 382, 66, 66, 'ガード', () => { }, { col: ['#9ae8c8', '#1a9a6a'], tc: '#fff', size: 15, r: 33, glow: 'rgba(60,220,160,.5)', onDown: () => { pad.G = 1; }, onUp: () => { pad.G = 0; } });
       cbtn(O, 214, 412, 66, 66, 'ジャンプ', () => { pad.U = 1; setTimeout(() => { pad.U = 0; }, 140); }, { col: ['#ffe07a', '#c89a1a'], tc: '#3a2a00', size: 13, r: 33, glow: 'rgba(255,220,80,.5)' });
-      cbtn(O, 112, 600, 96, 30, (S.fightDraw || 'smooth') === 'art' ? '絵: イラスト' : '絵: なめらか', () => { S.fightDraw = (S.fightDraw || 'smooth') === 'art' ? 'smooth' : 'art'; try { save(); } catch (e) { } }, { col: ['#6a7a9a', '#3a4a6a'], tc: '#fff', size: 11, r: 10, glow: 'rgba(0,0,0,0)' });
+      cbtn(O, 112, 600, 96, 30, S.fightDraw === 'simple' ? '絵: シンプル' : '絵: イラスト', () => { S.fightDraw = S.fightDraw === 'simple' ? 'anim' : 'simple'; try { save(); } catch (e) { } }, { col: ['#6a7a9a', '#3a4a6a'], tc: '#fff', size: 11, r: 10, glow: 'rgba(0,0,0,0)' });
       cbtn(O, 4, 600, 104, 30, btnMode ? '操作: ボタン' : '操作: コマンド', () => { S.fightCtl = btnMode ? 'cmd' : 'btn'; try { save(); } catch (e) { } }, { col: ['#5a5a7a', '#3a3a5a'], tc: '#fff', size: 11, r: 10, glow: 'rgba(0,0,0,0)' });
       cbtn(O, 290, 600, 66, 30, '× やめる', () => { result = false; O.exit(); }, { col: ['#b0a8d8', '#6a60a0'], tc: '#fff', size: 12, r: 10, glow: 'rgba(0,0,0,0)' });
       cbtn(O, 286, 524, 66, 48, P.sg >= 100 ? 'ULT!' : 'ULT ' + Math.floor(P.sg) + '%', () => press('S'), { col: P.sg >= 100 ? ['#fff7a0', '#ff9a1a'] : ['#6a6a88', '#3a3a58'], tc: P.sg >= 100 ? '#5a1a00' : '#bbb', size: 14, r: 14, glow: P.sg >= 100 ? 'rgba(255,200,60,.8)' : 'rgba(0,0,0,0)' });
@@ -22750,63 +22750,88 @@ const _df0 = drawFighter;
 try { const _ar = artReady; window.__fbodyReady = () => _ar('fbody', FIGHTERS.flatMap((_, i) => [String(i), i + '_a', i + '_s', i + '_h', i + '_b'])); } catch (e) { }
 { const _fm = fightMatch; fightMatch = async function () { try { await artReady('fbody', FIGHTERS.flatMap((_, i) => ['', '_a', '_s', '_s1', '_f', '_p', '_p1', '_k', '_k1', '_j', '_c', '_h', '_b', '_w1', '_w2', '_cp', '_ck', '_cb', '_jk', '_jp', '_u', '_r', '_g', '_kd', '_v'].map(k => i + k))); } catch (e) { } return _fm.apply(this, arguments); }; }
 /* =====================================================================
-   V149: コマ送り(スプライト)アニメ — 生成した 1コマずつの 絵(public/art/fseq<番号>)を 状態と 技の 時間に 合わせて 切りかえる
-   ・全コマ 同じ 倍率で 生成(体の 大きさが ぶれない)。足の 位置で 地面に そろえ、胴体の 中心で 横位置を そろえる
+   V149: コマ送り(スプライト)アニメ — 生成した 1コマずつの 絵(public/art/fseq<番号>)で イラストの キャラが そのまま 動く
+   ・全コマ 同じ 倍率で 生成。足の 位置で 地面に、胴体の 中心で 横位置に そろえる
+   ・コマの 切りかえは 短い クロスフェード(構えは ゆっくり・打撃は 一瞬)で なめらかに
+   ・呼吸の ふくらみ、着地の しずみ、やられの ゆれと 白い 光、打撃の 残像 などの 体の 動きを 足す
    ・ため(出だし)→ 当たる 瞬間 → 戻り の コマを 当たり判定の 時間に 合わせる
    ===================================================================== */
-const FSEQ_KEYS = ['base', 'i1', 'i2', 'w1', 'w2', 'w3', 'w4', 'p1', 'p2', 'k1', 'k2', 'c', 'cp', 'sw', 'cb', 'b', 'j1', 'j2', 'jk', 'jp', 'h1', 'h2', 'kd1', 'kd2', 's1a', 's1b', 's1c', 's2a', 's2b', 's2c', 'v1', 'v2'];
+const FSEQ_KEYS = ['base', 'i1', 'i2', 'i3', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'p1', 'p2', 'p3', 'k1', 'k2', 'k3', 'c', 'cp', 'sw', 'cb', 'b', 'j0', 'j1', 'j2', 'jk', 'jp', 'h1', 'h2', 'kd1', 'kd2', 'gu', 'a1', 'a2', 'a3', 'b1', 'b2', 'b3', 'f1', 'f2', 'v1', 'v2'];
+const FSEQ_FB = { i3: 'i1', w5: 'w1', w6: 'w2', p3: 'p1', k3: 'k1', j0: 'c', gu: 'c', a1: 's1a', a2: 's1b', a3: 's1c', b1: 's2a', b2: 's2b', b3: 's2c', f1: 'p1', f2: 'p2', jk: 'k2', jp: 'p2', cp: 'c', sw: 'c', cb: 'b', kd1: 'h1', kd2: 'h1', h2: 'h1' };
+const FSEQ_HIT = new Set(['p2', 'k2', 'a2', 'b2', 'f2', 'cp', 'sw', 'jk', 'jp']);
+const FSEQ_ATK = new Set(['p1', 'p2', 'p3', 'k1', 'k2', 'k3', 'cp', 'sw', 'jk', 'jp', 'a1', 'a2', 'a3', 'b1', 'b2', 'b3', 'f1', 'f2', 's1a', 's1b', 's1c', 's2a', 's2b', 's2c']);
+const FSEQ_PAIR = { p1: 'p2', p3: 'p2', k1: 'k2', k3: 'k2', a1: 'a2', a3: 'a2', b1: 'b2', b3: 'b2', f1: 'f2', s1a: 's1c', s1b: 's1c', s2a: 's2b', s2c: 's2b' }; /* ため・戻りの コマは 打撃の コマと 同じ 向きに */
+const FSEQ_SZ = { 1: .93, 2: 1.04, 5: .9, 9: 1.03, 11: 1.03 };
+FIGHTERS.forEach((F, i) => { if (F.seq == null) F.seq = i; });
+const FSEQ_DIR = { d: {} }; try { fetch('public/data/fseq_dir.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(d => { FSEQ_DIR.d = d || {}; }).catch(() => { }); } catch (e) { }
+/* 攻撃の コマが 左へ 打って いる 絵なら 反転して 相手の ほうへ(判定は 生成後に Claude が コマごとに 絵を 見て fseq_dir.json に 書く) */
+function fseqFlip(g, k) { return FSEQ_ATK.has(k) && (((FSEQ_DIR.d || {})[g] || {}).flip || []).includes(k); }
+function fseqPic(g, k) { let im = artPic(g, k); for (let n = 0; !im && n < 3 && FSEQ_FB[k]; n++) { k = FSEQ_FB[k]; im = artPic(g, k); } return im; }
 function fseqAnchor(im) {
   if (im._anc) return im._anc;
   try { const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, w, h).data;
     let top = h, bot = 0, l = w, r = 0; for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) if (d[(y * w + xx) * 4 + 3] > 40) { if (y < top) top = y; if (y > bot) bot = y; if (xx < l) l = xx; if (xx > r) r = xx; }
     const y0 = top + (bot - top) * .12, y1 = top + (bot - top) * .45; let sx = 0, n = 0; for (let y = y0 | 0; y < y1; y += 2) for (let xx = 0; xx < w; xx += 2) if (d[(y * w + xx) * 4 + 3] > 40) { sx += xx; n++; }
-    im._anc = { top, bot, cx: n ? sx / n : (l + r) / 2, w, h };
+    const cx = n ? sx / n : (l + r) / 2; im._anc = { top, bot, cx, w, h, l, r, ext: ((r - cx) - (cx - l)) / Math.max(1, w) }; /* ext: 手足が 伸びて いる 向き(+ = 右) */
   } catch (e) { im._anc = { top: 0, bot: (im.height || 384) * .95, cx: (im.width || 384) / 2, w: im.width || 384, h: im.height || 384 }; }
   return im._anc; }
 function fseqFrame(f, t) {
-  const st = f.st, a = f.atk, air = f.ground === false;
+  const F = FIGHTERS[f.ch], st = f.st, a = f.atk, air = f.ground === false;
   if (st === 'ko') return air || Math.abs(f.vx || 0) > 30 ? 'kd1' : 'kd2';
-  if (st === 'knock') return air || (f.stun || 0) > .45 ? 'kd1' : 'kd2';
-  if (f.vic || st === 'win') return Math.floor(t / .6) % 2 ? 'v2' : 'v1';
+  if (st === 'knock') return air ? 'kd1' : (f.stun || 0) > .3 ? 'kd2' : 'gu';
+  if (f.vic || st === 'win') return Math.floor(t / .7) % 2 ? 'v2' : 'v1';
   if (st === 'hit') return (f._hv = f._hv || (Math.random() < .5 ? 'h1' : 'h2'));
   f._hv = null;
   if (st === 'block') return f.crouchB ? 'cb' : 'b';
   if ((st === 'atk' || st === 'sp') && a) {
     const at = f.at || 0, ph = at < a.su ? 0 : at < a.su + a.ac ? 1 : 2, u = ph === 1 ? (at - a.su) / a.ac : 0, rcU = ph === 2 ? (at - a.su - a.ac) / Math.max(.01, a.rc) : 0;
-    if (a.kind === 'p') return air || a.air ? 'jp' : a.low ? (ph === 1 ? 'cp' : 'c') : ph === 1 ? 'p2' : rcU > .55 ? 'base' : 'p1';
-    if (a.kind === 'k') return air || a.air ? 'jk' : a.low ? (ph === 0 ? 'c' : 'sw') : ph === 1 ? 'k2' : rcU > .55 ? 'base' : 'k1';
-    if (a.sk === 'multi') return ph === 0 ? 'p1' : ph === 1 ? ['s1a', 's1b', 's1a', 's1b', 's1c'][Math.min(4, Math.floor(u * 5))] : 's1c';
-    if (a.sk === 'rise') return ph === 0 ? 's2a' : ph === 1 ? (u < .5 ? 's2b' : 's2c') : air ? 's2c' : 'base';
-    if (a.sk === 'proj') return ph === 0 ? 'p1' : ph === 1 || rcU < .5 ? 's1c' : 'base';
-    if (a.sk === 'rush') return ph === 0 ? 'p1' : 'p2';
-    if (a.sk === 'grab') return ph === 0 ? 'p1' : 's1c';
-    return ph === 1 ? 'p2' : 'p1';
+    if (a.kind === 'p') return air || a.air ? 'jp' : a.low ? (ph === 1 ? 'cp' : 'c') : ph === 0 ? 'p1' : ph === 1 ? 'p2' : rcU < .6 ? 'p3' : 'base';
+    if (a.kind === 'k') return air || a.air ? 'jk' : a.low ? (ph === 0 ? 'c' : 'sw') : ph === 0 ? 'k1' : ph === 1 ? 'k2' : rcU < .6 ? 'k3' : 'base';
+    const L = F.s2 && a.name === F.s2[0] ? 'b' : F.s3 && a.name === F.s3[0] ? 'f' : 'a';
+    if (L === 'f') return ph === 0 ? 'f1' : ph === 1 || rcU < .5 ? 'f2' : 'p3';
+    if (a.sk === 'multi') return ph === 0 ? L + '1' : ph === 1 ? (u > .8 ? L + '3' : Math.floor(u * 8) % 2 ? L + '2' : L + '1') : L + '3';
+    if (a.sk === 'rise') return ph === 0 ? L + '1' : ph === 1 ? (u < .45 ? L + '2' : L + '3') : air ? L + '3' : 'j0';
+    return ph === 0 ? L + '1' : ph === 1 ? L + '2' : rcU < .6 ? L + '3' : 'base';
   }
   if (st === 'crouch') return 'c';
-  if (st === 'jump' || air) return (f.vy || 0) < -60 ? 'j1' : 'j2';
-  if (st === 'walk') { const v = f.wv || 0, k = Math.floor((f.walkD || 0) / 13) % 4; return ['w1', 'w2', 'w3', 'w4'][v >= 0 ? k : 3 - k]; }
-  const k = Math.floor(t / .32 + (f.ch || 0)) % 4; return ['base', 'i1', 'base', 'i2'][k];
+  if (st === 'jump' || air) { const vy = f.vy || 0; return vy < -120 ? 'j1' : vy < 120 ? 'j1' : 'j2'; }
+  if ((f._land || 0) > .06) return 'j0';
+  if (st === 'walk') { const v = f.wv || 0, k = Math.floor((f.walkD || 0) / 9) % 6; return ['w1', 'w2', 'w3', 'w4', 'w5', 'w6'][v >= 0 ? k : 5 - k]; }
+  return ['base', 'i1', 'i2', 'i1', 'base', 'i3'][Math.floor(t / .26 + (f.ch || 0) * .7) % 6];
 }
 { const _dfs = drawFighter; drawFighter = function (c, f, t) {
   try {
-    const F = FIGHTERS[f.ch]; if (!F || F.seq == null) return _dfs.apply(this, arguments);
-    const g = 'fseq' + F.seq, key = fseqFrame(f, t); let im = artPic(g, key) || artPic(g, 'base'); if (!im) return _dfs.apply(this, arguments);
-    const base = artPic(g, 'base') || im, A0 = fseqAnchor(base), A = fseqAnchor(im), sc = 136 / Math.max(40, A0.bot - A0.top);
-    const lift = key === 'kd2' ? 0 : 0;
-    c.save(); c.translate(f.x, f.y + lift); c.scale((f.dir || 1) * sc, sc);
+    const F = FIGHTERS[f.ch]; if (!F || F.seq == null || S.fightDraw === 'simple') return _dfs.apply(this, arguments);
+    const g = 'fseq' + F.seq, base = artPic(g, 'base'); if (!base) return _dfs.apply(this, arguments);
+    const key = fseqFrame(f, t), im = fseqPic(g, key) || base, now = performance.now() / 1000;
+    const Q = f._sq || (f._sq = { cur: key, prev: null, t0: now, pim: null, cim: im });
+    if (Q.cur !== key) { Q.prev = Q.cur; Q.pim = Q.cim; Q.cur = key; Q.t0 = now; }
+    Q.cim = im;
+    const age = now - Q.t0, dur = FSEQ_HIT.has(key) ? .035 : /^(base|i\d)$/.test(key) ? .2 : /^w\d$/.test(key) ? .09 : f.st === 'hit' ? .03 : .07, u = Math.min(1, age / dur);
+    const A0 = fseqAnchor(base), sc = 124 * (FSEQ_SZ[f.ch] || 1) / Math.max(40, A0.bot - A0.top), dir = f.dir || 1;
+    const draw = (img, al, ox, k) => { if (!img || al <= .01) return; const A = fseqAnchor(img), flip = fseqFlip(g, k); c.globalAlpha = al; if (flip) { c.save(); c.scale(-1, 1); } c.drawImage(img, -(flip ? A.w - A.cx : A.cx) + (ox || 0) * (flip ? -1 : 1), -A.bot - 2); if (flip) c.restore(); }; /* 攻撃の コマで 手足が 後ろに 伸びて いたら 反転して 相手の ほうへ */
     /* 足もとの 影 */
-    c.save(); c.globalAlpha = .35; c.fillStyle = '#000'; c.beginPath(); c.ellipse(0, 0, 34 / sc, 6 / sc, 0, 0, TAU); c.restore(); c.globalAlpha = .35; c.fill(); c.globalAlpha = 1;
-    const dx = -A.cx, dy = -A.bot - 2;
-    if (f.st === 'hit' || f.st === 'knock') { c.filter = 'brightness(1.35) saturate(1.2)'; }
-    c.shadowColor = 'rgba(10,4,24,.9)'; c.shadowBlur = 3 / sc * 2;
-    c.drawImage(im, dx, dy);
-    c.shadowBlur = 0; c.filter = 'none'; c.restore();
-    /* 技の 光る 軌跡(ほかの キャラと 同じ しくみ) */
-    if ((f.st === 'atk' || f.st === 'sp') && f.atk) { const m = c.getTransform(), hx = f.x + (f.dir || 1) * 46, hy = f.y - 62, q = m.transformPoint(new DOMPoint(hx, hy)); f.tr = f.tr || []; f.tr.push({ x: q.x, y: q.y, t: performance.now(), col: F.acc }); if (f.tr.length > 14) f.tr.shift(); }
+    c.save(); c.globalAlpha = .32; c.fillStyle = '#000'; c.beginPath(); c.ellipse(f.x, f.y, 36 * (FSEQ_SZ[f.ch] || 1), 6, 0, 0, TAU); c.fill(); c.restore();
+    c.save(); c.translate(f.x, f.y);
+    /* 体の 動き: 呼吸・やられの ゆれ・のけぞり */
+    let sx = 1, sy = 1, rot = 0, shx = 0;
+    if (/^(base|i\d)$/.test(key)) { const b = Math.sin(t * 2.6 + f.ch); sy = 1 + b * .012; sx = 1 - b * .006; }
+    if (f.st === 'hit') { const k = Math.max(0, (f.stun || 0) - .18) / .14; shx = (Math.random() - .5) * 4 * k; rot = -.07 * k; }
+    if (f.st === 'knock' && f.ground === false) rot = -.12;
+    c.translate(shx, 0); c.rotate(rot * dir); c.scale(dir * sc * sx, sc * sy);
+    if (f.st === 'hit' && (f.stun || 0) > .26) c.filter = 'brightness(1.9) saturate(.6)';
+    c.shadowColor = 'rgba(10,4,24,.85)'; c.shadowBlur = 5;
+    if (FSEQ_HIT.has(key) && age < .09) { const k = 1 - age / .09; c.translate(4 / sc * k, 0); c.scale(1 + .09 * k, 1 - .03 * k); } /* 打ち出しの 瞬間: 相手の ほうへ 少し 踏みこんで 伸びる */
+    if (u < 1 && Q.pim) { draw(Q.pim, 1 - u, 0, Q.prev); draw(im, Math.min(1, u * 1.8), 0, key); } else draw(im, 1, 0, key);
+    c.shadowBlur = 0;
+    /* 打撃の 残像 */
+    if (FSEQ_HIT.has(key) && age < .12) { c.globalCompositeOperation = 'source-over'; draw(im, .3 * (1 - age / .12), -14 / sc, key); draw(im, .15 * (1 - age / .12), -28 / sc, key); }
+    c.filter = 'none'; c.globalAlpha = 1; c.restore();
+    if ((f.st === 'atk' || f.st === 'sp') && f.atk) { const m = c.getTransform(), q = m.transformPoint(new DOMPoint(f.x + dir * 50, f.y - 66)); f.tr = f.tr || []; f.tr.push({ x: q.x, y: q.y, t: performance.now(), col: F.acc }); if (f.tr.length > 14) f.tr.shift(); }
     return;
   } catch (e) { try { c.restore(); } catch (e2) { } return _dfs.apply(this, arguments); }
 }; }
-{ const _fm2 = fightMatch; fightMatch = async function () { try { await artReady('fseq12', FSEQ_KEYS); } catch (e) { } return _fm2.apply(this, arguments); }; }
+{ const _fm2 = fightMatch; fightMatch = async function (M, pc, ec) { try { await Promise.race([Promise.all([pc, ec].map(i => FIGHTERS[i] ? artReady('fseq' + FIGHTERS[i].seq, FSEQ_KEYS.concat(['s1a', 's1b', 's1c', 's2a', 's2b', 's2c']), 9000) : 0)), new Promise(r => setTimeout(r, 9000))]); } catch (e) { } return _fm2.apply(this, arguments); }; }
 /* ---- V115: モンそろえ = あなた + NPC 3人 の 4人うち。卓を 囲む 配置で、相手の 手牌は 裏向き(あがった 人だけ 公開) ---- */
 let _djb = null; function djBack() { if (_djb) return _djb; const cv = document.createElement('canvas'); cv.width = 24; cv.height = 30; const c = cv.getContext('2d'); c.fillStyle = '#3a1a5a'; rr(c, 0, 2, 24, 28, 4); c.fill(); c.fillStyle = '#8a4ab8'; rr(c, 1, 0, 22, 26, 4); c.fill(); c.strokeStyle = '#ffd23a'; c.lineWidth = 1.5; c.strokeRect(5, 5, 14, 16); c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(12, 13, 3, 0, TAU); c.fill(); return (_djb = cv.toDataURL()); }
 donjaraGame = async function (M) {
@@ -24351,7 +24376,7 @@ async function gcTournament(M, kind, world, pick, play) {
   const r = _fs.apply(this, arguments);
   try {
     /* 押しあい: 地上で 近づきすぎたら おたがいを 押しもどす */
-    if (P && E && P.st !== 'ko' && E.st !== 'ko') { const d = E.x - P.x, ad = Math.abs(d), MIN = 50; if (ad < MIN && Math.abs(P.y - E.y) < 40) { const push = (MIN - ad) / 2, s0 = d >= 0 ? 1 : -1; P.x = Math.max(22, Math.min(338, P.x - s0 * push)); E.x = Math.max(22, Math.min(338, E.x + s0 * push)); } }
+    if (P && E && P.st !== 'ko' && E.st !== 'ko') { const d = E.x - P.x, ad = Math.abs(d), MIN = 54; if (ad < MIN && Math.abs(P.y - E.y) < 40) { const push = (MIN - ad) / 2, s0 = d >= 0 ? 1 : -1; P.x = Math.max(22, Math.min(338, P.x - s0 * push)); E.x = Math.max(22, Math.min(338, E.x + s0 * push)); } }
     /* スポットライト・観客の シルエット・床の つや・舞う ほこり */
     c.save(); const hz = GY - 118;
     for (let i = 0; i < 2; i++) { const x = i ? 300 : 60, sw = Math.sin(t * .6 + i * 2) * 30; const g = c.createLinearGradient(x, 0, x + sw, GY); g.addColorStop(0, 'rgba(255,240,200,.16)'); g.addColorStop(1, 'rgba(255,240,200,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(x - 8, 0); c.lineTo(x + 8, 0); c.lineTo(x + sw + 70, GY); c.lineTo(x + sw - 70, GY); c.closePath(); c.fill(); }
