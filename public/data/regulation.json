@@ -50,52 +50,68 @@
        "theme_id": 15,
        "name": "封蝋便の渡り鳥局",
        "pct": 104.3,
-       "role": "標準"
+       "role": "標準",
+       "kind": "theme"
       },
       {
        "theme_id": 14,
        "name": "影絵座の月夜芝居",
        "pct": 103.2,
-       "role": "標準"
+       "role": "標準",
+       "kind": "theme"
       },
       {
        "theme_id": 13,
        "name": "花火玉の夏宵工房",
        "pct": 101.5,
-       "role": "標準"
+       "role": "標準",
+       "kind": "theme"
       },
       {
        "theme_id": 12,
        "name": "苔灯籠の朝露茶寮",
        "pct": 97.8,
-       "role": "標準"
+       "role": "標準",
+       "kind": "theme"
       },
       {
        "theme_id": 11,
        "name": "夜光蛾の標本博物館",
        "pct": 96.5,
-       "role": "標準"
+       "role": "標準",
+       "kind": "theme"
+      },
+      {
+       "theme_id": 34,
+       "name": "マスターデッキ「光と 闇の 双翼」",
+       "pct": 84.2,
+       "role": "標準",
+       "kind": "master"
       },
       {
        "theme_id": 23,
        "name": "雪原の氷穴釣り小屋",
        "pct": 69.7,
-       "role": "標準"
+       "role": "標準",
+       "kind": "new"
       },
       {
        "theme_id": 24,
        "name": "硝子林檎の時計果樹園",
        "pct": 66.7,
-       "role": "標準"
+       "role": "標準",
+       "kind": "new"
       },
       {
        "theme_id": 22,
        "name": "錆鉄の天秤市場",
        "pct": 65.3,
-       "role": "標準"
+       "role": "標準",
+       "kind": "new"
       }
      ],
-     "snapshot": true
+     "snapshot": true,
+     "updated": "2026-12-01T02:57:36Z"
     }
    ],
    "history": [
@@ -157,52 +173,68 @@
        "theme_id": 7,
        "name": "砂時計の隊商路",
        "pct": 103.3,
-       "role": "標準"
+       "role": "標準",
+       "kind": "theme"
       },
       {
        "theme_id": 9,
        "name": "紙風車の凧揚げ丘",
        "pct": 103.1,
-       "role": "標準"
+       "role": "標準",
+       "kind": "theme"
       },
       {
        "theme_id": 8,
        "name": "泡沫浮島の湯屋めぐり",
        "pct": 102.2,
-       "role": "標準"
+       "role": "標準",
+       "kind": "theme"
+      },
+      {
+       "theme_id": 35,
+       "name": "マスターデッキ「冥府の 魔導」",
+       "pct": 100.5,
+       "role": "標準",
+       "kind": "master"
       },
       {
        "theme_id": 6,
        "name": "蜜蝋灯りの地底花園",
        "pct": 100.0,
-       "role": "標準"
+       "role": "標準",
+       "kind": "theme"
       },
       {
        "theme_id": 10,
        "name": "釉薬灯す登り窯の里",
        "pct": 99.0,
-       "role": "標準"
+       "role": "標準",
+       "kind": "theme"
       },
       {
        "theme_id": 27,
        "name": "鈴音の雪解け温室街",
        "pct": 79.7,
-       "role": "環境テーマ"
+       "role": "環境テーマ",
+       "kind": "new"
       },
       {
        "theme_id": 26,
        "name": "琥珀蜂蜜の灯台港",
        "pct": 75.0,
-       "role": "環境テーマ"
+       "role": "環境テーマ",
+       "kind": "new"
       },
       {
        "theme_id": 28,
        "name": "風鈴砂漠の星屑縫い",
        "pct": 71.0,
-       "role": "環境テーマ"
+       "role": "環境テーマ",
+       "kind": "new"
       }
      ],
-     "snapshot": true
+     "snapshot": true,
+     "updated": "2026-12-01T02:57:36Z"
     }
    ],
    "history": [
@@ -264,52 +296,68 @@
        "theme_id": 1,
        "name": "灯火綿の晩秋市",
        "pct": 103.2,
-       "role": "標準"
+       "role": "標準",
+       "kind": "theme"
       },
       {
        "theme_id": 31,
        "name": "羅針盤の珊瑚迷宮",
        "pct": 101.5,
-       "role": "環境テーマ"
-      },
-      {
-       "theme_id": 5,
-       "name": "潮だまりの貝殻楽団",
-       "pct": 101.2,
-       "role": "標準"
+       "role": "環境テーマ",
+       "kind": "new"
       },
       {
        "theme_id": 3,
        "name": "雨苔の歯車水路",
        "pct": 101.2,
-       "role": "標準"
+       "role": "標準",
+       "kind": "theme"
+      },
+      {
+       "theme_id": 5,
+       "name": "潮だまりの貝殻楽団",
+       "pct": 101.2,
+       "role": "標準",
+       "kind": "theme"
       },
       {
        "theme_id": 30,
        "name": "硝子吹きの蛍火工房",
        "pct": 100.7,
-       "role": "環境テーマ"
+       "role": "環境テーマ",
+       "kind": "new"
       },
       {
        "theme_id": 32,
        "name": "鉱石楽の星屑採掘坑",
        "pct": 100.2,
-       "role": "環境テーマ"
+       "role": "環境テーマ",
+       "kind": "new"
       },
       {
        "theme_id": 2,
        "name": "霜硝子の星読み塔",
        "pct": 99.6,
-       "role": "標準"
+       "role": "標準",
+       "kind": "theme"
       },
       {
        "theme_id": 4,
        "name": "雲織りの彩糸谷",
        "pct": 99.5,
-       "role": "標準"
+       "role": "標準",
+       "kind": "theme"
+      },
+      {
+       "theme_id": 36,
+       "name": "マスターデッキ「紅蓮竜の 咆哮」",
+       "pct": 96.7,
+       "role": "標準",
+       "kind": "master"
       }
      ],
-     "snapshot": true
+     "snapshot": true,
+     "updated": "2026-12-01T02:57:36Z"
     }
    ],
    "history": [
@@ -322,7 +370,7 @@
    ]
   }
  },
- "updated_at": "2026-11-30T19:25:23Z",
+ "updated_at": "2026-12-01T02:57:36Z",
  "season": "2026-11",
  "baseline_season": "2026-11",
  "snapshot_season": "2026-12"
