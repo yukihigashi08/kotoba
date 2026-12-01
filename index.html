@@ -14030,7 +14030,7 @@ function cardShop(role) {
         return render(); }
       if (a === 'dfix') { const n = cgDeckAutoFix(g); save(); toast(n ? 'デッキを なおした(' + n + ')' : 'なおせる デッキが なかった'); return render(); }
       if (a.startsWith('et_')) { cgData().etab = a.slice(3); try { save(); } catch (x) { } return render(); }
-      if (a.startsWith('v_')) { const v = a.slice(2); view = v; if (v === 'news' || v === 'env') { render(); await cgEnsureReg(g, m => { const d = document.createElement('div'); d.className = 'pu'; d.id = 'cgw'; d.innerHTML = '<div class="card">' + m + '</div>'; const o = $('#cgw'); if (o) o.remove(); ov.appendChild(d); }); const o = $('#cgw'); if (o) o.remove(); const D2 = cgData(); D2.meta = D2.meta || [null, null, null]; const rg = cgCurReg(g); if (!D2.meta[g] || D2.meta[g + 'q'] !== Math.floor(M() / 3)) { await new Promise(r => setTimeout(r, 80)); const mm = cgMetaSim(g, M(), rg, 16, g * 31 + Math.floor(M() / 3)); D2.meta[g] = mm.wr.map(x => Math.round(x * 100)); } } /* デッキが ない とき・つかえない ときは 画面の 中で 理由と なおし方を 出す(トーストだけで もどらない) */ if (v === 'decks' || v === 'singles' || v === 'packs') { await cgEnsureReg(g); } return render(); }
+      if (a.startsWith('v_')) { const v = a.slice(2); view = v; if (v === 'news' || v === 'env') { render(); await cgEnsureReg(g, m => { const d = document.createElement('div'); d.className = 'pu'; d.id = 'cgw'; d.innerHTML = '<div class="card">' + m + '</div>'; const o = $('#cgw'); if (o) o.remove(); ov.appendChild(d); }); const o = $('#cgw'); if (o) o.remove(); const D2 = cgData(); D2.meta = D2.meta || [null, null, null]; const rg = cgCurReg(g); if (!D2.meta[g] || D2.meta[g + 'q'] !== Math.floor(M() / 3)) { await new Promise(r => setTimeout(r, 80)); const mm = cgMetaSim(g, M(), rg, 16, g * 31 + Math.floor(M() / 3)); D2.meta[g] = mm.wr.map(x => Math.round(x * 100)); } /* 大会環境の 画面を 開いた ときも 最新の 集計(新テーマ・マスター・テーマデッキ 込み)に */ if ((v === 'news' || (D2.etab || 'meta') === 'meta') && cgEnvNeeds(g)) { try { await new Promise(r => setTimeout(r, 80)); cgEnvUpdate(g); save(); } catch (e) { console.error(e); } } } /* デッキが ない とき・つかえない ときは 画面の 中で 理由と なおし方を 出す(トーストだけで もどらない) */ if (v === 'decks' || v === 'singles' || v === 'packs') { await cgEnsureReg(g); } return render(); }
       if (a.startsWith('p1_')) return openPacks(+a.slice(3), 1); if (a.startsWith('p20_')) return openPacks(+a.slice(4), 20);
       if (a.startsWith('tl_')) { const t = +a.slice(3), dk = cgThemeDeckPro(g, t), cnt = {}; dk.main.concat(dk.extra).forEach(id => { cnt[id] = (cnt[id] || 0) + 1; }); const L = Object.keys(cnt).map(cgCard).sort((x, y) => (x.t === 'x') - (y.t === 'x') || y.r - x.r); return popup('<h3>「' + esc(CG_TH[g][t][0]) + '」テーマデッキの カード</h3><div class="lg">メイン ' + dk.main.length + '枚' + (dk.extra.length ? ' + スペシャルサモンデッキ ' + dk.extra.length + '枚' : '') + ' ・ カードを 長押しすると 大きく 見られる</div><div class="grid" style="max-height:62vh;overflow:auto;justify-content:center">' + L.map(c => cgCardHTML(c, { cnt: cnt[c.id] })).join('') + '</div>'); }
       if (a.startsWith('pv_')) { const k = +a.slice(3); return popup('<h3>' + esc(cgSetName(g, k)) + ' カードリスト</h3><div class="lg">カードを 長押しすると 大きく 見られる</div><div class="grid" style="max-height:62vh;overflow:auto;justify-content:center">' + cgSet(g, k).slice().sort((x, y) => y.r - x.r).map(c => cgCardHTML(c, { cnt: cgOwn(g, c.id) || null })).join('') + '</div>'); }
@@ -15431,9 +15431,9 @@ function cgEnvHTML(g, sec, esc, role) {
     D.meta = D.meta || [null, null, null]; /* 集計(AI同士の 対戦)は 画面を 出した あとで(重い 処理で 画面が 固まらない ように) */
     const mt = D.meta[g]; cgEnvData = { meta: D.meta };
     h += '<h3>🏟 ' + esc(G.n) + 'の 大会環境</h3><div class="card lg">各地の 店舗大会・NPCたちの 対戦から 集計した テーマごとの 勝率(高い ほど 環境で 強い)。</div>';
-    const E2 = D.meta2 && D.meta2[g]; if (E2 && !cgEnvNeeds(g)) { h += cgEnvHTML2(g, E2, esc); } else
+    const E2 = D.meta2 && D.meta2[g]; if (E2) { h += cgEnvHTML2(g, E2, esc) + (cgEnvNeeds(g) ? '<div class="card lg">⏳ 新しい デッキが 出たので 集計しなおし中… <button data-a="ev_meta">いますぐ 集計</button></div>' : ''); } else
     h += mt ? '<div class="card">' + mt.map((w, i) => [w, i]).sort((a, b) => b[0] - a[0]).map(x => bar(x[0], CG_TH[g][x[1]][0])).join('') + '</div>' : '<div class="card lg">集計中…(ほかの ゲームに 切りかえた ときは <button data-a="ev_meta">集計する</button>)</div>';
-    if (mt && !(E2 && !cgEnvNeeds(g))) { const top = mt.map((w, i) => [w, i]).sort((a, b) => b[0] - a[0]).slice(0, 3); h += '<div class="card lg">🥇 トップ: ' + top.map(x => esc(CG_TH[g][x[1]][0]) + ' ' + x[0] + '%').join(' / ') + '</div>'; }
+    if (mt && !E2) { const top = mt.map((w, i) => [w, i]).sort((a, b) => b[0] - a[0]).slice(0, 3); h += '<div class="card lg">🥇 トップ: ' + top.map(x => esc(CG_TH[g][x[1]][0]) + ' ' + x[0] + '%').join(' / ') + '</div>'; }
   } else if (sec === 'deck') {
     const R = role || { title: 'ことば市場', type: 'shop' }; try { cgFillBoard(D, R, g, cgMonth()); } catch (e) { }
     h += '<h3>🏆 ' + esc(G.n) + 'の 優勝デッキ(' + esc(R.title) + ')</h3><div class="card lg">この 店の 店舗大会で 優勝した デッキ(直近 7回)。大会は 毎日 開かれ、夜(20時)に 結果が のる。</div>' + cgBoardHTML(D, R, g, esc);
@@ -22043,7 +22043,9 @@ function cgThemeDeckPro(g, t, wOverride) {
   const key = g + ':' + t + ':' + cgMonth() + ':' + (wOverride || ''); if (_cgTDP[key]) return _cgTDP[key];
   const G = CG_G[g], w = wOverride || (CG_TH[g][t] || [''])[0], all = cgPool(g).concat(typeof CG_AI !== 'undefined' ? Object.values(CG_AI.byId || {}).filter(c => c.g === g && !c.md) : []), names = CG_TH[g].map(x => x[0]).filter(x => x && x !== w);
   const tx = c => { try { return cgText(c) || ''; } catch (e) { return ''; } };
-  const inS = c => (!wOverride && c.th === t) || (w && (c.n || '').startsWith(w));
+  /* 新テーマ(パックの テーマ)は その テーマの カードも シリーズに 入れる(シリーズ名が 名前の 先頭に ない 古い カードが あっても デッキが 組める ように) */
+  const aiIds = new Set(); try { if (wOverride && typeof CG_AI !== 'undefined') Object.values(CG_AI.themes || {}).forEach(T => { if (T && T.tag === wOverride && T.master == null) (CG_AI.sets[CG_AI_K0 + T.theme_id] || []).forEach(c => aiIds.add(c.id)); }); } catch (e) { }
+  const inS = c => (!wOverride && c.th === t) || (w && (c.n || '').startsWith(w)) || aiIds.has(c.id);
   const syn = c => !inS(c) && w && tx(c).includes('「' + w + '」');
   const other = c => names.some(x => (c.n || '').startsWith(x) || tx(c).includes('「' + x + '」'));
   const sc = c => cgScore(c) + (c.tu ? 1 : 0);
@@ -23846,7 +23848,7 @@ function cgEnvArch(g) {
   try { (typeof cgNewDecks === 'function' ? cgNewDecks(g) : []).forEach(x => { const d = cgNewDeckList(g, x); if (ok(d)) out.push({ k: 'deck:' + x.name, n: 'TD「' + x.name + '」', kind: 'deck', d }); }); } catch (e) { }
   return out; }
 const cgEnvPeriod = () => Math.floor((Date.now() + 9 * 3600e3) / (14 * 86400e3)); /* 2週間ごとの 区切り(日本時間) */
-function cgEnvSig(g) { try { const M = cgMonth(), ym = cgYm(M); const ai = cgAiKs(g).filter(k => { const t = (CG_AI.themes || {})[k - CG_AI_K0]; return t && t.master == null && t.season && t.season <= ym; }); return [cgThemesAt(g, M), ai.join('.'), cgMdCount(), (typeof cgNewDecks === 'function' ? cgNewDecks(g).length : 0), (cgCurReg(g) || {}).q].join('|'); } catch (e) { return ''; } }
+function cgEnvSig(g) { try { const M = cgMonth(), ym = cgYm(M); const ai = cgAiKs(g).filter(k => { const t = (CG_AI.themes || {})[k - CG_AI_K0]; return t && t.master == null && t.season && t.season <= ym; }); return [cgThemesAt(g, M), ai.map(k => k + ':' + (CG_AI.sets[k] || []).length).join('.'), cgMdCount(), (typeof cgNewDecks === 'function' ? cgNewDecks(g).length : 0), (cgCurReg(g) || {}).q].join('|'); } catch (e) { return ''; } }
 const CG_ENV_SPAN = 14 * 86400e3; /* 2週間ごとに 集計しなおす */
 function cgEnvNeeds(g) { const D = cgData(), E = D.meta2 && D.meta2[g]; return !E || E.sig !== cgEnvSig(g) || !E.t || Date.now() - E.t >= CG_ENV_SPAN; }
 function cgEnvUpdate(g) {
