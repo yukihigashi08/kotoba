@@ -14061,7 +14061,7 @@ function cardShop(role) {
       if (a.startsWith('lesson_')) { await cgLesson({ ov, popup, D, M: M(), role }, g, decodeURIComponent(a.slice(7))); return render(); }
       if (a.startsWith('bt_')) { const lv = +a.slice(3), di = +$('#bdk').value, dk = D.decks[g][di]; const reg = cgCurReg(g); await cgEnsureReg(g); const nt = cgThemesAt(g, M()), mt = D.meta && D.meta[g], ord = mt ? mt.map((w, i) => [w, i]).sort((x, y) => y[0] - x[0]).map(x => x[1]) : [...Array(nt).keys()]; const th = ord[Math.floor(Math.random() * Math.min(nt, 5 - lv))] || 0; const PL0 = cgShopPlayers(role || { title: 'ことば市場', type: 'shop' }), PL = PL0.filter(p => p.lv === lv), pp = PL[Math.floor(Math.random() * PL.length)] || PL0[0]; const od = cgPersonaDeck(g, pp, M(), cgCurReg(g), th); const nm = pp.n + '(' + CG_TH[g][th][0] + ' ・ ' + CG_STYLE_JA[pp.style] + ')'; const r = await cgBattleUI(ov, g, dk, od, nm, [.45, .2, .05][lv]); if (r.abort) { return render(); } const win = r.win === 0, rw = win ? [100, 270, 540][lv] : 3; S.coins = coins() + rw; D.stat[g][win ? 0 : 1]++; save(); await popup((win ? '<h3>🎉 勝利!</h3>' : '<h3>敗北…</h3>') + rw + '🪙 を 手に入れた。'); return render(); }
       if (a === 'rtour') { const sl = $('#bdk3'), dk = sl && D.decks[g][+sl.value]; if (!dk) return toast('デッキを えらぼう'); await cgRestrictTour({ ov, popup, D, M: M(), esc }, role || { title: 'ことば市場', type: 'shop' }, g, dk); return render(); }
-      if (a === 'wtour' || a === 'world') { const sl = $(a === 'world' ? '#bdk2' : '#bdk'), dk = sl && D.decks[g][+sl.value]; if (!dk || cgDeckErr(g, dk, cgCurReg(g))) return toast('つかえる デッキを 作ろう'); const ctx = { ov, popup, D, M: M(), esc }, rl = role || { title: 'ことば市場', type: 'shop' }; if (a === 'world') await cgWorldChamp(ctx, g, dk); else await cgWeeklyTour(ctx, rl, g, dk); return render(); }
+      if (a === 'wtour' || a === 'world' || a === 'qtour') { const sl = $(a === 'world' ? '#bdk2' : a === 'qtour' ? '#bdk3' : '#bdk'), dk = sl && D.decks[g][+sl.value]; if (!dk || cgDeckErr(g, dk, cgCurReg(g))) return toast('つかえる デッキを 作ろう'); const ctx = { ov, popup, D, M: M(), esc }, rl = role || { title: 'ことば市場', type: 'shop' }; if (a === 'world') await cgWorldChamp(ctx, g, dk); else await cgWeeklyTour(ctx, rl, g, dk, a === 'qtour'); return render(); }
       if (a === 'tour') { const di = +$('#bdk').value, dk = D.decks[g][di]; if (coins() < CG_TOUR_FEE) return toast('参加費が たりない'); S.coins -= CG_TOUR_FEE; D.tour[g].day = cgDayKey(); save(); await cgEnsureReg(g); const nt = cgThemesAt(g, M()), mt = D.meta && D.meta[g]; const ord = mt ? mt.map((w, i) => [w, i]).sort((x, y) => y[0] - x[0]).map(x => x[1]) : [...Array(nt).keys()]; const names = CG_NPC_NAMES.slice().sort(() => Math.random() - .5), opp = ord.slice(0, 7).map((t, i) => ({ t, n: names[i] })); let won = 0;
         for (let rd = 0; rd < 3; rd++) { const o = opp[rd + (rd === 2 ? 1 : 0)] || opp[0]; await popup('<h3>' + ['1回戦', '準決勝', '決勝'][rd] + '</h3>あいて: ' + esc(o.n) + '(' + esc(CG_TH[g][o.t][0]) + 'デッキ)'); const od = cgBuildDeck(g, o.t, M(), cgCurReg(g)); const r = await cgBattleUI(ov, g, dk, od, o.n, .1 + (2 - rd) * .0); if (r.abort || r.win !== 0) { await popup('<h3>' + (rd ? '惜しくも 敗退…' : '1回戦で 敗退…') + '</h3>' + (won ? [0, 100, 300][won] + '🪙 を 手に入れた。' : '')); S.coins = coins() + [0, 100, 300][won]; D.stat[g][1]++; save(); return render(); } won++; D.stat[g][0]++; S.coins = coins() + (rd === 0 ? 100 : rd === 1 ? 200 : 800); save(); }
         const q = Math.floor(M() / 3), pid = g + '-P' + q + '-0'; let extra = ''; if (!D.tour[g]['p' + q]) { D.tour[g]['p' + q] = 1; cgAdd(g, pid, 1); extra = '<div style="display:flex;justify-content:center">' + cgCardHTML(cgCard(pid), { big: 1, cls: 'big pop' }) + '</div>記念レアカードを 手に入れた!'; } else extra = '(今期の記念カードは 取得ずみ)'; save(); try { sfx('win'); } catch (e) { } await popup('<h3>🏆 優勝!!</h3>+1100🪙<br>' + extra); return render(); }
@@ -15227,31 +15227,48 @@ function cgBoardHTML(D, role, g, esc) {
 }
 function cgTourHTML(D, role, g, M, esc, deckSel) {
   cgFillBoard(D, role, g, M); const R = cgShopRegion(role), wk = cgWeekKey(), T = (D.wtour = D.wtour || {}), key = role.title + ':' + g, done = T[key] === wk, y = cgYear(), Q = ((D.qual = D.qual || {})[g] || {})[y], W = ((D.world = D.world || {})[g] || {})[y];
-  let h = `<h3>${esc(role.title)} 店舗大会(毎日 開催)</h3><div class="card lg">毎日 開催。エントリーすれば 参加できる(1日1回)。参加しなくても 常連だけで 毎日 ひらかれ、夜(20時)に 結果が 掲示板に のる。32人で 5回戦(+3位決定戦)。参加費 ${CG_TOUR_FEE}🪙。賞金: 1回戦 勝ち 150 / 2回戦 勝ち 300 / 3回戦 勝ち 600 / 4回戦 勝ち(準優勝以上) 1200 / 3位 900 / 優勝 2000🪙 + 景品(記念レアカード)。2位・3位にも 景品カード。<br>優勝すると <b>今年の 世界大会の 出場権</b>(予選通過)と、デッキが 掲示板に のる。</div>`;
+  let h = `<h3>${esc(role.title)} 店舗大会(毎日 開催)</h3><div class="card lg">毎日 開催。エントリーすれば 参加できる(1日1回)。参加しなくても 常連だけで 毎日 ひらかれ、夜(20時)に 結果が 掲示板に のる。32人で 5回戦(+3位決定戦)。参加費 ${CG_TOUR_FEE}🪙。賞金: 1回戦 勝ち 150 / 2回戦 勝ち 300 / 3回戦 勝ち 600 / 4回戦 勝ち(準優勝以上) 1200 / 3位 900 / 優勝 2000🪙 + 景品(記念レアカード)。2位・3位にも 景品カード。<br>参加者は 初級者・中級者・上級の 常連・ほかの 町から 来た 強者を バランスよく。優勝すると デッキが 掲示板に のる。</div>`;
   h += `<div class="card"><div class="lg">この店の 常連(${esc(R.area)}): ${esc(R.desc)}</div><div class="lg">${cgShopPlayers(role).map(p => esc(p.n) + '(' + CG_STYLE_JA[p.style] + ')').join(' / ')}</div></div>`;
   h += '<div class="card"><div class="row">つかうデッキ ' + deckSel + `<button data-a="wtour" ${done ? 'disabled' : ''}>${done ? '今日は 参加ずみ' : '今日の 大会に エントリー'}</button></div></div>`;
+  { const qd = D.wtour && D.wtour[role.title + ':' + g + ':q'] === Math.floor(wk / 7), yq = cgYear(), Qd = ((D.qual || {})[g] || {})[yq];
+    h += `<h3>🌏 世界大会 予選(週1回・1〜11月)</h3><div class="card lg">この 店で 開かれる 世界大会の 予選。<b>中級者から 出場</b>(初級者は 出られない): 中級者・上級の 常連・ほかの 町から 来た 強者の 32人。優勝すると <b>今年の 世界大会の 出場権</b>。参加費 ${CG_TOUR_FEE}🪙・賞金は 店舗大会と 同じ。</div>`;
+    h += Qd ? '<div class="card lg">✅ ' + yq + '年の 出場権は 獲得ずみ</div>' : cgWorldOpen() ? '<div class="card lg">12月は 世界大会の 月(予選は お休み)</div>' : '<div class="card"><div class="row">つかうデッキ ' + deckSel.replace('id="bdk"', 'id="bdk3"') + `<button data-a="qtour" ${qd ? 'disabled' : ''}>${qd ? '今週は 参加ずみ' : '予選に エントリー'}</button></div></div>`; }
   h += cgRestrictHTML(D, role, g, esc, deckSel);
-  h += `<h3>🌏 世界大会(年1回・毎年12月)</h3><div class="card lg">${W ? (W.win ? '🏆 ' + y + '年 世界王者!' : y + '年は ' + ['1回戦', '2回戦', '準決勝', '決勝'][W.rd] + 'で 敗退') : Q ? '✅ ' + y + '年の 予選通過(' + esc(Q.shop) + ' ' + esc(cgWeekLabel(Q.wk)) + ' 優勝)' : '❌ まだ 予選を 通過していない。どこかの カードショップの 店舗大会で 優勝しよう'}<br>${cgWorldOpen() ? '12月は 世界大会の 月! 予選通過者は どの カードショップからでも 出場できる(16人・4回戦)。' : '開催は 12月。それまでに 予選(各店の 店舗大会)を 勝ちぬこう。'}</div>`;
+  h += `<h3>🌏 世界大会(年1回・毎年12月)</h3><div class="card lg">${W ? (W.win ? '🏆 ' + y + '年 世界王者!' : y + '年は ' + ['1回戦', '2回戦', '準決勝', '決勝'][W.rd] + 'で 敗退') : Q ? '✅ ' + y + '年の 予選通過(' + esc(Q.shop) + ' ' + esc(cgWeekLabel(Q.wk)) + ' 優勝)' : '❌ まだ 予選を 通過していない。どこかの カードショップの 世界大会 予選で 優勝しよう'}<br>${cgWorldOpen() ? '12月は 世界大会の 月! 予選通過者は どの カードショップからでも 出場できる(16人・4回戦)。' : '開催は 12月。それまでに 予選(各店の 店舗大会)を 勝ちぬこう。'}</div>`;
   if (cgWorldOpen() && Q && !W) h += '<div class="card row">' + deckSel.replace('id="bdk"', 'id="bdk2"') + '<button data-a="world">世界大会に 出場する</button></div>';
   const past = Object.keys((D.world || {})[g] || {}).sort().reverse(); if (past.length) h += '<div class="card lg">' + past.map(k => k + '年: ' + (D.world[g][k].win ? 'あなたが 優勝' : (D.world[g][k].champ ? esc(D.world[g][k].champ) + ' が 優勝' : '-'))).join('<br>') + '</div>';
   h += `<h3>📌 掲示板: ${esc(role.title)} の 優勝デッキ</h3>` + cgBoardHTML(D, role, g, esc);
   return h;
 }
-async function cgWeeklyTour(ctx, role, g, dk) {
-  const { ov, popup, D, M, esc } = ctx, wk = cgWeekKey(), key = role.title + ':' + g; D.wtour = D.wtour || {}; if (D.wtour[key] === wk) return;
+/* 大会の 参加者(31人)。店舗大会: 初級者・中級者・上級の 常連・ほかの 町から 来た 参加者を バランスよく。
+   世界大会 予選: 中級者から(初級者は 出られない) */
+const CG_TOUR_MIX = { shop: { 0: 8, 1: 8, 2: 7, v: 8 }, qual: { 0: 0, 1: 11, 2: 10, v: 10 } };
+function cgTourField(role, kind) {
+  const R = cgShopRegion(role), h = cgHash(role.title + ':' + kind), want = CG_TOUR_MIX[kind] || CG_TOUR_MIX.shop, out = [], used = new Set();
+  const own = cgShopPlayers(role); own.forEach(p => used.add(p.n));
+  const allNames = Object.values(CG_REGION).flatMap(x => x.names); let k = 0;
+  const fresh = (lv, home) => { for (let t = 0; t < allNames.length * 2; t++) { const n = allNames[(h + (k++) * 7) % allNames.length]; if (used.has(n)) continue; used.add(n); const sd = cgHash(role.title + ':' + n + ':' + kind) >>> 0; return { n, style: (sd % 3 === 0) ? ['balanced', 'aggro', 'control', 'ramp', 'tech'][(sd >>> 4) % 5] : R.style, seed: sd, lv, home }; } return null; };
+  [0, 1, 2].forEach(lv => { const L = own.filter(p => p.lv === lv).slice(0, want[lv]); L.forEach(p => out.push(Object.assign({}, p, { tag: lv === 2 ? '上級・常連' : lv === 1 ? '中級' : '初級' })));
+    for (let i = L.length; i < want[lv]; i++) { const q = fresh(lv, lv === 2 ? role.title : role.title + 'の お客'); if (q) out.push(Object.assign(q, { tag: lv === 2 ? '上級・常連' : lv === 1 ? '中級' : '初級' })); } });
+  const chs = Object.keys(CG_REGION).map(Number).filter(c => c !== R.ch); let vi = 0;
+  for (let t = 0; t < 200 && vi < want.v; t++) { const ch = chs[(h + t) % chs.length], Rg = CG_REGION[ch], P2 = cgShopPlayers({ title: Rg.area + 'の カードショップ', _ch: ch }), p = P2[((h >>> 3) + Math.floor(t / chs.length)) % P2.length]; if (used.has(p.n)) continue; used.add(p.n); out.push(Object.assign({}, p, { from: Rg.area, lv: Math.max(2, p.lv || 0), tag: Rg.area + 'から' })); vi++; }
+  return out;
+}
+try { window.__tourField = (t, k) => cgTourField({ title: t || 'ことば市場', type: 'shop' }, k || 'shop'); } catch (e) { }
+async function cgWeeklyTour(ctx, role, g, dk, qual) {
+  const { ov, popup, D, M, esc } = ctx, wk = cgWeekKey(), qk = Math.floor(wk / 7), key = role.title + ':' + g + (qual ? ':q' : ''); D.wtour = D.wtour || {}; if (D.wtour[key] === (qual ? qk : wk)) return;
   if ((S.coins || 0) < CG_TOUR_FEE) { await popup('参加費が たりない'); return; }
-  S.coins -= CG_TOUR_FEE; D.wtour[key] = wk; save(); await cgEnsureReg(g);
-  /* 32人: 店の 常連 + 各地から 来た 参加者 */
-  const reg = cgCurReg(g), P = cgShopPlayers(role).slice().sort((a, b) => a.lv - b.lv), chs = Object.keys(CG_REGION).map(Number).sort(() => Math.random() - .5);
-  for (const ch of chs) { if (P.length >= 31) break; const R = CG_REGION[ch]; cgShopPlayers({ title: R.area + 'の カードショップ', _ch: ch }).forEach(p => { if (P.length < 31 && !P.some(q => q.n === p.n)) P.push(Object.assign({}, p, { from: R.area, lv: Math.max(2, p.lv || 0) })); }); } /* ほかの 町から 来た 参加者は 強者 */
+  S.coins -= CG_TOUR_FEE; D.wtour[key] = qual ? qk : wk; save(); await cgEnsureReg(g);
+  /* 32人: 店舗大会は 初級者・中級者・上級の 常連・ほかの 町から 来た 参加者(強者)を バランスよく / 予選は 中級者から */
+  const reg = cgCurReg(g), P = cgTourField(role, qual ? 'qual' : 'shop');
   const opp = P.sort(() => Math.random() - .5).sort((a, b) => a.lv - b.lv);
   const RD = ['1回戦(32→16)', '2回戦(16→8)', '3回戦(準々決勝)', '4回戦(準決勝)', '決勝'], PAY = [150, 300, 600, 1200, 2000], AI = [.22, .16, .1, .06, .03];
-  await popup('<h3>🏆 ' + esc(role.title) + ' 店舗大会</h3>32人の トーナメント。5回 勝てば 優勝!<br>賞金: 1回戦 勝ち 150 / 2回戦 300 / 3回戦 600 / 4回戦 1200(準優勝) / 3位 900 / 優勝 2000🪙 + 景品');
+  await popup('<h3>' + (qual ? '🌏 ' + esc(role.title) + ' 世界大会 予選' : '🏆 ' + esc(role.title) + ' 店舗大会') + '</h3>32人の トーナメント(' + (qual ? '中級者・上級の 常連・ほかの 町の 強者' : '初級者・中級者・上級の 常連・ほかの 町から 来た 強者') + ')。5回 勝てば 優勝!' + (qual ? '優勝すると 世界大会の 出場権!' : '') + '<br>賞金: 1回戦 勝ち 150 / 2回戦 300 / 3回戦 600 / 4回戦 1200(準優勝) / 3位 900 / 優勝 2000🪙 + 景品');
   let prize = 0, place = '', champ = null;
   const rnd = (L, r) => { const x = L.filter(c => c.r === r); return x[Math.floor(Math.random() * x.length)]; };
   for (let rd = 0; rd < 5; rd++) {
     const p = opp[Math.min(opp.length - 1, rd * 6 + Math.floor(Math.random() * 6))] || opp[rd], od = cgPersonaDeck(g, p, M, reg);
-    await popup('<h3>' + RD[rd] + '</h3>あいて: ' + esc(p.n) + (p.from ? '(' + esc(p.from) + 'から)' : '') + ' ・ ' + esc(cgDkName(g, od)) + ' ・ ' + CG_STYLE_JA[p.style]);
+    await popup('<h3>' + RD[rd] + '</h3>あいて: ' + esc(p.n) + (p.tag ? '(' + esc(p.tag) + ')' : p.from ? '(' + esc(p.from) + 'から)' : '') + ' ・ ' + esc(cgDkName(g, od)) + ' ・ ' + CG_STYLE_JA[p.style]);
     const r = await cgBattleUI(ov, g, dk, od, p.n, AI[rd]);
     if (r.abort || r.win !== 0) { D.stat[g][1]++;
       if (rd === 3) { /* 3位決定戦 */ const q = opp[opp.length - 1 - Math.floor(Math.random() * 3)], qd = cgPersonaDeck(g, q, M, reg); await popup('<h3>3位決定戦</h3>あいて: ' + esc(q.n) + ' ・ ' + esc(cgDkName(g, qd))); const r3 = await cgBattleUI(ov, g, dk, qd, q.n, .06); if (!r3.abort && r3.win === 0) { prize = 900; place = '3位'; D.stat[g][0]++; } else { place = '4位'; D.stat[g][1]++; } }
@@ -15263,14 +15280,14 @@ async function cgWeeklyTour(ctx, role, g, dk) {
   S.coins = (S.coins || 0) + prize;
   /* 景品: 2位・3位は 解禁ずみの カードから SR / R 1枚 */
   let gift = ''; try { const pool = cgPool(g); const gc = place === '準優勝' ? rnd(pool, 2) : place === '3位' ? rnd(pool, 1) : null; if (gc) { cgAdd(g, gc.id, 1); gift = '<div style="display:flex;justify-content:center">' + cgCardHTML(gc, { big: 1, cls: 'big pop' }) + '</div>景品カード「' + esc(gc.n) + '」を もらった!'; } } catch (e) { }
-  if (place !== '優勝') { const wP = champ ? champ.p : opp[opp.length - 1], wd = champ ? champ.od : cgPersonaDeck(g, wP, M, reg); cgBoard(D, role, g).unshift({ wk, n: wP.n, style: wP.style, th: wd.th, label: wd.label, main: wd.main, extra: wd.extra || [], pl: 0 }); save();
-    await popup('<h3>' + esc(place) + '</h3>' + (prize ? '賞金 ' + prize + '🪙 を 手に入れた。<br>' : '') + gift + '<br>今日の 優勝は ' + esc(wP.n) + '。掲示板に のったよ。'); return; }
+  if (place !== '優勝') { const wP = champ ? champ.p : opp[opp.length - 1], wd = champ ? champ.od : cgPersonaDeck(g, wP, M, reg); if (!qual) cgBoard(D, role, g).unshift({ wk, n: wP.n, style: wP.style, th: wd.th, label: wd.label, main: wd.main, extra: wd.extra || [], pl: 0 }); save();
+    await popup('<h3>' + esc(place) + '</h3>' + (prize ? '賞金 ' + prize + '🪙 を 手に入れた。<br>' : '') + gift + '<br>' + (qual ? '予選の 優勝は ' + esc(wP.n) + '(' + esc(wP.tag || '') + ')。' : '今日の 優勝は ' + esc(wP.n) + '。掲示板に のったよ。')); return; }
   const th = (() => { const c = {}; dk.main.forEach(id => { const t = cgCard(id).th; if (t >= 0) c[t] = (c[t] || 0) + 1; }); return +(Object.keys(c).sort((a, b) => c[b] - c[a])[0] || 0); })();
-  cgBoard(D, role, g).unshift({ wk, n: (S.chars && S.chars.hero && S.chars.hero.name) || 'ソラ', th, main: dk.main.slice(), extra: (dk.extra || []).slice(), pl: 1 });
-  const y = cgYear(); D.qual = D.qual || {}; D.qual[g] = D.qual[g] || {}; const first = !D.qual[g][y]; if (first) D.qual[g][y] = { shop: role.title, wk };
+  if (!qual) cgBoard(D, role, g).unshift({ wk, n: (S.chars && S.chars.hero && S.chars.hero.name) || 'ソラ', th, main: dk.main.slice(), extra: (dk.extra || []).slice(), pl: 1 });
+  const y = cgYear(); D.qual = D.qual || {}; D.qual[g] = D.qual[g] || {}; const first = qual && !D.qual[g][y]; if (first) D.qual[g][y] = { shop: role.title, wk, qual: 1 }; /* 出場権は 世界大会 予選の 優勝だけ */
   const q = Math.floor(M / 3), pid = g + '-P' + q + '-0'; let extra = ''; if (!D.tour[g]['p' + q]) { D.tour[g]['p' + q] = 1; cgAdd(g, pid, 1); extra = '<div style="display:flex;justify-content:center">' + cgCardHTML(cgCard(pid), { big: 1, cls: 'big pop' }) + '</div>景品: 記念レアカードを 手に入れた!'; } else { try { const gc = rnd(cgPool(g), 3) || rnd(cgPool(g), 2); if (gc) { cgAdd(g, gc.id, 1); extra = '<div style="display:flex;justify-content:center">' + cgCardHTML(gc, { big: 1, cls: 'big pop' }) + '</div>景品: 「' + esc(gc.n) + '」'; } } catch (e) { } }
   save(); try { sfx('win'); } catch (e) { }
-  await popup('<h3>🏆 優勝!!</h3>賞金 2000🪙 ・ デッキが 掲示板に のった!<br>' + (first ? '<b>🌏 ' + y + '年 世界大会の 出場権を 手に入れた!</b>(12月に 開催)<br>' : '') + extra);
+  await popup('<h3>🏆 優勝!!</h3>賞金 2000🪙' + (qual ? '' : ' ・ デッキが 掲示板に のった!') + '<br>' + (first ? '<b>🌏 ' + y + '年 世界大会の 出場権を 手に入れた!</b>(12月に 開催)<br>' : '') + extra);
 }
 async function cgWorldChamp(ctx, g, dk) {
   const { ov, popup, D, M, esc } = ctx, y = cgYear(); D.world = D.world || {}; D.world[g] = D.world[g] || {}; if (D.world[g][y] || !cgWorldOpen()) return;
@@ -20616,7 +20633,7 @@ function cardBoard(role) {
   const m = cgMonth(), notes = [];
   try { for (let g2 = 0; g2 < 3; g2++) notes.push(['📢 新弾 発売中', ['アルカナ・グリフ', '星脈クロニクル', 'ラインバトル'][g2] + '「' + (typeof cgSetName === 'function' ? cgSetName(g2, m) : '最新弾') + '」(' + cgMonthLabel(m) + ')']); } catch (e) { }
   notes.push(['🏆 店舗大会', '毎日 開催! 受付で エントリーしてね。優勝者の デッキは 掲示板で 紹介します。']);
-  notes.push(['🌏 世界大会', '店舗大会で 優勝すると 世界大会の 予選に 出られます。']);
+  notes.push(['🌏 世界大会', 'カードショップの 世界大会 予選(週1回・中級者から)で 優勝すると 12月の 世界大会に 出られます。']);
   notes.push(['📜 レギュレーション', '3か月ごとに 使える カードが 見直されます。くわしくは 受付で。']);
   notes.push(['🤝 対戦相手 募集', '「初心者 歓迎! 長机で まってます」']);
   notes.push(['🔍 カード検索 端末', 'カード名や レアリティで さがせます。']);
