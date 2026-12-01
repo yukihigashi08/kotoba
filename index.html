@@ -8269,6 +8269,7 @@ const _monCv = {};
 /* iPhone(Safari)は メモリが 足りないと 読みこみずみの 絵を いったん 捨てる。その まま 描くと 透明に なる(影だけ)ので、
    描いた あと 中身が 空なら 絵を デコードしなおして 描きなおす */
 function cvBlank(cv, x0, y0, w, h) { try { const d = cv.getContext('2d').getImageData(x0, y0, w, h).data; for (let i = 3; i < d.length; i += 16) if (d[i] > 8) return false; return true; } catch (e) { return false; } }
+function monRedrawCv(id) { try { for (const k in _monCv) { if (k.split(':')[0] !== String(id)) continue; const c = _monCv[k], x = c.getContext('2d'), pv = g; x.clearRect(0, 0, c.width, c.height); g = x; try { drawMon(c.width / 2, c.width - 4, c.width / 100, 0, { face: 1 }, +id); } catch (e) { } finally { g = pv; } } for (const k in _monImg) if (k.split(':')[0] === String(id)) delete _monImg[k]; } catch (e) { } }
 function monCv(id, size) {
   const k = id + ':' + size; if (_monCv[k]) return _monCv[k];
   const c = document.createElement('canvas'); c.width = c.height = size; const prev = g; g = c.getContext('2d');
@@ -8350,11 +8351,13 @@ function monLit(id, im) {
   c.globalCompositeOperation = 'source-atop';
   const g1 = c.createLinearGradient(0, 0, 0, N); g1.addColorStop(0, 'rgba(255,255,255,.16)'); g1.addColorStop(.4, 'rgba(255,255,255,.03)'); g1.addColorStop(.75, 'rgba(10,0,40,0)'); g1.addColorStop(1, 'rgba(10,0,40,.22)'); c.fillStyle = g1; c.fillRect(0, 0, N, N);
   const g2 = c.createLinearGradient(0, 0, N, 0); g2.addColorStop(0, 'rgba(255,255,255,.08)'); g2.addColorStop(.5, 'rgba(255,255,255,0)'); g2.addColorStop(1, 'rgba(0,0,30,.14)'); c.fillStyle = g2; c.fillRect(0, 0, N, N);
-  if (cvBlank(cv, N * .3, N * .25, N * .4, N * .5)) { /* 絵が まだ デコードされて いない(iPhone) → 焼きこみを 取っておかず デコードを まつ */ const qi = _monLitQ.indexOf(id); if (qi >= 0) _monLitQ.splice(qi, 1); cv.width = cv.height = 0; try { if (im.decode && !im._dec) { im._dec = 1; im.decode().then(() => { im._dec = 0; }).catch(() => { im._dec = 0; }); } } catch (e) { } return im; }
+  if (cvBlank(cv, N * .3, N * .25, N * .4, N * .5)) { /* 絵が まだ デコードされて いない(iPhone) → 焼きこみを 取っておかず デコードを まち、終わったら 描きなおす */ const qi = _monLitQ.indexOf(id); if (qi >= 0) _monLitQ.splice(qi, 1); cv.width = cv.height = 0; try { if (im.decode && !im._dec) { im._dec = 1; im.decode().then(() => { im._dec = 0; monRedrawCv(id); }).catch(() => { im._dec = 0; }); } } catch (e) { } return null; }
   cv._src = im; return (_monLit[id] = cv);
 }
 drawMon = function (x, y, k, t, o, id) {
   const im = monPic(id); if (!im) return _drawMonOrig(x, y, k, t, o, id);
+  /* 絵が まだ 描けない(iPhone で デコードが 捨てられた 等)ときは 影だけに せず、もとの 描き方で 描く */
+  let src0 = im; try { src0 = monLit(id, im); } catch (e) { src0 = im; } if (!src0 || !im.naturalWidth) return _drawMonOrig(x, y, k, t, o, id);
   o = o || {}; const sp = spById(id), r = mulb(sp.seed), sz = 0.8 + r() * 0.5, D = 92 * k * (0.8 + sz * 0.3) * (0.9 + sp.rank * 0.05);
   // 自然な 動き: 足もとを 支点に ゆっくり 呼吸(のび ちぢみ)・左右に ゆれる・すこし 浮き沈み。ぜんぶ なめらかな 小数で 動かす
   const ph = (o.ph || 0) + id * 0.61, sp2 = 1.7 + (id % 5) * 0.12, br = Math.sin(t * sp2 + ph), fly = /鳥|つばさ|コウモリ|ゴースト|おばけ|れい|妖精|クラゲ|ドラゴン/.test(sp.name || '') ? 1 : 0;
@@ -8365,7 +8368,7 @@ drawMon = function (x, y, k, t, o, id) {
   g.save(); g.globalAlpha *= 0.28 - (fly ? 0.08 + lift / (40 * k) : 0); g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y - 1, D * 0.27 * sx * (fly ? 0.85 : 1), D * 0.055, 0, 0, Math.PI * 2); g.fill(); g.restore();
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.translate(x, y + lift); g.rotate(sway * (flip ? -1 : 1)); g.scale((flip ? -1 : 1) * sx, sy); if (o.back) g.filter = 'brightness(0.82)';
-  let src = im; try { src = monLit(id, im) || im; } catch (e) { src = im; } /* 焼きこみに 失敗しても 図鑑の 絵は そのまま 描く */
+  const src = src0;
   try { g.drawImage(src, -D / 2, -D, D, D); } catch (e) { try { g.drawImage(im, -D / 2, -D, D, D); } catch (e2) { } } g.restore();
 };
 window.__monPic = { MON_PIC, cv: (id, size) => monCv(id, size) };
@@ -23988,7 +23991,7 @@ function spvAudio() { const A = typeof AUD !== 'undefined' ? AUD : null; if (!A 
       try { const sd = sideOf(T) || (k === 'g' ? 'U' : k === 'b' ? 'T' : ''); if (sd) { cnt[sd].at++; mom.push(sd); if (/チャンス|シュート|ヒット|安打|ゴール前|レッドゾーン|ピンチ|好機|満塁|トライ|タッチダウン|ゴール|タイムリー|スリー|ダンク/.test(T)) cnt[sd].sh++; }
         if (k === 'g' || k === 'b' || /ゴール!|ホームラン|タイムリー|トライ|タッチダウン/.test(T)) { snd(K === 'bb' ? 'crack' : 'kick'); if (k !== 'b' && sd !== 'T') vib([60, 40, 120]); }
         if (/試合終了|ゲームセット|ノーサイド/.test(T)) setTimeout(finale, 2400); else if (/前半 終了|5回 終了|ハーフタイム/.test(T)) snd('whistle'); drawBoard(); } catch (e) { }
-      try { if (k === 'g' || /ゴール!|トライ|タッチダウン|ホームラン|タイムリー/.test(T) && k !== 'b') { ex = 1; wave = 0; ensureAu(); au && au.roar(); shake(); say(pick(SPV_CALL.goal[K]), true); setTimeout(() => say('▶ REPLAY', false, '#ffd86a'), 1400); setTimeout(() => say(pick(SPV_CALL.ana), false, '#bfe0ff'), 2300); }
+      try { if (k === 'g' || /ゴール!|トライ|タッチダウン|ホームラン|タイムリー/.test(T) && k !== 'b') { ex = 1; wave = 0; ensureAu(); au && au.roar(); shake(); say(pick(SPV_CALL.goal[K]), true); setTimeout(() => say(pick(SPV_CALL.ana), false, '#bfe0ff'), 2300); }
         else if (k === 'b') { ex = .45; ensureAu(); au && au.groan(); say(pick(SPV_CALL.lost)); setTimeout(() => say(pick(SPV_CALL.anaL), false, '#bfe0ff'), 1600); }
         else if (/チャンス|ピンチ|出番|マウンドへ|満塁|ゴール前|レッドゾーン|残り/.test(T)) { ex = Math.max(ex, .6); ensureAu(); au && au.swell(); say('実況「' + T.replace(/^\S+\s/, '').slice(0, 30) + '」'); }
         else if (k === 'h' || k === 's') { ex = Math.max(ex, .5); if (/試合終了|ゲームセット|ノーサイド/.test(T)) { ensureAu(); au && au.roar(); say((K === 'bb' ? 'ゲームセット!' : K === 'rg' ? 'ノーサイド!' : '試合終了!') + ' ' + sU + ' − ' + sT, true); setTimeout(() => { if (au) au.stop(); }, 3500); } else say('実況「' + T.replace(/^\S+\s/, '').slice(0, 30) + '」'); }
@@ -24001,7 +24004,7 @@ function spvAudio() { const A = typeof AUD !== 'undefined' ? AUD : null; if (!A 
   } catch (e) { }
   return r; }; }
 /* =====================================================================
-   V142: スポーツの リアル感 もりもり — 大型ビジョンの スロー再生リプレイ・本物の 声の 実況(端末の 音声合成)・場内アナウンス・
+   V142: スポーツの リアル感 もりもり — 本物の 声の 実況(端末の 音声合成)・場内アナウンス・
    応援(手拍子・野球は トランペット応援)・TV中継ふうの スコア表示と 選手テロップ・広告ボード(LED)・勝負どころの 鼓動と 赤い ふち
    ===================================================================== */
 const SPV_ADS = ['ことばドリンク', '港町ベーカリー', 'ルーン カード', '王都ホテル', 'ことだま銀行', '星の海エアライン', '雪原アイス', 'ことばの森 文具'];
@@ -24021,9 +24024,6 @@ function spvSpeak(t, o) { o = o || {}; try { if (!SPV_VOICE || (typeof AUD !== '
     /* 広告ボード(LED) */ const led = document.createElement('div'); led.style.cssText = 'overflow:hidden;white-space:nowrap;background:#05070d;border-top:1px solid #1a2a4a;height:15px;font:900 10px/15px sans-serif;color:#7ad8ff;letter-spacing:1px'; const ledIn = document.createElement('div'); ledIn.style.cssText = 'display:inline-block;padding-left:100%;animation:spvLed 16s linear infinite'; ledIn.textContent = SPV_ADS.concat(SPV_ADS).join('　◆　'); led.appendChild(ledIn); field.after(led);
     if (!document.getElementById('spvLedCss')) { const st = document.createElement('style'); st.id = 'spvLedCss'; st.textContent = '@keyframes spvLed{from{transform:translateX(0)}to{transform:translateX(-100%)}}@keyframes spvBeat{0%,100%{opacity:.25}50%{opacity:.75}}@keyframes spvFlash{0%,100%{color:#ffd86a}50%{color:#ff4a6a}}'; document.head.appendChild(st); }
     const ledGoal = t => { ledIn.style.animation = 'none'; ledIn.style.paddingLeft = '0'; ledIn.style.animation = 'spvFlash .3s linear 8'; ledIn.textContent = ('　' + t + '　').repeat(6); setTimeout(() => { ledIn.style.paddingLeft = '100%'; ledIn.style.animation = 'spvLed 16s linear infinite'; ledIn.textContent = SPV_ADS.concat(SPV_ADS).join('　◆　'); }, 2600); };
-    /* 大型ビジョンの スロー再生リプレイ: フィールドを 少し ずつ 録画 */ const RB = [], RBN = 26; let rbI = 0; const rec = setInterval(() => { if (!alive || !cv0.isConnected) { clearInterval(rec); alive = false; return; } try { let c = RB[rbI % RBN]; if (!c) { c = RB[rbI % RBN] = document.createElement('canvas'); c.width = 180; c.height = 75; } c.getContext('2d').drawImage(cv0, 0, 0, 180, 75); rbI++; } catch (e) { } }, 110);
-    const replay = () => { if (rbI < 8) return; const n = Math.min(RBN, rbI), fr = []; for (let i = n; i > 0; i--) fr.push(RB[(rbI - i) % RBN]); const v = document.createElement('div'); v.style.cssText = 'position:absolute;right:4px;top:22px;width:48%;z-index:6;border:2px solid #333;border-radius:4px;background:#000;box-shadow:0 3px 10px #000a;opacity:0;transition:opacity .3s'; const vc = document.createElement('canvas'); vc.width = 180; vc.height = 75; vc.style.cssText = 'display:block;width:100%;height:auto'; v.appendChild(vc); v.insertAdjacentHTML('beforeend', '<div style="position:absolute;left:3px;top:2px;font:900 9px sans-serif;color:#ff4a6a">● REPLAY  スロー</div>'); field.appendChild(v); requestAnimationFrame(() => { v.style.opacity = '1'; });
-      let i = 0; const x = vc.getContext('2d'), tm = setInterval(() => { if (i >= fr.length) { clearInterval(tm); v.style.opacity = '0'; setTimeout(() => v.remove(), 350); return; } x.drawImage(fr[i++], 0, 0); x.fillStyle = 'rgba(255,255,255,.08)'; for (let y = 0; y < 75; y += 3) x.fillRect(0, y, 180, 1); }, 230); };
     /* 応援: 手拍子(攻撃中)・野球は トランペット応援(こちらの 攻撃中) */
     const clap = t0 => { const X = A(); if (!X) return; try { const c = X.ctx, b = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); b.buffer = X.noise; f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 1.2; g.gain.setValueAtTime(.12, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + .07); b.connect(f); f.connect(g); g.connect(X.master); b.start(t0); b.stop(t0 + .08); } catch (e) { } };
     const TPT = [[523, 523, 659, 784, 659, 523, 587, 659], [659, 784, 880, 784, 659, 587, 523, 587], [392, 523, 659, 523, 587, 659, 784, 659]]; let tptI = 0;
@@ -24032,16 +24032,36 @@ function spvSpeak(t, o) { o = o || {}; try { if (!SPV_VOICE || (typeof AUD !== '
     const cheer = setInterval(() => { if (!alive) { clearInterval(cheer); return; } const X = A(); if (!X) return; const t0 = X.ctx.currentTime + .05;
       if (tense) { beat(t0); return; } if (Date.now() < atkUntil) { if (K === 'bb') { if (Math.random() < .55) trumpet(t0); else [0, .35, .7].forEach(d => clap(t0 + d)); } else [0, .3, .6, 1.2, 1.5].forEach(d => clap(t0 + d)); } }, 1900);
     /* 勝負どころ: 赤い ふち + 鼓動 */ const vig = document.createElement('div'); vig.style.cssText = 'position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 40px 12px rgba(255,30,60,.7);opacity:0;border-radius:0 0 8px 8px'; field.appendChild(vig);
+    /* ---- V143: ビデオ判定・ハーフタイムショー・他会場速報・ビッグフラッグ(コレオ)・プレーヤー・オブ・ザ・マッチ ---- */
+    const scorers = {}, apps = {}; let shownMvp = false;
+    const ovl = (html, ms, css) => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .3s;' + (css || 'background:#000a'); d.innerHTML = html; field.appendChild(d); requestAnimationFrame(() => { d.style.opacity = '1'; }); setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 350); }, ms); return d; };
+    /* 1) ビデオ判定(得点の 4回に 1回くらい): サッカー VAR / 野球 リクエスト / ラグビー TMO / アメフト チャレンジ / バスケ リプレイ確認 */
+    const REV = { fb: ['📺 VAR チェック中…', 'ゴール 認定!'], bb: ['📺 リクエスト(ビデオ判定)', '判定 変わらず ホームイン!'], rg: ['📺 TMO 確認中…', 'トライ 認定!'], af: ['📺 チャレンジ(ビデオ判定)', 'タッチダウン 成立!'], bk: ['📺 リプレイ 確認中…', 'ゴール カウント!'] };
+    const maybeReview = () => { if (Math.random() > .25) return; const R = REV[K]; setTimeout(() => { const d = ovl('<div style="text-align:center;font:900 15px sans-serif;color:#fff"><div style="font-size:12px;color:#9ad8ff">' + R[0] + '</div><div class="rv" style="margin-top:4px;color:#ffd86a">…</div></div>', 2600); spvSpeak(R[0].replace('📺', '') , { pri: 1, rate: 1 }); setTimeout(() => { const e = d.querySelector('.rv'); if (e) { e.textContent = '✅ ' + R[1]; e.style.color = '#7aff9a'; } spvSpeak(R[1], { pri: 1, rate: 1.1, pitch: 1.2 }); }, 1500); }, 900); };
+    /* 2) ハーフタイム・イニング間の ショー(マスコットの コトベア) */
+    const halftime = () => { ovl('<div style="text-align:center;color:#fff"><div style="font:900 13px sans-serif;color:#ffd86a">' + (K === 'bb' ? '🎺 5回 終了 グラウンド整備' : '🎉 ハーフタイム ショー') + '</div><div style="font-size:34px;animation:spvDance .5s ease-in-out infinite alternate">🐻</div><div style="font-size:10px">マスコットの コトベアが ダンスで 盛りあげる!</div><div style="font:900 14px sans-serif;margin-top:3px">' + esc(hU) + ' ' + sU + ' − ' + sT + ' ' + esc(hT) + '</div></div>', 3000, 'background:radial-gradient(circle,#2a1a5acc,#000c)'); };
+    if (!document.getElementById('spvDanceCss')) { const st2 = document.createElement('style'); st2.id = 'spvDanceCss'; st2.textContent = '@keyframes spvDance{from{transform:translateY(0) rotate(-10deg)}to{transform:translateY(-8px) rotate(10deg)}}@keyframes spvFlag{0%{transform:translateX(-100%) skewX(-8deg)}15%,85%{transform:translateX(0) skewX(4deg)}100%{transform:translateX(100%) skewX(-8deg)}}'; document.head.appendChild(st2); }
+    /* 3) 他会場 速報(LED に ときどき 流れる) */
+    const CLUBS = { fb: ['FC', 'ユナイテッド', 'シティ'], bb: ['ブレーブス', 'ファイターズ', 'スターズ'], rg: ['ラガーズ', 'ブレイブス', 'スティーラーズ'], af: ['ナイツ', 'ウォリアーズ', 'イーグルス'], bk: ['ホークス', 'サンダース', 'ロケッツ'] }, TOWNS = ['港町', '王都', '雪原', '砂の国', '星の海', '火山', '雲上', '時の国'];
+    const scoreFor = () => K === 'bb' ? Math.floor(Math.random() * 7) : K === 'rg' ? 5 + Math.floor(Math.random() * 30) : K === 'af' ? 3 + Math.floor(Math.random() * 30) : K === 'bk' ? 60 + Math.floor(Math.random() * 40) : Math.floor(Math.random() * 4);
+    const ticker = setInterval(() => { if (!field.isConnected) { clearInterval(ticker); return; } if (Math.random() < .5) return; const a = pick(TOWNS), b = pick(TOWNS.filter(x => x !== a)), c = CLUBS[K]; ledIn.style.animation = 'none'; ledIn.style.paddingLeft = '100%'; ledIn.textContent = '📡 他会場 速報 ' + a + pick(c) + ' ' + scoreFor() + ' − ' + scoreFor() + ' ' + b + pick(c) + '(' + pick(['前半', '後半', '終盤', '途中']) + ')　◆　' + SPV_ADS.slice(0, 3).join('　◆　'); void ledIn.offsetWidth; ledIn.style.animation = 'spvLed 14s linear 1'; setTimeout(() => { ledIn.style.animation = 'spvLed 16s linear infinite'; ledIn.textContent = SPV_ADS.concat(SPV_ADS).join('　◆　'); }, 14000); }, 22000);
+    /* 4) ビッグフラッグ(得点で 観客席に チームの 旗が 広がる) */
+    const stands = wrap.querySelector(':scope > canvas'); const choreo = () => { if (!stands) return; const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;right:0;z-index:5;overflow:hidden;pointer-events:none;top:' + stands.offsetTop + 'px;height:' + stands.offsetHeight + 'px';
+      box.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;font:900 13px sans-serif;letter-spacing:3px;color:#fff;text-shadow:0 1px 2px #000;background:repeating-linear-gradient(90deg,#1f5ad8 0 22px,#3a7aff 22px 44px);animation:spvFlag 2.8s ease-in-out 1 forwards">⚑ ' + esc(hU) + ' ⚑</div>'; wrap.appendChild(box); setTimeout(() => box.remove(), 2900); };
+    /* 5) プレーヤー・オブ・ザ・マッチ */
+    const mvp = () => { if (shownMvp) return; shownMvp = true; const L = Object.entries(scorers).sort((a, b) => b[1] - a[1]), me = Object.keys(apps)[0]; const nm = (L[0] && (sU >= sT || !me) ? L[0][0] : me) || (L[0] && L[0][0]); if (!nm) return; const n = scorers[nm] || 0;
+      ovl('<div style="text-align:center;color:#fff;background:linear-gradient(135deg,#3a2a00,#1a1000);border:2px solid #ffd86a;border-radius:10px;padding:8px 14px;box-shadow:0 0 20px #ffb00088"><div style="font:900 11px sans-serif;color:#ffd86a">🏅 プレーヤー・オブ・ザ・マッチ</div><div style="font:900 18px sans-serif;margin:3px 0">' + esc(nm) + '</div><div style="font-size:11px">' + (n ? (K === 'bb' ? '得点に からむ 活躍 ' : '得点 ') + n + (K === 'bb' ? '回' : '') : '勝負どころで 存在感') + ' ・ ★★★★' + (n >= 2 ? '★' : '☆') + '</div></div>', 3800, 'background:#0008'); spvSpeak('きょうの プレーヤー・オブ・ザ・マッチは、' + nm + '!', { pri: 1, rate: 1.05 }); };
     const nameIn = T => { const m = /([぀-ヿ一-鿿]{1,6}\s[぀-ヿ一-鿿]{1,6})(?:が|の|!|、|\s)/.exec(T); return m ? m[1] : ''; };
     const head0 = r.head, log0 = r.log, ask0 = r.ask;
     r.head = (a, b, x, y, tl, ...rest) => { const first = !hU; hU = a; hT = b; if (typeof x === 'number') sU = x; if (typeof y === 'number') sT = y; if (tl) clock = String(tl); drawBug(); if (first) setTimeout(() => spvSpeak(({ bb: 'プレイボール! ', rg: 'キックオフ! ', af: 'キックオフ! ', bk: 'ティップオフ! ' }[K] || 'キックオフ! ') + a + ' 対 ' + b, { pri: 1 }), 700); return head0(a, b, x, y, tl, ...rest); };
     r.log = (t, k) => { const T = String(t);
       try { const iU = hU ? T.indexOf(hU) : -1, iT = hT ? T.indexOf(hT) : -1, sd = iU >= 0 && (iT < 0 || iU < iT) ? 'U' : iT >= 0 ? 'T' : ''; if (sd === 'U' || k === 'g') atkUntil = Date.now() + 6000; else if (sd === 'T') atkUntil = 0;
         const goal = k === 'g' || (k !== 'b' && /ゴール!|トライ!|タッチダウン|ホームラン|タイムリー/.test(T) && sd !== 'T');
-        if (goal) { const nm = nameIn(T); setTimeout(replay, 1300); ledGoal(K === 'bb' ? 'NICE BATTING!!' : K === 'rg' ? 'TRY!!' : K === 'af' ? 'TOUCHDOWN!!' : 'GOAL!!'); if (nm) lower(K === 'bb' ? '⚾ 得点' : K === 'rg' ? '🏉 TRY' : K === 'af' ? '🏈 TD' : K === 'bk' ? '🏀 得点' : '⚽ GOAL', nm, hU); spvSpeak((pick(SPV_CALL.goal[K])) + (nm ? ' ' + nm + '!' : ''), { pri: 1, rate: 1.25, pitch: 1.3 }); }
+        if (goal) { const nm = nameIn(T); if (nm) scorers[nm] = (scorers[nm] || 0) + 1; choreo(); maybeReview(); ledGoal(K === 'bb' ? 'NICE BATTING!!' : K === 'rg' ? 'TRY!!' : K === 'af' ? 'TOUCHDOWN!!' : 'GOAL!!'); if (nm) lower(K === 'bb' ? '⚾ 得点' : K === 'rg' ? '🏉 TRY' : K === 'af' ? '🏈 TD' : K === 'bk' ? '🏀 得点' : '⚽ GOAL', nm, hU); spvSpeak((pick(SPV_CALL.goal[K])) + (nm ? ' ' + nm + '!' : ''), { pri: 1, rate: 1.25, pitch: 1.3 }); }
         else if (k === 'b') { const nm = nameIn(T); if (nm) lower('失点', nm, hT); spvSpeak(pick(SPV_CALL.lost), { pri: 1, rate: 1.05, pitch: .9 }); }
-        else if (/の 出番!/.test(T)) { const nm = (/\s?([^\s]+)の 出番/.exec(T) || [])[1] || ''; lower(K === 'bb' ? '⚾ 打席' : '★ 出番', nm, ''); if (K === 'bb') spvSpeak('バッター、' + nm, { pri: 1, rate: .9, pitch: .95 }); else spvSpeak(nm + '、ここが 見せ場だ!', { pri: 1 }); }
-        else if (/試合終了|ゲームセット|ノーサイド/.test(T)) { tense = false; spvSpeak((K === 'bb' ? 'ゲームセット! ' : '試合終了! ') + hU + ' ' + sU + ' 対 ' + sT + ' ' + hT, { pri: 1, rate: 1.05 }); setTimeout(() => { alive = false; }, 6000); }
+        else if (/の 出番!/.test(T)) { const nm = (/\s?([^\s]+)の 出番/.exec(T) || [])[1] || ''; if (nm) apps[nm] = (apps[nm] || 0) + 1; lower(K === 'bb' ? '⚾ 打席' : '★ 出番', nm, ''); if (K === 'bb') spvSpeak('バッター、' + nm, { pri: 1, rate: .9, pitch: .95 }); else spvSpeak(nm + '、ここが 見せ場だ!', { pri: 1 }); }
+        else if (/前半 終了|5回 終了|ハーフタイム/.test(T)) halftime();
+        else if (/試合終了|ゲームセット|ノーサイド/.test(T)) { tense = false; setTimeout(mvp, 8000); spvSpeak((K === 'bb' ? 'ゲームセット! ' : '試合終了! ') + hU + ' ' + sU + ' 対 ' + sT + ' ' + hT, { pri: 1, rate: 1.05 }); setTimeout(() => { alive = false; }, 6000); }
         else if (/チャンス|ピンチ|満塁|ゴール前|レッドゾーン/.test(T) && Math.random() < .6) spvSpeak(T.replace(/^\S+\s/, '').slice(0, 26)); } catch (e) { }
       return log0(t, k); };
     r.ask = (q, opts, auto) => { try { if (!auto) { tense = true; vig.style.animation = 'spvBeat .8s ease-in-out infinite'; vig.style.opacity = '.6'; if (/ピンチ|満塁|9回|サヨナラ|PK|ラスト|残り/.test(String(q))) spvSpeak('ここは 大きな 勝負どころ!', { rate: 1.1 }); } } catch (e) { }
