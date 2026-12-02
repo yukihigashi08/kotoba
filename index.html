@@ -8945,7 +8945,7 @@ async function fightMatch(M, pc, ec, lv) {
     const relTok = (f, o, inp) => { const fw = f.dir === 1 ? inp.R : inp.L, bw = f.dir === 1 ? inp.L : inp.R; const d = inp.D ? 'D' : ''; return d + (fw ? 'F' : bw ? 'B' : inp.U ? 'U' : ''); };
     const pushTok = (f, tok, now) => { if (f.lastDir !== tok) { f.lastDir = tok; f.buf.push({ tok, t: now }); if (f.buf.length > 8) f.buf.shift(); } };
     const seq = (f, now, arr, win) => { const b = f.buf.filter(x => now - x.t < win).map(x => x.tok); let k = 0; for (const t of b) { if (t === arr[k] || (arr[k] === 'F' && t === 'DF') || (arr[k] === 'B' && t === 'DB')) { k++; if (k === arr.length) return true; } } return false; };
-    const startAtk = (f, a) => { if (f.st === 'hit' || f.st === 'knock' || f.st === 'ko' || f.st === 'atk' || f.st === 'sp') return false; f.atk = a; f.at = 0; f.hit = false; f.st = a.kind === 's' ? 'sp' : 'atk'; if (a.kind === 's' && a.sk === 'warp') { f.warped = false; } return true; };
+    const startAtk = (f, a) => { if (f.st === 'hit' || f.st === 'knock' || f.st === 'ko' || f.st === 'atk' || f.st === 'sp') return false; f.atk = a; f.at = 0; f.hit = false; f.hitN = 0; f.spawned = false; f.st = a.kind === 's' ? 'sp' : 'atk'; if (a.kind === 's' && a.sk === 'warp') { f.warped = false; } return true; };
     const NORMALS = (f, k, low, air) => { const F = FIGHTERS[f.ch]; return k === 'P' ? { kind: 'p', su: low ? .07 : .08 / F.spd, ac: .07, rc: low ? .12 : .16 / F.spd, dmg: (low ? 5 : 7) * F.pw, rng: 36 + F.rc, low, kb: 14, h: low ? 'l' : 'm' } : { kind: 'k', su: low ? .16 : .14 / F.spd, ac: .09, rc: low ? .3 : .24 / F.spd, dmg: (low ? 8 : 10) * F.pw, rng: 46 + F.rc * 1.3, low, kb: low ? 40 : 22, kd: low, h: low ? 'l' : 'h' }; };
     function attackInput(f, o, k) {
       if (f.st === 'hit' || f.st === 'knock' || f.st === 'ko' || f.st === 'atk' || f.st === 'sp' || f.st === 'block') { if (!f.ai && f.st !== 'ko') f._qk = { k, t: O.t }; return; } /* 先行入力: 動けない あいだに 押した ボタンは 0.22秒 おぼえて おく */
@@ -9001,7 +9001,7 @@ async function fightMatch(M, pc, ec, lv) {
           if (a.up && f.ground) { f.vy = -330; f.ground = false; }
           if (a.spawn && !f.spawned) { f.spawned = true; shots.push({ x: f.x + f.dir * 24, y: f.y - 38, vx: f.dir * (a.big ? 260 : 230), dmg: a.dmg, col: a.col || '#7ad8ff', nm: a.name, sup: !!a.super, by: f, r: a.super ? 22 : a.big ? 15 : 10, life: 2.2 }); if (f.ch === 7) shots.push({ x: f.x + f.dir * 24, y: f.y - 60, vx: f.dir * 190, dmg: a.dmg, col: a.col || '#fff', nm: a.name, sup: !!a.super, by: f, r: 8, life: 2.2 }); }
           if (a.bolt && !f.spawned) { f.spawned = true; shots.push({ bolt: true, x: o.x, t: 0, dmg: a.dmg, nm: a.name, gy: GY, by: f, col: '#fff27a', life: .6 }); }
-          if (!f.hit || (a.multi && Math.floor((f.at - a.su) / (a.ac / a.multi)) > (f.hitN || 0))) {
+          if (a.multi ? ((f.hitN || 0) < a.multi && Math.floor((f.at - a.su) / (a.ac / a.multi)) >= (f.hitN || 0)) : !f.hit) { /* 連打技は 決まった 回数(multi)だけ 当たる(前は 毎フレーム 当たって 一瞬で KO に なる ことが あった) */
             const dx = (o.x - f.x) * f.dir, inRange = a.rng > 0 && dx > -6 && dx < a.rng + 20 && Math.abs(o.y - f.y) < (a.air ? 70 : 52);
             const airHit = !o.ground && a.h === 'l' ? false : true;
             const crouchMiss = a.h === 'h' && (o.st === 'crouch' || (o.st === 'block' && o.crouchB)) && !a.kd;
@@ -22835,6 +22835,61 @@ function fseqFrame(f, t) {
   } catch (e) { try { c.restore(); } catch (e2) { } return _dfs.apply(this, arguments); }
 }; }
 { const _fm2 = fightMatch; fightMatch = async function (M, pc, ec) { try { await Promise.race([Promise.all([pc, ec].map(i => FIGHTERS[i] ? artReady('fseq' + FIGHTERS[i].seq, FSEQ_KEYS.concat(['s1a', 's1b', 's1c', 's2a', 's2b', 's2c']), 9000) : 0)), new Promise(r => setTimeout(r, 9000))]); } catch (e) { } return _fm2.apply(this, arguments); }; }
+/* =====================================================================
+   V150: 動画生成 AI で 作った なめらかな 動き(public/art/fvid<番号>/<動作>.webp・public/data/fvid.json)
+   1秒 12〜16コマの 本物の 人間のような 動きを、当たり判定の 時間(出だし→当たる 瞬間→戻り)に 合わせて 再生。
+   ない 動作は いままでの コマ送り(fseq)を 使う
+   ===================================================================== */
+const FVID = { d: null };
+try { FVID.p = Promise.all([fetch('public/data/fvid.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null), ART_PIC.p]).then(([d]) => { FVID.d = d || {}; if (ART_PIC.map) Object.keys(FVID.d).forEach(ch => { const g = 'fvid' + ch; ART_PIC.map[g] = ART_PIC.map[g] || {}; Object.keys(FVID.d[ch]).forEach(a => { ART_PIC.map[g][a] = FVID.d[ch][a].src; }); }); }); } catch (e) { }
+function fvidAnchors(im, M) {
+  if (im._fa) return im._fa;
+  const n = M.n, S = M.size || 256, out = [];
+  try { const cv = document.createElement('canvas'); cv.width = S * n; cv.height = S; const x = cv.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, S * n, S).data, W = S * n;
+    for (let i = 0; i < n; i++) { let top = S, bot = 0; for (let y = 0; y < S; y += 2) for (let xx = i * S; xx < (i + 1) * S; xx += 2) if (d[(y * W + xx) * 4 + 3] > 40) { if (y < top) top = y; if (y > bot) bot = y; }
+      const y0 = top + (bot - top) * .12, y1 = top + (bot - top) * .45; let sx = 0, c = 0; for (let y = y0 | 0; y < y1; y += 2) for (let xx = i * S; xx < (i + 1) * S; xx += 2) if (d[(y * W + xx) * 4 + 3] > 40) { sx += xx - i * S; c++; }
+      out.push({ top, bot, cx: c ? sx / c : S / 2 }); }
+  } catch (e) { for (let i = 0; i < n; i++) out.push({ top: 0, bot: S * .95, cx: S / 2 }); }
+  return (im._fa = out);
+}
+/* いまの 状態に 合う 動作と コマ番号 */
+function fvidPick(f, t) {
+  const D = FVID.d && FVID.d[f.ch]; if (!D) return null;
+  const F = FIGHTERS[f.ch], st = f.st, a = f.atk, air = f.ground === false;
+  const prog = (act, M) => { const at = f.at || 0, su = a.su, ac = a.ac, rc = a.rc, h = M.hit || Math.floor(M.n / 2);
+    if (at < su) return Math.min(h, Math.floor(at / su * h));
+    if (at < su + ac) return Math.min(M.n - 1, h + Math.floor((at - su) / ac * Math.min(2, M.n - 1 - h)));
+    return Math.min(M.n - 1, h + 2 + Math.floor((at - su - ac) / Math.max(.01, rc) * Math.max(0, M.n - 3 - h))); };
+  if ((st === 'atk' || st === 'sp') && a && !air && !a.air && !a.low) {
+    const act = a.kind === 'p' ? 'punch' : a.kind === 'k' ? 'kick' : a.super ? 'u' : F.s2 && a.name === F.s2[0] ? 'b' : F.s3 && a.name === F.s3[0] ? 'f' : 'a';
+    const M = D[act]; if (M) return { act, M, i: prog(act, M) };
+    return null;
+  }
+  if (st === 'hit' && D.hit) { const M = D.hit, k = 1 - Math.max(0, f.stun || 0) / .32; return { act: 'hit', M, i: Math.min(M.n - 1, Math.floor(k * M.n)) }; }
+  if (air || st === 'crouch' || st === 'block' || st === 'knock' || st === 'ko' || st === 'win' || f.vic) return null;
+  if (st === 'walk' && D.walk) { const M = D.walk, k = Math.floor((f.walkD || 0) / 6) % M.n; return { act: 'walk', M, i: (f.wv || 0) >= 0 ? k : M.n - 1 - k }; }
+  if (D.idle && (st === 'idle' || st === 'walk')) { const M = D.idle, k = Math.floor(t * 9 + f.ch) % (M.n * 2 - 2); return { act: 'idle', M, i: k < M.n ? k : M.n * 2 - 2 - k }; } /* 往復で つなぎ目なし */
+  return null;
+}
+{ const _dfv = drawFighter; drawFighter = function (c, f, t) {
+  try {
+    if (S.fightDraw === 'simple' || !FVID.d) return _dfv.apply(this, arguments);
+    const P = fvidPick(f, t); if (!P) return _dfv.apply(this, arguments);
+    const im = artPic('fvid' + f.ch, P.act); if (!im) return _dfv.apply(this, arguments);
+    const S0 = P.M.size || 256, A = fvidAnchors(im, P.M), a = A[P.i] || A[0];
+    const ref = (() => { const Mi = FVID.d[f.ch].idle, ii = Mi && artPic('fvid' + f.ch, 'idle'); return ii ? fvidAnchors(ii, Mi)[0] : A[0]; })();
+    const sc = 124 * (FSEQ_SZ[f.ch] || 1) / Math.max(30, ref.bot - ref.top), dir = f.dir || 1;
+    c.save(); c.globalAlpha = .32; c.fillStyle = '#000'; c.beginPath(); c.ellipse(f.x, f.y, 36 * (FSEQ_SZ[f.ch] || 1), 6, 0, 0, TAU); c.fill(); c.restore();
+    c.save(); c.translate(f.x + (f.st === 'hit' ? (Math.random() - .5) * 3 : 0), f.y); c.scale(dir * sc, sc);
+    if (f.st === 'hit' && (f.stun || 0) > .26) c.filter = 'brightness(1.9) saturate(.6)';
+    c.shadowColor = 'rgba(10,4,24,.85)'; c.shadowBlur = 5;
+    c.drawImage(im, P.i * S0, 0, S0, S0, -a.cx, -a.bot - 2, S0, S0);
+    c.shadowBlur = 0; c.filter = 'none'; c.restore();
+    if ((f.st === 'atk' || f.st === 'sp') && f.atk) { const m = c.getTransform(), q = m.transformPoint(new DOMPoint(f.x + dir * 50, f.y - 66)); f.tr = f.tr || []; f.tr.push({ x: q.x, y: q.y, t: performance.now(), col: FIGHTERS[f.ch].acc }); if (f.tr.length > 14) f.tr.shift(); }
+    return;
+  } catch (e) { try { c.restore(); } catch (e2) { } return _dfv.apply(this, arguments); }
+}; }
+{ const _fm3 = fightMatch; fightMatch = async function (M, pc, ec) { try { if (FVID.p) await Promise.race([FVID.p, new Promise(r => setTimeout(r, 3000))]); const ks = ['idle', 'walk', 'punch', 'kick', 'hit', 'a', 'b', 'f', 'u']; await Promise.all([pc, ec].map(i => FVID.d && FVID.d[i] ? artReady('fvid' + i, ks.filter(k => FVID.d[i][k]), 9000) : 0)); } catch (e) { } return _fm3.apply(this, arguments); }; }
 /* ---- V115: モンそろえ = あなた + NPC 3人 の 4人うち。卓を 囲む 配置で、相手の 手牌は 裏向き(あがった 人だけ 公開) ---- */
 let _djb = null; function djBack() { if (_djb) return _djb; const cv = document.createElement('canvas'); cv.width = 24; cv.height = 30; const c = cv.getContext('2d'); c.fillStyle = '#3a1a5a'; rr(c, 0, 2, 24, 28, 4); c.fill(); c.fillStyle = '#8a4ab8'; rr(c, 1, 0, 22, 26, 4); c.fill(); c.strokeStyle = '#ffd23a'; c.lineWidth = 1.5; c.strokeRect(5, 5, 14, 16); c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(12, 13, 3, 0, TAU); c.fill(); return (_djb = cv.toDataURL()); }
 donjaraGame = async function (M) {
