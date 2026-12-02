@@ -22791,7 +22791,7 @@ function fseqFrame(f, t) {
     if (a.super) return ph === 0 ? 'u1' : ph === 1 ? (u < .4 ? 'u2' : 'u3') : rcU < .7 ? 'u3' : 'base'; /* 超必殺: 固有の 3コマ */
     const L = F.s2 && a.name === F.s2[0] ? 'b' : F.s3 && a.name === F.s3[0] ? 'f' : 'a';
     if (L === 'f') return ph === 0 ? 'f1' : ph === 1 || rcU < .5 ? 'f2' : 'p3';
-    if (a.sk === 'multi') return ph === 0 ? L + '1' : ph === 1 ? (u > .8 ? L + '3' : Math.floor(u * 8) % 2 ? L + '2' : L + '1') : L + '3';
+    if (a.sk === 'multi') return ph === 0 ? L + '1' : ph === 1 ? (u > .8 ? L + '3' : Math.floor(u * 7) % 3 === 2 ? L + '3' : L + '2') : L + '3'; /* 連打: 乱打の コマを 中心に、ときどき 決めの コマ */
     if (a.sk === 'rise') return ph === 0 ? L + '1' : ph === 1 ? (u < .45 ? L + '2' : L + '3') : air ? L + '3' : 'j0';
     return ph === 0 ? L + '1' : ph === 1 ? L + '2' : rcU < .6 ? L + '3' : 'base';
   }
@@ -22820,6 +22820,7 @@ function fseqFrame(f, t) {
     if (/^(base|i\d)$/.test(key)) { const b = Math.sin(t * 2.6 + f.ch); sy = 1 + b * .012; sx = 1 - b * .006; }
     if (f.st === 'hit') { const k = Math.max(0, (f.stun || 0) - .18) / .14; shx = (Math.random() - .5) * 4 * k; rot = -.07 * k; }
     if (f.st === 'knock' && f.ground === false) rot = -.12;
+    { const A2 = f.atk; if ((f.st === 'sp' || f.st === 'atk') && A2 && A2.sk === 'rush' && /^[ab][23]$/.test(key)) { const k = Math.min(1, age / .08); rot += .26 * k; shx += 6 * k; } } /* 突進技: 体を 前へ 大きく 倒して 突っこむ */
     c.translate(shx, 0); c.rotate(rot * dir); c.scale(dir * sc * sx, sc * sy);
     if (f.st === 'hit' && (f.stun || 0) > .26) c.filter = 'brightness(1.9) saturate(.6)';
     c.shadowColor = 'rgba(10,4,24,.85)'; c.shadowBlur = 5;
