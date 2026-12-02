@@ -22876,14 +22876,19 @@ function fvidPick(f, t) {
     if (S.fightDraw === 'simple' || !FVID.d) return _dfv.apply(this, arguments);
     const P = fvidPick(f, t); if (!P) return _dfv.apply(this, arguments);
     const im = artPic('fvid' + f.ch, P.act); if (!im) return _dfv.apply(this, arguments);
-    const S0 = P.M.size || 256, A = fvidAnchors(im, P.M), a = A[P.i] || A[0];
+    const S0 = P.M.size || 256, A = fvidAnchors(im, P.M), a = A[0]; /* 1つの 動作の 中は 同じ 基準(動画の カメラは 固定)→ コマごとに ずれて バタつかない */
     const ref = (() => { const Mi = FVID.d[f.ch].idle, ii = Mi && artPic('fvid' + f.ch, 'idle'); return ii ? fvidAnchors(ii, Mi)[0] : A[0]; })();
     const sc = 124 * (FSEQ_SZ[f.ch] || 1) / Math.max(30, ref.bot - ref.top), dir = f.dir || 1;
     c.save(); c.globalAlpha = .32; c.fillStyle = '#000'; c.beginPath(); c.ellipse(f.x, f.y, 36 * (FSEQ_SZ[f.ch] || 1), 6, 0, 0, TAU); c.fill(); c.restore();
     c.save(); c.translate(f.x + (f.st === 'hit' ? (Math.random() - .5) * 3 : 0), f.y); c.scale(dir * sc, sc);
     if (f.st === 'hit' && (f.stun || 0) > .26) c.filter = 'brightness(1.9) saturate(.6)';
     c.shadowColor = 'rgba(10,4,24,.85)'; c.shadowBlur = 5;
-    c.drawImage(im, P.i * S0, 0, S0, S0, -a.cx, -a.bot - 2, S0, S0);
+    const now = performance.now() / 1000, Q = f._fvq || (f._fvq = {});
+    if (Q.act !== P.act) { Q.p = Q.act ? { im: Q.im, i: Q.i, a: Q.a, S0: Q.S0 } : null; Q.t0 = now; Q.act = P.act; } /* 動作が 変わったら 一瞬 重ねて つなぐ */
+    Q.im = im; Q.i = P.i; Q.a = a; Q.S0 = S0;
+    const u = Math.min(1, (now - (Q.t0 || 0)) / .09);
+    if (u < 1 && Q.p && Q.p.im) { c.globalAlpha = 1 - u; c.drawImage(Q.p.im, Q.p.i * Q.p.S0, 0, Q.p.S0, Q.p.S0, -Q.p.a.cx, -Q.p.a.bot - 2, Q.p.S0, Q.p.S0); c.globalAlpha = Math.min(1, u * 1.6); }
+    c.drawImage(im, P.i * S0, 0, S0, S0, -a.cx, -a.bot - 2, S0, S0); c.globalAlpha = 1;
     c.shadowBlur = 0; c.filter = 'none'; c.restore();
     if ((f.st === 'atk' || f.st === 'sp') && f.atk) { const m = c.getTransform(), q = m.transformPoint(new DOMPoint(f.x + dir * 50, f.y - 66)); f.tr = f.tr || []; f.tr.push({ x: q.x, y: q.y, t: performance.now(), col: FIGHTERS[f.ch].acc }); if (f.tr.length > 14) f.tr.shift(); }
     return;
