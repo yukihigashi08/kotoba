@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>端末内AI テスト</title>
+<style>
+:root { --bg: #10141c; --card: #1a2030; --ink: #e9eef7; --sub: #9aa6bb; --ok: #5bd28a; --ng: #ff7a7a; --warn: #ffc15e; --acc: #6aa8ff; --line: #2a3346; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bg: #f4f6fa; --card: #fff; --ink: #1b2230; --sub: #5d6880; --line: #d9dfeb; --acc: #2f6fd6; --ok: #1f9d55; --ng: #d43c3c; --warn: #b7791f; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; padding: 16px; padding-bottom: 60px; }
+main { max-width: 760px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 4px 0 6px; } h2 { font-size: 17px; margin: 22px 0 8px; }
+.note { color: var(--sub); font-size: 13px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 8px 0; }
+.kv { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 4px 10px; font-size: 14px; } .kv b { color: var(--sub); font-weight: 500; }
+.ok { color: var(--ok); } .ng { color: var(--ng); } .warn { color: var(--warn); }
+button { font: inherit; min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+button.primary { background: var(--acc); border-color: var(--acc); color: #fff; } button:disabled { opacity: .5; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 6px; } .bar > i { display: block; height: 100%; width: 0; background: var(--acc); transition: width .2s; }
+pre { white-space: pre-wrap; word-break: break-word; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 13px; margin: 6px 0 0; }
+.m-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; } .m-head small { color: var(--sub); }
+</style>
+</head>
+<body>
+<main>
+<h1>🧪 端末内AI テスト(PHASE 10)</h1>
+<p class="note">この iPhone の 中だけで AI が 動くかを しらべる ページ。使う モデルは 無料で 公開されて いる もの だけで、お金は かからない(はじめての ダウンロードだけ 通信を 使う。Wi‑Fi で ためしてね)。結果は いちばん 下の「結果を コピー」で Claude に はりつけて ください。</p>
+
+<h2>① この 端末で 使えるか</h2>
+<div class="card"><div class="kv" id="env"><b>しらべ中…</b><span></span></div>
+<div class="row"><button id="persist">💾 データを 消されにくく する</button><button id="memtest">🧠 GPU メモリの 上限を はかる</button></div>
+<p class="note" id="memnote">メモリの 上限は 少しずつ 大きな 場所を 取って ためす。画面が 落ちたら もう一度 この ページを 開くと、落ちる 前の 値が 出る。</p></div>
+
+<h2>② モデルを くらべる</h2>
+<p class="note">上から 小さい 順。1つずつ「ダウンロードして ためす」→ 3つの 質問(町の 人の セリフ・ことばの 説明・自由行動の 結果)に 答えさせて、速さと 日本語を 見る。2回目からは 端末に 保存した ものを 使う。</p>
+<div id="models"></div>
+
+<h2>③ 機内モードで 動くか</h2>
+<div class="card"><p class="note">1. 上で どれかの モデルを 1回 ためす → 2. 機内モードに する → 3. この ページを 開きなおす → 4. 下の ボタン。保存ずみの モデルだけで 動けば 成功。</p>
+<div class="row"><button id="offline" class="primary">✈ 保存ずみの モデルで ためす</button></div><pre id="offres" hidden></pre></div>
+
+<h2>④ 結果</h2>
+<div class="card"><div class="row"><button id="copy" class="primary">📋 結果を コピー</button><button id="clearres">結果を リセット</button></div><pre id="res"></pre></div>
+</main>
+<script type="module">
+const LIB = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/lib/index.js';
+const MODELS = [
+  { id: 'gemma3-1b-it', mb: 711, why: 'いちばん 小さい' },
+  { id: 'Qwen2.5-0.5B-Instruct', mb: 945, why: '小さくて 速い' },
+  { id: 'Qwen3.5-0.8B', mb: 1629, why: '新しい 小型・日本語も' },
+  { id: 'Qwen2.5-1.5B-Instruct', mb: 1630, why: '日本語の 質と 速さの バランス' },
+  { id: 'gemma-2-2b-jpn-it', mb: 1895, why: '日本語むけに 調整' },
+  { id: 'Qwen3.5-2B', mb: 2245, why: 'いちばん 賢い(重い)' }];
+const PROMPTS = [
+  { k: 'NPC', sys: 'あなたは ファンタジーRPGの 宿屋の 主人です。子ども向けの やさしい 日本語で、1〜2文だけ 話します。', user: '記憶: 旅人ソラは やくそうを 9回 買って くれた。ソラは 3日 来なかった。いまの 気分: さびしい。ひさしぶりに 来た ソラに 声を かけて。' },
+  { k: '説明', sys: 'あなたは 小学生に ことばを 教える やさしい 先生です。日本語で 2文以内で 答えます。', user: '英語の "Where is the station?" の 意味と、文の つくりを 教えて。' },
+  { k: '自由行動', sys: 'あなたは RPGの 語り手です。日本語で 2文以内、こわすぎない 楽しい 結果を 書きます。', user: 'プレイヤーの 行動:「宿の 主人に 歌を うたって あげる」。どう なった?' }];
+const $ = s => document.querySelector(s), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const LS = 'kotoba-ailab';
+const R = (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } })();
+R.models = R.models || {};
+const keep = () => { try { localStorage.setItem(LS, JSON.stringify(R)); } catch (e) { } $('#res').textContent = JSON.stringify(R, null, 1); };
+let F16 = null, lib = null, engine = null;
+try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => { }); } catch (e) { }
+
+async function envCheck() {
+  const E = R.env = { t: new Date().toISOString(), ua: navigator.userAgent, webgpu: !!navigator.gpu, mem: navigator.deviceMemory || null, cores: navigator.hardwareConcurrency || null };
+  if (navigator.gpu) { try { const ad = await navigator.gpu.requestAdapter(); if (ad) { const i = ad.info || {}; E.gpu = [i.vendor, i.architecture, i.device, i.description].filter(Boolean).join(' / ') || '(名前 不明)'; E.f16 = ad.features.has('shader-f16'); E.maxBuffer = Math.round(ad.limits.maxBufferSize / 2 ** 20); E.maxStorage = Math.round(ad.limits.maxStorageBufferBindingSize / 2 ** 20); F16 = E.f16; } else E.gpu = null; } catch (e) { E.gpuErr = String(e.message || e); } }
+  try { const s = await navigator.storage.estimate(); E.quotaGB = +(s.quota / 2 ** 30).toFixed(1); E.usedMB = Math.round(s.usage / 2 ** 20); E.persisted = navigator.storage.persisted ? await navigator.storage.persisted() : null; } catch (e) { }
+  const yn = (v, a, b) => v ? '<span class="ok">' + a + '</span>' : '<span class="ng">' + b + '</span>';
+  $('#env').innerHTML = [
+    ['WebGPU', yn(E.webgpu && E.gpu !== null, 'つかえる ✓', 'つかえない ✗')],
+    ['GPU', esc(E.gpu || E.gpuErr || '―')],
+    ['半精度(f16)', E.f16 == null ? '―' : yn(E.f16, 'つかえる(速い モデル)', 'つかえない(f32 版を 使う)')],
+    ['1回に 取れる 大きさ', E.maxBuffer ? E.maxBuffer + ' MB' : '―'],
+    ['保存できる 容量', E.quotaGB ? E.quotaGB + ' GB(使用 ' + E.usedMB + ' MB)' : '―'],
+    ['消されにくい 保存', E.persisted == null ? '―' : yn(E.persisted, 'ON', 'OFF(下の ボタンで ON)')],
+    ['GPU メモリの 上限(実測)', R.memMB ? R.memMB + ' MB' + (R.memDone ? '' : '<span class="warn">(とちゅうで 止まった)</span>') : 'まだ']].map(([k, v]) => '<b>' + k + '</b><span>' + v + '</span>').join('');
+  if (!E.webgpu) $('#env').insertAdjacentHTML('afterend', '<p class="ng">この ブラウザでは WebGPU が 使えない。iPhone は iOS 26 以降の Safari で 使える。設定 → アプリ → Safari → 詳細 → 機能フラグ で WebGPU が OFF に なって いないか 見てね。</p>');
+  keep();
+}
+$('#persist').onclick = async () => { try { await navigator.storage.persist(); } catch (e) { } envCheck(); };
+$('#memtest').onclick = async () => {
+  if (!navigator.gpu) return; const btn = $('#memtest'); btn.disabled = true;
+  const ad = await navigator.gpu.requestAdapter(); const dev = await ad.requestDevice({ requiredLimits: { maxBufferSize: ad.limits.maxBufferSize, maxStorageBufferBindingSize: ad.limits.maxStorageBufferBindingSize } });
+  const step = Math.min(256 * 2 ** 20, ad.limits.maxBufferSize), bufs = []; let total = 0; R.memDone = false; R.memMB = 0; keep();
+  try { while (total < 6 * 2 ** 30) { dev.pushErrorScope('out-of-memory'); const b = dev.createBuffer({ size: step, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }); dev.queue.writeBuffer(b, 0, new Uint8Array(1024 * 1024)); await dev.queue.onSubmittedWorkDone(); const err = await dev.popErrorScope(); if (err) { b.destroy(); break; } bufs.push(b); total += step; R.memMB = Math.round(total / 2 ** 20); keep(); $('#memnote').textContent = 'はかって いる… ' + R.memMB + ' MB'; }
+    R.memDone = true; } catch (e) { R.memErr = String(e.message || e); }
+  bufs.forEach(b => b.destroy()); dev.destroy(); keep(); $('#memnote').textContent = 'GPU に 置けた 大きさ: 約 ' + R.memMB + ' MB(6GB で 打ち止め)'; btn.disabled = false; envCheck();
+};
+
+const mid = m => m.id + (F16 === false ? '-q4f32_1-MLC' : '-q4f16_1-MLC');
+async function getLib() { if (!lib) lib = await import(LIB); return lib; }
+function drawModels() {
+  $('#models').innerHTML = MODELS.map((m, i) => { const r = R.models[m.id];
+    return '<div class="card" id="m' + i + '"><div class="m-head"><b>' + esc(m.id) + '</b><small>約 ' + (m.mb / 1024).toFixed(1) + ' GB ・ ' + esc(m.why) + '</small></div>' +
+      (r ? '<div class="note">' + (r.err ? '<span class="ng">✗ ' + esc(r.err) + '</span>' : '読みこみ ' + r.loadS + '秒 ・ 書く 速さ ' + (r.tps || '―') + ' 文字/秒' + (r.decode ? '(' + r.decode + ' token/秒)' : '') + (r.heat ? ' ・ 1分後 ' + r.heat + ' token/秒' : '')) + '</div>' + (r.out || []).map(o => '<pre>【' + esc(o.k) + '】' + esc(o.text) + '</pre>').join('') : '') +
+      '<div class="bar"><i></i></div><div class="note st"></div><div class="row"><button class="primary" data-run="' + i + '">⬇ ダウンロードして ためす</button><button data-heat="' + i + '">🔥 1分 つづけて 書かせる</button><button data-del="' + i + '">🗑 けす</button></div></div>'; }).join('');
+}
+const strip = t => String(t || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
+async function ask(eng, p, id) {
+  const t0 = performance.now(); const r = await eng.chat.completions.create({ messages: [{ role: 'system', content: p.sys }, { role: 'user', content: p.user }], max_tokens: 160, temperature: 0.7, seed: 7, extra_body: /qwen3/i.test(id) ? { enable_thinking: false } : undefined });
+  const s = (performance.now() - t0) / 1000, text = strip(r.choices[0].message.content), ex = (r.usage && r.usage.extra) || {};
+  return { k: p.k, text, s: +s.toFixed(1), chars: text.length, decode: ex.decode_tokens_per_s ? +ex.decode_tokens_per_s.toFixed(1) : null };
+}
+async function load(i, el, cacheOnly) {
+  const m = MODELS[i], id = mid(m), L = await getLib();
+  if (cacheOnly && !(await L.hasModelInCache(id))) throw new Error('この モデルは まだ 保存されて いない');
+  if (engine) { try { await engine.unload(); } catch (e) { } engine = null; }
+  const t0 = performance.now();
+  engine = await L.CreateMLCEngine(id, { initProgressCallback: p => { if (!el) return; el.querySelector('.bar i').style.width = Math.round((p.progress || 0) * 100) + '%'; el.querySelector('.st').textContent = p.text || ''; } });
+  return { id, loadS: +((performance.now() - t0) / 1000).toFixed(1) };
+}
+async function run(i) {
+  const m = MODELS[i], el = $('#m' + i), btns = [...document.querySelectorAll('#models button')]; btns.forEach(b => b.disabled = true);
+  const r = R.models[m.id] = { id: mid(m), t: new Date().toISOString() }; keep();
+  try { const ld = await load(i, el); r.loadS = ld.loadS; el.querySelector('.st').textContent = '答えを 書いて いる…'; r.out = [];
+    for (const p of PROMPTS) { r.out.push(await ask(engine, p, r.id)); keep(); }
+    const tc = r.out.reduce((a, o) => a + o.chars, 0), ts = r.out.reduce((a, o) => a + o.s, 0); r.tps = +(tc / ts).toFixed(1); const d = r.out.map(o => o.decode).filter(Boolean); r.decode = d.length ? +(d.reduce((a, b) => a + b, 0) / d.length).toFixed(1) : null;
+  } catch (e) { r.err = String(e.message || e).slice(0, 200); }
+  keep(); drawModels();
+}
+async function heat(i) {
+  const m = MODELS[i], el = $('#m' + i), r = R.models[m.id] = R.models[m.id] || { id: mid(m) }; [...document.querySelectorAll('#models button')].forEach(b => b.disabled = true);
+  try { if (!engine || r.id !== mid(m) || !engine.__id || engine.__id !== r.id) { await load(i, el); engine.__id = r.id; }
+    const end = performance.now() + 60000; let last = null, n = 0; while (performance.now() < end) { const o = await ask(engine, PROMPTS[n++ % 3], r.id); last = o.decode; el.querySelector('.st').textContent = 'のこり ' + Math.max(0, Math.round((end - performance.now()) / 1000)) + '秒 ・ いま ' + (last || '―') + ' token/秒'; }
+    r.heat = last; r.heatN = n; } catch (e) { r.err = String(e.message || e).slice(0, 200); }
+  keep(); drawModels();
+}
+$('#models').onclick = async e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.run) await run(+b.dataset.run);
+  else if (b.dataset.heat) await heat(+b.dataset.heat);
+  else if (b.dataset.del) { const m = MODELS[+b.dataset.del]; try { const L = await getLib(); await L.deleteModelAllInfoInCache(mid(m)); } catch (x) { } delete R.models[m.id]; keep(); drawModels(); envCheck(); } };
+$('#offline').onclick = async () => {
+  const o = $('#offres'); o.hidden = false; o.textContent = '保存ずみの モデルを さがして いる…'; R.offline = { t: new Date().toISOString(), online: navigator.onLine };
+  try { const L = await getLib(); let hit = -1; for (let i = 0; i < MODELS.length; i++) if (await L.hasModelInCache(mid(MODELS[i]))) { hit = i; break; }
+    if (hit < 0) throw new Error('保存ずみの モデルが ない(先に ② で 1つ ためしてね)');
+    o.textContent = MODELS[hit].id + ' を 読みこみ中…'; const ld = await load(hit, null, true); const a = await ask(engine, PROMPTS[0], ld.id);
+    R.offline.ok = true; R.offline.model = ld.id; R.offline.text = a.text; o.textContent = '✓ 動いた(' + (navigator.onLine ? 'オンライン' : 'オフライン') + ')\n' + a.text;
+  } catch (e) { R.offline.ok = false; R.offline.err = String(e.message || e).slice(0, 200); o.textContent = '✗ ' + R.offline.err + (/import|fetch|load/i.test(R.offline.err) ? '\n(ページか 部品が 保存されて いない かも。一度 オンラインで この ページを 開いてから もう一度)' : ''); }
+  keep();
+};
+$('#copy').onclick = async () => { const t = JSON.stringify(R, null, 1); try { await navigator.clipboard.writeText(t); $('#copy').textContent = '✓ コピーした'; } catch (e) { const r = document.createRange(); r.selectNodeContents($('#res')); getSelection().removeAllRanges(); getSelection().addRange(r); $('#copy').textContent = '選択したので「コピー」して'; } };
+$('#clearres').onclick = () => { if (!confirm('結果を リセットする?(ダウンロードした モデルは 消えない)')) return; Object.keys(R).forEach(k => delete R[k]); R.models = {}; keep(); drawModels(); envCheck(); };
+window.__ailab = { R, MODELS, PROMPTS, mid };
+drawModels(); keep(); envCheck();
+</script>
+</body>
+</html>
