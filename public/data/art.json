@@ -1348,19 +1348,34 @@
   "2_308": "public/art/rpack/2_308.webp"
  },
  "side_bg": {
+  "ark": "public/art/side_bg/ark.webp",
+  "arkin": "public/art/side_bg/arkin.webp",
+  "clinic": "public/art/side_bg/clinic.webp",
+  "core": "public/art/side_bg/core.webp",
+  "dawn": "public/art/side_bg/dawn.webp",
+  "drone": "public/art/side_bg/drone.webp",
+  "farm": "public/art/side_bg/farm.webp",
   "gate": "public/art/side_bg/gate.webp",
   "hub0": "public/art/side_bg/hub0.webp",
   "hub1": "public/art/side_bg/hub1.webp",
   "hub2": "public/art/side_bg/hub2.webp",
+  "hub3": "public/art/side_bg/hub3.webp",
   "night": "public/art/side_bg/night.webp",
   "power": "public/art/side_bg/power.webp",
   "radio": "public/art/side_bg/radio.webp",
+  "relay": "public/art/side_bg/relay.webp",
+  "store": "public/art/side_bg/store.webp",
   "term": "public/art/side_bg/term.webp",
+  "tower": "public/art/side_bg/tower.webp",
   "wake": "public/art/side_bg/wake.webp",
-  "water": "public/art/side_bg/water.webp"
+  "water": "public/art/side_bg/water.webp",
+  "workshop": "public/art/side_bg/workshop.webp"
  },
  "side_ch": {
+  "aur": "public/art/side_ch/aur.webp",
   "gou": "public/art/side_ch/gou.webp",
+  "kai": "public/art/side_ch/kai.webp",
+  "mei": "public/art/side_ch/mei.webp",
   "noa": "public/art/side_ch/noa.webp",
   "rin": "public/art/side_ch/rin.webp",
   "robo": "public/art/side_ch/robo.webp"
@@ -1368,7 +1383,7 @@
  "stage": {
   "contest": "public/art/stage/contest.webp"
  },
- "updated_at": "2026-12-06T13:45:22Z",
+ "updated_at": "2026-12-06T15:13:43Z",
  "vehicles": {
   "plane_base": "public/art/vehicles/plane_base.webp",
   "plane_lamp": "public/art/vehicles/plane_lamp.webp",
