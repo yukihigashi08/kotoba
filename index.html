@@ -25008,7 +25008,7 @@ function drawGearOn(key, k, scale, t, o, layer) {
    ・起動時に 全キーを 点検(JSON が こわれて いないか)。こわれて いたら 自動バックアップから もどすか 聞く(もどすまで 自動バックアップは 止める)
    ・移行を 足す ときは MIG に { to: 版, name, run() } を 追加し、SAVE_VER を 上げる(development/DECISIONS.md にも 記録)
    ===================================================================== */
-const SAVE_VER = 6, SAVE_META = 'kotoba~meta';
+const SAVE_VER = 7, SAVE_META = 'kotoba~meta';
 const MIG = [
   { to: 2, name: '版番号の 導入(データの 形は そのまま)', run() { } },
 ];
@@ -25425,9 +25425,10 @@ try { window.__cg2b = { cgHist, cgHistAdd, cgStyBias, cgExplain, cgWatchUI, cgRe
    ・中身は PHASE 5 で sideRegister(id, async api => { ... }) で 入れる。いまは 各作の プロローグだけ */
 const SIDE_VER = 1, SIDE_SLOTS = 3;
 const SIDE_LIST = [
-  { id: 'civ', t: '🛰 再起動 ― ゼロからの 文明再建', g: '文明再建 × プログラミング × 探偵 × 諜報', d: '文明が 止まった 世界で、放棄された 基地を プログラムで 1つずつ 復旧する。ログを コードで しらべて 事件を 解き、傍受した 無線を コードで 解読する。' }
+  { id: 'civ', s: 'AIクリエーターズ・クエスト', t: '🛰 再起動 ― ゼロからの 文明再建', g: '文明再建 × プログラミング × 探偵 × 諜報', d: '文明が 止まった 世界で、放棄された 基地を プログラムで 1つずつ 復旧する。ログを コードで しらべて 事件を 解き、傍受した 無線を コードで 解読する。' }
 ];
-const SIDE_MIG = [];  /* 例: { to: 2, id: 'civ', f: d => { d.items = d.items || []; } } */
+const SIDE_MIG = [];
+const SIDE_INIT = {};  /* 作品ごとの 初期状態(空いた ところだけ 足す。あるものは 変えない) */  /* 例: { to: 2, id: 'civ', f: d => { d.items = d.items || []; } } */
 const SIDE_REG = {};
 function sideRegister(id, fn) { SIDE_REG[id] = fn; }
 function sideKey(id, slot) { return 'kotoba-side-' + id + '-' + slot; }
@@ -25458,26 +25459,29 @@ function sideSnap() { try { return JSON.stringify(S, (k, v) => SIDE_IGN.includes
 async function sideRun(id, slot) {
   const L = SIDE_LIST.find(x => x.id === id); if (!L) return;
   try { save(); } catch (e) { } const snap = sideSnap();
-  const d = sideLoad(id, slot) || sideNew(id, slot); sideSave(d); const t0 = Date.now(); window.__sideNow = { id, slot };
-  const api = { id, slot, d, title: L.t, save: () => { d.min = (d.min || 0) + Math.round((Date.now() - api._t) / 60000); api._t = Date.now(); return sideSave(d); }, _t: t0 };
+  const d = sideLoad(id, slot) || sideNew(id, slot); if (SIDE_INIT[id]) SIDE_INIT[id](d); sideSave(d); const t0 = Date.now(); window.__sideNow = { id, slot }; const prog0 = d.prog || 0;
+  travelMark({ in: { id, slot } });
+  const api = { id, slot, d, title: L.t, save: () => { d.min = (d.min || 0) + Math.round((Date.now() - api._t) / 60000); api._t = Date.now(); return sideSave(d); }, _t: t0, _next: null };
   try { await (SIDE_REG[id] || sidePrologue)(api); } catch (e) { errLog('side', '番外編 ' + id + ' の エラー: ' + (e && e.message), e && e.stack); }
-  api.save(); window.__sideNow = null;
+  api.save(); window.__sideNow = null; if ((d.prog || 0) > prog0) actLog(id, 'prog', (d.prog || 0) - prog0);
+  if (api._next && SIDE_LIST.some(x => x.id === api._next)) travelMark({ from: { id, slot }, to: api._next }); else { api._next = null; travelMark(null); }
   try { if (snap && sideSnap() !== snap) errLog('side', '番外編 ' + id + ' から もどったら 本編の データが 変わっていた'); } catch (e) { }
+  return api._next;
 }
 async function sideSlots(id) {
-  const L = SIDE_LIST.find(x => x.id === id);
+  let L = SIDE_LIST.find(x => x.id === id);
   for (;;) {
     const rows = []; for (let s = 0; s < SIDE_SLOTS; s++) { const d = sideLoad(id, s); rows.push(d ? '<button class="btn" data-act="p:' + s + '"><b>スロット ' + (s + 1) + ' ・ つづきから</b><small>進行 ' + (d.prog || 0) + ' ・ 最後に 遊んだ ' + sideDate(d.at) + ' ・ 遊んだ 時間 ' + (d.min || 0) + '分</small></button><button class="btn" data-act="x:' + s + '" style="font-size:13px">🗑 スロット ' + (s + 1) + ' を けす</button>' : '<button class="btn" data-act="p:' + s + '"><b>スロット ' + (s + 1) + ' ・ はじめから</b><small>あき</small></button>'); }
     const a = await waitAct('<h2>' + esc(L.t) + '</h2><p class="note">' + esc(L.g) + ' ― ' + esc(L.d) + '<br>セーブは 本編と べつ。番外編を 遊んでも 本編の きろくは 変わらない。</p><div class="list">' + rows.join('') + '</div><button class="btn primary" data-act="back">もどる</button>');
-    if (a === 'back') return;
+    if (a === 'back') { travelMark(null); return; }
     const s = +a.slice(2);
     if (a[0] === 'x') { const ok = await waitAct('<h2>スロット ' + (s + 1) + ' を けす?</h2><p class="note">' + esc(L.t) + ' の この スロットの きろくを けします。もとに もどせません(💾 バックアップを とって いれば もどせる)。</p><div class="list"><button class="btn" data-act="y">けす</button><button class="btn primary" data-act="n">やめる</button></div>'); if (ok === 'y') sideDel(id, s); continue; }
-    await sideRun(id, s); return 'played';
+    const nx = await sideRun(id, s); if (nx) { id = nx; L = SIDE_LIST.find(x => x.id === id); continue; } return 'played';
   }
 }
 async function sideMenu() {
   for (;;) {
-    const a = await waitAct('<h2>📚 番外編</h2><p class="note">本編とは べつの 物語。セーブも べつで、いつでも 本編へ もどれる。</p><div class="list">' + SIDE_LIST.map(L => { let n = 0; for (let s = 0; s < SIDE_SLOTS; s++) if (sideLoad(L.id, s)) n++; return '<button class="btn" data-act="s:' + L.id + '"><b>' + esc(L.t) + '</b><small>' + esc(L.g) + ' ・ ' + esc(L.d) + (n ? ' ・ セーブ ' + n : '') + (SIDE_REG[L.id] ? '' : ' ・ いまは プロローグ') + '</small></button>'; }).join('') + '</div><button class="btn primary" data-act="back">本編へ もどる</button>');
+    const a = await waitAct('<h2>📚 番外編</h2><p class="note">本編とは べつの 物語。セーブも べつで、いつでも 本編へ もどれる。</p><div class="list">' + SIDE_LIST.map(L => { let n = 0; for (let s = 0; s < SIDE_SLOTS; s++) if (sideLoad(L.id, s)) n++; return '<button class="btn" data-act="s:' + L.id + '"><b>' + esc(L.t) + '</b><small>' + (L.s ? '【' + esc(L.s) + '】 ' : '') + esc(L.g) + ' ・ ' + esc(L.d) + (n ? ' ・ セーブ ' + n : '') + (L.wip ? ' ・ ' + esc(L.wip) : SIDE_REG[L.id] ? '' : ' ・ いまは プロローグ') + '</small></button>'; }).join('') + '</div><button class="btn primary" data-act="back">本編へ もどる</button>');
     if (a === 'back') return; if ((await sideSlots(a.slice(2))) === 'played') return;
   }
 }
@@ -26058,7 +26062,8 @@ async function cvMain(api) {
   const C = cvState(api.d);
   for (;;) {
     const ep = C.st < 4 ? 1 : C.ep, done = ep > CV_LAST, p2 = ep > CV_P1, now = ep === 1 ? ['目覚め', '基地の 復旧(端末・電力・浄水)', '事件 ― 止まった 発電機', '傍受した 無線'][C.st] || '' : (CV_M[C.m] ? 'つぎの ミッション: ' + CV_M[C.m].t : '');
-    const a = await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🛰 再起動 ― ゼロからの 文明再建</h2><p class="note">' + (done ? '全' + CV_LAST + '話 クリア ― エンディング「' + esc(CV_END2[C.spy.game] || '') + '」' : (p2 ? '第2部「ゲームを つくる AI」 ' : C.spy.end ? '' : '') + cvEpName(ep) + '「' + CV_EPN[ep] + '」 ― ' + now) + '</p>' + (p2 ? cvAI(C) : '') + cvBase(C) + '<div class="list">' + (done ? '' : '<button class="btn primary" data-act="go">▶ 物語を すすめる</button>') + (C.spy.end ? '<button class="btn" data-act="end">🌅 第1部の エンディング</button>' : '') + (done ? '<button class="btn" data-act="end2">🎮 第2部の エンディング</button>' : '') + (p2 ? '<button class="btn" data-act="pc">🖥 自分の PC で やってみよう</button>' : '') + (C.m > 0 ? '<button class="btn" data-act="rep">🔁 クリアした ミッションに もう一度 挑戦(★を ねらう)</button>' : '') + '<button class="btn" data-act="log">📒 きろく</button><button class="btn primary" data-act="back">本編へ もどる</button></div>');
+    const a = await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🛰 再起動 ― ゼロからの 文明再建</h2><p class="note">' + (done ? '全' + CV_LAST + '話 クリア ― エンディング「' + esc(CV_END2[C.spy.game] || '') + '」' : (p2 ? '第2部「ゲームを つくる AI」 ' : C.spy.end ? '' : '') + cvEpName(ep) + '「' + CV_EPN[ep] + '」 ― ' + now) + '</p>' + (p2 ? cvAI(C) : '') + cvBase(C) + '<div class="list">' + (done ? '' : '<button class="btn primary" data-act="go">▶ 物語を すすめる</button>') + (C.spy.end ? '<button class="btn" data-act="end">🌅 第1部の エンディング</button>' : '') + (done ? '<button class="btn" data-act="end2">🎮 第2部の エンディング</button>' : '') + (p2 ? '<button class="btn" data-act="pc">🖥 自分の PC で やってみよう</button>' : '') + (C.m > 0 ? '<button class="btn" data-act="rep">🔁 クリアした ミッションに もう一度 挑戦(★を ねらう)</button>' : '') + '<button class="btn" data-act="log">📒 きろく</button><button class="btn" data-act="book">📖 依頼帳(本編・ほかの 番外編へ)</button><button class="btn primary" data-act="back">本編へ もどる</button></div>');
+    if (a === 'book') { if (await sideBook(api)) return; continue; }
     if (a === 'end') { await cvEnding(C); continue; } if (a === 'end2') { await cvEnding2(C); continue; } if (a === 'pc') { await cvGuide(C); continue; }
     if (a === 'back') return;
     if (a === 'rep') { const r = await waitAct('<h2>🔁 ミッションに もう一度 挑戦</h2><div class="list">' + CV_M.slice(0, C.m).map((M, i) => '<button class="btn" data-act="m' + i + '">' + esc(M.t) + (C.stars[M.id] ? ' ★' : '') + '</button>').join('') + '<button class="btn primary" data-act="back">もどる</button></div>'); if (r !== 'back') await cvMission(api, C, CV_M[+r.slice(1)], true); continue; }
@@ -26067,6 +26072,60 @@ async function cvMain(api) {
   }
 }
 sideRegister('civ', cvMain);
+/* ==== 第2弾 PHASE 1: 共通基盤(development/expansion2/PHASE0_REPORT.md 13・15章) ====
+   ・共通の 達成記録 'kotoba-act': 各ゲームが 本当に 完了した ときだけ「日付・ゲーム・種類・回数」を 書く(14日分)。ほかの セーブには さわらない
+   ・移動の しるし 'kotoba~travel': 番外編に 入る/移動する ときに 書き、ふつうに もどったら 消す。起動時に のこって いれば 依頼帳で つづきへ 案内
+   ・依頼帳は 本編・番外編の どこからでも 開ける(番外編から: 本編へ / ほかの 番外編へ / きょうの きろく)
+   ・CYBER DEFENDER: BLACK PROTOCOL を 番外編に 登録(初期状態だけ。物語は PHASE 5) */
+const ACT_KEY = 'kotoba-act', TRAVEL_KEY = 'kotoba~travel', ACT_DAYS = 14;
+function actDay(t) { const d = new Date(t || Date.now()); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function actRead() { let raw = null; try { raw = localStorage.getItem(ACT_KEY); } catch (e) { return { v: 1, d: {} }; } if (!raw) return { v: 1, d: {} };
+  try { const o = JSON.parse(raw); if (o && typeof o === 'object' && o.d && typeof o.d === 'object') return o; throw new Error('形が ちがう'); } catch (e) { saveCorrupt(ACT_KEY, e); return { v: 1, d: {} }; } }
+function actLog(game, kind, n) { if (!game || !kind) return; n = Math.max(1, Math.round(n || 1));
+  try { const A = actRead(), day = actDay(), D = A.d[day] || (A.d[day] = {}), k = game + ':' + kind; D[k] = (D[k] || 0) + n; Object.keys(A.d).sort().slice(0, -ACT_DAYS).forEach(x => delete A.d[x]); A.v = 1; localStorage.setItem(ACT_KEY, JSON.stringify(A)); }
+  catch (e) { errLog('act', '達成記録の 書きこみに 失敗: ' + e.message); } }
+function actToday(day) { return Object.assign({}, actRead().d[day || actDay()] || {}); }
+const ACT_GAME = { main: '🌳 本編', civ: '🛰 AIクリエーターズ・クエスト', cyber: '🛡 CYBER DEFENDER' };
+const ACT_NAME = { 'main:a': '問題に 答えた', 'main:q': '問題に 正解', 'main:win': '戦いに 勝った', 'main:kq': 'ことばの 出会い', 'civ:m': 'ミッション 完了', 'civ:prog': '物語を すすめた', 'cyber:prog': '物語を すすめた' };
+async function actScreen() {
+  const A = actRead(), days = Object.keys(A.d).sort().reverse(), today = actDay();
+  const box = day => { const D = A.d[day] || {}, ks = Object.keys(D).sort(); return '<div class="lt on"><b>' + (day === today ? 'きょう' : day.slice(5).replace('-', '/')) + '</b><small>' + (ks.length ? ks.map(k => esc((ACT_GAME[k.split(':')[0]] || k.split(':')[0]) + ' ' + (ACT_NAME[k] || k.split(':')[1])) + ' ×' + D[k]).join('<br>') : 'まだ ない') + '</small></div>'; };
+  await waitAct('<h2>📊 きょうの きろく</h2><p class="note">本編・番外編で 本当に できた ことだけを 数えて います(画面を 開いた だけ・移動した だけ では 数えない)。' + ACT_DAYS + '日分 のこります。デイリーミッションの 判定にも 使います(じゅんび中)。</p><div class="list">' + (days.includes(today) ? '' : box(today)) + days.map(box).join('') + '</div><button class="btn primary" data-act="back">もどる</button>');
+}
+function travelMark(o) { try { if (o) localStorage.setItem(TRAVEL_KEY, JSON.stringify(Object.assign({ at: Date.now() }, o))); else localStorage.removeItem(TRAVEL_KEY); } catch (e) { } }
+function travelRead() { try { const o = JSON.parse(localStorage.getItem(TRAVEL_KEY) || 'null'); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
+/* 起動時: 前回 番外編の とちゅうで 終わって いたら おぼえておく(依頼帳で 案内)。しるしは 消す */
+{ const t = travelRead(); if (t) { const o = t.in || t.to && { id: t.to }; if (o && SIDE_LIST.some(L => L.id === o.id)) window.__travelLeft = o; travelMark(null); } }
+async function sideBook(api) {
+  for (;;) {
+    const others = SIDE_LIST.filter(L => L.id !== api.id);
+    const a = await waitAct('<h2>📖 依頼帳</h2><p class="note">いまは 番外編「' + esc(api.title) + '」の スロット ' + (api.slot + 1) + '。本編・ほかの 番外編へ 行ける。いまの 進み具合を 保存して から 移動します(セーブは それぞれ べつ)。</p><div class="list"><button class="btn primary" data-act="main">🌳 本編へ もどる</button>' + others.map(L => '<button class="btn" data-act="t:' + L.id + '"><b>→ ' + esc(L.t) + '</b><small>' + (L.s ? '【' + esc(L.s) + '】 ' : '') + esc(L.g) + (L.wip ? ' ・ ' + esc(L.wip) : '') + '</small></button>').join('') + '<button class="btn" data-act="act">📊 きょうの きろく</button><button class="btn" data-act="back">もどる(この 番外編を つづける)</button></div>');
+    if (a === 'back') return null; if (a === 'act') { await actScreen(); continue; }
+    api.save(); if (a === 'main') return 'main';
+    api._next = a.slice(2); return 'go';
+  }
+}
+/* 本編の「本当に できた こと」を 記録 */
+{ const _fb = feedback; feedback = async function (q, ok) { try { if (q && q.lang) { actLog('main', 'a'); if (ok) actLog('main', 'q'); } } catch (e) { } return _fb.apply(this, arguments); }; }
+{ const _bt = battle; battle = async function () { const r = await _bt.apply(this, arguments); try { if (r === true) actLog('main', 'win'); } catch (e) { } return r; }; }
+{ const _kq = kqRun; kqRun = async function (ch) { const r = await _kq.apply(this, arguments); try { if (KQ[ch] && S.kq && S.kq[ch]) actLog('main', 'kq'); } catch (e) { } return r; }; }
+{ const _cm = cvMission; cvMission = async function () { const r = await _cm.apply(this, arguments); try { if (r === true) actLog('civ', 'm'); } catch (e) { } return r; }; }
+/* ---- CYBER DEFENDER: BLACK PROTOCOL(初期状態だけ・物語は PHASE 5) ---- */
+SIDE_LIST.push({ id: 'cyber', t: '🛡 CYBER DEFENDER: BLACK PROTOCOL', g: 'サイバーセキュリティ RPG × ネットワーク × フォレンジック', d: '2031年 NEO-CITY。サイバー防衛組織 A.E.G.I.S. の 新人オペレーターとして、謎の 組織 NULL の 攻撃に 立ち向かう。', wip: '物語は じゅんび中(初期状態だけ)' });
+const CY_INIT = { ep: 1, epName: 'THE FIRST BREACH', ch: 1, chName: '黒い雨が降る夜', op: 'OPERATOR 001', lv: 1, rank: 'ROOKIE', xp: 0, next: 100, case: 'NEXUS社侵入事件', firstOp: null };
+SIDE_INIT.cyber = d => { d.cy = d.cy || {}; Object.keys(CY_INIT).forEach(k => { if (!(k in d.cy)) d.cy[k] = CY_INIT[k]; }); };
+async function cyHub(api) {
+  const Y = api.d.cy;
+  for (;;) {
+    const row = (k, v) => '<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(0,255,170,.15);padding:3px 0"><span style="opacity:.7">' + k + '</span><b>' + esc(String(v)) + '</b></div>';
+    const a = await waitAct('<h2>🛡 CYBER DEFENDER: BLACK PROTOCOL</h2><div style="background:#050b10;border:1px solid #0fa;border-radius:8px;padding:10px;font:13px/1.6 ui-monospace,Menlo,monospace;color:#9fffe0"><div style="color:#0fa">&gt; A.E.G.I.S. TERMINAL ― NEO-CITY 2031</div>' + row('EPISODE 0' + Y.ep, Y.epName) + row('第' + Y.ch + '章', '「' + Y.chName + '」') + row('OPERATOR', Y.op) + row('LEVEL', 'Lv' + Y.lv + ' ' + Y.rank) + row('XP', Y.xp + ' / ' + Y.next) + row('CASE', Y.case) + row('最初の 作戦', Y.firstOp || '未決定') + '</div><p class="note">この 番外編の 物語・調査・解析・戦闘は じゅんび中です(PHASE 5)。いまの 状態は この スロットに 保存されて いて、物語が 出たら ここから 始まります。<br>学ぶ ことは 模擬ログ・模擬パケットだけで 行い、本物の 攻撃や マルウェアは 使いません。</p><div class="list"><button class="btn" data-act="book">📖 依頼帳(本編・ほかの 番外編へ)</button><button class="btn primary" data-act="back">本編へ もどる</button></div>');
+    if (a === 'back') return; if (a === 'book') { if (await sideBook(api)) return; }
+  }
+}
+sideRegister('cyber', cyHub);
+try { window.__act = { log: actLog, read: actRead, today: actToday, day: actDay, screen: actScreen, travel: travelRead, left: () => window.__travelLeft || null }; } catch (e) { }
+/* 版7: 第2弾の 枠(世界史・パズル・くらし・お金・デイリー)。中身は 各 PHASE で 入れる */
+MIG.push({ to: 7, name: '第2弾の 枠(世界史・パズル・くらし・お金・デイリー)', run() { ['wh', 'jig', 'life', 'money', 'daily'].forEach(k => { if (!S[k] || typeof S[k] !== 'object') S[k] = {}; }); save(); } });
 try { window.__py = { run: pyRun, norm: pyNorm, M: CV_M, build: cvBuild, slots: cvSlots, envOf: cvEnv }; } catch (e) { }
 /* テスト用(tests/smoke.cjs): セーブの 確認・状態の 参照 */
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
@@ -26477,8 +26536,8 @@ async function supdBook() { for (;;) { const U = (SUPD.d && SUPD.d.updates) || [
   if (a === 'back') return; const u = U.find(x => 'u:' + x.id === a); if (u) await supdPlay(u); } }
 window.__supd = { book: () => supdBook(), d: () => SUPD.d };
 { const _qb = questBook; questBook = async function () { for (;;) { const nNew = Object.keys(CQ).filter(cqHave).filter(id => { const st = cqState(id), s = CQ[id].steps[st.s]; return s && (!st.on || st.n >= s[2].n); }).length;
-  const a = await waitAct('<h2>依頼帳</h2><div class="list">' + (SUPD.d && SUPD.d.updates && SUPD.d.updates.length ? '<button class="btn primary" data-act="upd">📰 アップデートの 物語(' + SUPD.d.updates.length + ')</button>' : '') + '<button class="btn primary" data-act="town">町の 人の 依頼</button><button class="btn primary" data-act="side">📚 番外編<small>再起動 ― ゼロからの 文明再建(プログラムで 基地を 復旧・探偵・諜報。本編と べつの 物語・セーブも べつ)</small></button><button class="btn primary" data-act="cq">なかまの 物語(サブクエスト)' + (nNew ? ' <small>' + nNew + '件 すすめられる</small>' : '') + '</button>' + ((S.allies || []).length ? '<button class="btn" data-act="al">🤝 ともだちに なった ボス(' + S.allies.length + ')</button>' : '') + ((S.branches || []).length ? '<button class="btn" data-act="br">📜 あなたが 選んだ 物語(分岐 ' + S.branches.length + ')</button>' : '') + '</div><button class="btn" data-act="back">もどる</button>');
-  if (a === 'back') return; if (a === 'side') await sideMenu(); if (a === 'upd') await supdBook(); if (a === 'town') await _qb(); if (a === 'cq') await cqBook(); if (a === 'br') await waitAct('<h2>📜 あなたが 選んだ 物語</h2><div class="list">' + S.branches.slice().reverse().map(x => '<div class="lt on"><b>第' + x.ch + '章 ・ ' + x.s.replace(/[<>&]/g, '') + '</b><small>' + x.sit.replace(/[<>&]/g, '') + ' → 「' + x.t.replace(/[<>&]/g, '') + '」</small></div>').join('') + '</div><button class="btn primary" data-act="n">もどる</button>'); if (a === 'al') await waitAct('<h2>🤝 ともだちに なった ボス</h2><div class="list">' + S.allies.map(x => '<div class="lt on"><b>' + x.n + '</b><small>第' + x.ch + '章 ・ 「' + x.t + '」</small></div>').join('') + '</div><button class="btn primary" data-act="n">もどる</button>'); } }; }
+  const a = await waitAct('<h2>依頼帳</h2><div class="list">' + (SUPD.d && SUPD.d.updates && SUPD.d.updates.length ? '<button class="btn primary" data-act="upd">📰 アップデートの 物語(' + SUPD.d.updates.length + ')</button>' : '') + '<button class="btn primary" data-act="town">町の 人の 依頼</button>' + (window.__travelLeft ? '<button class="btn primary" data-act="resume">▶ 前回の つづき: ' + esc((SIDE_LIST.find(L => L.id === window.__travelLeft.id) || {}).t || '') + (window.__travelLeft.slot != null ? ' スロット ' + (window.__travelLeft.slot + 1) : '') + '<small>前回は 番外編の とちゅうで 終わりました。データは 保存されて います</small></button>' : '') + '<button class="btn primary" data-act="side">📚 番外編<small>AIクリエーターズ・クエスト(再起動)・CYBER DEFENDER ― 本編と べつの 物語・セーブも べつ</small></button><button class="btn" data-act="act">📊 きょうの きろく</button><button class="btn primary" data-act="cq">なかまの 物語(サブクエスト)' + (nNew ? ' <small>' + nNew + '件 すすめられる</small>' : '') + '</button>' + ((S.allies || []).length ? '<button class="btn" data-act="al">🤝 ともだちに なった ボス(' + S.allies.length + ')</button>' : '') + ((S.branches || []).length ? '<button class="btn" data-act="br">📜 あなたが 選んだ 物語(分岐 ' + S.branches.length + ')</button>' : '') + '</div><button class="btn" data-act="back">もどる</button>');
+  if (a === 'back') return; if (a === 'act') await actScreen(); if (a === 'resume') { const t = window.__travelLeft; window.__travelLeft = null; if (t) { const nx = t.slot != null && sideLoad(t.id, t.slot) ? await sideRun(t.id, t.slot) : t.id; if (nx) await sideSlots(nx); } } if (a === 'side') await sideMenu(); if (a === 'upd') await supdBook(); if (a === 'town') await _qb(); if (a === 'cq') await cqBook(); if (a === 'br') await waitAct('<h2>📜 あなたが 選んだ 物語</h2><div class="list">' + S.branches.slice().reverse().map(x => '<div class="lt on"><b>第' + x.ch + '章 ・ ' + x.s.replace(/[<>&]/g, '') + '</b><small>' + x.sit.replace(/[<>&]/g, '') + ' → 「' + x.t.replace(/[<>&]/g, '') + '」</small></div>').join('') + '</div><button class="btn primary" data-act="n">もどる</button>'); if (a === 'al') await waitAct('<h2>🤝 ともだちに なった ボス</h2><div class="list">' + S.allies.map(x => '<div class="lt on"><b>' + x.n + '</b><small>第' + x.ch + '章 ・ 「' + x.t + '」</small></div>').join('') + '</div><button class="btn primary" data-act="n">もどる</button>'); } }; }
 /* ---- V120: 優勝デッキの デッキレシピ(全カード)/ 自分の 場を 見やすく ---- */
 function cgRecipeHTML(g, x, esc) {
   const cnt = {}; (x.main || []).forEach(id => { cnt[id] = (cnt[id] || 0) + 1; }); const ex = {}; (x.extra || []).forEach(id => { ex[id] = (ex[id] || 0) + 1; });
