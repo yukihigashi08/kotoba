@@ -9218,22 +9218,26 @@ async function bugBattle(mineB, foeB) {
   let out = null;
   await casRun(O => {
     const BO = BUG_OPT || {}; BUG_OPT = null; /* 育成(レベル・ふりわけ・特性)と モードの 設定 */
-    const mk = (b, g, hp0, mul) => { const mx = Math.round((bugHp(b) + ((g && g.hp) || 0) * 8) * (mul || 1)); return { b, g: g || null, hp: hp0 != null ? Math.max(1, Math.min(mx, hp0)) : mx, max: mx, guard: 0, boost: 0, poison: 0, stun: 0, ox: 0, oy: 0, sh: 0, flash: 0, ax: 0, kb: 0, lift: 0, ph: Math.random() * 6, nudge: 0 }; };
+    const mk = (b, g, hp0, mul) => { const mx = Math.round((bugHp(b) + ((g && g.hp) || 0) * 8) * (mul || 1)); return { b, g: g || null, hp: hp0 != null ? Math.max(1, Math.min(mx, hp0)) : mx, max: mx, guard: 0, boost: 0, poison: 0, stun: 0, ox: 0, oy: 0, sh: 0, flash: 0, ax: 0, kb: 0, lift: 0, ph: Math.random() * 6, nudge: 0, en: 40, ct: [0, 0, 0], paraH: -1, paraT: 0, bleed: 0, area: 0 }; };
     const Y = mk(mineB, BO.y, BO.yHp), F = mk(foeB, BO.f, BO.fHp, BO.fMul); let bfx = [], dust = [], log = ['カードを セット中…'], phase = 'scan', scan = 0, busy = true, hands = null, turn = 0, pops = [], banner = '';
     const say = s => { log.push(s); if (log.length > 3) log.shift(); };
-    const mvOf = (f, h) => { const m = bugMvG(f.b, h, f.g); return { n: m.n, p: m.p * 1.6 * (1 + .18 * f.b.rar) * bugPowMul(f, h), e: m.e }; }; /* わざの 威力を 強化(1.6倍) */
+    const mvOf = (f, h) => bugMvFull(f, h); /* 威力・気力・CT・技ごとの 強化(V154) */
     const pop = (f, txt, col) => pops.push({ f, txt, col, t: 0 });
     const hit = async (att, def, mv, side) => {
       say(att.b.name + ' の ' + mv.n + '!'); const dir = side === 'y' ? -1 : 1;
       att.lift = .5; for (let i = 1; i <= 8; i++) { att.ax = 78 * i / 8; await sleep(16); } sfx('hit'); att.lift = -.15;
-      let dmg = 0, n = mv.e === 'multi2' ? 2 : mv.e === 'multi3' ? 3 : 1, crit = false;
+      const dodge = Math.max(0, Math.min(15, bugSpd(def) - bugSpd(att))); /* すばやさの 差で 回避 */
+      if (rndI(100) < dodge) { say(def.b.name + ' は すばやく かわした!'); pop(def, 'MISS', '#9ad8ff'); def.ax = -12; await sleep(250); def.ax = 0; att.lift = 0; for (let i = 8; i >= 0; i--) { att.ax = 78 * i / 8; await sleep(14); } att.ax = 0; return; }
+      let dmg = 0, n = (mv.e === 'multi2' ? 2 : mv.e === 'multi3' ? 3 : 1) + (mv.fx >= 3 && /multi/.test(mv.e) ? 1 : 0), crit = false;
       for (let k = 0; k < n; k++) {
         let d = mv.p / (n > 1 ? n * .75 : 1) * (att.boost ? 1.4 : 1) * (.9 + rndI(21) / 100); if ((mv.e === 'crit' && rndI(100) < 35) || rndI(100) < bugCritP(att)) { d *= 1.7; crit = true; }
         if (bugHasT(att, 'first') && !att._first) { d *= 1.5; } if (bugHasT(def, 'wall') && !def._wall) { d *= .5; def._wall = 1; }
-        if (def.guard && mv.e !== 'pierce' && !bugHasT(att, 'pierce')) d *= .5; d *= bugDefMul(def); d = Math.round(d); dmg += d; def.hp = Math.max(0, def.hp - d);
+        if (def.guard && mv.e !== 'pierce' && !bugHasT(att, 'pierce') && !(mv.fx >= 3 && !mv.e)) d *= .5; d *= bugDefMul(def); d = Math.round(d); dmg += d; def.hp = Math.max(0, def.hp - d);
         if (def.hp <= 0 && bugHasT(def, 'guts') && !def._guts) { def._guts = 1; def.hp = 1; say(def.b.name + ' は こんじょうで もちこたえた!'); } def.sh = 9; def.kb = 30; def.flash = .25; bfx.push({ x: 180 + (side === 'y' ? 14 : -14), y: 300, t: 0, big: crit || d >= 20, col: crit ? '#ffd23a' : mv.e === 'pierce' ? '#8ad0ff' : mv.e === 'poison' ? '#b06aff' : '#ff9a4a', sp: Array.from({ length: 22 }, () => ({ a: Math.random() * TAU, v: 60 + Math.random() * 180, s: 2 + Math.random() * 3 })) }); pop(def, (crit ? '会心 ' : '') + d, crit ? '#ffd23a' : '#fff'); O.shake = crit ? 12 : 7; await sleep(190);
       }
       att.boost = 0; def.guard = 0; att._first = 1;
+      if (mv.fx && def.hp > 0) { const ch = mv.fx * 12; if (mv.h === 0 && rndI(100) < ch) { def.paraH = rndI(3); def.paraT = 2; say(def.b.name + ' は まひして ' + JHAND[def.paraH] + ' が 出せない!'); } if (mv.h === 1 && rndI(100) < ch) { def.bleed = 3; say(def.b.name + ' に きずが ついた!'); } }
+      if (mv.area && dmg > 0) att.area += Math.round(dmg * .25); /* 範囲: かちぬきで 次の 相手にも */
       if (bugHasT(att, 'vamp') && dmg > 0) { const h3 = Math.max(1, Math.round(dmg * .15)); att.hp = Math.min(att.max, att.hp + h3); pop(att, '+' + h3, '#7aff9a'); }
       if (mv.e === 'stun') { def.stun = 1; say(def.b.name + ' は ひるんだ!'); } if (mv.e === 'drain') { const h2 = Math.round(dmg * .5); att.hp = Math.min(att.max, att.hp + h2); pop(att, '+' + h2, '#7aff9a'); } if (mv.e === 'poison' && !bugHasT(def, 'tough')) { def.poison = 3 + (bugHasT(att, 'venom') ? 2 : 0); say('どくに おかされた!'); } if (mv.e === 'recoil') { const r = Math.round(dmg * .2); att.hp = Math.max(1, att.hp - r); pop(att, '-' + r, '#ff7a7a'); }
       att.lift = 0; for (let i = 8; i >= 0; i--) { att.ax = 78 * i / 8; await sleep(14); } att.ax = 0;
@@ -9245,18 +9249,23 @@ async function bugBattle(mineB, foeB) {
     };
     const doMove = async (att, def, h, side) => {
       if (att.stun) { att.stun = 0; say(att.b.name + ' は ひるんで うごけない!'); await sleep(600); return; }
-      const mv = mvOf(att, h); const U = mv.e === 'heal2' || (mv.e === 'guard' && mv.p < 10) || (mv.e === 'boost' && mv.p < 10) || (mv.e === 'heal' && mv.p < 10);
+      let mv = mvOf(att, h);
+      if (att.ct[h] > 0) { say(mv.n + ' は まだ つかえない(のこり ' + att.ct[h] + 'ターン)… ふつうの こうげき!'); mv = { n: 'ふつうの こうげき', p: 12 * (1 + .18 * att.b.rar), e: '', fx: 0, h, area: false, cost: 0, ct: 0 }; }
+      else { if (att.en < mv.cost) { say('きりょく ぶそく! いりょくが おちた'); mv = Object.assign({}, mv, { p: mv.p * .6 }); att.en = 0; } else att.en -= mv.cost; if (mv.ct) att.ct[h] = mv.ct + 1; if (att === Y) bugMvUse(Y.g, mv.key); }
+      const U = mv.e === 'heal2' || (mv.e === 'guard' && mv.p < 10) || (mv.e === 'boost' && mv.p < 10) || (mv.e === 'heal' && mv.p < 10);
       if (U) await utility(att, mv); else { await hit(att, def, mv, side); if (mv.e === 'heal') { const h2 = Math.round(att.max * .1); att.hp = Math.min(att.max, att.hp + h2); pop(att, '+' + h2, '#7aff9a'); } if (mv.e === 'guard') att.guard = 1; if (mv.e === 'boost') att.boost = 1; }
     };
-    const poisonTick = async f => { if (f.poison > 0 && f.hp > 0) { f.poison--; const d = 6; f.hp = Math.max(0, f.hp - d); pop(f, d + '(どく)', '#c87aff'); f.sh = 5; await sleep(400); } };
+    const poisonTick = async f => { if (f.poison > 0 && f.hp > 0) { f.poison--; const d = 6; f.hp = Math.max(0, f.hp - d); pop(f, d + '(どく)', '#c87aff'); f.sh = 5; await sleep(400); } if (f.bleed > 0 && f.hp > 0) { f.bleed--; const d = 5; f.hp = Math.max(0, f.hp - d); pop(f, d + '(きず)', '#ff7a7a'); f.sh = 4; await sleep(350); } };
     const play = async h => {
-      if (busy) return; busy = true; const fh = rndI(3); hands = [h, fh]; sfx('hit'); await sleep(900);
+      if (busy) return; if (Y.paraT > 0 && Y.paraH === h) { say('まひして ' + JHAND[h] + ' は 出せない!'); return; } busy = true; const fh = bugAIHand(F); hands = [h, fh]; sfx('hit'); await sleep(900);
+      [Y, F].forEach(f => { f.ct = f.ct.map(x => Math.max(0, x - 1)); });
       const r = (h - fh + 3) % 3; // 0 あいこ, 1: you=h, foe=fh: you win if (h - fh +3)%3===2? グー(0) beats チョキ(1): (0-1+3)%3=2
-      if (r === 0) { say('あいこ! ぶつかりあった!'); Y.hp = Math.max(1, Y.hp - 5); F.hp = Math.max(1, F.hp - 5); pop(Y, '5', '#fff'); pop(F, '5', '#fff'); [[Y, F], [F, Y]].forEach(([a1, d1]) => { if (bugHasT(a1, 'counter')) { d1.hp = Math.max(1, d1.hp - 12); pop(d1, '12', '#ffd23a'); say(a1.b.name + ' の カウンター!'); } }); Y.sh = F.sh = 6; Y.kb = F.kb = 26; bfx.push({ x: 180, y: 300, t: 0 }); O.shake = 6; await sleep(700); }
+      if (r === 0) { say('あいこ! ぶつかりあった!'); Y.hp = Math.max(1, Y.hp - 5); F.hp = Math.max(1, F.hp - 5); pop(Y, '5', '#fff'); pop(F, '5', '#fff'); [[Y, F], [F, Y]].forEach(([a1, d1]) => { if (bugHasT(a1, 'counter')) { d1.hp = Math.max(1, d1.hp - 12); pop(d1, '12', '#ffd23a'); say(a1.b.name + ' の カウンター!'); } }); const sd = bugSpd(Y) - bugSpd(F); if (Math.abs(sd) >= 2) { const fa = sd > 0 ? Y : F, sl = sd > 0 ? F : Y; sl.hp = Math.max(1, sl.hp - 6); pop(sl, '6', '#9ad8ff'); say(fa.b.name + ' が すばやく 一撃!'); } Y.sh = F.sh = 6; Y.kb = F.kb = 26; bfx.push({ x: 180, y: 300, t: 0 }); O.shake = 6; await sleep(700); }
       else if (r === 2) { say('じゃんけん かち!'); if (Y.g) Y.g.use[h] = (Y.g.use[h] || 0) + 1; await doMove(Y, F, h, 'y'); } else { say('じゃんけん まけ…'); await doMove(F, Y, fh, 'f'); }
       await poisonTick(Y); await poisonTick(F); turn++;
+      [Y, F].forEach(f => { f.paraT = Math.max(0, f.paraT - 1); }); Y.en = Math.min(100, Y.en + 20 + (r === 1 ? 10 : 0)); F.en = Math.min(100, F.en + 20 + (r === 2 ? 10 : 0));
       hands = null;
-      if (F.hp <= 0 || Y.hp <= 0 || turn >= 25) { const w = F.hp <= 0 ? true : Y.hp <= 0 ? false : Y.hp / Y.max >= F.hp / F.max; BUG_END = { yHp: Y.hp, fHp: F.hp }; banner = w ? 'YOU WIN!' : 'YOU LOSE…'; sfx(w ? 'lv' : 'ng'); out = w; if (w) coinShower(O, 40, 30, 330); await sleep(2600); O.exit(); return; }
+      if (F.hp <= 0 || Y.hp <= 0 || turn >= 25) { const w = F.hp <= 0 ? true : Y.hp <= 0 ? false : Y.hp / Y.max >= F.hp / F.max; BUG_END = { yHp: Y.hp, fHp: F.hp, splash: Y.area }; banner = w ? 'YOU WIN!' : 'YOU LOSE…'; sfx(w ? 'lv' : 'ng'); out = w; if (w) coinShower(O, 40, 30, 330); await sleep(2600); O.exit(); return; }
       busy = false; say('じゃんけん…ぽん!');
     };
     (async () => { for (let i = 0; i < 30; i++) { scan = i / 30; await sleep(40); } phase = 'fight'; say(foeB.name + ' が あらわれた!'); await sleep(900); busy = false; say('じゃんけんで わざを きめよう!'); })();
@@ -9267,6 +9276,7 @@ async function bugBattle(mineB, foeB) {
       [F, Y].forEach(f => { f.sh = Math.max(0, f.sh - dt * 30); f.flash = Math.max(0, f.flash - dt); f.kb = Math.max(0, f.kb - dt * 70); });
       bar(10, 44, 160, Y, '#58d868'); ctext(c, (Y.g ? 'Lv' + Y.g.lv + ' ' : '') + mineB.name, 10, 72, 11, '#fff', 'left', 800, '#000'); bar(190, 44, 160, F, '#e8684a'); ctext(c, (F.g ? 'Lv' + F.g.lv + ' ' : '') + foeB.name, 350, 72, 11, '#fff', 'right', 800, '#000');
       if (BO.tag) ctext(c, BO.tag, 180, 88, 11, '#ffd23a', 'center', 900, '#000');
+      [[Y, 10], [F, 190]].forEach(([f, x]) => { c.fillStyle = 'rgba(0,0,0,.6)'; rr(c, x, 80, 160, 7, 3); c.fill(); c.fillStyle = '#5ac8ff'; rr(c, x, 80, 160 * f.en / 100, 7, 3); c.fill(); ctext(c, '気力 ' + Math.round(f.en) + (f.paraT > 0 ? ' ・ まひ' : '') + (f.bleed > 0 ? ' ・ きず' : ''), x + (f === Y ? 0 : 160), 95, 9, '#bfe8ff', f === Y ? 'left' : 'right', 800, '#000'); });
       const nowT = t;
       const dr = (f, cx, face) => { const idle = phase === 'fight' && !busy && f.hp > 0; const sw = Math.sin(nowT * 1.7 + f.ph) * 7, fe = Math.max(0, Math.sin(nowT * .9 + f.ph * 2.3)), nud = idle ? fe * fe * 22 : 0;
         const x = cx + face * (f.ax + nud) - face * f.kb + (idle ? -face * sw * .5 : 0) + (Math.random() - .5) * f.sh, lift = f.lift + (idle ? .1 + .08 * Math.sin(nowT * 2.2 + f.ph) + fe * .22 : .05), tilt = (f.ax > 0 ? -.07 : 0) + Math.sin(nowT * 2.2 + f.ph) * .02 + (f.hp <= 0 ? .5 * face : 0);
@@ -9281,9 +9291,9 @@ async function bugBattle(mineB, foeB) {
       // ログ
       c.fillStyle = 'rgba(0,0,0,.6)'; rr(c, 10, 440 + 20, 340, 62, 10); c.fill(); log.slice(-3).forEach((s, i) => ctext(c, s, 22, 474 + i * 17 - 8, 12, i === log.slice(-3).length - 1 ? '#fff' : '#b8c0b0', 'left', 700));
       // じゃんけんボタン
-      [0, 1, 2].forEach(h => { const m = mvOf(Y, h); cbtn(O, 10 + h * 116, 590 - 22, 108, 70, JHAND[h], () => play(h), { col: ['#ffe9a0', '#e89a1a'], size: 30, off: busy, r: 12 }); ctext(c, m.n + (m.p ? '' : ''), 10 + h * 116 + 54, 590 + 40, 10, '#fff', 'center', 800, '#000'); });
+      [0, 1, 2].forEach(h => { const m = mvOf(Y, h), seal = Y.paraT > 0 && Y.paraH === h; cbtn(O, 10 + h * 116, 590 - 22, 108, 70, JHAND[h], () => play(h), { col: Y.ct[h] > 0 ? ['#c8c8d0', '#8a8a98'] : ['#ffe9a0', '#e89a1a'], size: 30, off: busy || seal, r: 12 }); ctext(c, m.n, 10 + h * 116 + 54, 590 + 32, 10, '#fff', 'center', 800, '#000'); ctext(c, seal ? 'まひ' : Y.ct[h] > 0 ? 'CT あと' + Y.ct[h] : '気力' + m.cost + (Y.en < m.cost ? '(不足)' : ''), 10 + h * 116 + 54, 568 + 10, 10, seal ? '#ff9a9a' : Y.ct[h] > 0 ? '#ddd' : Y.en < m.cost ? '#ffb07a' : '#bfe8ff', 'center', 800, '#000'); });
       if (banner) { c.save(); c.translate(180, 300); const s = 1 + .1 * Math.sin(t * 12); c.scale(s, s); c.font = '900 38px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeStyle = '#300'; c.strokeText(banner, 0, 0); c.fillStyle = '#ffe866'; c.fillText(banner, 0, 0); c.restore(); }
-      cbtn(O, 280, 92, 72, 26, '× にげる', () => { out = 'quit'; O.exit(); }, { col: ['#b0a8d8', '#6a60a0'], tc: '#fff', size: 11, r: 8, glow: 'rgba(0,0,0,0)' });
+      cbtn(O, 280, 104, 72, 26, '× にげる', () => { out = 'quit'; O.exit(); }, { col: ['#b0a8d8', '#6a60a0'], tc: '#fff', size: 11, r: 8, glow: 'rgba(0,0,0,0)' });
       drawParts(O, dt);
     };
   });
@@ -24753,7 +24763,7 @@ const bugDefIdx = (b, h) => (b.id * (h === 0 ? 3 : h === 1 ? 5 : 7) + h * 2 + (h
 const BUG_TR = { guts: ['こんじょう', 'たおれる こうげきを 1回だけ HP1で たえる'], rage: ['いかり', 'HPが 半分 以下で わざの 威力 1.3倍'], first: ['せんせい', '最初の こうげきの 威力 1.5倍'], wall: ['てっぺき', '最初に うける ダメージが 半分'], counter: ['カウンター', 'あいこの とき 相手に 12ダメージ'], vamp: ['きゅうけつ', '与えた ダメージの 15%を 回復'], pierce: ['かんつう', '相手の ガードを むしして ダメージ'], luck: ['きょううん', 'クリティカル率 +10%'], tough: ['ふくつ', 'どくに ならない'], venom: ['もうどく', 'あたえる どくが 2ターン 長い'] };
 function bugG(id) {
   const B = bugS(), G = (B.grow = B.grow || {}); const b = BUGS[id];
-  if (!G[id]) G[id] = { lv: 1, exp: 0, sp: 0, hp: 0, pow: 0, def: 0, crit: 0, hand: [0, 0, 0], use: [0, 0, 0], tr: [], learn: [0, 1, 2].map(h => [bugDefIdx(b, h)]), mv: [0, 1, 2].map(h => bugDefIdx(b, h)), pend: [] };
+  if (!G[id]) G[id] = { lv: 1, exp: 0, sp: 0, spd: 0, mu: {}, mp: {}, mpUse: {}, hp: 0, pow: 0, def: 0, crit: 0, hand: [0, 0, 0], use: [0, 0, 0], tr: [], learn: [0, 1, 2].map(h => [bugDefIdx(b, h)]), mv: [0, 1, 2].map(h => bugDefIdx(b, h)), pend: [] };
   return G[id];
 }
 const bugExpNeed = lv => 30 + lv * 22;
@@ -24798,18 +24808,19 @@ async function bugTrainOne(b) {
     const g = bugG(b.id);
     if (g.pend.length) { const k = g.pend.shift(); if (k === 'trait') await bugPickTrait(b, g); else await bugPickMove(b, g); save(); continue; }
     const hand = h => { const m = bugMvG(b, h, g); return JHAND[h] + ' ' + m.n + ' <small>威力' + Math.round(m.p * 1.6 * (1 + .18 * b.rar) * (1 + .04 * g.pow) * (1 + .06 * g.hand[h] + bugMast(g, h))) + ' / 熟練 +' + Math.round(bugMast(g, h) * 100) + '%</small>'; };
-    const st = [['hp', 'HP', '+8'], ['pow', 'パワー', '+4%'], ['def', 'ガード', '-3%'], ['crit', 'クリティカル', '+2%']];
+    const st = [['hp', 'HP', '+8'], ['pow', 'パワー', '+4%'], ['def', 'ガード', '-3%'], ['crit', 'クリティカル', '+2%'], ['spd', 'すばやさ', '+2']]; g.spd = g.spd || 0;
     const dup = (B.own[b.id] || 1) - 1;
-    const a = await waitAct('<h2>' + b.name + ' <small>Lv' + g.lv + '</small></h2><div style="display:flex;gap:8px"><div style="width:38%">' + bugImg(b.id) + '</div><div style="flex:1;font-size:13px;line-height:1.6">経験値 ' + g.exp + ' / ' + bugExpNeed(g.lv) + '<br>強化ポイント <b style="color:#ffd23a">' + g.sp + '</b><br>HP ' + (bugHp(b) + g.hp * 8) + ' ・ パワー +' + g.pow * 4 + '%<br>ガード -' + Math.min(50, g.def * 3) + '% ・ クリティカル ' + (g.crit * 2) + '%<br>特性: ' + (g.tr.length ? g.tr.map(t => BUG_TR[t][0]).join('・') : 'なし') + '</div></div>'
+    const a = await waitAct('<h2>' + b.name + ' <small>Lv' + g.lv + '</small></h2><div style="display:flex;gap:8px"><div style="width:38%">' + bugImg(b.id) + '</div><div style="flex:1;font-size:13px;line-height:1.6">経験値 ' + g.exp + ' / ' + bugExpNeed(g.lv) + '<br>強化ポイント <b style="color:#ffd23a">' + g.sp + '</b><br>HP ' + (bugHp(b) + g.hp * 8) + ' ・ パワー +' + g.pow * 4 + '% ・ すばやさ ' + (bugSpdBase(b) + g.spd * 2) + '<br>ガード -' + Math.min(50, g.def * 3) + '% ・ クリティカル ' + (g.crit * 2) + '%<br>特性: ' + (g.tr.length ? g.tr.map(t => BUG_TR[t][0]).join('・') : 'なし') + '</div></div>'
       + '<div class="list">' + st.map(([k, n, d]) => '<button class="btn' + (g.sp ? ' primary' : '') + '" data-act="s' + k + '"' + (g.sp ? '' : ' disabled') + '>' + n + ' ' + d + '(今 ' + g[k] + ')</button>').join('')
       + [0, 1, 2].map(h => '<button class="btn' + (g.sp ? ' primary' : '') + '" data-act="h' + h + '"' + (g.sp ? '' : ' disabled') + '>' + JHAND[h] + 'の わざを 強化 +6%(今 ' + g.hand[h] + ')</button>').join('') + '</div>'
-      + '<h3 style="margin:8px 0 4px">わざ(じゃんけんの 手)</h3><div class="list">' + [0, 1, 2].map(h => '<button class="btn" data-act="m' + h + '">' + hand(h) + (g.learn[h].length > 1 ? ' ⇄' : '') + '</button>').join('') + '</div>'
+      + '<h3 style="margin:8px 0 4px">わざ(じゃんけんの 手)</h3><div class="list">' + [0, 1, 2].map(h => { const mk = h + ':' + bugMvIdx(b, h, g), mp = (g.mp || {})[mk] || 0; return '<button class="btn" data-act="m' + h + '">' + hand(h) + (g.learn[h].length > 1 ? ' ⇄' : '') + '</button><button class="btn' + (mp ? ' primary' : '') + '" data-act="w' + h + '">🛠 ' + JHAND[h] + 'の わざを きたえる(わざポイント ' + mp + ')</button>'; }).join('') + '</div>'
       + '<div class="list" style="margin-top:6px">' + (dup > 0 ? '<button class="btn" data-act="dup">かさね(だぶり ' + dup + '枚 → ポイント +' + dup * 2 + ')</button>' : '') + '<button class="btn" data-act="back">もどる</button></div>');
     if (a === 'back') return;
     if (a[0] === 's' && g.sp > 0) { g[a.slice(1)]++; g.sp--; }
     else if (a[0] === 'h' && g.sp > 0) { g.hand[+a[1]]++; g.sp--; }
     else if (a[0] === 'm') { const h = +a[1]; if (g.learn[h].length > 1) { const P = BUG_POOL(h), r = await waitAct('<h2>' + JHAND[h] + ' に つける わざ</h2><div class="list">' + g.learn[h].map(i => '<button class="btn' + (g.mv[h] === i ? ' primary' : '') + '" data-act="v' + i + '">' + P[i][0] + ' <small>威力' + P[i][1] + (P[i][2] ? ' ・ ' + P[i][2] : '') + '</small></button>').join('') + '<button class="btn" data-act="back">もどる</button></div>'); if (r !== 'back') g.mv[h] = +r.slice(1); } }
     else if (a === 'dup' && dup > 0) { B.own[b.id] = 1; g.sp += dup * 2; }
+    else if (a[0] === 'w') { await bugMoveUpgrade(b, g, +a[1]); }
     save();
   }
 }
@@ -24855,7 +24866,7 @@ async function bugTeam(M) {
   while (i < 3 && j < 3) {
     const r = await bugBattle(mine[i], foes[j], { foeLv: avg + j, yHp: yh, fHp: fh, tag: '⚔ かちぬき ' + (i + 1) + 'まいめ VS ' + (j + 1) + 'まいめ' });
     if (r === 'quit') return;
-    if (r) { j++; yh = (BUG_END || {}).yHp; fh = null; } else { i++; fh = (BUG_END || {}).fHp; yh = null; }
+    if (r) { j++; yh = (BUG_END || {}).yHp; const sp = (BUG_END || {}).splash || 0; fh = null; if (sp && j < 3) { const nb = foes[j], full = Math.round(bugHp(nb) + bugAutoG(nb, avg + j).hp * 8); fh = Math.max(1, full - sp); await talk([{ who: '', text: '💥 範囲わざの いきおいで つぎの ' + nb.name + ' にも ' + sp + ' ダメージ!' }]); } } else { i++; fh = (BUG_END || {}).fHp; yh = null; }
   }
   const win = j >= 3; if (win) { M.gc += 20; const got = bugGive([20, 30, 25, 15, 8, 2]); save(); await talk([{ who: '', text: '🏆 かちぬき しょうり! ゲームコイン +20 と ' + got.name + '(' + RAR_FULL[got.rar] + ')' }]); } else await talk([{ who: '', text: 'かちぬき 負け…。カードを そだてて また ちょうせんしよう!' }]);
 }
@@ -24877,6 +24888,7 @@ async function bugTraining() { const mine = await bugPickCard('🥋 とっくん
     if (a === 'back') return; if (a === 'bt') await _bgx.apply(this, arguments); else if (a === 'tr') await bugTrain(); else if (a === 'tw') await bugTower(M); else if (a === 'tm') await bugTeam(M); else if (a === 'ns') await bugNushi(M); else if (a === 'tk') await bugTraining();
   }
 }; }
+try { window.__bug2 = { full: (b, h, g, hp, mx) => bugMvFull({ b: BUGS[b], g, hp, max: mx || 1 }, h), ai: F => bugAIHand(F), spd: b => bugSpdBase(BUGS[b]), upg: (b, g, h) => bugMoveUpgrade(BUGS[b], g, h) }; } catch (e) { }
 try { window.__bug = { bugG, bugGainExp, bugAutoG, bugTrain, bugTower, bugTeam, bugNushi, bugBattle: (a, b, o) => bugBattle(a, b, o), BUGS, bugS, bugGame: M => bugGame(M) }; } catch (e) { }
 /* =====================================================================
    V152: 装備が キャラの 見た目に 出る — 武器(種類ごとの 形)を 手に、防具(マント・肩当て・ローブ)を 体に、
@@ -24937,7 +24949,7 @@ function drawGearOn(key, k, scale, t, o, layer) {
    ・起動時に 全キーを 点検(JSON が こわれて いないか)。こわれて いたら 自動バックアップから もどすか 聞く(もどすまで 自動バックアップは 止める)
    ・移行を 足す ときは MIG に { to: 版, name, run() } を 追加し、SAVE_VER を 上げる(development/DECISIONS.md にも 記録)
    ===================================================================== */
-const SAVE_VER = 2, SAVE_META = 'kotoba~meta';
+const SAVE_VER = 3, SAVE_META = 'kotoba~meta';
 const MIG = [
   { to: 2, name: '版番号の 導入(データの 形は そのまま)', run() { } },
 ];
@@ -24964,12 +24976,12 @@ async function saveRestorePrompt(keys) {
     else errLog('save', 'もどさずに つづけた: ' + keys.join(', '));
   } finally { ABK.busy = false; }
 }
-(async () => { try {
+setTimeout(async () => { try { /* 移行は ほかの モジュールが MIG を 足し終わってから */
   await saveMigrate();
   const bad = Array.from(new Set(saveScan().concat(window.__saveCorrupt || [])));
   bad.forEach(k => { try { const raw = localStorage.getItem(k); if (raw && !localStorage.getItem('kotoba~corrupt~' + k)) localStorage.setItem('kotoba~corrupt~' + k, raw); } catch (e) { } });
   if (bad.length) { errLog('save', 'こわれた データ: ' + bad.join(', ')); setTimeout(() => saveRestorePrompt(bad), 1500); }
-} catch (e) { errLog('save', 'セーブ点検に 失敗: ' + e.message, e.stack); } })();
+} catch (e) { errLog('save', 'セーブ点検に 失敗: ' + e.message, e.stack); } }, 0);
 /* エラーの きろく 画面(💾 バックアップ画面から) */
 async function errLogScreen() {
   for (;;) { let L = []; try { L = JSON.parse(localStorage.getItem(ERRLOG_KEY) || '[]'); } catch (e) { }
@@ -24985,6 +24997,49 @@ async function errLogScreen() {
     if (a === 'back') return; if (a === 'bk') await _bks.apply(this, arguments); if (a === 'err') await errLogScreen(); }
 }; }
 try { window.__save = { meta: saveMeta, scan: saveScan, migrate: saveMigrate, errLog, SAVE_VER, log: () => JSON.parse(localStorage.getItem(ERRLOG_KEY) || '[]') }; } catch (e) { }
+/* =====================================================================
+   V154: むしバトル PHASE 2-A — すばやさ・気力(エネルギー)・クールタイム・技ごとの 強化・状態異常(まひ・きず)・範囲・敵の 読み
+   ・すばやさ: あいこの とき 速い ほうが 先に 一撃(6)/ 速さの 差で 回避(最大 15%)
+   ・気力: 0〜100。毎ターン +20(じゃんけんに 負けたら さらに +10)。技ごとに 消費。足りないと 威力 6割
+   ・クールタイム: 強い 技は 使った あと 1〜2ターン 使えない(その 手で 勝つと ふつうの こうげき)
+   ・技ごとの 強化(わざポイント): 威力 / 気力けいげん / CT短縮 / 追加効果(まひ・きず・連撃+1・貫通)/ ピンチ強化。その 技を 使うほど ポイントが たまる
+   ===================================================================== */
+const BUG_MU = { pow: ['威力', '+8%/段'], en: ['気力けいげん', '消費 -15%/段'], ct: ['CT短縮', '2段ごとに -1'], fx: ['追加効果', 'グー=まひ・チョキ=きず の 確率 +12%/段、3段で 連撃+1 または 貫通'], cond: ['ピンチ強化', 'HP半分以下で +8%/段'] };
+const bugMvIdx = (b, h, g) => (g && g.mv ? g.mv[h] : bugDefIdx(b, h));
+const bugMuOf = (g, key) => (g && g.mu && g.mu[key]) || {};
+const bugMvCost = (p, mu) => Math.max(0, Math.round((8 + p * 1.1) * (1 - .15 * (mu.en || 0))));
+const bugMvCt = (p, mu) => Math.max(0, (p >= 28 ? 2 : p >= 22 ? 1 : 0) - Math.floor((mu.ct || 0) / 2));
+const bugArea = m => /ふりまわし|ぐるぐる|ねっぷう|地ならし|大空ダイブ|メガトン|しんくう|風切り/.test(m.n) || m.e === 'multi3';
+const bugSpdBase = b => 8 + (b.kind === 'クワガタ' ? 4 : 0) + b.rar + (b.id % 5);
+const bugSpd = f => bugSpdBase(f.b) + ((f.g && f.g.spd) || 0) * 2;
+/* その 手の 技の すべての 数値(バトルと 育成画面で 共通) */
+function bugMvFull(f, h) {
+  const m = bugMvG(f.b, h, f.g), key = h + ':' + bugMvIdx(f.b, h, f.g), mu = bugMuOf(f.g, key);
+  let p = m.p * 1.6 * (1 + .18 * f.b.rar) * bugPowMul(f, h) * (1 + .08 * (mu.pow || 0));
+  if (mu.cond && f.hp != null && f.hp <= f.max / 2) p *= 1 + .08 * mu.cond;
+  return { n: m.n, p, e: m.e, base: m.p, key, mu, cost: bugMvCost(m.p, mu), ct: bugMvCt(m.p, mu), fx: mu.fx || 0, h, area: bugArea(m) };
+}
+/* 敵の 手えらび: クールタイム中・気力不足の 手を さけ、いま 強い 手を 好む(少し 読み合いの ゆらぎ) */
+function bugAIHand(F) {
+  const w = [0, 1, 2].map(h => { if (F.paraT > 0 && F.paraH === h) return 0; const m = bugMvFull(F, h); let s = 1 + m.p / 30; if (F.ct[h] > 0) s *= .35; if (F.en < m.cost) s *= .5; return Math.max(.05, s); });
+  const t = w.reduce((a, b) => a + b, 0); let r = Math.random() * t; for (let h = 0; h < 3; h++) { r -= w[h]; if (r <= 0) return h; } return 2;
+}
+/* 技を 使った 回数 → わざポイント(3回ごとに +1) */
+function bugMvUse(g, key) { if (!g) return; g.mpUse = g.mpUse || {}; g.mp = g.mp || {}; g.mpUse[key] = (g.mpUse[key] || 0) + 1; if (g.mpUse[key] % 3 === 0) g.mp[key] = (g.mp[key] || 0) + 1; }
+/* 育成画面: 技を きたえる */
+async function bugMoveUpgrade(b, g, h) {
+  for (;;) {
+    const f = { b, g, hp: null, max: 1 }, m = bugMvFull(f, h), key = m.key, mu = (g.mu = g.mu || {})[key] = g.mu[key] || {}, mp = (g.mp = g.mp || {})[key] || 0;
+    const row = k => { const lv = mu[k] || 0, cost = lv + 1, can = lv < 5 && mp >= cost; return '<button class="btn' + (can ? ' primary' : '') + '" data-act="u' + k + '"' + (can ? '' : ' disabled') + '>' + BUG_MU[k][0] + ' 段' + lv + '/5 <small>(' + BUG_MU[k][1] + ')' + (lv < 5 ? ' ・ 必要 ' + cost + 'pt' : ' ・ 最大') + '</small></button>'; };
+    const a = await waitAct('<h2>🛠 ' + JHAND[h] + ' ' + m.n + ' を きたえる</h2><p class="note">わざポイント <b style="color:#ffd23a">' + mp + '</b>(この 技を 3回 使うごとに +1)・ 強化ポイント ' + g.sp + '<br>いまの 威力 ' + Math.round(m.p) + ' ・ 気力 ' + m.cost + ' ・ CT ' + m.ct + (m.area ? ' ・ 範囲(かちぬきで 次の 相手にも)' : '') + '</p><div class="list">' + Object.keys(BUG_MU).map(row).join('') + (g.sp > 0 ? '<button class="btn" data-act="conv">強化ポイント 1 → わざポイント 1</button>' : '') + '<button class="btn" data-act="back">もどる</button></div>');
+    if (a === 'back') return;
+    if (a === 'conv' && g.sp > 0) { g.sp--; g.mp[key] = mp + 1; }
+    else if (a[0] === 'u') { const k = a.slice(1), lv = mu[k] || 0; if (lv < 5 && mp >= lv + 1) { g.mp[key] = mp - (lv + 1); mu[k] = lv + 1; } }
+    save();
+  }
+}
+/* セーブの 版 3: 育成データに すばやさ・技の 強化・わざポイントを 追加 */
+MIG.push({ to: 3, name: 'むしバトル: すばやさ・技ごとの 強化', run() { const B = S.bugs; if (B && B.grow) Object.values(B.grow).forEach(g => { g.spd = g.spd || 0; g.mu = g.mu || {}; g.mp = g.mp || {}; g.mpUse = g.mpUse || {}; }); save(); } });
 /* テスト用(tests/smoke.cjs): セーブの 確認・状態の 参照 */
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3) }; } catch (e) { }
 /* =====================================================================
