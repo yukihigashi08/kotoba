@@ -8938,7 +8938,7 @@ async function fightMatch(M, pc, ec, lv) {
     const mk = (ch, x, dir, ai) => ({ ch, x, y: GY, vx: 0, vy: 0, dir, st: 'idle', hp: FIGHTERS[ch].hp * 1.6, hpMax: FIGHTERS[ch].hp * 1.6, at: 0, atk: null, hit: false, stun: 0, wins: 0, ai, pt: 0, kd: 0, crouchB: false, ground: true, combo: 0, sg: 0, cmbN: 0, lastHitT: -9, buf: [], lastDir: 'N', lastFwdT: -9, lastFwdRel: 0 });
     const P = mk(pc, 110, 1, false), E = mk(ec, 250, -1, true); const AI = fightLevelAI(lv);
     let slow = 0, cutT = 0, cutF = null, cutName = '', cutDur = .3, pendS = null, wf = null, round = 1, timer = 60, phase = 'vs', pt = 0, banner = '', bT = 2.8, shots = [], sparks = [], flash = 0, koT = 0, hitstop = 0, info = '';
-    const keys = O.keys; const pad = { L: 0, R: 0, U: 0, D: 0, G: 0 }; window.__fpad = pad; window.__fO = O; window.__fsg = () => { P.sg = 100; }; window.__fstate = () => ({ px: Math.round(P.x), pst: P.st, ehp: Math.round(E.hp), pat: P.atk && P.atk.n });
+    const keys = O.keys; const pad = { L: 0, R: 0, U: 0, D: 0, G: 0 }; window.__fpad = pad; window.__fO = O; window.__fsg = () => { P.sg = 100; }; window.__fstate = () => ({ pact: P._fvq && P._fvq.act, px: Math.round(P.x), pst: P.st, ehp: Math.round(E.hp), pat: P.atk && P.atk.n });
     const input = () => ({ L: pad.L || keys.ArrowLeft || keys.KeyA, R: pad.R || keys.ArrowRight || keys.KeyD, U: pad.U || keys.ArrowUp || keys.KeyW, D: pad.D || keys.ArrowDown || keys.KeyS, G: pad.G || keys.KeyG || keys.ShiftLeft || keys.ShiftRight });
     const press = k => { if (k === 'S') { doSuper(P, E); return; } if (k === 'A' || k === 'B' || k === 'C') { if (phase === 'fight' && cutT <= 0 && P.ground !== false && !['hit', 'knock', 'ko', 'atk', 'sp', 'block'].includes(P.st)) { const F0 = FIGHTERS[P.ch]; special(P, k === 'A' ? F0.s1 : k === 'B' ? F0.s2 : F0.s3, k === 'A' ? 'a' : k === 'B' ? 'b' : 'c'); } return; } if (phase === 'fight' && cutT <= 0) attackInput(P, E, k); }; try { window.__fpress = press; } catch (e) { }
     O.onKey = (code, down) => { if (!down) return; if (code === 'KeyJ' || code === 'KeyZ') press('P'); if (code === 'KeyK' || code === 'KeyX') press('K'); if (code === 'KeyL' || code === 'KeyC' || code === 'Space') press('S'); };
@@ -9204,21 +9204,25 @@ async function bugGame(M) {
 async function bugBattle(mineB, foeB) {
   let out = null;
   await casRun(O => {
-    const mk = b => ({ b, hp: bugHp(b), max: bugHp(b), guard: 0, boost: 0, poison: 0, stun: 0, ox: 0, oy: 0, sh: 0, flash: 0, ax: 0, kb: 0, lift: 0, ph: Math.random() * 6, nudge: 0 });
-    const Y = mk(mineB), F = mk(foeB); let bfx = [], dust = [], log = ['カードを セット中…'], phase = 'scan', scan = 0, busy = true, hands = null, turn = 0, pops = [], banner = '';
+    const BO = BUG_OPT || {}; BUG_OPT = null; /* 育成(レベル・ふりわけ・特性)と モードの 設定 */
+    const mk = (b, g, hp0, mul) => { const mx = Math.round((bugHp(b) + ((g && g.hp) || 0) * 8) * (mul || 1)); return { b, g: g || null, hp: hp0 != null ? Math.max(1, Math.min(mx, hp0)) : mx, max: mx, guard: 0, boost: 0, poison: 0, stun: 0, ox: 0, oy: 0, sh: 0, flash: 0, ax: 0, kb: 0, lift: 0, ph: Math.random() * 6, nudge: 0 }; };
+    const Y = mk(mineB, BO.y, BO.yHp), F = mk(foeB, BO.f, BO.fHp, BO.fMul); let bfx = [], dust = [], log = ['カードを セット中…'], phase = 'scan', scan = 0, busy = true, hands = null, turn = 0, pops = [], banner = '';
     const say = s => { log.push(s); if (log.length > 3) log.shift(); };
-    const mvOf = (f, h) => { const m = bugMv(f.b, h); return { n: m.n, p: m.p * 1.6 * (1 + .18 * f.b.rar), e: m.e }; }; /* わざの 威力を 強化(1.6倍) */
+    const mvOf = (f, h) => { const m = bugMvG(f.b, h, f.g); return { n: m.n, p: m.p * 1.6 * (1 + .18 * f.b.rar) * bugPowMul(f, h), e: m.e }; }; /* わざの 威力を 強化(1.6倍) */
     const pop = (f, txt, col) => pops.push({ f, txt, col, t: 0 });
     const hit = async (att, def, mv, side) => {
       say(att.b.name + ' の ' + mv.n + '!'); const dir = side === 'y' ? -1 : 1;
       att.lift = .5; for (let i = 1; i <= 8; i++) { att.ax = 78 * i / 8; await sleep(16); } sfx('hit'); att.lift = -.15;
       let dmg = 0, n = mv.e === 'multi2' ? 2 : mv.e === 'multi3' ? 3 : 1, crit = false;
       for (let k = 0; k < n; k++) {
-        let d = mv.p / (n > 1 ? n * .75 : 1) * (att.boost ? 1.4 : 1) * (.9 + rndI(21) / 100); if (mv.e === 'crit' && rndI(100) < 35) { d *= 1.7; crit = true; }
-        if (def.guard && mv.e !== 'pierce') d *= .5; d = Math.round(d); dmg += d; def.hp = Math.max(0, def.hp - d); def.sh = 9; def.kb = 30; def.flash = .25; bfx.push({ x: 180 + (side === 'y' ? 14 : -14), y: 300, t: 0, big: crit || d >= 20, col: crit ? '#ffd23a' : mv.e === 'pierce' ? '#8ad0ff' : mv.e === 'poison' ? '#b06aff' : '#ff9a4a', sp: Array.from({ length: 22 }, () => ({ a: Math.random() * TAU, v: 60 + Math.random() * 180, s: 2 + Math.random() * 3 })) }); pop(def, (crit ? '会心 ' : '') + d, crit ? '#ffd23a' : '#fff'); O.shake = crit ? 12 : 7; await sleep(190);
+        let d = mv.p / (n > 1 ? n * .75 : 1) * (att.boost ? 1.4 : 1) * (.9 + rndI(21) / 100); if ((mv.e === 'crit' && rndI(100) < 35) || rndI(100) < bugCritP(att)) { d *= 1.7; crit = true; }
+        if (bugHasT(att, 'first') && !att._first) { d *= 1.5; } if (bugHasT(def, 'wall') && !def._wall) { d *= .5; def._wall = 1; }
+        if (def.guard && mv.e !== 'pierce' && !bugHasT(att, 'pierce')) d *= .5; d *= bugDefMul(def); d = Math.round(d); dmg += d; def.hp = Math.max(0, def.hp - d);
+        if (def.hp <= 0 && bugHasT(def, 'guts') && !def._guts) { def._guts = 1; def.hp = 1; say(def.b.name + ' は こんじょうで もちこたえた!'); } def.sh = 9; def.kb = 30; def.flash = .25; bfx.push({ x: 180 + (side === 'y' ? 14 : -14), y: 300, t: 0, big: crit || d >= 20, col: crit ? '#ffd23a' : mv.e === 'pierce' ? '#8ad0ff' : mv.e === 'poison' ? '#b06aff' : '#ff9a4a', sp: Array.from({ length: 22 }, () => ({ a: Math.random() * TAU, v: 60 + Math.random() * 180, s: 2 + Math.random() * 3 })) }); pop(def, (crit ? '会心 ' : '') + d, crit ? '#ffd23a' : '#fff'); O.shake = crit ? 12 : 7; await sleep(190);
       }
-      att.boost = 0; def.guard = 0;
-      if (mv.e === 'stun') { def.stun = 1; say(def.b.name + ' は ひるんだ!'); } if (mv.e === 'drain') { const h2 = Math.round(dmg * .5); att.hp = Math.min(att.max, att.hp + h2); pop(att, '+' + h2, '#7aff9a'); } if (mv.e === 'poison') { def.poison = 3; say('どくに おかされた!'); } if (mv.e === 'recoil') { const r = Math.round(dmg * .2); att.hp = Math.max(1, att.hp - r); pop(att, '-' + r, '#ff7a7a'); }
+      att.boost = 0; def.guard = 0; att._first = 1;
+      if (bugHasT(att, 'vamp') && dmg > 0) { const h3 = Math.max(1, Math.round(dmg * .15)); att.hp = Math.min(att.max, att.hp + h3); pop(att, '+' + h3, '#7aff9a'); }
+      if (mv.e === 'stun') { def.stun = 1; say(def.b.name + ' は ひるんだ!'); } if (mv.e === 'drain') { const h2 = Math.round(dmg * .5); att.hp = Math.min(att.max, att.hp + h2); pop(att, '+' + h2, '#7aff9a'); } if (mv.e === 'poison' && !bugHasT(def, 'tough')) { def.poison = 3 + (bugHasT(att, 'venom') ? 2 : 0); say('どくに おかされた!'); } if (mv.e === 'recoil') { const r = Math.round(dmg * .2); att.hp = Math.max(1, att.hp - r); pop(att, '-' + r, '#ff7a7a'); }
       att.lift = 0; for (let i = 8; i >= 0; i--) { att.ax = 78 * i / 8; await sleep(14); } att.ax = 0;
     };
     const utility = async (att, mv) => {
@@ -9235,11 +9239,11 @@ async function bugBattle(mineB, foeB) {
     const play = async h => {
       if (busy) return; busy = true; const fh = rndI(3); hands = [h, fh]; sfx('hit'); await sleep(900);
       const r = (h - fh + 3) % 3; // 0 あいこ, 1: you=h, foe=fh: you win if (h - fh +3)%3===2? グー(0) beats チョキ(1): (0-1+3)%3=2
-      if (r === 0) { say('あいこ! ぶつかりあった!'); Y.hp = Math.max(1, Y.hp - 5); F.hp = Math.max(1, F.hp - 5); pop(Y, '5', '#fff'); pop(F, '5', '#fff'); Y.sh = F.sh = 6; Y.kb = F.kb = 26; bfx.push({ x: 180, y: 300, t: 0 }); O.shake = 6; await sleep(700); }
-      else if (r === 2) { say('じゃんけん かち!'); await doMove(Y, F, h, 'y'); } else { say('じゃんけん まけ…'); await doMove(F, Y, fh, 'f'); }
+      if (r === 0) { say('あいこ! ぶつかりあった!'); Y.hp = Math.max(1, Y.hp - 5); F.hp = Math.max(1, F.hp - 5); pop(Y, '5', '#fff'); pop(F, '5', '#fff'); [[Y, F], [F, Y]].forEach(([a1, d1]) => { if (bugHasT(a1, 'counter')) { d1.hp = Math.max(1, d1.hp - 12); pop(d1, '12', '#ffd23a'); say(a1.b.name + ' の カウンター!'); } }); Y.sh = F.sh = 6; Y.kb = F.kb = 26; bfx.push({ x: 180, y: 300, t: 0 }); O.shake = 6; await sleep(700); }
+      else if (r === 2) { say('じゃんけん かち!'); if (Y.g) Y.g.use[h] = (Y.g.use[h] || 0) + 1; await doMove(Y, F, h, 'y'); } else { say('じゃんけん まけ…'); await doMove(F, Y, fh, 'f'); }
       await poisonTick(Y); await poisonTick(F); turn++;
       hands = null;
-      if (F.hp <= 0 || Y.hp <= 0 || turn >= 25) { const w = F.hp <= 0 ? true : Y.hp <= 0 ? false : Y.hp / Y.max >= F.hp / F.max; banner = w ? 'YOU WIN!' : 'YOU LOSE…'; sfx(w ? 'lv' : 'ng'); out = w; if (w) coinShower(O, 40, 30, 330); await sleep(2600); O.exit(); return; }
+      if (F.hp <= 0 || Y.hp <= 0 || turn >= 25) { const w = F.hp <= 0 ? true : Y.hp <= 0 ? false : Y.hp / Y.max >= F.hp / F.max; BUG_END = { yHp: Y.hp, fHp: F.hp }; banner = w ? 'YOU WIN!' : 'YOU LOSE…'; sfx(w ? 'lv' : 'ng'); out = w; if (w) coinShower(O, 40, 30, 330); await sleep(2600); O.exit(); return; }
       busy = false; say('じゃんけん…ぽん!');
     };
     (async () => { for (let i = 0; i < 30; i++) { scan = i / 30; await sleep(40); } phase = 'fight'; say(foeB.name + ' が あらわれた!'); await sleep(900); busy = false; say('じゃんけんで わざを きめよう!'); })();
@@ -9248,7 +9252,8 @@ async function bugBattle(mineB, foeB) {
       const c = O.c; c.fillStyle = '#0a1a08'; c.fillRect(0, 0, 360, 640); bugStage(c, t, 1);
       c.fillStyle = 'rgba(0,0,0,.55)'; rr(c, 8, 6, 344, 26, 8); c.fill(); ctext(c, 'むしバトル ・ ' + RAR_N[foeB.rar] + ' ' + foeB.name + ' VS ' + mineB.name, 180, 19, 11, '#ffe9a0', 'center', 800);
       [F, Y].forEach(f => { f.sh = Math.max(0, f.sh - dt * 30); f.flash = Math.max(0, f.flash - dt); f.kb = Math.max(0, f.kb - dt * 70); });
-      bar(10, 44, 160, Y, '#58d868'); ctext(c, mineB.name, 10, 72, 11, '#fff', 'left', 800, '#000'); bar(190, 44, 160, F, '#e8684a'); ctext(c, foeB.name, 350, 72, 11, '#fff', 'right', 800, '#000');
+      bar(10, 44, 160, Y, '#58d868'); ctext(c, (Y.g ? 'Lv' + Y.g.lv + ' ' : '') + mineB.name, 10, 72, 11, '#fff', 'left', 800, '#000'); bar(190, 44, 160, F, '#e8684a'); ctext(c, (F.g ? 'Lv' + F.g.lv + ' ' : '') + foeB.name, 350, 72, 11, '#fff', 'right', 800, '#000');
+      if (BO.tag) ctext(c, BO.tag, 180, 88, 11, '#ffd23a', 'center', 900, '#000');
       const nowT = t;
       const dr = (f, cx, face) => { const idle = phase === 'fight' && !busy && f.hp > 0; const sw = Math.sin(nowT * 1.7 + f.ph) * 7, fe = Math.max(0, Math.sin(nowT * .9 + f.ph * 2.3)), nud = idle ? fe * fe * 22 : 0;
         const x = cx + face * (f.ax + nud) - face * f.kb + (idle ? -face * sw * .5 : 0) + (Math.random() - .5) * f.sh, lift = f.lift + (idle ? .1 + .08 * Math.sin(nowT * 2.2 + f.ph) + fe * .22 : .05), tilt = (f.ax > 0 ? -.07 : 0) + Math.sin(nowT * 2.2 + f.ph) * .02 + (f.hp <= 0 ? .5 * face : 0);
@@ -22856,6 +22861,7 @@ function fvidAnchors(im, M) {
 function fvidPick(f, t) {
   const D = FVID.d && FVID.d[f.ch]; if (!D) return null;
   const F = FIGHTERS[f.ch], st = f.st, a = f.atk, air = f.ground === false;
+  if (st === 'block') f._gT = t;
   const prog = (act, M) => { const at = f.at || 0, su = a.su, ac = a.ac, rc = a.rc, h = M.hit || Math.floor(M.n / 2);
     if (at < su) return Math.min(h, Math.floor(at / su * h));
     if (at < su + ac) return Math.min(M.n - 1, h + Math.floor((at - su) / ac * Math.min(2, M.n - 1 - h)));
@@ -22866,11 +22872,12 @@ function fvidPick(f, t) {
     return null;
   }
   if (st === 'hit' && D.hit) { const M = D.hit, k = 1 - Math.max(0, f.stun || 0) / .32; return { act: 'hit', M, i: Math.min(M.n - 1, Math.floor(k * M.n)) }; }
-  const hold = (act, M) => { const Q = f._fvh || (f._fvh = {}); if (Q.st !== act) { Q.st = act; Q.t0 = t; } return Math.min(M.hit || M.n - 1, Math.floor((t - Q.t0) * 16)); }; /* しゃがむ・ガード: 構えまで 動いて その形で 止まる */
+  const hold = (act, M) => { const Q = f._fvh || (f._fvh = {}); if (Q.st !== act) { if (!(Q.st === null && Q.last === act && t - (Q.tEnd || 0) < .6)) Q.t0 = t; Q.st = act; } Q.last = act; return Math.min(M.hit || M.n - 1, Math.floor((t - Q.t0) * 16)); }; /* すぐ また 同じ 形に もどる ときは 最初から やり直さない(バタつき 防止) */ /* しゃがむ・ガード: 構えまで 動いて その形で 止まる */
   const lowOK = (M) => { const im = artPic('fvid' + f.ch, 'crouch'); if (!im) return false; const A = fvidAnchors(im, M), h = A[M.hit || M.n - 1]; return h && (h.bot - h.top) < .85 * (A[0].bot - A[0].top); }; /* ちゃんと 低く しゃがんで いる 動画だけ 使う */
   if (st === 'block' && (f.crouchB ? D.crouch && lowOK(D.crouch) : D.block)) { const act = f.crouchB ? 'crouch' : 'block', M = D[act]; return { act, M, i: hold(act, M) }; }
   if (st === 'crouch' && D.crouch && lowOK(D.crouch)) { const M = D.crouch; return { act: 'crouch', M, i: hold('crouch', M) }; }
-  if (f._fvh && st !== 'crouch' && st !== 'block') f._fvh.st = null;
+  if ((st === 'idle' || st === 'walk') && f._gT && t - f._gT < .45 && !f.crouchB && D.block) { const M = D.block; return { act: 'block', M, i: hold('block', M) }; } /* ガードの 直後は 構えを たもつ(ガード→構え→ガードと 絵が 切りかわらない) */
+  if (f._fvh && st !== 'crouch' && st !== 'block' && f._fvh.st) { f._fvh.st = null; f._fvh.tEnd = t; }
   if ((air || st === 'jump') && D.jump && !(st === 'atk' || st === 'sp')) { const M = D.jump, p = Math.max(0, Math.min(1, ((f.vy || 0) + 330) / 660)), h = M.hit || Math.floor(M.n / 2), i0 = Math.max(1, Math.floor(h * .5)); return { act: 'jump', M, i: Math.min(M.n - 2, i0 + Math.floor(p * (M.n - 2 - i0))), perFrame: 1 }; } /* 高さは ゲームが 動かす → 体の 形だけ 使う */
   if (air || st === 'knock' || st === 'ko' || st === 'win' || f.vic) return null;
   if (st === 'walk' && D.walk) { const M = D.walk, k = Math.floor((f.walkD || 0) / 6) % M.n; return { act: 'walk', M, i: (f.wv || 0) >= 0 ? k : M.n - 1 - k }; }
@@ -24719,6 +24726,199 @@ window.__rig2 = function (f, t, st, W) {
   const br = Math.sin(t * 3.2 + f.ch), o = rgRes({ h: S.h + br * 1.4, x: br * .6, l: S.l + br * .015, fa: [S.fa[0] + br * .06, S.fa[1] - br * .05], ba: [S.ba[0] + br * .05, S.ba[1]] }, S, W);
   return o;
 };
+/* =====================================================================
+   V151: むしバトル — 自分好みに 育てる + いろいろな モード
+   ・カードごとに レベル・経験値。上がると ポイントを 自由に ふりわけ(HP・パワー・ガード・クリティカル・グー/チョキ/パーの わざ)
+   ・使うほど 強くなる: よく 勝った 手の わざは 熟練度が 上がって 威力アップ
+   ・5レベルごとに 特性を 3つから えらぶ、3レベルごとに 新しい わざを おぼえて 手に つけかえ
+   ・同じ カードの だぶりは「かさね」で ポイントに
+   ・モード: チャレンジタワー / 3まい かちぬき / 今週の ヌシ / とっくん(経験値 2倍)
+   ===================================================================== */
+let BUG_OPT = null, BUG_END = null;
+const BUG_POOL = h => h === 0 ? MV_G : h === 1 ? MV_C : MV_P;
+const bugDefIdx = (b, h) => (b.id * (h === 0 ? 3 : h === 1 ? 5 : 7) + h * 2 + (h === 2 ? 1 : 0)) % BUG_POOL(h).length;
+const BUG_TR = { guts: ['こんじょう', 'たおれる こうげきを 1回だけ HP1で たえる'], rage: ['いかり', 'HPが 半分 以下で わざの 威力 1.3倍'], first: ['せんせい', '最初の こうげきの 威力 1.5倍'], wall: ['てっぺき', '最初に うける ダメージが 半分'], counter: ['カウンター', 'あいこの とき 相手に 12ダメージ'], vamp: ['きゅうけつ', '与えた ダメージの 15%を 回復'], pierce: ['かんつう', '相手の ガードを むしして ダメージ'], luck: ['きょううん', 'クリティカル率 +10%'], tough: ['ふくつ', 'どくに ならない'], venom: ['もうどく', 'あたえる どくが 2ターン 長い'] };
+function bugG(id) {
+  const B = bugS(), G = (B.grow = B.grow || {}); const b = BUGS[id];
+  if (!G[id]) G[id] = { lv: 1, exp: 0, sp: 0, hp: 0, pow: 0, def: 0, crit: 0, hand: [0, 0, 0], use: [0, 0, 0], tr: [], learn: [0, 1, 2].map(h => [bugDefIdx(b, h)]), mv: [0, 1, 2].map(h => bugDefIdx(b, h)), pend: [] };
+  return G[id];
+}
+const bugExpNeed = lv => 30 + lv * 22;
+const bugHasT = (f, t) => !!(f && f.g && f.g.tr && f.g.tr.includes(t));
+const bugMvG = (b, h, g) => { if (!g || g.mv == null) return bugMv(b, h); const m = BUG_POOL(h)[g.mv[h]] || BUG_POOL(h)[0]; return { n: m[0], p: m[1], e: m[2] || '' }; };
+const bugMast = (g, h) => Math.min(.4, .02 * Math.floor(((g.use || [])[h] || 0) / 8)); /* 使うほど 強くなる(8回 勝つごとに +2%、最大 +40%) */
+function bugPowMul(f, h) { const g = f.g; if (!g) return 1; let m = (1 + .04 * g.pow) * (1 + .06 * (g.hand[h] || 0) + bugMast(g, h)); if (bugHasT(f, 'rage') && f.hp <= f.max / 2) m *= 1.3; return m; }
+const bugCritP = f => f.g ? f.g.crit * 2 + (bugHasT(f, 'luck') ? 10 : 0) : 0;
+const bugDefMul = f => f.g ? Math.max(.5, 1 - .03 * f.g.def) : 1;
+/* 相手の 育成(レベルに 合わせて 自動で ふりわけ) */
+function bugAutoG(b, lv) {
+  lv = Math.max(1, Math.min(50, Math.round(lv))); const pts = (lv - 1) * 3, g = { lv, hp: Math.round(pts * .35), pow: Math.round(pts * .3), def: Math.round(pts * .2), crit: Math.round(pts * .15), hand: [0, 0, 0], use: [lv * 3, lv * 3, lv * 3], tr: [], mv: [0, 1, 2].map(h => bugDefIdx(b, h)) };
+  const ks = Object.keys(BUG_TR); for (let i = 0; i < Math.floor(lv / 5); i++) g.tr.push(ks[(b.id * 7 + i * 3) % ks.length]); return g;
+}
+/* 戦いの あとの 経験値と レベルアップ */
+function bugGainExp(id, exp) {
+  const g = bugG(id), ups = []; g.exp += exp;
+  while (g.lv < 50 && g.exp >= bugExpNeed(g.lv)) { g.exp -= bugExpNeed(g.lv); g.lv++; g.sp += 3; ups.push(g.lv); if (g.lv % 3 === 0) g.pend.push('learn'); if (g.lv % 5 === 0) g.pend.push('trait'); }
+  return ups;
+}
+/* バトルを 包む: どの モードでも 育成が 効いて、経験値が 入る */
+{ const _bb = bugBattle; bugBattle = async function (mineB, foeB, opt) {
+  opt = opt || {}; const g = bugG(mineB.id), flv = opt.foeLv != null ? opt.foeLv : Math.max(1, g.lv - 1 + rndI(3));
+  BUG_OPT = { y: g, f: bugAutoG(foeB, flv), yHp: opt.yHp, fHp: opt.fHp, fMul: opt.fMul, tag: opt.tag }; BUG_END = null;
+  const r = await _bb.call(this, mineB, foeB);
+  if (r !== 'quit') { const ups = bugGainExp(mineB.id, Math.round((r ? 28 : 12) * (1 + flv * .04) * (opt.expMul || 1))); try { save(); } catch (e) { }
+    if (ups.length) await talk([{ who: '', text: '⬆ ' + mineB.name + ' は Lv' + g.lv + ' に なった! 強化ポイント +' + ups.length * 3 + (g.pend.length ? '(あたらしい わざ・特性も えらべるよ。「そだてる」で)' : '') }]); }
+  return r;
+}; }
+/* ---- そだてる 画面 ---- */
+async function bugTrain() {
+  const B = bugS();
+  for (;;) {
+    const ids = Object.keys(B.own).map(Number).sort((x, y) => (bugG(y).lv - bugG(x).lv) || BUGS[y].rar - BUGS[x].rar);
+    const a = await waitAct('<h2>🧬 そだてる</h2><p class="note">カードを えらんで、強化ポイントを 自由に ふりわけよう。たたかうほど レベルが 上がり、よく 勝った 手の わざは 熟練度で 強くなる。</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' + ids.map(i => { const g = bugG(i), n = (g.sp ? '★' : '') + (g.pend.length ? '!' : ''); return '<button data-act="c' + i + '" style="background:none;border:0;padding:0;text-align:center;color:#fff">' + bugImg(i) + '<small>Lv' + g.lv + ' ' + (n ? '<b style="color:#ffd23a">' + n + '</b>' : '') + '</small></button>'; }).join('') + '</div><div class="list" style="margin-top:8px"><button class="btn" data-act="back">もどる</button></div>');
+    if (a === 'back') return; await bugTrainOne(BUGS[+a.slice(1)]);
+  }
+}
+async function bugTrainOne(b) {
+  const B = bugS();
+  for (;;) {
+    const g = bugG(b.id);
+    if (g.pend.length) { const k = g.pend.shift(); if (k === 'trait') await bugPickTrait(b, g); else await bugPickMove(b, g); save(); continue; }
+    const hand = h => { const m = bugMvG(b, h, g); return JHAND[h] + ' ' + m.n + ' <small>威力' + Math.round(m.p * 1.6 * (1 + .18 * b.rar) * (1 + .04 * g.pow) * (1 + .06 * g.hand[h] + bugMast(g, h))) + ' / 熟練 +' + Math.round(bugMast(g, h) * 100) + '%</small>'; };
+    const st = [['hp', 'HP', '+8'], ['pow', 'パワー', '+4%'], ['def', 'ガード', '-3%'], ['crit', 'クリティカル', '+2%']];
+    const dup = (B.own[b.id] || 1) - 1;
+    const a = await waitAct('<h2>' + b.name + ' <small>Lv' + g.lv + '</small></h2><div style="display:flex;gap:8px"><div style="width:38%">' + bugImg(b.id) + '</div><div style="flex:1;font-size:13px;line-height:1.6">経験値 ' + g.exp + ' / ' + bugExpNeed(g.lv) + '<br>強化ポイント <b style="color:#ffd23a">' + g.sp + '</b><br>HP ' + (bugHp(b) + g.hp * 8) + ' ・ パワー +' + g.pow * 4 + '%<br>ガード -' + Math.min(50, g.def * 3) + '% ・ クリティカル ' + (g.crit * 2) + '%<br>特性: ' + (g.tr.length ? g.tr.map(t => BUG_TR[t][0]).join('・') : 'なし') + '</div></div>'
+      + '<div class="list">' + st.map(([k, n, d]) => '<button class="btn' + (g.sp ? ' primary' : '') + '" data-act="s' + k + '"' + (g.sp ? '' : ' disabled') + '>' + n + ' ' + d + '(今 ' + g[k] + ')</button>').join('')
+      + [0, 1, 2].map(h => '<button class="btn' + (g.sp ? ' primary' : '') + '" data-act="h' + h + '"' + (g.sp ? '' : ' disabled') + '>' + JHAND[h] + 'の わざを 強化 +6%(今 ' + g.hand[h] + ')</button>').join('') + '</div>'
+      + '<h3 style="margin:8px 0 4px">わざ(じゃんけんの 手)</h3><div class="list">' + [0, 1, 2].map(h => '<button class="btn" data-act="m' + h + '">' + hand(h) + (g.learn[h].length > 1 ? ' ⇄' : '') + '</button>').join('') + '</div>'
+      + '<div class="list" style="margin-top:6px">' + (dup > 0 ? '<button class="btn" data-act="dup">かさね(だぶり ' + dup + '枚 → ポイント +' + dup * 2 + ')</button>' : '') + '<button class="btn" data-act="back">もどる</button></div>');
+    if (a === 'back') return;
+    if (a[0] === 's' && g.sp > 0) { g[a.slice(1)]++; g.sp--; }
+    else if (a[0] === 'h' && g.sp > 0) { g.hand[+a[1]]++; g.sp--; }
+    else if (a[0] === 'm') { const h = +a[1]; if (g.learn[h].length > 1) { const P = BUG_POOL(h), r = await waitAct('<h2>' + JHAND[h] + ' に つける わざ</h2><div class="list">' + g.learn[h].map(i => '<button class="btn' + (g.mv[h] === i ? ' primary' : '') + '" data-act="v' + i + '">' + P[i][0] + ' <small>威力' + P[i][1] + (P[i][2] ? ' ・ ' + P[i][2] : '') + '</small></button>').join('') + '<button class="btn" data-act="back">もどる</button></div>'); if (r !== 'back') g.mv[h] = +r.slice(1); } }
+    else if (a === 'dup' && dup > 0) { B.own[b.id] = 1; g.sp += dup * 2; }
+    save();
+  }
+}
+async function bugPickTrait(b, g) {
+  const ks = Object.keys(BUG_TR).filter(k => !g.tr.includes(k)); const ch = []; while (ch.length < 3 && ks.length) ch.push(ks.splice(rndI(ks.length), 1)[0]);
+  if (!ch.length) return;
+  const a = await waitAct('<h2>✨ 特性を えらぶ(' + b.name + ' Lv' + g.lv + ')</h2><div class="list">' + ch.map(k => '<button class="btn primary" data-act="' + k + '"><b>' + BUG_TR[k][0] + '</b><br><small>' + BUG_TR[k][1] + '</small></button>').join('') + '</div>');
+  if (BUG_TR[a]) g.tr.push(a);
+}
+async function bugPickMove(b, g) {
+  const opts = []; for (let k = 0; k < 6 && opts.length < 3; k++) { const h = rndI(3), P = BUG_POOL(h), i = rndI(P.length); if (!g.learn[h].includes(i) && !opts.some(o => o.h === h && o.i === i)) opts.push({ h, i }); }
+  if (!opts.length) return;
+  const a = await waitAct('<h2>📖 あたらしい わざを おぼえる(' + b.name + ' Lv' + g.lv + ')</h2><p class="note">1つ えらぶと、その 手(グー/チョキ/パー)の わざに つけかえられる。</p><div class="list">' + opts.map((o, k) => { const m = BUG_POOL(o.h)[o.i]; return '<button class="btn primary" data-act="o' + k + '">' + JHAND[o.h] + ' ' + m[0] + ' <small>威力' + m[1] + (m[2] ? ' ・ ' + m[2] : '') + '</small></button>'; }).join('') + '</div>');
+  const o = opts[+a.slice(1)]; if (o) { g.learn[o.h].push(o.i); const r = await waitAct('<p>' + BUG_POOL(o.h)[o.i][0] + ' を おぼえた! ' + JHAND[o.h] + ' に つける?</p><div class="list"><button class="btn primary" data-act="y">つける</button><button class="btn" data-act="n">あとで</button></div>'); if (r === 'y') g.mv[o.h] = o.i; }
+}
+async function bugPickCard(title, n, used) {
+  const B = bugS(), ids = Object.keys(B.own).map(Number).filter(i => !(used || []).includes(i)).sort((x, y) => (bugG(y).lv - bugG(x).lv) || BUGS[y].rar - BUGS[x].rar);
+  const a = await waitAct('<h2>' + title + '</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' + ids.map(i => '<button data-act="c' + i + '" style="background:none;border:0;padding:0;text-align:center;color:#fff">' + bugImg(i) + '<small>Lv' + bugG(i).lv + '</small></button>').join('') + '</div><div class="list"><button class="btn" data-act="back">やめる</button></div>');
+  return a === 'back' ? null : BUGS[+a.slice(1)];
+}
+/* ---- チャレンジタワー ---- */
+async function bugTower(M) {
+  const B = bugS(), T = (B.tower = B.tower || { best: 0 }); const mine = await bugPickCard('🗼 チャレンジタワー(最高 ' + T.best + '階)— つかう カード', 1); if (!mine) return;
+  let fl = 1, hp = null;
+  for (;;) {
+    const r0 = Math.min(5, Math.floor(fl / 3)), pool = BUGS.filter(b => b.rar >= Math.max(0, r0 - 1) && b.rar <= r0), foe = pool[rndI(pool.length)];
+    const r = await bugBattle(mine, foe, { foeLv: 1 + fl * 1.6, yHp: hp, tag: '🗼 ' + fl + '階', expMul: 1.2 });
+    if (r === 'quit' || !r) { if (fl - 1 > T.best) T.best = fl - 1; M.gc += (fl - 1) * 2; save(); await talk([{ who: '', text: '🗼 ' + (fl - 1) + '階まで のぼった!' + (fl - 1 >= T.best ? ' 自己ベスト!' : '') + ' ゲームコイン +' + (fl - 1) * 2 }]); return; }
+    hp = Math.min(bugHp(mine) + bugG(mine.id).hp * 8, ((BUG_END || {}).yHp || 1) + Math.round((bugHp(mine) + bugG(mine.id).hp * 8) * .3)); /* 階が 上がる ごとに 3割 回復 */
+    if (fl % 5 === 0) { const got = bugGive([10, 25, 25, 22, 13, 5]); save(); await talk([{ who: '', text: '🎁 ' + fl + '階 とっぱ ほうび: ' + got.name + '(' + RAR_FULL[got.rar] + ')' }]); }
+    fl++; if (fl - 1 > T.best) { T.best = fl - 1; save(); }
+    const c = await waitAct('<h2>🗼 ' + (fl - 1) + '階 クリア!</h2><p>つぎは ' + fl + '階。HPは 3割 回復して つづく。</p><div class="list"><button class="btn primary" data-act="go">つぎの 階へ</button><button class="btn" data-act="stop">ここで やめる(コイン +' + (fl - 1) * 2 + ')</button></div>');
+    if (c === 'stop') { M.gc += (fl - 1) * 2; save(); return; }
+  }
+}
+/* ---- 3まい かちぬき ---- */
+async function bugTeam(M) {
+  const B = bugS(); if (Object.keys(B.own).length < 3) { await talk([{ who: '', text: 'カードが 3まい 以上 いるよ。' }]); return; }
+  const mine = []; for (let k = 0; k < 3; k++) { const c = await bugPickCard('⚔ 3まい かちぬき — ' + (k + 1) + 'まいめ', 1, mine.map(b => b.id)); if (!c) return; mine.push(c); }
+  const avg = mine.reduce((s, b) => s + bugG(b.id).lv, 0) / 3, mr = Math.max(...mine.map(b => b.rar)), foes = [0, 1, 2].map(() => { const p = BUGS.filter(b => b.rar <= Math.min(5, mr + (rndI(3) === 0 ? 1 : 0))); return p[rndI(p.length)]; });
+  let i = 0, j = 0, yh = null, fh = null;
+  await talk([{ who: '', text: '⚔ あいては ' + foes.map(b => b.name).join('・') + '!' }]);
+  while (i < 3 && j < 3) {
+    const r = await bugBattle(mine[i], foes[j], { foeLv: avg + j, yHp: yh, fHp: fh, tag: '⚔ かちぬき ' + (i + 1) + 'まいめ VS ' + (j + 1) + 'まいめ' });
+    if (r === 'quit') return;
+    if (r) { j++; yh = (BUG_END || {}).yHp; fh = null; } else { i++; fh = (BUG_END || {}).fHp; yh = null; }
+  }
+  const win = j >= 3; if (win) { M.gc += 20; const got = bugGive([20, 30, 25, 15, 8, 2]); save(); await talk([{ who: '', text: '🏆 かちぬき しょうり! ゲームコイン +20 と ' + got.name + '(' + RAR_FULL[got.rar] + ')' }]); } else await talk([{ who: '', text: 'かちぬき 負け…。カードを そだてて また ちょうせんしよう!' }]);
+}
+/* ---- 今週の ヌシ(HP 3倍の 強い 主) ---- */
+async function bugNushi(M) {
+  const B = bugS(), wk = Math.floor((typeof gcNowDays === 'function' ? gcNowDays() : Date.now() / 864e5) / 7), pool = BUGS.filter(b => b.rar >= 4), boss = pool[wk % pool.length];
+  const done = B.nushiWk === wk;
+  const a = await waitAct('<h2>👑 今週の ヌシ</h2><div style="width:46%;margin:0 auto">' + bugImg(boss.id) + '</div><p class="note">' + boss.name + ' の ヌシ(Lv30・HP 3倍)。' + (done ? '今週は もう たおした! (ほうびは 週1回)' : 'たおすと SSR 以上の カードが もらえる!') + '</p><div class="list"><button class="btn primary" data-act="go">いどむ</button><button class="btn" data-act="back">もどる</button></div>');
+  if (a !== 'go') return; const mine = await bugPickCard('👑 ヌシに いどむ カード', 1); if (!mine) return;
+  const r = await bugBattle(mine, boss, { foeLv: 30, fMul: 3, tag: '👑 ヌシ', expMul: 2 });
+  if (r === true && !done) { B.nushiWk = wk; const got = bugGive([0, 0, 0, 0, 75, 25]); M.gc += 30; save(); await talk([{ who: '', text: '👑 ヌシを たおした! ' + got.name + '(' + RAR_FULL[got.rar] + ')と ゲームコイン +30' }]); }
+}
+/* ---- とっくん(経験値 2倍・カードは もらえない) ---- */
+async function bugTraining() { const mine = await bugPickCard('🥋 とっくん — 経験値 2倍', 1); if (!mine) return; const p = BUGS.filter(b => b.rar === mine.rar); await bugBattle(mine, p[rndI(p.length)], { foeLv: bugG(mine.id).lv, expMul: 2, tag: '🥋 とっくん' }); }
+{ const _bgx = bugGame; bugGame = async function (M, o) {
+  const B0 = bugS(); if (!Object.keys(B0.own).length) return _bgx.apply(this, arguments);
+  for (;;) {
+    const a = await waitAct('<h2>🪲 むしバトル</h2><p class="note">カードを そだてて 自分好みの 最強の むしに しよう!</p><div class="list"><button class="btn primary" data-act="bt">⚔ バトル・大会</button><button class="btn" data-act="tr">🧬 そだてる(強化・わざ・特性)</button><button class="btn" data-act="tw">🗼 チャレンジタワー(最高 ' + ((B0.tower || {}).best || 0) + '階)</button><button class="btn" data-act="tm">⚔ 3まい かちぬき</button><button class="btn" data-act="ns">👑 今週の ヌシ</button><button class="btn" data-act="tk">🥋 とっくん(経験値 2倍)</button><button class="btn" data-act="back">もどる</button></div>');
+    if (a === 'back') return; if (a === 'bt') await _bgx.apply(this, arguments); else if (a === 'tr') await bugTrain(); else if (a === 'tw') await bugTower(M); else if (a === 'tm') await bugTeam(M); else if (a === 'ns') await bugNushi(M); else if (a === 'tk') await bugTraining();
+  }
+}; }
+try { window.__bug = { bugG, bugGainExp, bugAutoG, bugTrain, bugTower, bugTeam, bugNushi, bugBattle: (a, b, o) => bugBattle(a, b, o), BUGS, bugS, bugGame: M => bugGame(M) }; } catch (e) { }
+/* =====================================================================
+   V152: 装備が キャラの 見た目に 出る — 武器(種類ごとの 形)を 手に、防具(マント・肩当て・ローブ)を 体に、
+   アクセサリー(光る 指輪・ペンダント・浮かぶ 宝玉)を 身につける。色は 装備の 段階(木・潮風・騎士・氷結・砂塵・星見・翠樹・炎鉄・海神・天空・刻印・始原)
+   ===================================================================== */
+const GEAR_COL = ['#c8c8d0', '#a8743a', '#3aa8c8', '#c8d0e0', '#a8e8ff', '#d8b070', '#e0d0ff', '#4ac878', '#e86a2a', '#2a6ad8', '#8ad8ff', '#b06aff', '#ffd86a'];
+const gearTierOf = k => { const e = EQ[k]; return e ? Math.max(0, Math.min(12, e.gt || 6)) : 0; };
+function gearShade(hex, f) { const n = parseInt(hex.slice(1), 16), r = Math.min(255, (n >> 16) * f) | 0, gg = Math.min(255, ((n >> 8) & 255) * f) | 0, b = Math.min(255, (n & 255) * f) | 0; return 'rgb(' + r + ',' + gg + ',' + b + ')'; }
+function drawWeapon(cat, D, col, t) {
+  const L = D * .5, ol = '#1d1642', hi = gearShade(col, 1.35), dk = gearShade(col, .6);
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = ol;
+  const line = (x1, y1, x2, y2, w, c) => { g.lineWidth = w + 2.4; g.strokeStyle = ol; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
+  const poly = (pts, c) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = c; g.fill(); g.lineWidth = 1.6; g.strokeStyle = ol; g.stroke(); };
+  if (cat === 'sword' || cat === 'dagger') { const l = cat === 'dagger' ? L * .45 : L * .9; g.rotate(-.5); poly([[-D * .025, 0], [D * .025, 0], [D * .018, -l], [0, -l - D * .05], [-D * .018, -l]], hi); line(-D * .07, 0, D * .07, 0, D * .025, dk); line(0, 0, 0, D * .08, D * .03, '#5a3a1a'); }
+  else if (cat === 'axe' || cat === 'hammer') { g.rotate(-.35); line(0, D * .1, 0, -L * .8, D * .03, '#6a4a22'); if (cat === 'axe') poly([[0, -L * .78], [D * .16, -L * .95], [D * .18, -L * .6], [0, -L * .6]], hi); else poly([[-D * .1, -L * .9], [D * .1, -L * .9], [D * .1, -L * .68], [-D * .1, -L * .68]], hi); }
+  else if (cat === 'spear') { g.rotate(-.25); line(0, D * .25, 0, -L * 1.15, D * .025, '#7a5a2a'); poly([[-D * .04, -L * 1.1], [D * .04, -L * 1.1], [0, -L * 1.32]], hi); }
+  else if (cat === 'bow') { g.lineWidth = D * .028 + 2; g.strokeStyle = ol; g.beginPath(); g.arc(-D * .05, -D * .05, L * .55, -1.2, 1.2); g.stroke(); g.lineWidth = D * .028; g.strokeStyle = col; g.stroke(); line(-D * .05 + Math.cos(-1.2) * L * .55, -D * .05 + Math.sin(-1.2) * L * .55, -D * .05 + Math.cos(1.2) * L * .55, -D * .05 + Math.sin(1.2) * L * .55, 1, '#fff'); }
+  else if (cat === 'spell' || cat === 'heal') { g.rotate(-.15); line(0, D * .2, 0, -L * .9, D * .028, cat === 'heal' ? '#e8e0c0' : '#6a4a8a'); g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(0, -L * .98, 1, 0, -L * .98, D * .09); gr.addColorStop(0, '#fff'); gr.addColorStop(.4, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, -L * .98, D * .09 * (1 + .1 * Math.sin(t * 4)), 0, TAU); g.fill(); g.restore(); }
+  else if (cat === 'shield') { g.save(); g.translate(-D * .02, -D * .05); poly([[-D * .13, -D * .14], [D * .13, -D * .14], [D * .12, D * .05], [0, D * .16], [-D * .12, D * .05]], col); line(0, -D * .12, 0, D * .12, D * .02, hi); line(-D * .1, -D * .02, D * .1, -D * .02, D * .02, hi); g.restore(); }
+  else if (cat === 'whip') { g.lineWidth = D * .02 + 2; g.strokeStyle = ol; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(D * .2, -D * .1, D * .1, D * .2, D * .3, D * .15 + Math.sin(t * 3) * D * .03); g.stroke(); g.lineWidth = D * .02; g.strokeStyle = col; g.stroke(); }
+  else if (cat === 'fist' || cat === 'claw') { g.fillStyle = col; g.strokeStyle = ol; g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, D * .055, 0, TAU); g.fill(); g.stroke(); if (cat === 'claw') for (let i = -1; i <= 1; i++) poly([[D * .03, i * D * .025 - D * .01], [D * .03, i * D * .025 + D * .01], [D * .14, i * D * .04]], hi); }
+  else if (cat === 'sickle') { g.rotate(-.4); line(0, D * .1, 0, -L * .75, D * .025, '#6a4a22'); g.lineWidth = D * .035 + 2; g.strokeStyle = ol; g.beginPath(); g.arc(D * .1, -L * .75, D * .12, Math.PI, Math.PI * 1.9); g.stroke(); g.lineWidth = D * .035; g.strokeStyle = hi; g.stroke(); }
+  else if (cat === 'song') { poly([[-D * .06, D * .05], [-D * .02, -D * .16], [D * .08, -D * .12], [D * .06, D * .05]], col); for (let i = 0; i < 3; i++) line(-D * .02 + i * D * .025, -D * .12, -D * .03 + i * D * .03, D * .04, 1, '#fff6c0'); }
+  g.restore();
+}
+function drawGearOn(key, k, scale, t, o, layer) {
+  const c = S && S.chars && S.chars[key]; if (!c || (o && o.down)) return;
+  const D = 62 * k * (scale || 1.08);
+  const w = c.wpn && EQ[c.wpn], a = c.arm && EQ[c.arm], x = c.equip && EQ[c.equip];
+  if (layer === 'back') { /* マント・ローブ(体の 後ろ) */
+    if (a && (/_c$|_r$/.test(c.arm) || !/_h$/.test(c.arm))) { const col = GEAR_COL[gearTierOf(c.arm)], sw = Math.sin(t * 2.4) * D * .02; g.save(); g.fillStyle = gearShade(col, /_r$/.test(c.arm) ? .85 : .7); g.strokeStyle = '#1d1642'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-D * .14, -D * .7); g.quadraticCurveTo(-D * .26 - sw, -D * .35, -D * .2 - sw, -D * .06); g.lineTo(D * .06 - sw, -D * .06); g.quadraticCurveTo(D * .02, -D * .4, D * .1, -D * .7); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+    return;
+  }
+  /* 前: 肩当て・胸当て(重い 防具) */
+  if (a && /_h$/.test(c.arm)) { const col = GEAR_COL[gearTierOf(c.arm)]; g.save(); [-1, 1].forEach(s => { g.fillStyle = gearShade(col, s < 0 ? .75 : 1.1); g.strokeStyle = '#1d1642'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(s * D * .15, -D * .62, D * .085, D * .055, s * .3, 0, TAU); g.fill(); g.stroke(); }); g.globalAlpha = .35; g.fillStyle = col; g.beginPath(); g.ellipse(0, -D * .48, D * .14, D * .1, 0, 0, TAU); g.fill(); g.restore(); }
+  if (a && /_r$/.test(c.arm)) { const col = GEAR_COL[gearTierOf(c.arm)]; g.save(); g.strokeStyle = gearShade(col, 1.3); g.lineWidth = D * .025; g.beginPath(); g.moveTo(-D * .12, -D * .45); g.lineTo(D * .12, -D * .38); g.stroke(); g.restore(); }
+  /* 武器: 手前の 手 */
+  if (w) { g.save(); g.translate(D * .24, -D * .38); drawWeapon(w.cat || 'sword', D, GEAR_COL[gearTierOf(c.wpn)], t); g.restore(); }
+  /* アクセサリー */
+  if (x) { const col = GEAR_COL[gearTierOf(c.equip)] || '#ffd86a', kind = (c.equip.match(/_([rmt])$/) || [])[1] || 'r'; g.save(); g.globalCompositeOperation = 'lighter';
+    if (kind === 'm') { g.fillStyle = col; g.beginPath(); g.arc(0, -D * .58, D * .025, 0, TAU); g.fill(); }
+    else if (kind === 't') { const px = -D * .26, py = -D * .78 + Math.sin(t * 2) * D * .03, gr = g.createRadialGradient(px, py, 1, px, py, D * .06); gr.addColorStop(0, '#fff'); gr.addColorStop(.5, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(px, py, D * .06, 0, TAU); g.fill(); }
+    else { const px = D * .2, py = -D * .32, a2 = t * 3; g.fillStyle = col; for (let i = 0; i < 3; i++) { const q = a2 + i * 2.1; g.beginPath(); g.arc(px + Math.cos(q) * D * .04, py + Math.sin(q) * D * .04, D * .01, 0, TAU); g.fill(); } }
+    g.restore(); }
+}
+{ const _cid = charImgDraw; charImgDraw = function (key, x, y, k, t, o, scale) {
+  o = o || {}; const im = key && ((o.emo && artPic('chars', key + '_e_' + o.emo)) || artPic('chars', key)); if (!im) return _cid.apply(this, arguments);
+  const D = 62 * k * (scale || 1.08), b = o.walk ? Math.abs(Math.sin(t * 8 + (o.ph || 0))) * D * .045 : Math.sin(t * 2.2 + (o.ph || 0)) * D * .006;
+  try { if (!o.down) { g.save(); g.translate(x, y - b); if (o.face < 0) g.scale(-1, 1); drawGearOn(key, k, scale, t, o, 'back'); g.restore(); } } catch (e) { }
+  const r = _cid.apply(this, arguments);
+  try { if (r && !o.down) { g.save(); g.translate(x, y - b); if (o.alpha != null) g.globalAlpha *= o.alpha; if (o.face < 0) g.scale(-1, 1); drawGearOn(key, k, scale, t, o, 'front'); g.restore(); } } catch (e) { }
+  return r;
+}; }
+/* テスト用(tests/smoke.cjs): セーブの 確認・状態の 参照 */
+try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3) }; } catch (e) { }
 /* =====================================================================
    V136: 本編の 選択場面を ふやす —
    ・道中の 場面(戦い 以外): 各ステージの 手前に 2つ(1章 およそ 10場面)。町・野営・旅の 人・仲間との 会話 など
