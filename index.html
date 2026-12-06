@@ -25240,10 +25240,7 @@ try { window.__cg2b = { cgHist, cgHistAdd, cgStyBias, cgExplain, cgWatchUI, cgRe
    ・中身は PHASE 5 で sideRegister(id, async api => { ... }) で 入れる。いまは 各作の プロローグだけ */
 const SIDE_VER = 1, SIDE_SLOTS = 3;
 const SIDE_LIST = [
-  { id: 'civ', t: '🏗 ゼロからの 村づくり', g: '文明再建', d: '道具も 家も ない 野原から、なかまと 村を 作りなおす。' },
-  { id: 'py', t: '🐍 コードの 塔', g: 'プログラミングの 学び', d: '塔の 扉は ことばでは なく プログラムで ひらく。Python などを 1かいずつ 学ぶ。' },
-  { id: 'det', t: '🔍 霧の 町の 探偵帳', g: '探偵', d: '霧に つつまれた 港町で 小さな 事件を 手がかりから 解く。' },
-  { id: 'spy', t: '🕶 影の 伝令', g: '諜報', d: '国境の 町で 暗号の 手紙を とどける。だれが 味方か 見きわめよう。' }
+  { id: 'civ', t: '🏗 ゼロからの 村づくり', g: '文明再建 × プログラミング × 探偵 × 諜報', d: '嵐で なくなった 村を 作りなおす。古い 機械は プログラムで 動かし、村の 事件は 推理で 解き、村を ねらう 者の 暗号を 読みとく。' }
 ];
 const SIDE_MIG = [];  /* 例: { to: 2, id: 'civ', f: d => { d.items = d.items || []; } } */
 const SIDE_REG = {};
@@ -25261,15 +25258,13 @@ function sideDel(id, slot) { try { localStorage.removeItem(sideKey(id, slot)); }
 function sideDate(t) { const d = new Date(t || 0); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); }
 /* いまは プロローグだけ(PHASE 5 で 本編を 入れる) */
 const SIDE_PRO = {
-  civ: { who: '村長の 孫 テオ', l: ['嵐の あと、村は 何も なくなって しまった。', '道具も 家も ない。でも 手と 知恵は のこってる。', 'まず 何から はじめる?'], c: [['water', '💧 水場を さがす'], ['fire', '🔥 火を おこす']] },
-  py: { who: '塔の 番人 ルル', l: ['この 塔の 扉は ふしぎな ことばで ひらく。', 'print("ひらけ") ― これが 最初の 呪文。', 'ためして みる?'], c: [['run', '▶ 実行する'], ['read', '📖 先に 説明を 読む']] },
-  det: { who: '見習い 探偵 ミオ', l: ['港の パン屋で 金の スプーンが なくなった。', 'のこって いたのは 濡れた 足あとと 小麦粉の 白い あと。', 'どこから しらべる?'], c: [['foot', '👣 足あとを 追う'], ['ask', '🗣 店の 人に 話を 聞く']] },
-  spy: { who: '伝令 カゲ', l: ['この 手紙は 国境の 向こうの 友に とどける。', '中身は 暗号。読まれても 意味が わからない ように。', 'どの 道を 行く?'], c: [['mtn', '⛰ 山道(遠いが 人が 少ない)'], ['mkt', '🏪 市場(近いが 目が 多い)']] }
+  civ: { who: '村長の 孫 テオ', l: ['嵐の あと、村は 何も なくなって しまった。', '道具も 家も ない。でも 手と 知恵は のこってる。', 'まず 何から はじめる?'], c: [['water', '💧 水場を さがす'], ['fire', '🔥 火を おこす']] }
 };
-async function sidePrologue(api) {
+async function sidePrologue(api, inline) {
   const P = SIDE_PRO[api.id]; const d = api.d;
   if (!d.flags.start) { await talk(P.l.map(t => ({ who: P.who, text: t }))); const a = await waitAct('<h2>' + esc(api.title) + '</h2><p class="note">' + esc(P.l[P.l.length - 1]) + '</p><div class="list">' + P.c.map(([k, t]) => '<button class="btn" data-act="c:' + k + '">' + esc(t) + '</button>').join('') + '</div>');
     d.flags.start = a.slice(2); d.prog = 1; d.log.push('プロローグ: ' + (P.c.find(x => x[0] === d.flags.start) || [0, ''])[1]); api.save(); }
+  if (inline) return;
   await waitAct('<h2>' + esc(api.title) + '</h2><div class="dlg"><p>' + esc((P.c.find(x => x[0] === d.flags.start) || [0, ''])[1]) + ' ― を えらんだ。</p><p class="note">この 番外編の つづき(第1話〜)は じゅんび中です。えらんだ ことは この スロットに きろく されて いて、つづきが 出たら そこから 始まります。</p></div><button class="btn primary" data-act="ok">本編へ もどる</button>');
 }
 /* 本編の 点検用(時間で 自動に 変わる 項目は のぞく: カードの 発売きろく など) */
@@ -25301,7 +25296,197 @@ async function sideMenu() {
     if (a === 'back') return; if ((await sideSlots(a.slice(2))) === 'played') return;
   }
 }
+/* 番外編は 1作(D16)→ 依頼帳から すぐ スロットへ */
+{ const _sm = sideMenu; sideMenu = async function () { if (SIDE_LIST.length === 1) { await sideSlots(SIDE_LIST[0].id); return; } return _sm.apply(this, arguments); }; }
 try { window.__side = { LIST: SIDE_LIST, VER: SIDE_VER, key: sideKey, load: sideLoad, save: sideSave, fresh: sideNew, del: sideDel, run: sideRun, menu: sideMenu, register: sideRegister, book: () => questBook(), bkKeys: () => Object.keys(bkAll()), snap: () => sideSnap(), scan: () => saveScan() }; } catch (e) { }
+/* ==== PHASE 5: 番外編「🐍 コードの 塔」(プログラミングの 学び)====
+   ・小さな Python の なかま(print・変数・計算・文字列・for/range・if/elif/else・while・len/str/int/input なし)を 自前で 動かす(eval を 使わない・くりかえしは 上限つき)
+   ・全角の かっこ・引用符・数字・＝ などは 半角に なおしてから 動かす(スマホの 日本語入力でも 書ける)
+   ・1話 = 6階。階ごとに ルルの 説明 → 問題(書いて 動かす / 出力を 当てる / ならべかえ / あなうめ)→ ヒント → ★(ヒントなし・1回で 正解なら ★)
+   ・セーブは 番外編の スロット(api.d.py) */
+function pyNorm(src) { return String(src).replace(/\r/g, '').replace(/[（]/g, '(').replace(/[）]/g, ')').replace(/[“”＂]/g, '"').replace(/[‘’＇]/g, "'").replace(/＝/g, '=').replace(/＋/g, '+').replace(/[－ー−](?=\s*\d)/g, '-').replace(/＊/g, '*').replace(/／/g, '/').replace(/％/g, '%').replace(/：/g, ':').replace(/，/g, ',').replace(/＜/g, '<').replace(/＞/g, '>').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/　/g, ' ').replace(/\t/g, '    '); }
+class PyErr extends Error { constructor(kind, msg, line) { super(msg); this.kind = kind; this.line = line; } }
+function pyTok(s, ln) {
+  const T = []; let i = 0;
+  while (i < s.length) { const c = s[i];
+    if (c === ' ') { i++; continue; } if (c === '#') break;
+    if (/[0-9]/.test(c)) { let j = i; while (j < s.length && /[0-9.]/.test(s[j])) j++; T.push({ t: 'num', v: Number(s.slice(i, j)) }); i = j; continue; }
+    if (c === '"' || c === "'") { let j = i + 1, v = ''; while (j < s.length && s[j] !== c) { if (s[j] === '\\' && j + 1 < s.length) { const n = s[j + 1]; v += n === 'n' ? '\n' : n === 't' ? '\t' : n; j += 2; continue; } v += s[j++]; } if (j >= s.length) throw new PyErr('SyntaxError', '文字列の おわりの ' + c + ' が ない', ln); T.push({ t: 'str', v }); i = j + 1; continue; }
+    if (/[A-Za-z_぀-ヿ一-鿿]/.test(c)) { let j = i; while (j < s.length && /[A-Za-z0-9_぀-ヿ一-鿿]/.test(s[j])) j++; const w = s.slice(i, j); T.push({ t: ['and', 'or', 'not', 'in', 'True', 'False', 'None', 'if', 'elif', 'else', 'for', 'while', 'break', 'continue', 'pass'].includes(w) ? 'kw' : 'name', v: w }); i = j; continue; }
+    const two = s.slice(i, i + 2); if (['==', '!=', '<=', '>=', '//', '+=', '-=', '*=', '**'].includes(two)) { T.push({ t: 'op', v: two }); i += 2; continue; }
+    if ('+-*/%()<>=,:[]'.includes(c)) { T.push({ t: 'op', v: c }); i++; continue; }
+    throw new PyErr('SyntaxError', '「' + c + '」は ここでは 使えない', ln);
+  } return T;
+}
+function pyRepr(v, top) { if (v === true) return 'True'; if (v === false) return 'False'; if (v === null || v === undefined) return 'None'; if (typeof v === 'number') return Number.isInteger(v) && v.__f ? v + '.0' : String(v); if (v && v.f !== undefined) return Number.isInteger(v.f) ? v.f + '.0' : String(v.f); if (Array.isArray(v)) return '[' + v.map(x => typeof x === 'string' ? "'" + x + "'" : pyRepr(x)).join(', ') + ']'; return String(v); }
+/* 小数(/ の 結果)は { f: 数 } で もつ(2.0 を 2.0 と 表示する ため) */
+const pyNum = v => typeof v === 'number' ? v : v && v.f !== undefined ? v.f : NaN, pyIsNum = v => typeof v === 'number' || (v && v.f !== undefined), pyTy = v => typeof v === 'string' ? 'str' : typeof v === 'number' ? 'int' : v && v.f !== undefined ? 'float' : typeof v === 'boolean' ? 'bool' : Array.isArray(v) ? 'list' : 'NoneType';
+function pyExpr(T, env, ln) {
+  let i = 0; const pk = () => T[i], eat = v => { const t = T[i]; if (!t || (v && t.v !== v)) throw new PyErr('SyntaxError', (v ? '「' + v + '」が 足りない' : '式が とちゅうで おわって いる'), ln); i++; return t; }, is = v => T[i] && T[i].v === v && (T[i].t === 'op' || T[i].t === 'kw');
+  const fl = (x, f) => { const r = f; return (pyTy(x[0]) === 'float' || pyTy(x[1]) === 'float') ? { f: r } : r; };
+  function or() { let a = and(); while (is('or')) { i++; const b = and(); a = a || b; } return a; }
+  function and() { let a = not(); while (is('and')) { i++; const b = not(); a = a && b; } return a; }
+  function not() { if (is('not')) { i++; return !not(); } return cmp(); }
+  function cmp() { let a = add(); while (T[i] && ['==', '!=', '<', '>', '<=', '>='].includes(T[i].v)) { const o = T[i++].v, b = add(); const x = pyIsNum(a) ? pyNum(a) : a, y = pyIsNum(b) ? pyNum(b) : b; if (['<', '>', '<=', '>='].includes(o) && typeof x !== typeof y) throw new PyErr('TypeError', pyTy(a) + ' と ' + pyTy(b) + ' は 大きさを くらべられない', ln); a = o === '==' ? x === y : o === '!=' ? x !== y : o === '<' ? x < y : o === '>' ? x > y : o === '<=' ? x <= y : x >= y; } return a; }
+  function add() { let a = mul(); while (is('+') || is('-')) { const o = T[i++].v, b = mul(); if (o === '+') { if (typeof a === 'string' && typeof b === 'string') a = a + b; else if (Array.isArray(a) && Array.isArray(b)) a = a.concat(b); else if (pyIsNum(a) && pyIsNum(b)) a = fl([a, b], pyNum(a) + pyNum(b)); else throw new PyErr('TypeError', pyTy(a) + ' と ' + pyTy(b) + ' は + で つなげない(文字と 数を つなぐ ときは str() で 文字に する)', ln); } else { if (!pyIsNum(a) || !pyIsNum(b)) throw new PyErr('TypeError', '文字は ひけない', ln); a = fl([a, b], pyNum(a) - pyNum(b)); } } return a; }
+  function mul() { let a = un(); while (is('*') || is('/') || is('//') || is('%')) { const o = T[i++].v, b = un();
+      if (o === '*' && typeof a === 'string' && typeof b === 'number') { a = a.repeat(Math.max(0, b)); continue; } if (o === '*' && typeof b === 'string' && typeof a === 'number') { a = b.repeat(Math.max(0, a)); continue; }
+      if (!pyIsNum(a) || !pyIsNum(b)) throw new PyErr('TypeError', pyTy(a) + ' と ' + pyTy(b) + ' で 「' + o + '」は できない', ln); const x = pyNum(a), y = pyNum(b);
+      if (o !== '*' && y === 0) throw new PyErr('ZeroDivisionError', '0 では われない', ln);
+      a = o === '*' ? fl([a, b], x * y) : o === '/' ? { f: x / y } : o === '//' ? fl([a, b], Math.floor(x / y)) : fl([a, b], ((x % y) + y) % y); } return a; }
+  function un() { if (is('-')) { i++; const v = un(); if (!pyIsNum(v)) throw new PyErr('TypeError', '文字に - は つけられない', ln); return pyTy(v) === 'float' ? { f: -v.f } : -v; } if (is('+')) { i++; return un(); } return pow(); }
+  function pow() { let a = post(); if (is('**')) { i++; const b = un(); a = fl([a, b], Math.pow(pyNum(a), pyNum(b))); } return a; }
+  function post() { let a = prim(); while (is('[')) { i++; const k = or(); eat(']'); if (!(typeof a === 'string' || Array.isArray(a))) throw new PyErr('TypeError', pyTy(a) + ' に [ ] は 使えない', ln); let n = pyNum(k); if (n < 0) n += a.length; if (!(n >= 0 && n < a.length)) throw new PyErr('IndexError', '番号 ' + pyNum(k) + ' は 範囲の 外', ln); a = a[n]; } return a; }
+  function prim() { const t = pk(); if (!t) throw new PyErr('SyntaxError', '式が とちゅうで おわって いる', ln);
+    if (t.t === 'num') { i++; return Number.isInteger(t.v) ? t.v : { f: t.v }; } if (t.t === 'str') { i++; return t.v; }
+    if (t.t === 'kw' && (t.v === 'True' || t.v === 'False')) { i++; return t.v === 'True'; } if (t.t === 'kw' && t.v === 'None') { i++; return null; }
+    if (is('(')) { i++; const v = or(); eat(')'); return v; }
+    if (is('[')) { i++; const L = []; while (!is(']')) { L.push(or()); if (!is(']')) eat(','); } eat(']'); return L; }
+    if (t.t === 'name') { i++; if (is('(')) { i++; const A = []; while (!is(')')) { A.push(or()); if (!is(')')) eat(','); } eat(')'); return pyCall(t.v, A, ln); }
+      if (!(t.v in env)) throw new PyErr('NameError', '「' + t.v + '」と いう 名前は まだ 作って いない' + (/^print$/i.test(t.v) ? '(print の あとには ( ) が いる)' : ''), ln); return env[t.v]; }
+    throw new PyErr('SyntaxError', '「' + t.v + '」が へんな 場所に ある', ln); }
+  const v = or(); if (i < T.length) throw new PyErr('SyntaxError', '「' + T[i].v + '」が 余っている', ln); return v;
+}
+function pyCall(n, A, ln) {
+  if (n === 'len') { if (!(typeof A[0] === 'string' || Array.isArray(A[0]))) throw new PyErr('TypeError', pyTy(A[0]) + ' に len() は 使えない', ln); return A[0].length; }
+  if (n === 'str') return pyRepr(A[0]); if (n === 'int') { const v = typeof A[0] === 'string' ? Number(A[0].trim()) : pyNum(A[0]); if (!isFinite(v) || (typeof A[0] === 'string' && !/^\s*-?\d+\s*$/.test(A[0]))) throw new PyErr('ValueError', '「' + pyRepr(A[0]) + '」は 整数に できない', ln); return Math.trunc(v); }
+  if (n === 'abs') return pyTy(A[0]) === 'float' ? { f: Math.abs(A[0].f) } : Math.abs(A[0]); if (n === 'max' || n === 'min') { const L = A.length === 1 && Array.isArray(A[0]) ? A[0] : A; return L.reduce((a, b) => (n === 'max' ? pyNum(b) > pyNum(a) : pyNum(b) < pyNum(a)) ? b : a); }
+  if (n === 'range') { const [a, b, c] = A.length === 1 ? [0, A[0], 1] : [A[0], A[1], A[2] || 1]; if (c === 0) throw new PyErr('ValueError', 'range の 3つめは 0 に できない', ln); const L = []; for (let x = a; c > 0 ? x < b : x > b; x += c) { L.push(x); if (L.length > 5000) break; } return L; }
+  if (n === 'print') throw new PyErr('SyntaxError', 'print は 式の 中では 使えない', ln);
+  throw new PyErr('NameError', '「' + n + '」と いう 関数は この 塔では まだ 使えない', ln);
+}
+/* プログラム全体を 動かす → { out: 出力の 行, err: エラー(なければ null), env } */
+function pyRun(src, opt) {
+  const lines = pyNorm(src).split('\n').map((s, k) => ({ s, k: k + 1, ind: (s.match(/^ */) || [''])[0].length, b: s.trim() })).filter(l => l.b && !l.b.startsWith('#'));
+  const env = Object.assign({}, (opt && opt.env) || {}), buf = { s: '' }, outOf = () => { const a = buf.s.split('\n'); if (a[a.length - 1] === '') a.pop(); return a; }; let steps = 0; const MAX = (opt && opt.max) || 20000;
+  function block(a, b, ind) { let i = a; while (i < b) { const L = lines[i]; if (L.ind !== ind) throw new PyErr('IndentationError', 'ひらく ところ(字下げ)が そろって いない', L.k); let j = i + 1; while (j < b && lines[j].ind > ind) j++; i = stmt(i, j, ind); } }
+  const sig = { brk: {}, cont: {} };
+  function body(i, j, L) { if (j === i + 1) throw new PyErr('IndentationError', '「:」の 次の 行は 字下げ(スペース 4つ)して 書く', L.k); return [i + 1, j, lines[i + 1].ind]; }
+  function stmt(i, j, ind) {
+    const L = lines[i]; if (++steps > MAX) throw new PyErr('TimeoutError', 'くりかえしが 多すぎる(おわらない ループ かも)', L.k); const T = pyTok(L.b, L.k);
+    const h = T[0], colon = () => { if (!T.length || T[T.length - 1].v !== ':') throw new PyErr('SyntaxError', '行の おわりに「:」が いる', L.k); return T.slice(1, -1); };
+    if (h.t === 'kw' && h.v === 'pass') return j; if (h.t === 'kw' && h.v === 'break') throw sig.brk; if (h.t === 'kw' && h.v === 'continue') throw sig.cont;
+    if (h.t === 'kw' && h.v === 'if') { let k = i, done = false; for (;;) { const LL = lines[k], TT = pyTok(LL.b, LL.k); let e = k + 1; while (e < j && lines[e].ind > ind) e++; const isElse = TT[0].v === 'else';
+        if (!TT.length || TT[TT.length - 1].v !== ':') throw new PyErr('SyntaxError', '行の おわりに「:」が いる', LL.k);
+        if (!done && (isElse || pyExpr(TT.slice(1, -1), env, LL.k))) { done = true; const [a, b, d] = body(k, e, LL); block(a, b, d); }
+        k = e; if (k < lines.length && lines[k].ind === ind && /^(elif|else)\b/.test(lines[k].b) && !isElse) { let e2 = k + 1; while (e2 < lines.length && lines[e2].ind > ind) e2++; j = Math.max(j, e2); continue; } return k; } }
+    if (h.t === 'kw' && (h.v === 'elif' || h.v === 'else')) throw new PyErr('SyntaxError', h.v + ' の 前に if が ない', L.k);
+    if (h.t === 'kw' && h.v === 'for') { const t = colon(); if (!t[0] || t[0].t !== 'name' || !t[1] || t[1].v !== 'in') throw new PyErr('SyntaxError', 'for の 書き方は「for 名前 in くりかえす もの:」', L.k); const seq = pyExpr(t.slice(2), env, L.k); const it = typeof seq === 'string' ? seq.split('') : seq; if (!Array.isArray(it)) throw new PyErr('TypeError', pyTy(seq) + ' は くりかえせない', L.k); const [a, b, d] = body(i, j, L);
+      for (const v of it) { env[t[0].v] = v; try { block(a, b, d); } catch (x) { if (x === sig.brk) break; if (x !== sig.cont) throw x; } if (++steps > MAX) throw new PyErr('TimeoutError', 'くりかえしが 多すぎる', L.k); } return j; }
+    if (h.t === 'kw' && h.v === 'while') { const t = colon(); const [a, b, d] = body(i, j, L); while (pyExpr(t, env, L.k)) { try { block(a, b, d); } catch (x) { if (x === sig.brk) break; if (x !== sig.cont) throw x; } if (++steps > MAX) throw new PyErr('TimeoutError', 'くりかえしが 多すぎる(おわらない ループ かも)', L.k); } return j; }
+    if (j > i + 1) throw new PyErr('IndentationError', 'この 行の 次は 字下げ しない', lines[i + 1].k);
+    if (h.t === 'name' && h.v === 'print' && T[1] && T[1].v === '(') { if (T[T.length - 1].v !== ')') throw new PyErr('SyntaxError', 'print の おわりの「)」が ない', L.k);
+      const inner = T.slice(2, -1), A = []; let sep = ' ', end = '\n', d = 0, cur = [];
+      const flush = () => { if (!cur.length) return; if (cur[0].t === 'name' && (cur[0].v === 'sep' || cur[0].v === 'end') && cur[1] && cur[1].v === '=') { const v = pyExpr(cur.slice(2), env, L.k); if (cur[0].v === 'sep') sep = String(v); else end = String(v); } else A.push(pyExpr(cur, env, L.k)); cur = []; };
+      inner.forEach(t => { if (t.v === '(' || t.v === '[') d++; if (t.v === ')' || t.v === ']') d--; if (t.v === ',' && d === 0 && t.t === 'op') flush(); else cur.push(t); }); flush();
+      buf.s += A.map(v => pyRepr(v)).join(sep) + end; if (buf.s.length > 20000) throw new PyErr('TimeoutError', '出力が 多すぎる', L.k); return j; }
+    const ai = T.findIndex(t => t.t === 'op' && ['=', '+=', '-=', '*='].includes(t.v));
+    if (ai === 1 && h.t === 'name') { const o = T[1].v; let v = pyExpr(T.slice(2), env, L.k); if (o !== '=') { if (!(h.v in env)) throw new PyErr('NameError', '「' + h.v + '」と いう 名前は まだ 作って いない', L.k); v = pyExpr([{ t: 'name', v: h.v }, { t: 'op', v: o[0] }, { t: 'name', v: '__r' }], Object.assign({}, env, { __r: v }), L.k); } env[h.v] = v; return j; }
+    if (ai > 1) throw new PyErr('SyntaxError', '= の 左には 名前を 1つ だけ 書く', L.k);
+    if (h.t === 'name' && /^print$/i.test(h.v) && h.v !== 'print') throw new PyErr('NameError', '「' + h.v + '」→ print は ぜんぶ 小文字', L.k);
+    if (h.t === 'name' && h.v === 'print') throw new PyErr('SyntaxError', 'print の あとには ( ) が いる 例: print("こんにちは")', L.k);
+    pyExpr(T, env, L.k); return j;
+  }
+  try { block(0, lines.length, lines.length ? lines[0].ind : 0); if (lines.length && lines[0].ind) throw new PyErr('IndentationError', '1行目は 字下げ しない', lines[0].k); return { out: outOf(), err: null, env }; }
+  catch (e) { if (e === sig.brk || e === sig.cont) e = new PyErr('SyntaxError', 'break / continue は ループの 中だけ', 0); return { out: outOf(), err: e instanceof PyErr ? { kind: e.kind, msg: e.message, line: e.line } : { kind: 'Error', msg: String(e && e.message), line: 0 }, env }; }
+}
+/* ==== PHASE 5: 番外編「ゼロからの 村づくり」第1話(D16)====
+   1つの 作品の 中で 文明再建・プログラミング・探偵・諜報を つなげる。
+   村づくり(資源・建物)→ 古い 機械室(コードを 書いて 機械を 動かす)→ 事件(手がかり・聞きこみ・推理)→ 見知らぬ 手紙(コードで 書かれた 暗号を 読む・対応を えらぶ) */
+const RB_BLD = { fire: ['🔥 たき火', { wood: 2 }], hut: ['🛖 雨よけ小屋', { wood: 3, stone: 2 }], wheel: ['⚙ 水車', null], pump: ['🚰 井戸ポンプ', null], lamp: ['💡 広場の 明かり', null] };
+const RB_PY = [
+  { k: 'write', t: '機械に あいさつ', pow: null, l: ['この 機械は ことばでは なく プログラムで 動く。', 'print( ) は かっこの 中を 画面に 出す 命令。文字は " " で かこむ。', 'print("おきて") と 書いて ▶ 実行 して みて。'], start: 'print("")', goal: ['おきて'], hint: 'print("おきて") ― かっこも " " も 半角でも 全角でも だいじょうぶ。' },
+  { k: 'pick', t: '水の タンク(変数)', pow: null, l: ['変数は 名前の ついた はこ。mizu = 10 で mizu と いう はこに 10 が 入る。', 'mizu = mizu + 5 は「いまの mizu に 5 を 足して、また mizu に 入れる」。', 'この プログラムを 動かすと 何が 出る?'], code: 'mizu = 10\nmizu = mizu + 5\nprint(mizu)', ch: ['15', '10', '105'], hint: 'mizu は 数の 10。数の 10 + 5 は 15。"10" の ような 文字なら つながって 105 に なる。' },
+  { k: 'order', t: '水車を 回す(くりかえし)', pow: 'wheel', l: ['for i in range(3): は 下の 字下げした 行を 3回 くりかえす。', '「:」の 次の 行は スペース 4つ 下げて 書く。', '行を 正しい 順に タップして、水車を 3回 回そう。'], lines: ['kaisu = 3', 'for i in range(kaisu):', '    print("ギィ")'], goal: ['ギィ', 'ギィ', 'ギィ'], hint: 'まず 回数を はこに 入れて、次に くりかえしの 行、さいごに 字下げした print。' },
+  { k: 'fill', t: '明かりに 番号を つける', pow: 'lamp', l: ['range(1, 5) は 1, 2, 3, 4(5 の 手前で 止まる)。', '明かりに 1 から 4 まで 番号を つけたい。', 'あなに 入る ものを えらんで。'], code: 'for i in range(____):\n    print(i)', ch: ['1, 5', '4', '1, 4'], goal: ['1', '2', '3', '4'], hint: 'range(4) は 0 から。range(1, 4) は 3 で 止まる。' },
+  { k: 'write', t: '井戸ポンプ(自分で 書く)', pow: 'pump', l: ['さいごは 自分で ぜんぶ 書こう。', 'ポンプを 動かすには「トン」を 3回 出す プログラムが いる。', 'for と print を 使って 書いて みて。'], start: 'for i in range(3):\n    ', goal: ['トン', 'トン', 'トン'], hint: 'for i in range(3):\n    print("トン")\n(2行目は スペース 4つ)' }
+];
+const RB_CLUE = { foot: ['👣 小さな はだしの 足あと', 'ポンプの まわりに 子どもくらいの 小さな 足あと。くつは はいて いない。'], flour: ['🌾 白い 粉', '取っ手の 台に 白い 粉。パン屋の 小麦粉に にている… が、さわると 木の においが する。木を けずった 粉だ。'], chip: ['🪵 木くず', '道に 木くずが 点々と つづき、ポポの 家の 前で 止まって いる。'] };
+const RB_SUS = { mina: ['パン屋の ミナ', '「朝から ずっと パンを 焼いてたよ。粉? うちのは 小麦粉だけど…」'], popo: ['子どもの ポポ', '「し、しらないよ! …でも あの 取っ手、かっこいい 形だった なあ」'], zai: ['旅人の ザイ', '「わたしは 通りすがりだ。それより、あの 機械は だれが 動かして いるんだ?」'] };
+function rbState(d) { d.rb = d.rb || { st: 0, res: { wood: 0, stone: 0, food: 0 }, bld: [], py: { i: 0, stars: {} }, det: { clue: [], ask: [] }, spy: {} }; return d.rb; }
+function rbVillage(R) { const all = Object.keys(RB_BLD); return '<div class="dlg" style="font-size:14px"><b>🏘 村の ようす</b><br>' + all.map(k => (R.bld.includes(k) ? '' : '<span style="opacity:.35">') + RB_BLD[k][0] + (R.bld.includes(k) ? '' : '</span>')).join(' ・ ') + '<br><small>木 ' + R.res.wood + ' ・ 石 ' + R.res.stone + ' ・ 食べ物 ' + R.res.food + '</small></div>'; }
+/* ---- コードを 書く 画面(スマホ用の 記号ボタンつき) ---- */
+function rbEditor(code, outHTML) { const K = [['print(', 'print('], ['"', '"'], ['(', '('], [')', ')'], [':', ':'], ['=', ' = '], ['+', ' + '], ['for', 'for i in range('], ['␣4', '    '], ['↵', '\n']];
+  return '<textarea id="pyed" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" style="width:100%;box-sizing:border-box;min-height:120px;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#0b1020;color:#e8f0ff;border:1px solid #6a7bd8;border-radius:8px;padding:8px">' + esc(code) + '</textarea>' + (outHTML || '') + '<div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">' + K.map(([a, b]) => '<button class="btn" data-ins="' + esc(b) + '" style="flex:none;min-width:44px;min-height:40px;padding:4px 8px;font:14px ui-monospace,monospace">' + esc(a) + '</button>').join('') + '</div>'; }
+function rbEdWire() { const ta = document.getElementById('pyed'); if (!ta) return; document.querySelectorAll('[data-ins]').forEach(b => { b.onclick = e => { e.stopPropagation(); const v = b.dataset.ins, s = ta.selectionStart, en = ta.selectionEnd; ta.value = ta.value.slice(0, s) + v + ta.value.slice(en); ta.selectionStart = ta.selectionEnd = s + v.length; ta.focus(); }; }); }
+function rbOut(r) { if (!r) return ''; return '<div style="margin:6px 0;padding:8px;border-radius:8px;background:#000a;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + (r.out.length ? esc(r.out.join('\n')) : '<span style="opacity:.5">(何も 出ない)</span>') + (r.err ? '\n<span style="color:#ff8a8a">⚠ ' + esc(r.err.kind) + (r.err.line ? '(' + r.err.line + '行目)' : '') + ': ' + esc(r.err.msg) + '</span>' : '') + '</div>'; }
+const rbSame = (a, b) => a.length === b.length && a.every((x, i) => x.trim() === b[i]);
+async function rbPyFloor(api, R, f, n) {
+  const P = RB_PY[f], who = 'からくり人形 ルル'; let miss = 0, hinted = false, last = null, code = P.start || '', picked = [];
+  await talk(P.l.slice(0, -1).map(t => ({ who, text: t })));
+  for (;;) {
+    let body = '';
+    if (P.k === 'write') body = rbEditor(code, rbOut(last)) + '<div class="list"><button class="btn primary" data-act="run">▶ 実行</button>';
+    if (P.k === 'pick' || P.k === 'fill') body = '<pre style="padding:8px;border-radius:8px;background:#0b1020;font:15px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(P.code) + '</pre>' + rbOut(last) + '<div class="list">' + P.ch.map((c, i) => '<button class="btn" data-act="c' + i + '" style="font-family:ui-monospace,monospace">' + esc(c) + '</button>').join('');
+    if (P.k === 'order') { const rest = P.lines.map((x, i) => i).filter(i => !picked.includes(i)), sh = rest.slice().sort((a, b) => ((a * 7 + n * 3) % 5) - ((b * 7 + n * 3) % 5));
+      body = '<pre style="min-height:70px;padding:8px;border-radius:8px;background:#0b1020;font:15px/1.5 ui-monospace,monospace;white-space:pre">' + (picked.length ? esc(picked.map(i => P.lines[i]).join('\n')) : '<span style="opacity:.5">(ここに ならぶ)</span>') + '</pre>' + rbOut(last) + '<div class="list">' + sh.map(i => '<button class="btn" data-act="o' + i + '" style="font-family:ui-monospace,monospace;white-space:pre;text-align:left">' + esc(P.lines[i]) + '</button>').join('') + (picked.length ? '<button class="btn" data-act="undo">↩ 1つ もどす</button>' : '') + (picked.length === P.lines.length ? '<button class="btn primary" data-act="run">▶ 実行</button>' : ''); }
+    const pr = waitAct('<h2>🐍 機械室 ' + (f + 1) + ' / ' + RB_PY.length + ' ・ ' + esc(P.t) + '</h2><p class="note">' + esc(P.l[P.l.length - 1]) + '</p>' + body + '<button class="btn" data-act="hint">💡 ヒント</button><button class="btn" data-act="out">いったん 村へ もどる</button></div>');
+    rbEdWire(); const a = await pr; if (P.k === 'write') { const ta = document.getElementById('pyed'); if (ta) code = ta.value; }
+    if (a === 'out') return false;
+    if (a === 'hint') { hinted = true; await talk([{ who, text: P.hint }]); continue; }
+    if (P.k === 'write' && a === 'run') { last = pyRun(code); if (!last.err && rbSame(last.out, P.goal)) break; miss++; if (miss >= 2 && !hinted) { hinted = true; await talk([{ who, text: 'おしい! ' + P.hint }]); } continue; }
+    if (P.k === 'order') { if (a === 'undo') { picked.pop(); last = null; continue; } if (a[0] === 'o') { picked.push(+a.slice(1)); continue; } if (a === 'run') { last = pyRun(picked.map(i => P.lines[i]).join('\n')); if (!last.err && rbSame(last.out, P.goal)) break; miss++; picked = []; continue; } }
+    if (P.k === 'pick') { const c = P.ch[+a.slice(1)], r = pyRun(P.code); if (r.out.join('\n') === c) { last = r; break; } miss++; last = null; await talk([{ who, text: '「' + c + '」じゃ なかった。' + P.hint }]); hinted = true; continue; }
+    if (P.k === 'fill') { const c = P.ch[+a.slice(1)], r = pyRun(P.code.replace('____', c)); last = r; if (!r.err && rbSame(r.out, P.goal)) break; miss++; continue; }
+  }
+  const star = !miss && !hinted; R.py.stars[f] = Math.max(R.py.stars[f] || 0, star ? 1 : 0); R.py.i = f + 1; if (P.pow && !R.bld.includes(P.pow)) R.bld.push(P.pow); api.save();
+  await waitAct('<h2>✨ 動いた!</h2>' + rbOut(last) + '<p>' + (P.pow ? RB_BLD[P.pow][0] + ' が 動きだした!' : '機械の ランプが 1つ ともった。') + (star ? ' ★(ヒントなし・1回で 正解)' : '') + '</p><button class="btn primary" data-act="n">つぎへ</button>');
+  return true;
+}
+async function rbSandbox() { let code = 'name = "ルル"\nprint("こんにちは", name)', last = null;
+  for (;;) { const pr = waitAct('<h2>🐍 機械室の 練習台</h2><p class="note">好きな プログラムを 書いて 動かせる(print・変数・計算・文字列・for / range・if / elif / else・while・len・str・int)。</p>' + rbEditor(code, rbOut(last)) + '<div class="list"><button class="btn primary" data-act="run">▶ 実行</button><button class="btn" data-act="back">もどる</button></div>'); rbEdWire(); const a = await pr; const ta = document.getElementById('pyed'); if (ta) code = ta.value; if (a === 'back') return; last = pyRun(code); } }
+async function rbStep(api, R) {
+  const d = api.d, T = (who, L) => talk(L.map(t => ({ who, text: t })));
+  if (R.st === 0) { if (!d.flags.start) await sidePrologue(api, true); R.res.wood += d.flags.start === 'fire' ? 2 : 0; R.res.food += d.flags.start === 'water' ? 2 : 0; R.st = 1; api.save(); return true; }
+  if (R.st === 1) { /* 🏗 村づくり: 資源を あつめて たき火と 雨よけ小屋 */
+    for (;;) { const need = ['fire', 'hut'].filter(k => !R.bld.includes(k)); if (!need.length) break;
+      const can = k => Object.entries(RB_BLD[k][1]).every(([r, n]) => R.res[r] >= n);
+      const a = await waitAct('<h2>🏗 村づくり ― まずは 寝る 場所</h2>' + rbVillage(R) + '<p class="note">たき火(木 2)と 雨よけ小屋(木 3・石 2)を 作ろう。</p><div class="list"><button class="btn" data-act="g:wood">🌲 森で 木を あつめる(木 +2)</button><button class="btn" data-act="g:stone">🪨 川原で 石を ひろう(石 +2)</button><button class="btn" data-act="g:food">🍎 食べ物を さがす(食べ物 +2)</button>' + need.map(k => '<button class="btn primary" data-act="b:' + k + '"' + (can(k) ? '' : ' disabled') + '>' + RB_BLD[k][0] + ' を 作る</button>').join('') + '<button class="btn" data-act="out">いったん やめる</button></div>');
+      if (a === 'out') return false; if (a.startsWith('g:')) { R.res[a.slice(2)] += 2; continue; }
+      if (a.startsWith('b:')) { const k = a.slice(2); Object.entries(RB_BLD[k][1]).forEach(([r, n]) => { R.res[r] -= n; }); R.bld.push(k); api.save(); await T('村長の 孫 テオ', [k === 'fire' ? 'あたたかい…。火が あると 夜も こわくない。' : 'これで 雨が ふっても だいじょうぶ。']); } }
+    await T('村長の 孫 テオ', ['小屋の 土台を ほったら、地面の 下に 扉が あった!', '中は 古い 機械で いっぱいだ。じいちゃんが 言ってた「むかしの 機械室」かも。']);
+    await T('からくり人形 ルル', ['…ピピ。だれか きた。わたしは ルル。この 機械室の 番人。', '機械は ことばでは 動かない。プログラムで 動く。教えて あげる。']);
+    R.st = 2; api.save(); return true; }
+  if (R.st === 2) { while (R.py.i < RB_PY.length) { if (!(await rbPyFloor(api, R, R.py.i, d.slot))) return false; }
+    await T('からくり人形 ルル', ['水車・ポンプ・明かり、ぜんぶ 動いた。この 村は 生きかえる。']); R.st = 3; api.save(); return true; }
+  if (R.st === 3) { /* 🔍 探偵: ポンプの 取っ手が ない */
+    if (!R.det.intro) { await T('村長の 孫 テオ', ['たいへんだ! 朝 起きたら 井戸ポンプの 取っ手が なくなってた!', 'これじゃ 水が くめない。だれが 持って いったんだろう。']); R.det.intro = 1; api.save(); }
+    for (;;) { const a = await waitAct('<h2>🔍 事件 ― 消えた 取っ手</h2><p class="note">手がかりを しらべ、話を 聞いて、だれが 持って いったか 考えよう。</p><div class="list">' + Object.keys(RB_CLUE).map(k => '<button class="btn" data-act="c:' + k + '">' + RB_CLUE[k][0] + (R.det.clue.includes(k) ? ' ✓' : '') + '</button>').join('') + Object.keys(RB_SUS).map(k => '<button class="btn" data-act="a:' + k + '">🗣 ' + RB_SUS[k][0] + ' に 聞く' + (R.det.ask.includes(k) ? ' ✓' : '') + '</button>').join('') + '<button class="btn primary" data-act="solve"' + (R.det.clue.length >= 2 ? '' : ' disabled') + '>🧠 推理する(手がかり 2つ 以上)</button><button class="btn" data-act="out">いったん やめる</button></div>');
+      if (a === 'out') return false;
+      if (a.startsWith('c:')) { const k = a.slice(2); await T('', [RB_CLUE[k][1]]); if (!R.det.clue.includes(k)) R.det.clue.push(k); api.save(); continue; }
+      if (a.startsWith('a:')) { const k = a.slice(2); await T(RB_SUS[k][0], [RB_SUS[k][1]]); if (!R.det.ask.includes(k)) R.det.ask.push(k); api.save(); continue; }
+      if (a === 'solve') { const w = await waitAct('<h2>🧠 推理 ― 取っ手を 持って いったのは?</h2><div class="list">' + Object.keys(RB_SUS).map(k => '<button class="btn" data-act="w:' + k + '">' + RB_SUS[k][0] + '</button>').join('') + '<button class="btn" data-act="back">もう少し しらべる</button></div>');
+        if (w === 'back') continue; const who = w.slice(2);
+        const why = who === 'popo' ? null : await waitAct('<h2>🧠 その 理由は?</h2><div class="list"><button class="btn" data-act="r">白い 粉が あったから</button><button class="btn" data-act="r2">話が あやしかったから</button></div>');
+        if (who === 'popo') { const r = await waitAct('<h2>🧠 決め手は?</h2><p class="note">ポポだと 言える 手がかりを えらぼう。</p><div class="list"><button class="btn" data-act="ok">👣 小さな はだしの 足あと と 🪵 ポポの 家まで つづく 木くず</button><button class="btn" data-act="ng">🌾 白い 粉(小麦粉)</button></div>');
+          if (r === 'ok') break; await T('村長の 孫 テオ', ['白い 粉は 小麦粉じゃ なくて 木を けずった 粉 だったよね。それだと ポポと むすびつかない かも。']); continue; }
+        await T('村長の 孫 テオ', [RB_SUS[who][0] + '…? でも ' + (who === 'mina' ? '白い 粉は 小麦粉じゃ なくて 木の 粉 だった。' : 'ザイさんの 足は 大人の 大きさ だ。足あとは 小さかった。') + ' もう一度 考えて みよう。']); continue; } }
+    R.det.solved = 1; await T('子どもの ポポ', ['…ごめんなさい。あの 取っ手の 形が かっこよくて、木で まねして 作りたかったんだ。', 'でも 返すよ。それと… 夜に あの 旅人さんが 機械室を のぞいてた。紙に 何か 書いてたよ。']);
+    await T('村長の 孫 テオ', ['取っ手は もどった! ポポ、あとで いっしょに 木の おもちゃ 作ろう。', '…それより、旅人の ザイさんが 気に なるね。']); R.st = 4; api.save(); return true; }
+  if (R.st === 4) { /* 🕶 諜報: コードで 書かれた 手紙 */
+    if (!R.spy.got) { await T('伝令 カゲ', ['わたしは となり町への 伝令、カゲ。村の 外れで この 紙を ひろった。', '旅人が 鳥に つけて とばそうと した もの だ。でも ふつうの 文では ない。']); R.spy.got = 1; api.save(); }
+    const code = 'mato = "水車"\nhi = 2 + 1\nprint(mato, "を", hi, "日後に いただく")\nprint("合図は 明かりを", hi * 2, "回")';
+    for (;;) { const a = await waitAct('<h2>🕶 見知らぬ 手紙</h2><p class="note">手紙は プログラムで 書かれて いる。動かすと 何が 出る?(機械室で 学んだ ことを 思い出して)</p><pre style="padding:8px;border-radius:8px;background:#0b1020;font:15px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(code) + '</pre><div class="list"><button class="btn" data-act="x0">水車 を 3 日後に いただく / 合図は 明かりを 6 回</button><button class="btn" data-act="x1">水車 を 2 + 1 日後に いただく / 合図は 明かりを 2 回</button><button class="btn" data-act="x2">mato を hi 日後に いただく / 合図は 明かりを hi * 2 回</button><button class="btn" data-act="out">いったん やめる</button></div>');
+      if (a === 'out') return false; if (a === 'x0') break; await T('からくり人形 ルル', ['ピピ。" " で かこんで いない mato や hi は 変数。中身に おきかわる。hi = 2 + 1 は 3、hi * 2 は 6。']); }
+    await T('伝令 カゲ', ['3日後に 水車を ねらう…。合図は 明かりを 6回 点滅。', '旅人の 後ろには「鉄の 一団」が いる らしい。機械を ほしがって いる 連中だ。']);
+    const c = await waitAct('<h2>🕶 3日後に そなえる</h2><p class="note">いまは 1つ えらぶ。第2話に つながる。</p><div class="list"><button class="btn" data-act="watch">🗼 見張りを 立てて 待ちぶせ する</button><button class="btn" data-act="fake">✉ ニセの 合図を 送って 相手を まどわせる</button><button class="btn" data-act="talk">🤝 旅人 ザイと 話を して 本当の ねらいを 聞く</button></div>');
+    R.spy.plan = c; R.st = 5; d.prog = Math.max(d.prog || 0, 2); d.log.push('第1話 完了(作戦: ' + c + ')'); api.save();
+    await waitAct('<h2>🎉 第1話「嵐の あとで」 クリア</h2>' + rbVillage(R) + '<p>機械室の ★ ' + Object.values(R.py.stars).filter(Boolean).length + ' / ' + RB_PY.length + '</p><p class="note">第2話「鉄の 一団」は じゅんび中。えらんだ 作戦は この スロットに きろく された。</p><button class="btn primary" data-act="n">村へ</button>');
+    return true; }
+  return false;
+}
+async function rbMain(api) {
+  const R = rbState(api.d);
+  for (;;) {
+    const ep = R.st >= 5, label = ['プロローグ', '🏗 村づくり', '🐍 古い 機械室', '🔍 消えた 取っ手', '🕶 見知らぬ 手紙'][R.st] || '';
+    const a = await waitAct('<h2>🏗 ゼロからの 村づくり</h2><p class="note">第1話「嵐の あとで」' + (ep ? ' ― クリア' : ' ― いま: ' + label) + '</p>' + rbVillage(R) + '<div class="list">' + (ep ? '' : '<button class="btn primary" data-act="go">▶ 物語を すすめる</button>') + (R.py.i > 0 ? '<button class="btn" data-act="sand">🐍 機械室の 練習台(好きに コードを 書く)</button>' : '') + '<button class="btn" data-act="log">📒 きろく</button><button class="btn primary" data-act="back">本編へ もどる</button></div>');
+    if (a === 'back') return; if (a === 'sand') { await rbSandbox(); continue; }
+    if (a === 'log') { await waitAct('<h2>📒 きろく</h2><div class="list">' + (api.d.log.length ? api.d.log.map(x => '<div class="lt on">' + esc(x) + '</div>').join('') : '<p>まだ ない</p>') + '<div class="lt on">機械室 ★ ' + Object.values(R.py.stars).filter(Boolean).length + ' / ' + RB_PY.length + ' ・ 手がかり ' + R.det.clue.length + ' / 3</div></div><button class="btn primary" data-act="n">もどる</button>'); continue; }
+    if (a === 'go') { while (await rbStep(api, R)) { if (R.st >= 5) break; } }
+  }
+}
+sideRegister('civ', rbMain);
+try { window.__py = { run: pyRun, norm: pyNorm, PY: RB_PY }; } catch (e) { }
 /* テスト用(tests/smoke.cjs): セーブの 確認・状態の 参照 */
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
 /* =====================================================================
@@ -25711,7 +25896,7 @@ async function supdBook() { for (;;) { const U = (SUPD.d && SUPD.d.updates) || [
   if (a === 'back') return; const u = U.find(x => 'u:' + x.id === a); if (u) await supdPlay(u); } }
 window.__supd = { book: () => supdBook(), d: () => SUPD.d };
 { const _qb = questBook; questBook = async function () { for (;;) { const nNew = Object.keys(CQ).filter(cqHave).filter(id => { const st = cqState(id), s = CQ[id].steps[st.s]; return s && (!st.on || st.n >= s[2].n); }).length;
-  const a = await waitAct('<h2>依頼帳</h2><div class="list">' + (SUPD.d && SUPD.d.updates && SUPD.d.updates.length ? '<button class="btn primary" data-act="upd">📰 アップデートの 物語(' + SUPD.d.updates.length + ')</button>' : '') + '<button class="btn primary" data-act="town">町の 人の 依頼</button><button class="btn primary" data-act="side">📚 番外編<small>文明再建・プログラミング・探偵・諜報 ― 本編と べつの 物語(セーブも べつ)</small></button><button class="btn primary" data-act="cq">なかまの 物語(サブクエスト)' + (nNew ? ' <small>' + nNew + '件 すすめられる</small>' : '') + '</button>' + ((S.allies || []).length ? '<button class="btn" data-act="al">🤝 ともだちに なった ボス(' + S.allies.length + ')</button>' : '') + ((S.branches || []).length ? '<button class="btn" data-act="br">📜 あなたが 選んだ 物語(分岐 ' + S.branches.length + ')</button>' : '') + '</div><button class="btn" data-act="back">もどる</button>');
+  const a = await waitAct('<h2>依頼帳</h2><div class="list">' + (SUPD.d && SUPD.d.updates && SUPD.d.updates.length ? '<button class="btn primary" data-act="upd">📰 アップデートの 物語(' + SUPD.d.updates.length + ')</button>' : '') + '<button class="btn primary" data-act="town">町の 人の 依頼</button><button class="btn primary" data-act="side">📚 番外編<small>ゼロからの 村づくり ― 文明再建の 中で プログラミング・探偵・諜報(本編と べつの 物語・セーブも べつ)</small></button><button class="btn primary" data-act="cq">なかまの 物語(サブクエスト)' + (nNew ? ' <small>' + nNew + '件 すすめられる</small>' : '') + '</button>' + ((S.allies || []).length ? '<button class="btn" data-act="al">🤝 ともだちに なった ボス(' + S.allies.length + ')</button>' : '') + ((S.branches || []).length ? '<button class="btn" data-act="br">📜 あなたが 選んだ 物語(分岐 ' + S.branches.length + ')</button>' : '') + '</div><button class="btn" data-act="back">もどる</button>');
   if (a === 'back') return; if (a === 'side') await sideMenu(); if (a === 'upd') await supdBook(); if (a === 'town') await _qb(); if (a === 'cq') await cqBook(); if (a === 'br') await waitAct('<h2>📜 あなたが 選んだ 物語</h2><div class="list">' + S.branches.slice().reverse().map(x => '<div class="lt on"><b>第' + x.ch + '章 ・ ' + x.s.replace(/[<>&]/g, '') + '</b><small>' + x.sit.replace(/[<>&]/g, '') + ' → 「' + x.t.replace(/[<>&]/g, '') + '」</small></div>').join('') + '</div><button class="btn primary" data-act="n">もどる</button>'); if (a === 'al') await waitAct('<h2>🤝 ともだちに なった ボス</h2><div class="list">' + S.allies.map(x => '<div class="lt on"><b>' + x.n + '</b><small>第' + x.ch + '章 ・ 「' + x.t + '」</small></div>').join('') + '</div><button class="btn primary" data-act="n">もどる</button>'); } }; }
 /* ---- V120: 優勝デッキの デッキレシピ(全カード)/ 自分の 場を 見やすく ---- */
 function cgRecipeHTML(g, x, esc) {
