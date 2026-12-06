@@ -2191,9 +2191,10 @@ const GENW = (() => {
   return { total, byId, random };
 })();
 
-const qById = id => Q.find(q => q.id === id) || GENW.byId(id);
+const qById = id => Q.find(q => q.id === id) || GENW.byId(id) || kqById(id);
 function pickQuestion(langs, tier, used) {
   const t = clamp(tier, 1, 3);
+  { const d = srsDue(langs, used); if (d.length && Math.random() < 0.3) return d[0]; } /* わすれかけの ことばを 先に(PHASE 6) */
   { const ms = S.missed.filter(id => String(id).startsWith('g:')); if (ms.length && Math.random() < 0.2) { const q = GENW.byId(pick(ms)); if (q && langs.includes(q.lang)) return q; } }
   if (Math.random() < (langs.every(l => l === 'en') ? 1 : 0.75)) { const g = GENW.random(langs, t, used); if (g) return g; }
   let cand = Q.filter(q => langs.includes(q.lang) && q.lang !== 'en' && q.tier === t && !(used && used.has(q.id)));
@@ -2245,7 +2246,7 @@ const normT = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCas
 function lev(a, b) { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
 const simT = (a, b) => 1 - lev(a, b) / Math.max(1, a.length, b.length);
 function pickVariant(q, opts) {
-  if (opts.plain) return 'choice';
+  if (opts.plain || String(q.id).startsWith('c:')) return 'choice';
   const w = wordsOf(q.say).length, r = Math.random();
   const can = { reorder: q.type === 'listen' && w >= 3 && w <= 9, type: q.lang !== 'ko' && ((q.type === 'listen' && w >= 2) || q.q.includes('___')), dict: !!q.kana && Q.filter(x => x.lang === q.lang && x.id !== q.id && x.say !== q.say).length >= 3 };
   if (r < 0.16 && can.reorder) return 'reorder';
@@ -2310,6 +2311,7 @@ async function askAlt(q, title, opts, kind) {
 }
 async function feedback(q, ok, opts, ans, kind) {
   S.stats[q.lang].t++;
+  srsMark(q, ok);
   if (ok) { S.coins = (S.coins || 0) + q.tier + (kind && kind !== 'choice' ? 1 : 0); S.stats[q.lang].c++; qHook('correct', q.lang); S.missed = S.missed.filter(x => x !== q.id); }
   else if (!S.missed.includes(q.id)) { S.missed.push(q.id); if (S.missed.length > 200) S.missed.shift(); }
   sfx(ok ? 'ok' : 'ng');
@@ -2883,7 +2885,7 @@ async function partyScreen() {
     await charScreen(a.slice(2));
   }
 }
-async function notebook() {
+async function notebookOld() {
   const miss = S.missed.map(id => qById(id)).filter(Boolean);
   let h = '<h2>復習ノート</h2><div class="stat">' + ['en', 'es', 'ko'].map(k => '<span>' + LANG[k] + ' ' + S.stats[k].c + '/' + S.stats[k].t + '</span>').join('') + '</div>';
   if (!miss.length) h += '<p>まちがえた 問題は まだ ありません。</p>';
@@ -2934,7 +2936,7 @@ async function menuScreen(atFire) {
       '<button class="btn" data-act="friends">なかまのこと<small>プロフィール ・ ひみつ</small></button>' +
       '<button class="btn" data-act="living">なかまの うごき と 因果<small>仲間どうしの 関係 ・ うわさ帳 ・ 因果の 記録</small></button>' +
       '<button class="btn" data-act="dojo">ききとり道場<small>戦闘なしで 聞き取りの 練習</small></button>' +
-      '<button class="btn" data-act="note">復習ノート<small>まちがえた 問題 ' + S.missed.length + ' 件 / 出題プール ' + (Q.length + GENW.total()) + '問</small></button>' +
+      '<button class="btn" data-act="review">📗 ことば帳・復習<small>' + srsMenuTxt() + ' / 出題プール ' + (Q.length + GENW.total()) + '問</small></button>' +
       '<button class="btn" data-act="diary">ミレーナの 日記<small>章を クリアすると 1ページずつ 見つかる</small></button>' +
       '<button class="btn primary" data-act="savescr">セーブ<small>いますぐ きろく ・ スロット3つ ・ ロード</small></button>' +
       '<button class="btn" data-act="backup">💾 データの バックアップ<small>ゲームセンター・カード・スポーツ も ふくめて ファイルに 保存 / もどす</small></button>' +
@@ -2967,7 +2969,7 @@ async function menuScreen(atFire) {
     else if (a === 'friends') await friendsScreen();
     else if (a === 'living') await livingScreen();
     else if (a === 'dojo') await dojo();
-    else if (a === 'note') await notebook();
+    else if (a === 'review') await notebook();
   }
 }
 
@@ -3842,7 +3844,7 @@ async function houseMenu(role, h) {
   if (role.type === 'inn' || role.type === 'study') await sysAfterRest('inn');
   for (;;) {
     let btns = '';
-    if (role.type === 'inn') btns = '<button class="btn primary" data-act="rest"><b>やすむ</b><small>みんなの HPが ぜんかいふく (むりょう)</small></button>';
+    if (role.type === 'inn') btns = '<button class="btn primary" data-act="rest"><b>やすむ</b><small>みんなの HPが ぜんかいふく (むりょう)</small></button>' + kqBtn();
     else if (role.type === 'study') btns = '<button class="btn primary" data-act="learn"><b>れんしゅうする</b><small>せいかいを かさねると 全員の SP +1 (さいだい 3回)</small></button>';
     else if (role.type === 'shop' && role.buy === 'weapon') btns = '<button class="btn primary" data-act="buy"><b>⚔ 武器を かう</b><small>ことばコイン ' + (S.coins || 0) + ' 枚 ・ 第' + gearTier() + '章の 品ぞろえ</small></button>';
     else if (role.type === 'shop' && role.buy === 'armor') btns = '<button class="btn primary" data-act="buy"><b>🛡 防具・アクセサリーを かう</b><small>ことばコイン ' + (S.coins || 0) + ' 枚 ・ 第' + gearTier() + '章の 品ぞろえ</small></button>';
@@ -3853,6 +3855,7 @@ async function houseMenu(role, h) {
     else btns = '<button class="btn" data-act="quiz">ことばを ならう</button>';
     const a = await waitAct('<div class="dlg cin"><p>' + esc(role.who || role.title) + '</p><div class="list">' + btns + (role.who ? '<button class="btn" data-act="talk">はなす</button>' : '') + '<button class="btn" data-act="out">もどる</button></div></div>');
     if (a === 'out') return;
+    if (a === 'kq') { await kqRun(CHN); continue; }
     if (a === 'rest') {
       party().forEach(c => { c.hp = maxHp(c); c.mp = maxMp(c); c.guard = 0; }); save(); sfx('heal');
       await say([{ who: role.who, text: 'おつかれさま。ゆっくり やすんでいって。' }, { who: '', text: 'ぐっすり ねむって、みんなの HPが かいふくした!' }]);
@@ -4595,7 +4598,7 @@ async function questTalk(npcId) {
 async function questBook() {
   ensureSys();
   const row = q => { const st = S.quests[q.id]; if (!st) return ''; const pr = qProg(q); return '<div class="lt ' + (st === 'done' ? 'on' : '') + '"><b>' + esc(q.title) + (st === 'done' ? ' ✓' : pr.ok ? ' (達成! 報告へ)' : '') + '</b><small>' + esc(q.desc) + (st === 'on' ? ' 〔' + pr.txt + '〕' : '') + '</small></div>'; };
-  const rows = QUESTS.map(row).join('');
+  const rows = kqBookRow() + QUESTS.map(row).join('');
   await waitAct('<h2>依頼帳</h2><div class="list">' + (rows || '<p>まだ 依頼を うけていない。町の 人に 話しかけてみよう。</p>') + '</div><button class="btn primary" data-act="n">もどる</button>');
 }
 
@@ -24999,7 +25002,7 @@ function drawGearOn(key, k, scale, t, o, layer) {
    ・起動時に 全キーを 点検(JSON が こわれて いないか)。こわれて いたら 自動バックアップから もどすか 聞く(もどすまで 自動バックアップは 止める)
    ・移行を 足す ときは MIG に { to: 版, name, run() } を 追加し、SAVE_VER を 上げる(development/DECISIONS.md にも 記録)
    ===================================================================== */
-const SAVE_VER = 4, SAVE_META = 'kotoba~meta';
+const SAVE_VER = 5, SAVE_META = 'kotoba~meta';
 const MIG = [
   { to: 2, name: '版番号の 導入(データの 形は そのまま)', run() { } },
 ];
@@ -25230,6 +25233,113 @@ function cgRegularsHTML(g, role, esc) {
 }
 /* セーブの 版 4: カードの 対戦きろく(S.cd.hist)を 追加 */
 MIG.push({ to: 4, name: 'カード: 対戦の きろく', run() { const d = S.cd; if (d && !d.hist) d.hist = [[], [], []]; save(); } });
+/* ==== PHASE 6: 本編の 学習 ― おぼえ具合で 復習(S.srs)・ことば帳・章ごとの ことばの 出会い(S.kq)。D20 ==== */
+const SRS_IV = [0, 1, 3, 7, 16, 35], SRS_DAY = 864e5;  /* 箱 0〜5。正解で 1つ 上(次は 1・3・7・16・35日後)、まちがいで 箱0(10分後) */
+function srsOf() { S.srs = S.srs || {}; return S.srs; }
+function srsMark(q, ok) { if (!q || !q.id) return; const R = srsOf(), now = Date.now(); const e = R[q.id] || (R[q.id] = { b: 0, d: now, n: 0, c: 0, l: q.lang });
+  e.n++; if (ok) { e.c++; e.b = Math.min(5, e.b + 1); e.d = now + SRS_IV[e.b] * SRS_DAY; } else { e.b = 0; e.d = now + 10 * 6e4; }
+  const ks = Object.keys(R); if (ks.length > 3000) { ks.sort((a, b) => R[b].d - R[a].d).slice(3000).forEach(k => delete R[k]); } }
+function srsDue(langs, used) { const R = srsOf(), now = Date.now(); return Object.keys(R).filter(k => R[k].d <= now && (!langs || langs.includes(R[k].l)) && !(used && used.has(k))).sort((a, b) => R[a].b - R[b].b || R[a].d - R[b].d).map(qById).filter(Boolean); }
+function srsStat(l) { const R = srsOf(), now = Date.now(), E = Object.values(R).filter(e => !l || e.l === l); return { n: E.length, m: E.filter(e => e.b >= 4).length, due: E.filter(e => e.d <= now).length, c: E.reduce((s, e) => s + e.c, 0), t: E.reduce((s, e) => s + e.n, 0) }; }
+function srsMenuTxt() { const a = srsStat(); return '今日の 復習 ' + a.due + '問 ・ おぼえた ' + a.m + ' / ' + a.n; }
+async function notebook() {
+  for (;;) { const all = srsStat(), bar = (x, y, c) => '<div style="height:7px;border-radius:4px;background:#0005;margin:3px 0"><div style="height:7px;border-radius:4px;background:' + c + ';width:' + (y ? Math.round(x / y * 100) : 0) + '%"></div></div>';
+    const rows = ['en', 'es', 'ko'].map(k => { const t = srsStat(k); return '<div class="lt on"><b><span class="tag ' + k + '">' + LANG[k] + '</span> おぼえた ' + t.m + ' / 学んだ ' + t.n + '</b>' + bar(t.m, t.n, '#5bd28a') + '<small>今日の 復習 ' + t.due + '問 ・ 正解率 ' + (t.t ? Math.round(t.c / t.t * 100) : 0) + '% ・ これまで ' + S.stats[k].c + '/' + S.stats[k].t + '</small></div>'; }).join('');
+    const box = [0, 1, 2, 3, 4, 5].map(b => Object.values(srsOf()).filter(e => e.b === b).length);
+    const weak = Object.keys(srsOf()).filter(k => srsOf()[k].n >= 2 && srsOf()[k].c / srsOf()[k].n < 0.5).map(qById).filter(Boolean).slice(0, 8);
+    const a = await waitAct('<h2>📗 ことば帳</h2><p class="note">正解すると 次の 復習は 1日 → 3日 → 7日 → 16日 → 35日後。まちがえると すぐ もう一度。わすれかけた ころに 出るので、少ない 回数で 長く おぼえられる。</p>' + rows +
+      '<div class="lt on"><b>おぼえ具合</b><small>' + ['はじめて', '1日', '3日', '1週', '2週+', '1か月+'].map((t, i) => t + ' ' + box[i]).join(' ・ ') + '</small></div>' +
+      (weak.length ? '<div class="lt on"><b>苦手な ことば</b><small>' + weak.map(q => esc(q.say)).join(' / ') + '</small></div>' : '') +
+      '<div class="list">' + (all.due ? '<button class="btn primary" data-act="rev">▶ 今日の 復習(' + Math.min(all.due, 10) + '問)</button>' : '<div class="lt on"><b>今日の 復習は おわり!</b><small>' + (all.n ? 'つぎの 復習まで ほかの 冒険へ。' : '戦闘や 道場で 問題に こたえると、ここに たまって いく。') + '</small></div>') + '<button class="btn" data-act="miss">まちがえた 問題(' + S.missed.length + ')</button><button class="btn primary" data-act="back">もどる</button></div>');
+    if (a === 'back') return; if (a === 'miss') { await notebookOld(); continue; }
+    if (a === 'rev') { const L = srsDue(null).slice(0, 10); let good = 0, n = 0; for (const q of L) { const r = await ask(q, '復習 ' + (n + 1) + ' / ' + L.length, { dojo: true }); n++; if (r.ok) good++; if (r.quit) break; } setAsking(false); save(); await waitAct('<h2>復習 おわり</h2><p>' + n + ' 問中 ' + good + ' 問 せいかい。せいかいした ことばは、もっと 先に 出る ように なった。</p><button class="btn primary" data-act="n">ことば帳へ</button>'); }
+  } }
+/* 章ごとの「ことばの 出会い」: その 章の 宿に こまった 人が いる。相手の ことばで 3回 返事を えらぶと 物語が すすむ(返事は 復習にも 入る) */
+const KQ = {
+  1: { lang: 'en', who: 'エマ(旅の 少女)', intro: '宿の 入口で、地図を 持った 女の子が きょろきょろ して いる。', turns: [
+    ['Hi! Excuse me, where is the forest gate?', '', 'すみません、森の 門は どこ?', [["It's over there, near the big tree.", 'あっちの 大きな 木の そば だよ'], ["I'm fine, thank you.", '元気です、ありがとう'], ["It's three o'clock.", '3時です']], 'Where is ~? は 場所を きく 文。場所で こたえる。'],
+    ['Thank you! Are you a traveler too?', '', 'ありがとう! あなたも 旅人?', [["Yes, I am. My name is Sora.", 'うん。ぼくは ソラ'], ["No, it isn't.", 'いいえ、それは ちがう'], ["You're welcome.", 'どういたしまして']], 'Are you ~? には Yes, I am. / No, I’m not. で こたえる。'],
+    ['Nice to meet you, Sora. Be careful in the forest!', '', 'よろしくね、ソラ。森では 気を つけて!', [['Nice to meet you too. See you!', 'こちらこそ。またね!'], ['Good morning.', 'おはよう'], ["I'm sorry.", 'ごめんなさい']], 'Nice to meet you. には too を つけて かえす。']],
+    outro: [['エマ', '森の 門の 近くで、声の 出ない 鳥を 見たの。ことばを なくした みたいに。'], ['ソラ', '…ことばを なくした 鳥。森の 奥で、何かが おきてる。']] },
+  2: { lang: 'es', who: 'ルシア(港の 魚屋)', intro: '宿の 前で、魚を ならべた 女の人が 声を かけて きた。', turns: [
+    ['¡Hola! ¿Qué quieres comprar?', 'オラ! ケ キエレス コンプラール?', 'こんにちは! 何を 買いたい?', [['Quiero dos pescados, por favor.', '魚を 2ひき ください'], ['Me llamo Sora.', 'ぼくの 名前は ソラ'], ['Tengo hambre.', 'おなかが すいた']], 'Quiero ~, por favor. で「〜を ください」。dos = 2。'],
+    ['Son seis monedas.', 'ソン セイス モネダス', '6まい です。', [['Aquí tienes. ¡Gracias!', 'はい、どうぞ。ありがとう!'], ['¿Dónde está el baño?', 'トイレは どこ?'], ['Buenos días.', 'おはよう']], 'Aquí tienes. は お金や 物を わたす ときの「はい、どうぞ」。seis = 6。'],
+    ['¿De dónde eres?', 'デ ドンデ エレス?', 'どこの 出身?', [['Soy de un pueblo del bosque.', '森の 村の 出身です'], ['Estoy cansado.', 'つかれて います'], ['Son las dos.', '2時です']], '¿De dónde eres? には Soy de ~(〜の 出身)。']],
+    outro: [['ルシア', '森の 村? じゃあ 教えて あげる。夜の 港に「ことばを 買う 船」が 来るって うわさよ。'], ['ソラ', 'ことばを 買う 船…?']] },
+  3: { lang: 'ko', who: 'ミンス(宿の 子ども)', intro: '宿の 階段で、男の子が こっちを じっと 見て いる。', turns: [
+    ['안녕하세요! 이름이 뭐예요?', 'あんにょんはせよ! いるみ むぉえよ?', 'こんにちは! 名前は 何?', [['저는 소라예요.', 'ぼくは ソラです'], ['감사합니다.', 'ありがとうございます'], ['괜찮아요.', 'だいじょうぶです']], '이름이 뭐예요? は「名前は 何ですか?」。저는 ~예요 で 名のる。'],
+    ['어디에 가요?', 'おでぃえ かよ?', 'どこへ 行くの?', [['성에 가요.', 'お城へ 行きます'], ['밥을 먹어요.', 'ごはんを 食べます'], ['안녕히 가세요.', 'さようなら(見おくる とき)']], '어디에 가요? には 〜에 가요(〜へ 行きます)。성 = お城。'],
+    ['조심하세요! 또 만나요!', 'ちょしませよ! と まんなよ!', '気を つけて! また 会おうね!', [['네, 고마워요! 또 만나요!', 'うん、ありがとう! またね!'], ['저는 학생이에요.', 'わたしは 学生です'], ['몰라요.', '知りません']], '고마워요 は 親しい「ありがとう」。또 만나요 =「また 会おう」。']],
+    outro: [['ミンス', 'お城の 王さま、さいきん 何も しゃべらないんだって。'], ['バルド', '王が 声を 失った…? これは ただごとでは ないな。']] },
+  4: { lang: 'en', who: 'レオ(雪の 町の 子)', intro: '宿の だんろの 前で、男の子が 片手を こすって いる。', turns: [
+    ['Have you seen my blue glove?', '', 'ぼくの 青い 手ぶくろ、見なかった?', [['Yes! I saw it near the inn.', 'うん! 宿の 近くで 見たよ'], ['Yes, I have a dog.', 'うん、犬を かって いる'], ["It's cold today.", '今日は 寒いね']], 'Have you seen ~? は「〜を 見た?」。saw は see の 過去形。'],
+    ['Really? Can you show me?', '', 'ほんと? 案内して くれる?', [['Sure. Follow me.', 'いいよ。ついて きて'], ["No, I can't swim.", 'ううん、泳げない'], ["It's mine.", 'それは ぼくの']], 'Can you ~? は お願い。Sure. =「いいよ」。'],
+    ['Here it is! Thank you so much!', '', 'あった! ほんとに ありがとう!', [["You're welcome. Stay warm!", 'どういたしまして。あったかく してね!'], ["I'm hungry.", 'おなかが すいた'], ['Excuse me?', 'え、なんて?']], "Thank you には You're welcome.(どういたしまして)。"]],
+    outro: [['レオ', '鐘の 丘に 行くの? 鐘が 鳴らなく なってから、町の みんな 口数が へったんだ。'], ['ポコ', '鐘を 鳴らせば、ことばも とけるかも!']] },
+  5: { lang: 'es', who: 'カルロス(隊商の 商人)', intro: '宿の 中庭で、らくだを つれた 商人が 水がめを ならべて いる。', turns: [
+    ['Buenas tardes. ¿Necesitas agua?', 'ブエナス タルデス。ネセシタス アグア?', 'こんにちは。水は 要る?', [['Sí, necesito agua. ¿Cuánto cuesta?', 'うん、水が 要る。いくら?'], ['Buenas noches.', 'おやすみ'], ['No, soy de Japón.', 'いいえ、日本の 出身']], 'necesitar =「必要だ」。¿Cuánto cuesta? =「いくら?」。'],
+    ['Cuesta diez monedas.', 'クエスタ ディエス モネダス', '10まい だよ。', [['Es caro. ¿Ocho monedas?', '高いね。8まいは?'], ['Es mi amigo.', 'かれは ぼくの 友だち'], ['Me llamo Pedro.', 'ぼくの 名前は ペドロ']], 'caro =「高い」。ocho = 8。ねぎるのも ことばの 力。'],
+    ['¡Vale! Ocho monedas.', 'バレ! オチョ モネダス', 'よし! 8まいで。', [['¡Perfecto! Muchas gracias.', 'よかった! ありがとう'], ['Lo siento, no entiendo.', 'ごめん、わからない'], ['¿Qué hora es?', '何時?']], '¡Vale! は「OK!」。Muchas gracias =「どうも ありがとう」。']],
+    outro: [['カルロス', 'この 国では ことばに 値段が つく。でも 心まで 売っちゃ いけないよ、旅の 人。'], ['ソラ', '…ことばの 値段。ばあちゃんの 日記にも 書いて あった。']] },
+  6: { lang: 'ko', who: 'ジア(星見の 少女)', intro: '宿の 屋上で、女の子が 夜空を 見上げて いる。', turns: [
+    ['별을 좋아해요?', 'ぴょるる ちょあへよ?', '星は 好き?', [['네, 정말 좋아해요.', 'うん、とても 好き'], ['네, 배고파요.', 'うん、おなかが すいた'], ['아니요, 학교예요.', 'いいえ、学校です']], '좋아해요? =「好きですか」。정말 =「本当に・とても」。'],
+    ['저 별 보여요?', 'ちょ ぴょる ぼよよ?', 'あの 星、見える?', [['네, 보여요. 아주 밝아요.', 'うん、見える。とても 明るい'], ['아니요, 안 먹어요.', 'ううん、食べない'], ['여기 있어요.', 'ここに あるよ']], '보여요 =「見えます」。밝아요 =「明るい」。'],
+    ['같이 봐요!', 'かち ぼあよ!', 'いっしょに 見よう!', [['좋아요! 같이 봐요.', 'いいね! いっしょに 見よう'], ['몇 시예요?', '何時?'], ['미안해요.', 'ごめんなさい']], '같이 =「いっしょに」。좋아요 =「いいね」。']],
+    outro: [['ジア', 'あの 明るい 星の となり、去年まで もう ひとつ 星が あったの。ことばを 失って、きえちゃった。'], ['ソラ', '星も ことばを 失う…。取りもどそう、きっと。']] },
+  7: { lang: 'en', who: 'フィン(木の 上の 少年)', intro: '宿の 木の 枝から、男の子が 顔を 出した。', turns: [
+    ['Could you help me, please? My basket is stuck.', '', '手つだって くれる? かごが ひっかかったんだ。', [['Of course. What can I do?', 'もちろん。何を すれば いい?'], ["No, I'm from the port.", 'いいえ、港から 来たよ'], ["It's a nice day.", 'いい 天気だね']], 'Could you ~? は ていねいな お願い。Of course. =「もちろん」。'],
+    ['Can you pull this rope slowly?', '', 'この ロープを ゆっくり 引いて くれる?', [['OK. Tell me when to stop.', 'わかった。止める ときに 言って'], ['I like apples.', 'りんごが 好き'], ['Where is the station?', '駅は どこ?']], 'Tell me when to ~ =「いつ 〜するか 教えて」。'],
+    ['Stop! Great job, thanks!', '', 'ストップ! やったね、ありがとう!', [['No problem. Glad to help!', '気に しないで。役に 立てて よかった!'], ['Good night.', 'おやすみ'], ['How old are you?', '何さい?']], 'No problem. は「気に しないで」。']],
+    outro: [['フィン', '世界樹の 根の あたりで、影が ことばを 食べてるって。ぼく、見たんだ。'], ['バルド', '影か…。森の 奥へ 急ごう。']] },
+  8: { lang: 'es', who: 'マルタ(鍛冶屋)', intro: '宿の となりの 鍛冶場から、女の人が 手まねきした。', turns: [
+    ['¿Qué le pasa a tu espada?', 'ケ レ パサ ア トゥ エスパダ?', 'きみの 剣、どうしたの?', [['Está rota. ¿Puedes arreglarla?', 'こわれて いる。直せる?'], ['La ciudad es muy bonita.', '町は とても きれい'], ['Tengo doce años.', '12さい です']], 'roto/rota =「こわれた」。¿Puedes ~? =「〜できる?」。'],
+    ['Sí. Vuelve mañana por la mañana.', 'シ。ブエルベ マニャーナ ポル ラ マニャーナ', 'いいよ。明日の 朝 また 来て。', [['Vale, vuelvo mañana.', 'わかった、明日 来るね'], ['Ayer comí pan.', '昨日 パンを 食べた'], ['No me gusta el fuego.', '火は きらい']], 'mañana は「明日」、por la mañana は「朝に」。'],
+    ['¡Hasta mañana!', 'アスタ マニャーナ!', 'また 明日!', [['¡Hasta mañana! Gracias.', 'また 明日! ありがとう'], ['¡Feliz cumpleaños!', '誕生日 おめでとう!'], ['¿Cómo te llamas?', '名前は?']], '¡Hasta mañana! =「また 明日」。']],
+    outro: [['マルタ', '火山の 心臓の 火が 弱って から、いい 鉄が 打てないの。あそこに 何か いる。'], ['ソラ', 'じゃあ、ぼくらが 見て くるよ。']] },
+  9: { lang: 'ko', who: 'スア(真珠とり)', intro: '宿の 浜辺で、ぬれた 髪の 女の人が 海を 見つめて いる。', turns: [
+    ['도와줄 수 있어요?', 'とわじゅる す いっそよ?', '手つだって くれる?', [['네, 도와줄게요. 뭐가 필요해요?', 'うん、手つだうよ。何が 必要?'], ['아니요, 저는 일본 사람이에요.', 'いいえ、日本人です'], ['물이 차가워요.', '水が つめたい']], '~ㄹ 수 있어요? =「〜できますか」。도와줄게요 =「手つだうよ」。'],
+    ['하얀 진주를 찾고 있어요.', 'はやん ちんじゅるる ちゃっこ いっそよ', '白い 真珠を さがして いるの。', [['저기 바위 밑에 있어요!', 'あそこの 岩の 下に あるよ!'], ['저는 바다를 좋아해요.', 'わたしは 海が 好き'], ['진주를 먹어요.', '真珠を 食べます']], '찾고 있어요 =「さがして います」。밑에 =「下に」。'],
+    ['찾았어요! 정말 고마워요!', 'ちゃじゃっそよ! ちょんまる こまうぉよ!', '見つけた! ほんとうに ありがとう!', [['천만에요! 잘됐어요.', 'どういたしまして! よかったね'], ['다시 말해 주세요.', 'もう一度 言って ください'], ['화장실이 어디예요?', 'トイレは どこ?']], '천만에요 =「どういたしまして」。잘됐어요 =「よかったね」。']],
+    outro: [['スア', '深海の 神殿の 歌が 止まってから、真珠が 白く ならないの。'], ['ポコ', '歌も ことばだもんね。とりもどしに 行こう!']] },
+  10: { lang: 'en', who: 'ノラ(風の 町の 郵便屋)', intro: '宿の ポストの 前で、つばさの ついた かばんの 女の人が 手紙を ふって いる。', turns: [
+    ['I have a letter for Sora. Is that you?', '', 'ソラさんに 手紙よ。あなた?', [["Yes, that's me!", 'うん、ぼくだよ!'], ["Yes, it's raining.", 'うん、雨だね'], ['No, thanks.', 'いらない']], "Is that you? には Yes, that's me!(それ ぼくです)。"],
+    ["It's from your grandmother. It's very old.", '', 'おばあさんから。とても 古い 手紙よ。', [['Wow... When was it written?', 'わあ… いつ 書かれたの?'], ["I'm tired.", 'つかれた'], ['Where are you from?', 'どこから 来たの?']], 'When was it written? は 受け身「いつ 書かれた?」。'],
+    ['Long ago, before the words were lost.', '', 'ずっと 前。ことばが 失われる 前よ。', [['I see. Thank you for bringing it.', 'そうなんだ。とどけて くれて ありがとう'], ['See you tomorrow, teacher.', 'また 明日、先生'], ["I can't read.", '読めない']], 'Thank you for ~ing =「〜して くれて ありがとう」。']],
+    outro: [['', '手紙には ばあちゃんの 字で 一行だけ。「ことばの 果てで、まって いる」'], ['ソラ', '…ばあちゃん。']] },
+  11: { lang: 'es', who: 'トマス(時計職人)', intro: '宿の 大時計の 前で、白い ひげの おじいさんが 首を かしげて いる。', turns: [
+    ['¿Qué hora es en tu reloj?', 'ケ オラ エス エン トゥ レロフ?', 'きみの 時計では 何時かね?', [['Son las tres y media.', '3時半 です'], ['Es un reloj.', '時計 です'], ['Hace frío.', '寒い']], '時こくは Son las + 数。y media =「半」。'],
+    ['Mi reloj está parado desde hace años.', 'ミ レロフ エスタ パラド デスデ アセ アニョス', 'わしの 時計は 何年も 止まって おる。', [['¿Puedo ayudarle a arreglarlo?', '直すのを 手つだいましょうか?'], ['Me gusta la música.', '音楽が 好き'], ['Voy a la playa.', '海へ 行く']], 'parado =「止まった」。年上の 人には usted(le)で ていねいに。'],
+    ['Sí, gracias. Eres muy amable.', 'シ、グラシアス。エレス ムイ アマブレ', 'ああ、ありがとう。やさしい 子じゃ。', [['De nada. ¡Vamos a intentarlo!', 'どういたしまして。やってみよう!'], ['Lo siento, me voy.', 'ごめん、もう 行くね'], ['Buenos días.', 'おはよう']], 'De nada =「どういたしまして」。Vamos a ~ =「〜しよう」。']],
+    outro: [['トマス', '時の 玉座の 歯車が 止まった 日、この 町の 時計も ぜんぶ 止まった。'], ['ソラ', '歯車を 動かせば、時間も ことばも 動きだす。']] },
+  12: { lang: 'mix', who: '影の 子', intro: '宿の すみで、うすい 影の ような 子どもが ひざを かかえて いる。ことばを なくした 子だ。', turns: [
+    ['Who... are you?', '', 'だれ…?', [["I'm Sora. I'm your friend.", 'ぼくは ソラ。きみの 友だち'], ["I'm twelve.", '12さい'], ['I like rice.', 'お米が 好き']], 'Who are you? には 名前と、きみと どういう 関係かを。', 'en'],
+    ['Tengo miedo.', 'テンゴ ミエド', 'こわいの。', [['No tengas miedo. Estoy aquí contigo.', 'こわがらないで。ぼくが そばに いる'], ['Tengo hambre.', 'おなかが すいた'], ['Hace sol.', '晴れて いる']], 'miedo =「こわさ」。contigo =「きみと いっしょに」。', 'es'],
+    ['고마워요... 이제 말할 수 있어요.', 'こまうぉよ… いじぇ まらる す いっそよ', 'ありがとう… もう 話せる。', [['천만에요. 같이 가요!', 'どういたしまして。いっしょに 行こう!'], ['안녕히 주무세요.', 'おやすみなさい'], ['얼마예요?', 'いくら?']], '말할 수 있어요 =「話せます」。같이 가요 =「いっしょに 行こう」。', 'ko']],
+    outro: [['影の 子', 'ありがとう。ぼくは、ミレーナに ことばを もらった 最後の 子。玉座で、ミレーナが まってる。'], ['ソラ', '3つの ことばが、ひとつの 声に なった…。行こう、みんな。']] }
+};
+const KQ_LANG = (K, t) => t[5] || K.lang;
+function kqQ(ch, i) { const K = KQ[ch], t = K && K.turns[i]; if (!t) return null; const lang = KQ_LANG(K, t); return { id: 'c:' + ch + ':' + i, lang, tier: ch <= 4 ? 1 : ch <= 8 ? 2 : 3, type: 'read', q: t[0], ch: t[3].map(o => o[0]), a: 0, why: t[4] + '(相手:「' + t[2] + '」)', kana: '', say: t[3][0][0], big: false }; }
+function kqById(id) { const m = /^c:(\d+):(\d)$/.exec(String(id)); return m ? kqQ(+m[1], +m[2]) : null; }
+function kqBtn() { const K = KQ[CHN]; if (!K) return ''; const d = (S.kq || {})[CHN]; return '<button class="btn' + (d ? '' : ' primary') + '" data-act="kq"><b>🗣 ' + esc(K.who) + (d ? ' ✓' : '') + '</b><small>' + (d ? 'もう一度 話す(' + '★'.repeat(d.st || 0) + ')' : (K.lang === 'mix' ? '3つの ことば' : LANG[K.lang]) + 'で 話しかける ― こまって いる みたいだ') + '</small></button>'; }
+function kqBookRow() { const K = KQ[CHN]; if (!K) return ''; const d = (S.kq || {})[CHN]; return '<div class="lt ' + (d ? 'on' : '') + '"><b>🗣 ことばの 出会い ― ' + esc(K.who) + (d ? ' ✓' : '') + '</b><small>' + (d ? 'この 章の 出会いは すんだ。' : 'この 章の 宿に、' + (K.lang === 'mix' ? '3つの ことば' : LANG[K.lang]) + 'しか 話せない 人が いる。') + '</small></div>'; }
+async function kqRun(ch) {
+  const K = KQ[ch]; if (!K) return; S.kq = S.kq || {}; const again = !!S.kq[ch]; let miss = 0;
+  await talk([{ who: '', text: K.intro }]);
+  for (let i = 0; i < K.turns.length; i++) { const t = K.turns[i], lang = KQ_LANG(K, t), ord = shuffle([0, 1, 2]); let tries = 0;
+    for (;;) { const a = await waitAct('<div class="qcard"><div class="tags"><span class="tag">🗣 ' + esc(K.who) + '</span><span class="tag ' + lang + '">' + LANG[lang] + '</span><span class="tag">' + (i + 1) + ' / ' + K.turns.length + '</span></div><div class="qtext">' + esc(t[0]) + '</div>' + (t[1] ? '<div class="kana">' + esc(t[1]) + '</div>' : '') + (tries ? '<p class="note">いみ: ' + esc(t[2]) + '</p>' : '') + '<p class="note">どう 返す?(' + LANG[lang] + 'で えらぶ)</p><div class="choices">' + ord.map(k => '<button class="btn choice" data-act="k' + k + '">' + esc(t[3][k][0]) + '</button>').join('') + '</div><div class="row"><button class="btn" data-act="play">🔊 聞く</button></div></div>');
+      if (a === 'play') { try { speak(t[0], lang, 0.9); } catch (e) { } continue; }
+      const k = +a.slice(1), q = kqQ(ch, i); srsMark(q, k === 0); S.stats[lang].t++; if (k === 0) S.stats[lang].c++;
+      if (k === 0) { sfx('ok'); await talk([{ who: '', text: '「' + t[3][0][0] + '」(' + t[3][0][1] + ')' }, { who: '', text: '💡 ' + t[4] }]); break; }
+      miss++; tries++; sfx('ng'); await talk([{ who: K.who, text: '…?(「' + t[3][k][0] + '」= ' + t[3][k][1] + '。話が かみあって いない みたいだ)' }]); }
+  }
+  const st = miss === 0 ? 3 : miss <= 2 ? 2 : 1, prev = S.kq[ch] || {};
+  await talk(K.outro.map(([w, x]) => ({ who: w, text: x })));
+  if (!again) { const c = 20 + 5 * ch; S.coins = (S.coins || 0) + c; sfx('lv'); await talk([{ who: '', text: '🗣 ことばで 話せた! ことばコイン +' + c + (st === 3 ? '(★★★ 1回も まちがえずに)' : '') + '。返事の ことばは 📗 ことば帳の 復習にも 入った。' }]); }
+  S.kq[ch] = { st: Math.max(prev.st || 0, st), t: Date.now() }; save();
+}
+try { window.__kq = { mark: srsMark, due: srsDue, stat: srsStat, q: kqQ, byId: qById, KQ, run: kqRun, notebook, btn: kqBtn, setCh: n => { CHN = n; } }; } catch (e) { }
+MIG.push({ to: 5, name: '本編の 学習: おぼえ具合(srs)・ことばの 出会い(kq)', run() { const R = srsOf(), now = Date.now(); (S.missed || []).forEach(id => { const q = qById(id); if (q && !R[id]) R[id] = { b: 0, d: now, n: 1, c: 0, l: q.lang }; }); S.kq = S.kq || {}; save(); } });
+
 try { window.__dj = { djDeal, djAudit, djAuto, djWin, djAiDisc, play: M => donjaraGame(M) }; } catch (e) { }
 try { window.__cg2b = { cgHist, cgHistAdd, cgStyBias, cgExplain, cgWatchUI, cgRegularsHTML, cgShopPlayers, cgPersonaDeck }; } catch (e) { }
 /* ==== PHASE 4: 番外編の 独立基盤(DECISIONS D1・D15) ====
