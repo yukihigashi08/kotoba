@@ -20006,7 +20006,7 @@ function fkRun() {
 #fk .top{display:flex;flex-wrap:wrap;gap:4px 10px;padding:6px 8px;background:#0a1206;border-bottom:2px solid #ffd166;font-size:12px}#fk .top b{color:#ffe066}
 #fk .bd{flex:1;overflow:auto;padding:6px 8px;position:relative}#fk .nav{display:flex;gap:3px;padding:4px;background:#0a1206;border-top:2px solid #ffd166;overflow-x:auto}
 #fk button{background:#3a5a2a;color:#fff;border:2px solid #8ad86a;border-radius:8px;padding:5px 8px;font:inherit;cursor:pointer;min-height:34px}#fk button.on{background:#d89a20;border-color:#ffe066;color:#201000}#fk button:disabled{opacity:.4}
-#fk .nav button{flex:none;font-size:12px}#fk .card{background:rgba(255,255,255,.06);border:1px solid #5a8a3a;border-radius:8px;padding:6px 8px;margin:5px 0}#fk h3{margin:6px 0 2px;color:#ffe066;font-size:14px}
+#fk .nav button{flex:none;font-size:12px}#fk .nav.more{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}#fk .card{background:rgba(255,255,255,.06);border:1px solid #5a8a3a;border-radius:8px;padding:6px 8px;margin:5px 0}#fk h3{margin:6px 0 2px;color:#ffe066;font-size:14px}
 #fk .lg{font-size:11.5px;color:#d8e8c8}#fk .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#fk .modal{position:absolute;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:30}
 #fk .modal>div{background:#1e3214;border:3px solid #ffd166;border-radius:14px;padding:14px;max-width:min(92vw,440px);text-align:center}#fk canvas.vil{display:block;width:100%;max-width:900px;height:auto;margin:0 auto;border-radius:8px;touch-action:none}`; document.head.appendChild(st); }
     document.body.appendChild(ov);
@@ -20021,6 +20021,8 @@ function fkRun() {
       if (view === 'v') b = villageHTML(); else if (view === 'b') b = buildHTML(); else if (view === 'a') b = armyHTML(); else if (view === 'r') b = raidHTML(); else if (view === 'ch') b = chalHTML(); else if (view === 'l') b = logHTML(); else if (view === 'al') b = allyHTML(); else if (view === 'lg') b = leagueHTML(); else b = eventHTML();
       ov.innerHTML = top() + '<div class="bd">' + b + '</div><div class="nav">' + NAV.map(n => `<button class="${view === n[0] ? 'on' : ''}" data-a="v_${n[0]}">${n[1]}</button>`).join('') + '<button data-a="quit" style="background:#7a2a2a">✖ やめる</button></div>';
       const cv = ov.querySelector('canvas.vil'); if (cv) { drawVillage(cv); cv.onpointerdown = e => tapVillage(cv, e); }
+      /* PHASE 3: スマホで 下の タブが はみ出す とき、えらんだ タブを 見える 位置へ・右に つづきが あれば うすく 示す */
+      try { const nv = ov.querySelector('.nav'), on = nv && nv.querySelector('.on'); if (nv) { if (on) nv.scrollLeft = Math.max(0, on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2); const hint = () => nv.classList.toggle('more', nv.scrollLeft + nv.clientWidth < nv.scrollWidth - 4); hint(); nv.onscroll = hint; } } catch (e) { }
     }
     function drawVillage(cv) { const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#2e5a24'; c.fillRect(0, 0, cv.width, cv.height); const um = fkMargin(F); if (place) { if (!place.V) place.V = fkView([{ k: 'wall', x: um, y: um }, { k: 'wall', x: FK_N - um - 1, y: FK_N - um - 1 }].concat(F.bld), 1); VV = place.V; /* 置いている あいだは カメラを 動かさない(続けて 置いても ずれない) */ } else VV = fkView(F.bld.concat([{ k: 'wall', x: um, y: um }, { k: 'wall', x: FK_N - um - 1, y: FK_N - um - 1 }]), 1); window.__fkVV = { V: VV, F, place, sel, msg }; fkCam(c, VV); FK_USE = um; try { fkIsoGround(c); } finally { FK_USE = null; } F.bld.slice().sort((a, b2) => (a.x + a.y + FK_B[a.k].sz) - (b2.x + b2.y + FK_B[b2.k].sz)).forEach(b => fkIsoBld(c, Object.assign({}, b, { lv: b.lv || 0 }), { own: 1, sel: sel === b.id })); if (place) { c.fillStyle = 'rgba(255,230,100,.12)'; c.fillRect(0, 0, FK_CW, FK_CH); if (place.gx != null) { const sz = FK_B[place.k].sz, mv = place.mv ? F.bld.find(q => q.id === place.mv) : null, ok = fkCanPlace(F, place.k, place.gx, place.gy, mv); c.globalAlpha = .55; fkIsoBld(c, { k: place.k, x: place.gx, y: place.gy, lv: mv ? mv.lv : 1 }, { lv: false }); c.globalAlpha = 1; c.fillStyle = ok ? 'rgba(80,255,120,.35)' : 'rgba(255,70,70,.45)'; fkDia(c, place.gx, place.gy, sz); c.fill(); c.strokeStyle = ok ? '#7aff9a' : '#ff6a6a'; c.lineWidth = 1.5; fkDia(c, place.gx, place.gy, sz); c.stroke(); } } }
     function villageHTML() {
@@ -25433,7 +25435,9 @@ function freeSit(html) { const t = html.replace(/<div class="list">[\s\S]*$/, ''
 function freeFoe(sit) { return (sit.match(/^([^、。は]+?)は/) || [])[1] || '相手'; }
 /* オフライン版: Claude が 事前に 書いた 分岐(public/data/free_branches.json)から 行動の 意図に 合う 展開を えらぶ */
 window.__freeLocal = (t, s, o) => freeLocal(t, s, o || []);
-const FREE_BR = { d: null }; try { FREE_BR.p = fetch('public/data/free_branches.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => { FREE_BR.d = d; }).catch(() => { }); } catch (e) { }
+/* PHASE 3: 4.4MB あるので 起動時には 読まない。起動の 10秒後(ひまな とき)か、「自分で行動を書く」を 使う ときに 読む */
+const FREE_BR = { d: null, p: null }; function freeBrLoad() { if (!FREE_BR.p) { try { FREE_BR.p = fetch('public/data/free_branches.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => { FREE_BR.d = d; }).catch(() => { }); } catch (e) { FREE_BR.p = Promise.resolve(); } } return FREE_BR.p; }
+try { setTimeout(() => { (window.requestIdleCallback || (f => f()))(() => freeBrLoad()); }, 10000); } catch (e) { }
 function freeLocal(text, sit, opts) {
   const pc = FREE_PCN(), names = []; try { party().forEach(c => { if (c.name !== pc) names.push(c.name); }); } catch (e) { } const foe = FREE_FOE_NAME || freeFoe(sit);
   const D = FREE_BR.d || {}, IN = D.intents || {}, FO = (D[FREE_CTX || 'foes'] || {})[FREE_FOE || foe] || (D.foes || {})[foe] || {};
@@ -25490,7 +25494,7 @@ let _waRaw = null;
     if (b !== 'go') continue; const t = document.getElementById('frtx'); if (t) txt = t.value; txt = (txt || '').trim(); if (!txt) continue;
     if (typeof find_ng === 'function' && find_ng(txt)) continue;
     panel.innerHTML = '<p>✍ 「' + txt.replace(/[<>&]/g, '') + '」</p><p class="note">物語が 動きだす…</p>';
-    const r = (await freeClaude(txt, sit, opts)) || freeLocal(txt, sit, opts);
+    const r = (await freeClaude(txt, sit, opts)) || (await freeBrLoad().catch(() => { }), freeLocal(txt, sit, opts));
     await freeApply(r, txt, sit); FREE_LAST = r; try { save(); } catch (e) { }
     return r.act;
   } }; }
