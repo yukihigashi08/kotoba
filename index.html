@@ -25232,6 +25232,76 @@ function cgRegularsHTML(g, role, esc) {
 MIG.push({ to: 4, name: 'カード: 対戦の きろく', run() { const d = S.cd; if (d && !d.hist) d.hist = [[], [], []]; save(); } });
 try { window.__dj = { djDeal, djAudit, djAuto, djWin, djAiDisc, play: M => donjaraGame(M) }; } catch (e) { }
 try { window.__cg2b = { cgHist, cgHistAdd, cgStyBias, cgExplain, cgWatchUI, cgRegularsHTML, cgShopPlayers, cgPersonaDeck }; } catch (e) { }
+/* ==== PHASE 4: 番外編の 独立基盤(DECISIONS D1・D15) ====
+   ・番外編(文明再建・Python などの 学習・探偵・諜報)は 本編と べつの 物語。依頼帳の「📚 番外編」から 始める
+   ・セーブは 本編と 別(localStorage 'kotoba-side-<id>-<slot>'・1作 3スロット)。本編の バックアップ(bkAll)と 起動時の 点検(saveScan)に ふくまれる
+   ・版(SIDE_VER)と 移行(SIDE_MIG)を 本編と 同じ 考え方で 持つ。こわれた データは 消さずに 'kotoba~corrupt~' へ
+   ・始める 前に 本編を きろくし、もどる ときに 本編の データが 変わって いないかを 点検(変われば エラーの きろくへ)
+   ・中身は PHASE 5 で sideRegister(id, async api => { ... }) で 入れる。いまは 各作の プロローグだけ */
+const SIDE_VER = 1, SIDE_SLOTS = 3;
+const SIDE_LIST = [
+  { id: 'civ', t: '🏗 ゼロからの 村づくり', g: '文明再建', d: '道具も 家も ない 野原から、なかまと 村を 作りなおす。' },
+  { id: 'py', t: '🐍 コードの 塔', g: 'プログラミングの 学び', d: '塔の 扉は ことばでは なく プログラムで ひらく。Python などを 1かいずつ 学ぶ。' },
+  { id: 'det', t: '🔍 霧の 町の 探偵帳', g: '探偵', d: '霧に つつまれた 港町で 小さな 事件を 手がかりから 解く。' },
+  { id: 'spy', t: '🕶 影の 伝令', g: '諜報', d: '国境の 町で 暗号の 手紙を とどける。だれが 味方か 見きわめよう。' }
+];
+const SIDE_MIG = [];  /* 例: { to: 2, id: 'civ', f: d => { d.items = d.items || []; } } */
+const SIDE_REG = {};
+function sideRegister(id, fn) { SIDE_REG[id] = fn; }
+function sideKey(id, slot) { return 'kotoba-side-' + id + '-' + slot; }
+function sideLoad(id, slot) {
+  const k = sideKey(id, slot); let raw = null; try { raw = localStorage.getItem(k); } catch (e) { return null; } if (!raw) return null;
+  let d; try { d = JSON.parse(raw); if (!d || typeof d !== 'object' || d.id !== id) throw new Error('形が ちがう'); } catch (e) { saveCorrupt(k, e); return null; }
+  if ((d.ver || 0) < SIDE_VER) { try { SIDE_MIG.filter(m => m.to > (d.ver || 0) && (!m.id || m.id === id)).sort((a, b) => a.to - b.to).forEach(m => { m.f(d); d.ver = m.to; }); d.ver = SIDE_VER; } catch (e) { errLog('side', '番外編の 移行に 失敗: ' + k + ' ' + e.message); return null; } }
+  return d;
+}
+function sideSave(d) { try { d.ver = SIDE_VER; d.at = Date.now(); localStorage.setItem(sideKey(d.id, d.slot), JSON.stringify(d)); return true; } catch (e) { errLog('side', '番外編の セーブに 失敗: ' + e.message); return false; } }
+function sideNew(id, slot) { return { id, slot, ver: SIDE_VER, made: Date.now(), at: Date.now(), min: 0, prog: 0, flags: {}, log: [] }; }
+function sideDel(id, slot) { try { localStorage.removeItem(sideKey(id, slot)); } catch (e) { } }
+function sideDate(t) { const d = new Date(t || 0); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); }
+/* いまは プロローグだけ(PHASE 5 で 本編を 入れる) */
+const SIDE_PRO = {
+  civ: { who: '村長の 孫 テオ', l: ['嵐の あと、村は 何も なくなって しまった。', '道具も 家も ない。でも 手と 知恵は のこってる。', 'まず 何から はじめる?'], c: [['water', '💧 水場を さがす'], ['fire', '🔥 火を おこす']] },
+  py: { who: '塔の 番人 ルル', l: ['この 塔の 扉は ふしぎな ことばで ひらく。', 'print("ひらけ") ― これが 最初の 呪文。', 'ためして みる?'], c: [['run', '▶ 実行する'], ['read', '📖 先に 説明を 読む']] },
+  det: { who: '見習い 探偵 ミオ', l: ['港の パン屋で 金の スプーンが なくなった。', 'のこって いたのは 濡れた 足あとと 小麦粉の 白い あと。', 'どこから しらべる?'], c: [['foot', '👣 足あとを 追う'], ['ask', '🗣 店の 人に 話を 聞く']] },
+  spy: { who: '伝令 カゲ', l: ['この 手紙は 国境の 向こうの 友に とどける。', '中身は 暗号。読まれても 意味が わからない ように。', 'どの 道を 行く?'], c: [['mtn', '⛰ 山道(遠いが 人が 少ない)'], ['mkt', '🏪 市場(近いが 目が 多い)']] }
+};
+async function sidePrologue(api) {
+  const P = SIDE_PRO[api.id]; const d = api.d;
+  if (!d.flags.start) { await talk(P.l.map(t => ({ who: P.who, text: t }))); const a = await waitAct('<h2>' + esc(api.title) + '</h2><p class="note">' + esc(P.l[P.l.length - 1]) + '</p><div class="list">' + P.c.map(([k, t]) => '<button class="btn" data-act="c:' + k + '">' + esc(t) + '</button>').join('') + '</div>');
+    d.flags.start = a.slice(2); d.prog = 1; d.log.push('プロローグ: ' + (P.c.find(x => x[0] === d.flags.start) || [0, ''])[1]); api.save(); }
+  await waitAct('<h2>' + esc(api.title) + '</h2><div class="dlg"><p>' + esc((P.c.find(x => x[0] === d.flags.start) || [0, ''])[1]) + ' ― を えらんだ。</p><p class="note">この 番外編の つづき(第1話〜)は じゅんび中です。えらんだ ことは この スロットに きろく されて いて、つづきが 出たら そこから 始まります。</p></div><button class="btn primary" data-act="ok">本編へ もどる</button>');
+}
+/* 本編の 点検用(時間で 自動に 変わる 項目は のぞく: カードの 発売きろく など) */
+const SIDE_IGN = ['cgRel'];
+function sideSnap() { try { return JSON.stringify(S, (k, v) => SIDE_IGN.includes(k) ? undefined : v); } catch (e) { return ''; } }
+async function sideRun(id, slot) {
+  const L = SIDE_LIST.find(x => x.id === id); if (!L) return;
+  try { save(); } catch (e) { } const snap = sideSnap();
+  const d = sideLoad(id, slot) || sideNew(id, slot); sideSave(d); const t0 = Date.now(); window.__sideNow = { id, slot };
+  const api = { id, slot, d, title: L.t, save: () => { d.min = (d.min || 0) + Math.round((Date.now() - api._t) / 60000); api._t = Date.now(); return sideSave(d); }, _t: t0 };
+  try { await (SIDE_REG[id] || sidePrologue)(api); } catch (e) { errLog('side', '番外編 ' + id + ' の エラー: ' + (e && e.message), e && e.stack); }
+  api.save(); window.__sideNow = null;
+  try { if (snap && sideSnap() !== snap) errLog('side', '番外編 ' + id + ' から もどったら 本編の データが 変わっていた'); } catch (e) { }
+}
+async function sideSlots(id) {
+  const L = SIDE_LIST.find(x => x.id === id);
+  for (;;) {
+    const rows = []; for (let s = 0; s < SIDE_SLOTS; s++) { const d = sideLoad(id, s); rows.push(d ? '<button class="btn" data-act="p:' + s + '"><b>スロット ' + (s + 1) + ' ・ つづきから</b><small>進行 ' + (d.prog || 0) + ' ・ 最後に 遊んだ ' + sideDate(d.at) + ' ・ 遊んだ 時間 ' + (d.min || 0) + '分</small></button><button class="btn" data-act="x:' + s + '" style="font-size:13px">🗑 スロット ' + (s + 1) + ' を けす</button>' : '<button class="btn" data-act="p:' + s + '"><b>スロット ' + (s + 1) + ' ・ はじめから</b><small>あき</small></button>'); }
+    const a = await waitAct('<h2>' + esc(L.t) + '</h2><p class="note">' + esc(L.g) + ' ― ' + esc(L.d) + '<br>セーブは 本編と べつ。番外編を 遊んでも 本編の きろくは 変わらない。</p><div class="list">' + rows.join('') + '</div><button class="btn primary" data-act="back">もどる</button>');
+    if (a === 'back') return;
+    const s = +a.slice(2);
+    if (a[0] === 'x') { const ok = await waitAct('<h2>スロット ' + (s + 1) + ' を けす?</h2><p class="note">' + esc(L.t) + ' の この スロットの きろくを けします。もとに もどせません(💾 バックアップを とって いれば もどせる)。</p><div class="list"><button class="btn" data-act="y">けす</button><button class="btn primary" data-act="n">やめる</button></div>'); if (ok === 'y') sideDel(id, s); continue; }
+    await sideRun(id, s); return 'played';
+  }
+}
+async function sideMenu() {
+  for (;;) {
+    const a = await waitAct('<h2>📚 番外編</h2><p class="note">本編とは べつの 物語。セーブも べつで、いつでも 本編へ もどれる。</p><div class="list">' + SIDE_LIST.map(L => { let n = 0; for (let s = 0; s < SIDE_SLOTS; s++) if (sideLoad(L.id, s)) n++; return '<button class="btn" data-act="s:' + L.id + '"><b>' + esc(L.t) + '</b><small>' + esc(L.g) + ' ・ ' + esc(L.d) + (n ? ' ・ セーブ ' + n : '') + (SIDE_REG[L.id] ? '' : ' ・ いまは プロローグ') + '</small></button>'; }).join('') + '</div><button class="btn primary" data-act="back">本編へ もどる</button>');
+    if (a === 'back') return; if ((await sideSlots(a.slice(2))) === 'played') return;
+  }
+}
+try { window.__side = { LIST: SIDE_LIST, VER: SIDE_VER, key: sideKey, load: sideLoad, save: sideSave, fresh: sideNew, del: sideDel, run: sideRun, menu: sideMenu, register: sideRegister, book: () => questBook(), bkKeys: () => Object.keys(bkAll()), snap: () => sideSnap(), scan: () => saveScan() }; } catch (e) { }
 /* テスト用(tests/smoke.cjs): セーブの 確認・状態の 参照 */
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
 /* =====================================================================
@@ -25641,8 +25711,8 @@ async function supdBook() { for (;;) { const U = (SUPD.d && SUPD.d.updates) || [
   if (a === 'back') return; const u = U.find(x => 'u:' + x.id === a); if (u) await supdPlay(u); } }
 window.__supd = { book: () => supdBook(), d: () => SUPD.d };
 { const _qb = questBook; questBook = async function () { for (;;) { const nNew = Object.keys(CQ).filter(cqHave).filter(id => { const st = cqState(id), s = CQ[id].steps[st.s]; return s && (!st.on || st.n >= s[2].n); }).length;
-  const a = await waitAct('<h2>依頼帳</h2><div class="list">' + (SUPD.d && SUPD.d.updates && SUPD.d.updates.length ? '<button class="btn primary" data-act="upd">📰 アップデートの 物語(' + SUPD.d.updates.length + ')</button>' : '') + '<button class="btn primary" data-act="town">町の 人の 依頼</button><button class="btn primary" data-act="cq">なかまの 物語(サブクエスト)' + (nNew ? ' <small>' + nNew + '件 すすめられる</small>' : '') + '</button>' + ((S.allies || []).length ? '<button class="btn" data-act="al">🤝 ともだちに なった ボス(' + S.allies.length + ')</button>' : '') + ((S.branches || []).length ? '<button class="btn" data-act="br">📜 あなたが 選んだ 物語(分岐 ' + S.branches.length + ')</button>' : '') + '</div><button class="btn" data-act="back">もどる</button>');
-  if (a === 'back') return; if (a === 'upd') await supdBook(); if (a === 'town') await _qb(); if (a === 'cq') await cqBook(); if (a === 'br') await waitAct('<h2>📜 あなたが 選んだ 物語</h2><div class="list">' + S.branches.slice().reverse().map(x => '<div class="lt on"><b>第' + x.ch + '章 ・ ' + x.s.replace(/[<>&]/g, '') + '</b><small>' + x.sit.replace(/[<>&]/g, '') + ' → 「' + x.t.replace(/[<>&]/g, '') + '」</small></div>').join('') + '</div><button class="btn primary" data-act="n">もどる</button>'); if (a === 'al') await waitAct('<h2>🤝 ともだちに なった ボス</h2><div class="list">' + S.allies.map(x => '<div class="lt on"><b>' + x.n + '</b><small>第' + x.ch + '章 ・ 「' + x.t + '」</small></div>').join('') + '</div><button class="btn primary" data-act="n">もどる</button>'); } }; }
+  const a = await waitAct('<h2>依頼帳</h2><div class="list">' + (SUPD.d && SUPD.d.updates && SUPD.d.updates.length ? '<button class="btn primary" data-act="upd">📰 アップデートの 物語(' + SUPD.d.updates.length + ')</button>' : '') + '<button class="btn primary" data-act="town">町の 人の 依頼</button><button class="btn primary" data-act="side">📚 番外編<small>文明再建・プログラミング・探偵・諜報 ― 本編と べつの 物語(セーブも べつ)</small></button><button class="btn primary" data-act="cq">なかまの 物語(サブクエスト)' + (nNew ? ' <small>' + nNew + '件 すすめられる</small>' : '') + '</button>' + ((S.allies || []).length ? '<button class="btn" data-act="al">🤝 ともだちに なった ボス(' + S.allies.length + ')</button>' : '') + ((S.branches || []).length ? '<button class="btn" data-act="br">📜 あなたが 選んだ 物語(分岐 ' + S.branches.length + ')</button>' : '') + '</div><button class="btn" data-act="back">もどる</button>');
+  if (a === 'back') return; if (a === 'side') await sideMenu(); if (a === 'upd') await supdBook(); if (a === 'town') await _qb(); if (a === 'cq') await cqBook(); if (a === 'br') await waitAct('<h2>📜 あなたが 選んだ 物語</h2><div class="list">' + S.branches.slice().reverse().map(x => '<div class="lt on"><b>第' + x.ch + '章 ・ ' + x.s.replace(/[<>&]/g, '') + '</b><small>' + x.sit.replace(/[<>&]/g, '') + ' → 「' + x.t.replace(/[<>&]/g, '') + '」</small></div>').join('') + '</div><button class="btn primary" data-act="n">もどる</button>'); if (a === 'al') await waitAct('<h2>🤝 ともだちに なった ボス</h2><div class="list">' + S.allies.map(x => '<div class="lt on"><b>' + x.n + '</b><small>第' + x.ch + '章 ・ 「' + x.t + '」</small></div>').join('') + '</div><button class="btn primary" data-act="n">もどる</button>'); } }; }
 /* ---- V120: 優勝デッキの デッキレシピ(全カード)/ 自分の 場を 見やすく ---- */
 function cgRecipeHTML(g, x, esc) {
   const cnt = {}; (x.main || []).forEach(id => { cnt[id] = (cnt[id] || 0) + 1; }); const ex = {}; (x.extra || []).forEach(id => { ex[id] = (ex[id] || 0) + 1; });
