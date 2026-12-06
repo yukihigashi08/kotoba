@@ -14085,7 +14085,7 @@ function cardShop(role) {
       else if (view === 'decks') { b = tabs() + '<h3>デッキ</h3>' + (D.decks[g].map((d, i) => { const er = cgDeckErr(g, d, cgCurReg(g)); return `<div class="card"><div class="row"><b>${esc(d.name)}</b><span class="lg">${d.main.length}枚${G().ex ? ' + EX' + d.extra.length : ''}</span>${er ? '<span style="color:#ff9a9a" class="lg">⚠ ' + esc(er) + '</span>' : '<span style="color:#9aff9a" class="lg">✔ つかえる</span>'}</div><div class="row" style="margin-top:4px"><button data-a="de_${i}">へんしゅう</button><button data-a="dx_${i}">さくじょ</button></div></div>`; }).join('') || '<div class="card lg">デッキが ありません</div>') + '<div class="row"><button data-a="dn">新しく つくる</button><button data-a="dauto">おまかせで つくる</button><button data-a="v_start">テーマデッキを 買う</button></div>'; f = '<button data-a="v_home">←もどる</button>'; }
       else if (view === 'edit') { const dk = ed, cnt = {}; dk.main.forEach(id => cnt[id] = (cnt[id] || 0) + 1); dk.extra.forEach(id => cnt[id] = (cnt[id] || 0) + 1); const er = cgDeckErr(g, dk, cgCurReg(g)), reg = cgCurReg(g);
         b = cgEditPanel(g, dk, reg, esc) + '<h3>もちカードから くわえる</h3>' + fltBar() + filterCards(owned()).map(c => { const n = cnt[c.id] || 0, lim = cgLimit(g, c.id, reg), ex = c.t === 'x'; return cardRow(c, `<button data-a="m_${c.id}" ${!n ? 'disabled' : ''}>−</button><b>${n}</b><button data-a="a_${c.id}" ${n >= cgOwn(g, c.id) || n >= lim ? 'disabled' : ''}>＋</button>`, '持ち ' + cgOwn(g, c.id) + (lim < G().cp ? ' ・<span style="color:#ff9a9a">' + (lim ? lim + '枚制限' : '禁止') + '</span>' : '') + (ex ? ' ・スペシャルサモンデッキ' : '')); }).join(''); f = '<button data-a="esave">保存して もどる</button><button data-a="eclear">からにする</button>'; }
-      else if (view === 'battle') { b = tabs() + '<h3>店で 対戦</h3>' + cgDeckFixHTML(g, D, esc) + (() => { const ok = D.decks[g].map((d, i) => [d, i, cgDeckErr(g, d, cgCurReg(g))]); return '<div class="card"><div class="row">つかうデッキ <select id="bdk">' + ok.map(x => `<option value="${x[1]}" ${x[2] ? 'disabled' : ''}>${esc(x[0].name)}${x[2] ? '(つかえない)' : ''}</option>`).join('') + '</select></div></div>'; })() + [['ルーキー', .45, 100, 0], ['エース', .2, 270, 1], ['ジムのヌシ', .05, 540, 2]].map((x, i) => `<div class="card row"><b>${x[0]}</b><span class="lg">勝つと ${x[2]}🪙</span><button data-a="bt_${i}">たいせんする</button></div>`).join('') + '<div class="lg">相手の デッキは いまの 大会環境で 勝っている テーマが 中心。</div>' + (role ? '<div class="lg">' + esc(cgShopRegion(role).area) + 'の 常連: ' + esc(cgShopRegion(role).desc) + '(同じ テーマでも 人ごとに 汎用カードが ちがう)</div>' : ''); f = '<button data-a="v_home">←もどる</button>'; }
+      else if (view === 'battle') { b = tabs() + '<h3>店で 対戦</h3>' + cgDeckFixHTML(g, D, esc) + (() => { const ok = D.decks[g].map((d, i) => [d, i, cgDeckErr(g, d, cgCurReg(g))]); return '<div class="card"><div class="row">つかうデッキ <select id="bdk">' + ok.map(x => `<option value="${x[1]}" ${x[2] ? 'disabled' : ''}>${esc(x[0].name)}${x[2] ? '(つかえない)' : ''}</option>`).join('') + '</select></div></div>'; })() + [['ルーキー', .45, 100, 0], ['エース', .2, 270, 1], ['ジムのヌシ', .05, 540, 2]].map((x, i) => `<div class="card row"><b>${x[0]}</b><span class="lg">勝つと ${x[2]}🪙</span><button data-a="bt_${i}">たいせんする</button></div>`).join('') + '<div class="lg">相手の デッキは いまの 大会環境で 勝っている テーマが 中心。</div>' + (role ? '<div class="lg">' + esc(cgShopRegion(role).area) + 'の 常連: ' + esc(cgShopRegion(role).desc) + '(同じ テーマでも 人ごとに 汎用カードが ちがう)</div>' : '') + cgRegularsHTML(g, role, esc); f = '<button data-a="v_home">←もどる</button>'; }
       else if (view === 'tour') { const _fx = cgDeckFixHTML(g, D, esc); const sel = '<select id="bdk">' + D.decks[g].map((d, i) => `<option value="${i}" ${cgDeckErr(g, d, cgCurReg(g)) ? 'disabled' : ''}>${esc(d.name)}${cgDeckErr(g, d, cgCurReg(g)) ? '(つかえない)' : ''}</option>`).join('') + '</select>'; b = tabs() + _fx + cgTourHTML(D, role || { title: 'ことば市場', type: 'shop' }, g, M(), esc, sel); f = '<button data-a="v_home">←もどる</button>'; }
       else if (view === 'tour_old') { const t = D.tour[g], today = cgDayKey(); b = tabs() + '<h3>ショップ大会</h3><div class="card lg">8人の トーナメント(3回戦)。参加費 ' + CG_TOUR_FEE + '🪙。1回戦 +100 / 準決勝 +200 / 優勝 +800(合計1100)🪙。優勝すると 第' + Math.floor(M() / 3) + '期の 記念レアカードが もらえる(期に1枚)。<br>NPCたちは 店のうらでも 毎日 対戦していて、その結果が 規制に はんえいされる。1日1回まで。</div><div class="card"><div class="row">つかうデッキ <select id="bdk">' + D.decks[g].map((d, i) => `<option value="${i}" ${cgDeckErr(g, d, cgCurReg(g)) ? 'disabled' : ''}>${esc(d.name)}${cgDeckErr(g, d, cgCurReg(g)) ? '(つかえない)' : ''}</option>`).join('') + '</select><button data-a="tour" ' + (t.day === today ? 'disabled' : '') + '>' + (t.day === today ? '本日は 参加ずみ' : '参加する') + '</button></div></div>'; f = '<button data-a="v_home">←もどる</button>'; }
       else if (view === 'master') { b = tabs() + cgMdView(g, esc); f = '<button data-a="v_home">←もどる</button>'; }
@@ -14141,7 +14141,9 @@ function cardShop(role) {
       if (a === 'esave') { const dn = $('#dnm'); if (dn) ed.name = dn.value.slice(0, 12) || 'デッキ'; if (edi >= 0) D.decks[g][edi] = ed; else if (D.decks[g].length < 8) D.decks[g].push(ed); else return toast('デッキは 8つまで'); save(); view = 'decks'; return render(); }
       if (a === 'tut_go') { await cgTutorial({ ov, popup, D, M: M(), role }, g); return render(); }
       if (a.startsWith('lesson_')) { await cgLesson({ ov, popup, D, M: M(), role }, g, decodeURIComponent(a.slice(7))); return render(); }
-      if (a.startsWith('bt_')) { const lv = +a.slice(3), di = +$('#bdk').value, dk = D.decks[g][di]; const reg = cgCurReg(g); await cgEnsureReg(g); const nt = cgThemesAt(g, M()), mt = D.meta && D.meta[g], ord = mt ? mt.map((w, i) => [w, i]).sort((x, y) => y[0] - x[0]).map(x => x[1]) : [...Array(nt).keys()]; const th = ord[Math.floor(Math.random() * Math.min(nt, 5 - lv))] || 0; const PL0 = cgShopPlayers(role || { title: 'ことば市場', type: 'shop' }), PL = PL0.filter(p => p.lv === lv), pp = PL[Math.floor(Math.random() * PL.length)] || PL0[0]; const od = cgPersonaDeck(g, pp, M(), cgCurReg(g), th); const nm = pp.n + '(' + CG_TH[g][th][0] + ' ・ ' + CG_STYLE_JA[pp.style] + ')'; const r = await cgBattleUI(ov, g, dk, od, nm, [.45, .2, .05][lv]); if (r.abort) { return render(); } const win = r.win === 0, rw = win ? [100, 270, 540][lv] : 3; S.coins = coins() + rw; D.stat[g][win ? 0 : 1]++; save(); await popup((win ? '<h3>🎉 勝利!</h3>' : '<h3>敗北…</h3>') + rw + '🪙 を 手に入れた。'); return render(); }
+      if (a.startsWith('ch_')) { const p = cgShopPlayers(role || { title: 'ことば市場', type: 'shop' })[+a.slice(3)], di = +$('#bdk').value, dk = D.decks[g][di]; if (!p || !dk || cgDeckErr(g, dk, cgCurReg(g))) return toast('つかえる デッキを えらんでね'); await cgEnsureReg(g); const od = cgPersonaDeck(g, p, M(), cgCurReg(g)), lv = p.lv || 0; const nm = p.n + '(' + cgDkName(g, od) + ' ・ ' + CG_STYLE_JA[p.style] + ')'; const r = await cgBattleUI(ov, g, dk, od, nm, [.45, .2, .05][lv]); if (r.abort) { return render(); } const win = r.win === 0, rw = win ? [100, 270, 540][lv] : 3; S.coins = coins() + rw; D.stat[g][win ? 0 : 1]++; cgHistAdd(g, { k: '指名', o: p.n, od: cgDkName(g, od), me: dk.name, w: win ? 1 : 0, tn: r.tn }); save(); await popup((win ? '<h3>🎉 ' + esc(p.n) + 'に 勝利!</h3>' : '<h3>' + esc(p.n) + 'に 敗北…</h3>') + rw + '🪙 を 手に入れた。<div class="lg">' + esc(p.n) + 'との 成績: ' + cgHistVs(g, p.n).join('勝') + '敗</div>'); return render(); }
+      if (a === 'watch') { const PL = cgShopPlayers(role || { title: 'ことば市場', type: 'shop' }), A = PL[+$('#wa').value], B = PL[+$('#wb').value]; if (!A || !B || A === B) return toast('ちがう 2人を えらんでね'); await cgEnsureReg(g); const reg = cgCurReg(g), da = cgPersonaDeck(g, A, M(), reg), db = cgPersonaDeck(g, B, M(), reg); const r = await cgWatchUI(ov, g, A, B, da, db); if (r && !r.abort) { cgHistAdd(g, { k: '観戦', o: A.n + ' vs ' + B.n, od: cgDkName(g, da) + ' / ' + cgDkName(g, db), wn: [A.n, B.n][r.win], tn: r.tn }); save(); } return render(); }
+      if (a.startsWith('bt_')) { const lv = +a.slice(3), di = +$('#bdk').value, dk = D.decks[g][di]; const reg = cgCurReg(g); await cgEnsureReg(g); const nt = cgThemesAt(g, M()), mt = D.meta && D.meta[g], ord = mt ? mt.map((w, i) => [w, i]).sort((x, y) => y[0] - x[0]).map(x => x[1]) : [...Array(nt).keys()]; const th = ord[Math.floor(Math.random() * Math.min(nt, 5 - lv))] || 0; const PL0 = cgShopPlayers(role || { title: 'ことば市場', type: 'shop' }), PL = PL0.filter(p => p.lv === lv), pp = PL[Math.floor(Math.random() * PL.length)] || PL0[0]; const od = cgPersonaDeck(g, pp, M(), cgCurReg(g), th); const nm = pp.n + '(' + CG_TH[g][th][0] + ' ・ ' + CG_STYLE_JA[pp.style] + ')'; const r = await cgBattleUI(ov, g, dk, od, nm, [.45, .2, .05][lv]); if (r.abort) { return render(); } const win = r.win === 0, rw = win ? [100, 270, 540][lv] : 3; S.coins = coins() + rw; D.stat[g][win ? 0 : 1]++; cgHistAdd(g, { k: ['ルーキー', 'エース', 'ヌシ'][lv], o: pp.n, od: cgDkName(g, od), me: dk.name, w: win ? 1 : 0, tn: r.tn }); save(); await popup((win ? '<h3>🎉 勝利!</h3>' : '<h3>敗北…</h3>') + rw + '🪙 を 手に入れた。'); return render(); }
       if (a === 'rtour') { const sl = $('#bdk3'), dk = sl && D.decks[g][+sl.value]; if (!dk) return toast('デッキを えらぼう'); await cgRestrictTour({ ov, popup, D, M: M(), esc }, role || { title: 'ことば市場', type: 'shop' }, g, dk); return render(); }
       if (a === 'wtour' || a === 'world' || a === 'qtour') { const sl = $(a === 'world' ? '#bdk2' : a === 'qtour' ? '#bdk3' : '#bdk'), dk = sl && D.decks[g][+sl.value]; if (!dk || cgDeckErr(g, dk, cgCurReg(g))) return toast('つかえる デッキを 作ろう'); const ctx = { ov, popup, D, M: M(), esc }, rl = role || { title: 'ことば市場', type: 'shop' }; if (a === 'world') await cgWorldChamp(ctx, g, dk); else await cgWeeklyTour(ctx, rl, g, dk, a === 'qtour'); return render(); }
       if (a === 'tour') { const di = +$('#bdk').value, dk = D.decks[g][di]; if (coins() < CG_TOUR_FEE) return toast('参加費が たりない'); S.coins -= CG_TOUR_FEE; D.tour[g].day = cgDayKey(); save(); await cgEnsureReg(g); const nt = cgThemesAt(g, M()), mt = D.meta && D.meta[g]; const ord = mt ? mt.map((w, i) => [w, i]).sort((x, y) => y[0] - x[0]).map(x => x[1]) : [...Array(nt).keys()]; const names = CG_NPC_NAMES.slice().sort(() => Math.random() - .5), opp = ord.slice(0, 7).map((t, i) => ({ t, n: names[i] })); let won = 0;
@@ -24949,7 +24951,7 @@ function drawGearOn(key, k, scale, t, o, layer) {
    ・起動時に 全キーを 点検(JSON が こわれて いないか)。こわれて いたら 自動バックアップから もどすか 聞く(もどすまで 自動バックアップは 止める)
    ・移行を 足す ときは MIG に { to: 版, name, run() } を 追加し、SAVE_VER を 上げる(development/DECISIONS.md にも 記録)
    ===================================================================== */
-const SAVE_VER = 3, SAVE_META = 'kotoba~meta';
+const SAVE_VER = 4, SAVE_META = 'kotoba~meta';
 const MIG = [
   { to: 2, name: '版番号の 導入(データの 形は そのまま)', run() { } },
 ];
@@ -25040,8 +25042,127 @@ async function bugMoveUpgrade(b, g, h) {
 }
 /* セーブの 版 3: 育成データに すばやさ・技の 強化・わざポイントを 追加 */
 MIG.push({ to: 3, name: 'むしバトル: すばやさ・技ごとの 強化', run() { const B = S.bugs; if (B && B.grow) Object.values(B.grow).forEach(g => { g.spd = g.spd || 0; g.mu = g.mu || {}; g.mp = g.mp || {}; g.mpUse = g.mpUse || {}; }); save(); } });
+/* =====================================================================
+   V155(PHASE 2-B): カードショップ — 常連を えらんで 対戦・NPC どうしの 観戦・対戦の きろく・
+   ライン バトルの NPC ごとの 戦い方
+   ===================================================================== */
+/* 対戦の きろく(カードの データ S.cd.hist[g]。新しい 順に 40件) */
+function cgHist(g) { const D = cgData(); D.hist = D.hist || [[], [], []]; return D.hist[g] = D.hist[g] || []; }
+function cgHistAdd(g, e) { const H = cgHist(g); H.unshift(Object.assign({ t: Date.now() }, e)); H.length = Math.min(H.length, 40); }
+function cgHistVs(g, name) { let w = 0, l = 0; cgHist(g).forEach(e => { if (e.k !== '観戦' && e.o === name) e.w ? w++ : l++; }); return [w, l]; }
+function cgHistHTML(g, esc) {
+  const H = cgHist(g); if (!H.length) return '<div class="card lg">まだ 対戦の きろくが ない</div>';
+  return H.slice(0, 15).map(e => { const d = new Date(e.t + 9 * 3600e3), ds = (d.getUTCMonth() + 1) + '/' + d.getUTCDate();
+    const res = e.k === '観戦' ? '👀 ' + esc(e.wn || '') + ' の 勝ち' : e.w ? '<b style="color:#9aff9a">勝ち</b>' : '<b style="color:#ff9a9a">負け</b>';
+    return `<div class="card row" style="font-size:12px"><span class="lg">${ds} ${esc(e.k)}</span><span>${e.k === '観戦' ? esc(e.o) : 'vs ' + esc(e.o)}</span><span class="lg">${esc(e.od || '')}</span>${e.me ? '<span class="lg">(自分: ' + esc(e.me) + ')</span>' : ''}<span style="margin-left:auto">${res}</span>${e.tn ? '<span class="lg">' + e.tn + 'ターン</span>' : ''}</div>`; }).join('');
+}
+
+/* ---- ライン バトルの 戦い方(NPC の スタイルごと)。デッキの style(cgPersonaDeck)から 対戦に 入る ---- */
+const CG_STY_TIP = [
+  { balanced: '場を ととのえてから 強い 幻獣で 攻める', aggro: 'はやい ターンから どんどん 攻撃', control: '伏札・呪紋で 相手の 動きを とめる', ramp: '大型の 幻獣を 出す 準備を する', tech: '効果の 組み合わせで 意表を つく' },
+  { balanced: 'マナと 眷属を バランスよく', aggro: '安い 眷属で 結界を はやく 割る', control: '詠唱で 相手の 眷属を 減らす', ramp: 'マナを ためて 大きい カードを 出す', tech: '聖域・特殊な カードを 使いこなす' },
+  { balanced: '2つの 戦場に 集中して 確実に 勝つ', aggro: '安い カードを 早い ラウンドから ならべる', control: '負けている 戦場に 入って、たおす・おいやる 効果で 逆転', ramp: '前半は エネルギー・ドロー、後半に 大きい パワーを 置く', tech: '戦場の 効果(草原の市・決戦の地・高台 など)を 最大限 使う' }
+];
+function cgStyBias(s, m, st) {
+  if (s.g !== 2) return 0; const p = s.cur;
+  if (m.k !== 'play') return st === 'aggro' ? -.6 : st === 'ramp' && s.rd <= 2 ? .3 : 0;
+  const E = CGE[2], P = s.P[p], c = P.hand[m.h], L = s.L[m.l]; if (!c || !L) return 0;
+  const Q = L.Q || [[], []], mine = L.S[p].length + Q[p].length, lead = E.laneLead(s, m.l) * (p === 0 ? 1 : -1), k = (c.ef && c.ef.k) || '';
+  const fav = ((s.styH && s.styH[p]) || 0) % 3; let b = 0;
+  if (st === 'aggro') { if (c.co <= 2) b += 1; if (s.rd <= 3) b += .6; if (m.l === fav) b += .25; }
+  else if (st === 'control') { if (lead < 0) b += 1.2; if (/kill|move|dmg/.test(k)) b += 1.5 + (L.S[1 - p].length ? .5 : 0); }
+  else if (st === 'ramp') { if (s.rd <= 3 && /energy|draw|gen|reinf/.test(k)) b += 1.4; if (s.rd >= 4) b += c.pw * .15; if (s.rd <= 2 && c.co <= 1 && !k) b -= .5; }
+  else if (st === 'tech') { const f = L.fx; if (f === 'cheap' && c.co <= 1) b += 1.2; if (f === 'late' && s.rd >= 5) b += 1.2; if (f === 'high' && !L.f[p]) b += 1; if (f === 'rich' || f === 'war') b += .8; if (f === 'low') b -= c.pw * .1; if (f === 'gravity' && c.pw >= 6) b -= 1; }
+  else { const used = [0, 1, 2].filter(l => s.L[l].S[p].length + (s.L[l].Q || [[], []])[p].length > 0); if (used.length >= 2 && !used.includes(m.l)) b -= 1; if (mine) b += .3; if (m.l === fav) b += .2; }
+  return b;
+}
+[0, 1, 2].forEach(g => { const E = CGE[g], _i = E.init; E.init = function (decks, seed) { const s = _i.apply(this, arguments); try { s.sty = [0, 1].map(i => (decks[i] && decks[i].style) || null); s.styH = [0, 1].map(i => cgHash(String((decks[i] && decks[i].by) || i)) >>> 0); } catch (e) { } return s; }; });
+{ const _ai = cgAIMove; cgAIMove = function (s) {
+  const st = s && s.g === 2 && s.sty && s.sty[s.cur]; if (!st) return _ai.apply(this, arguments);
+  const E = CGE[2], p = s.cur, M = E.moves(s); if (!M.length) return { k: 'end' }; let best = null, bv = E.eval(s, p) + .02 + cgStyBias(s, { k: 'end' }, st); const noise = s.ai || 0;
+  for (const m of M) { if (m.k === 'end') continue; const t = cgClone(s); E.apply(t, m); const v = E.eval(t, p) + cgStyBias(s, m, st) + (cgRnd(s) - .5) * noise; if (v > bv) { bv = v; best = m; } }
+  return best || M.find(m => m.k === 'end'); }; }
+
+/* ---- 初心者むけの 解説(手の 種類ごと) ---- */
+function cgMoveCard(s, m) { try { const P = s.P[s.cur]; if (m.h != null && P.hand) return P.hand[m.h]; if (m.e != null && P.ex) return P.ex[m.e]; if (m.z != null && P.mz && P.mz[m.z]) return P.mz[m.z].c; } catch (e) { } return null; }
+const CG_EXPL = [
+  { sum: '{c}を 通常召喚。幻獣は 1ターンに 1回 ふつうに 出せる。場の 幻獣で 攻撃・守りを する', ps: '{c}を 場に 出した。手札から 自分で 出られる 幻獣も いる', sett: '{c}を ふせた。伏札は 相手の ターンにも 発動できる(じゃまの 準備)', spell: '呪紋 {c} を 発動。効果で 盤面を 有利に する', pend: '{c}を 天秤ゾーンに 置いた(天秤召喚の 準備)', rit: '{c}を 降臨召喚。手札・場の カードを 使って 大型を 出す', xs: 'スペシャルサモンデッキから {c} を 特殊召喚。場の 幻獣を 素材に して 強い 幻獣に する', xeff: '場の 幻獣の 起動効果を 使った', pos: '幻獣の 表示形式を かえた(攻撃 ⇔ 守備)', atk: '攻撃! 相手の 幻獣を たおすか、幻獣が いなければ ライフを けずる', bp: 'バトルフェイズへ。ここから 攻撃できる', m2: 'メインフェイズ2へ。攻撃の あとでも カードを 出せる', end: 'ターン終了。カードを 温存して 次の ターンに そなえる ことも 大事' },
+  { chg: '{c}を マナに チャージ(1ターン 1回)。マナが ふえるほど 大きい カードが 出せる', play: '{c}を マナを はらって 出した', evo: '{c}に 昇華。場の 眷属の 上に 重ねて 強くする', tws: '双相カード {c} を 使った(2つの 面から 1つを えらぶ)', fld: '聖域 {c} を 展開。場 全体に 効果が 続く', spell: '詠唱 {c}。効果で 相手の 眷属を へらす など', px: 'スペシャルサモンデッキの {c} を 出した', pxb: 'スペシャルサモンデッキの {c} を 出した', pxg: 'スペシャルサモンデッキの {c} を 出した', pxr: 'スペシャルサモンデッキの {c} を 出した', atk: '攻撃! 結界(シールド)を 割るか、眷属どうしで バトル。結界が ない 相手に 通れば 勝ち', end: 'ターン終了。マナは 次の ターンに 回復する' },
+  { play: '{c}(コスト{co}・パワー{pw})を 戦場{l}に ふせた。ラウンドの 終わりに いっせいに 公開。3つの 戦場の うち 2つで 勝てば 勝ち', end: 'このラウンドは ここまで。エネルギーは ラウンドごとに 1ずつ ふえる' }
+];
+function cgExplain(g, m, c, st) {
+  let t = (CG_EXPL[g] && CG_EXPL[g][m.k]) || 'カードを 使った';
+  t = t.replace('{c}', c ? '「' + c.n + '」' : 'カード').replace('{co}', c && c.co != null ? c.co : '?').replace('{pw}', c && c.pw != null ? c.pw : '?').replace('{l}', m.l != null ? m.l + 1 : '?');
+  return t;
+}
+/* 盤面の まとめ(ゲームごと) */
+function cgWatchBoard(g, s, nm, esc) {
+  const side = p => { const P = s.P[p], who = '<b style="color:' + (p ? '#ffb0b0' : '#a0d8ff') + '">' + esc(nm[p]) + '</b>' + (s.cur === p && s.win < 0 ? ' ▶' : '');
+    if (g === 0) return `<div class="card">${who} <span class="lg">ライフ ${P.lp} ・ 手札 ${P.hand.length} ・ デッキ ${P.deck.length} ・ 伏札 ${P.sz.filter(x => x).length} ・ 墓地 ${P.gy.length}</span><div class="lg">場: ${P.mz.filter(x => x).map(x => esc(x.c.n) + '(' + (x.pos === 'a' ? '攻' + (x.c.atk || 0) : '守' + (x.c.df || 0)) + ')').join('、') || 'なし'}</div></div>`;
+    if (g === 1) return `<div class="card">${who} <span class="lg">結界 ${P.sh.length} ・ マナ ${P.mana.length} ・ 手札 ${P.hand.length} ・ デッキ ${P.deck.length}${P.fld ? ' ・ 聖域 ' + esc(P.fld.n || (P.fld.c && P.fld.c.n) || '') : ''}</span><div class="lg">場: ${P.bz.map(b => esc(b.c.n) + '(' + (b.c.pw || 0) + (b.tap ? '・タップ' : '') + ')').join('、') || 'なし'}</div></div>`;
+    return `<div class="card">${who} <span class="lg">エネルギー ${P.en}${P.ex ? '+' + P.ex : ''} ・ 手札 ${P.hand.length} ・ デッキ ${P.deck.length}</span></div>`; };
+  if (g !== 2) return side(1) + side(0);
+  const E = CGE[2], lanes = s.L.map((L, l) => { const ld = E.laneLead(s, l), fx = (E.FX[L.fx] || ['?'])[0], cs = p => L.S[p].map(x => esc(x.c.n) + ' ' + x.pw).join('<br>') + (L.Q && L.Q[p].length ? '<br>(ふせ ' + L.Q[p].length + ')' : '');
+    return `<div class="lane" style="font-size:11px"><b>戦場${l + 1}</b> ${esc(fx)}<div style="color:#ffb0b0">${cs(1) || '-'}</div><div>${E.lanePw(s, l, 1)} : ${E.lanePw(s, l, 0)} ${ld > 0 ? '◀' + esc(nm[0]) : ld < 0 ? '▶' + esc(nm[1]) : '='}</div><div style="color:#a0d8ff">${cs(0) || '-'}</div></div>`; }).join('');
+  return side(1) + `<div class="lg">ラウンド ${s.rd}</div><div class="row" style="flex-wrap:nowrap;align-items:stretch">${lanes}</div>` + side(0);
+}
+/* NPC どうしの 対戦を 見る。ステップ(1手ずつ)・自動・速さ。解説つき */
+function cgWatchUI(ov, g, A, B, da, db) {
+  return new Promise(res => {
+    const esc = x => String(x).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
+    const E = CGE[g], s = E.init([da, db], (Math.random() * 4e9) | 0); s.ai = .15; const nm = [A.n, B.n];
+    const fix = t => String(t).replace(/あなた/g, nm[0]).replace(/相手/g, nm[1]);
+    const d = document.createElement('div'); d.className = 'pu'; d.style.alignItems = 'flex-start'; ov.appendChild(d);
+    let feed = [], timer = null, spd = 1, steps = 0, done = false;
+    s.log.forEach(t => feed.unshift({ p: -1, lines: [fix(t)] }));
+    const head = () => { const ev = s.win >= 0 ? (s.win === 0 ? 9 : -9) : E.eval(s, 0), pc = Math.round(50 + 50 * Math.tanh(ev / 8));
+      return `<h3>👀 観戦: ${esc(A.n)} vs ${esc(B.n)}</h3><div class="lg">${esc(A.n)}: ${esc(cgDkName(g, da))}(${CG_STYLE_JA[A.style] || ''}: ${esc(CG_STY_TIP[g][A.style] || '')})<br>${esc(B.n)}: ${esc(cgDkName(g, db))}(${CG_STYLE_JA[B.style] || ''}: ${esc(CG_STY_TIP[g][B.style] || '')})</div>
+<div class="lg" style="margin-top:4px">形勢 <span style="color:#a0d8ff">${esc(A.n)}</span> ${pc}% ・ <span style="color:#ffb0b0">${esc(B.n)}</span> ${100 - pc}%</div><div class="bar" style="background:#7a2a2a"><i style="width:${pc}%;background:linear-gradient(#a0d8ff,#3a7ad0)"></i></div>`; };
+    function draw() {
+      const fin = s.win >= 0 ? `<div class="card" style="border-color:#ffd86a"><b>🏁 ${esc(nm[s.win])} の 勝ち!</b>(${s.tn || steps}ターン)</div>` : '';
+      d.innerHTML = `<div class="card" id="cgw">${head()}${fin}${cgWatchBoard(g, s, nm, esc)}
+<div class="row" style="margin:4px 0"><button data-w="step" ${done ? 'disabled' : ''}>▶ 1手 すすめる</button><button data-w="auto" ${done ? 'disabled' : ''}>${timer ? '⏸ とめる' : '⏩ 自動で 見る'}</button><button data-w="spd">速さ ×${spd}</button><button data-w="fin" ${done ? 'disabled' : ''}>⏭ 最後まで</button><button data-w="close">とじる</button></div>
+<div class="lg">💡 1手ごとに「なにを したか」と「なぜ その手か(初心者むけ)」が 出る。</div>
+<div id="cgwf" style="max-height:38vh;overflow:auto">${feed.map(f => `<div class="card" style="padding:4px 6px;font-size:12px">${f.p >= 0 ? '<b style="color:' + (f.p ? '#ffb0b0' : '#a0d8ff') + '">' + (f.lines.length && f.lines[0].startsWith(nm[f.p]) ? '●' : esc(nm[f.p])) + '</b> ' : ''}${f.lines.map(esc).join(' / ') || ''}${f.ex ? '<div class="lg">📘 ' + esc(f.ex) + (f.dv ? (f.dv > 0 ? ' ・ 形勢 ↑' : ' ・ 形勢 ↓') : '') + '</div>' : ''}</div>`).join('')}</div></div>`;
+      d.querySelectorAll('[data-w]').forEach(b => b.onclick = () => cmd(b.dataset.w));
+    }
+    function step() {
+      if (s.win >= 0) return finish(); const p = s.cur, m = cgAIMove(s), c = cgMoveCard(s, m), e0 = E.eval(s, p); s.log = []; E.apply(s, m); steps++;
+      if (s.win < 0 && steps > 1500) s.win = 0;
+      const lines = s.log.map(fix), dv = s.win >= 0 ? 0 : E.eval(s, p) - e0;
+      if (m.k !== 'end' || lines.length) feed.unshift({ p, lines, ex: cgExplain(g, m, c) + (m.k !== 'end' && s.sty && s.sty[p] && g === 2 ? '(' + CG_STYLE_JA[s.sty[p]] + 'タイプの 考え: ' + (CG_STY_TIP[2][s.sty[p]] || '') + ')' : ''), dv: Math.abs(dv) > .5 ? dv : 0 });
+      feed.length = Math.min(feed.length, 80); if (s.win >= 0) finish();
+    }
+    function finish() { if (done) return; done = true; if (timer) { clearInterval(timer); timer = null; } }
+    function cmd(w) {
+      if (w === 'close') { if (timer) clearInterval(timer); d.remove(); return res({ win: s.win, tn: s.tn || steps, abort: s.win < 0 }); }
+      if (w === 'step') { step(); }
+      else if (w === 'auto') { if (timer) { clearInterval(timer); timer = null; } else timer = setInterval(() => { if (!d.isConnected) return clearInterval(timer); step(); draw(); }, 900 / spd); }
+      else if (w === 'spd') { spd = spd >= 4 ? 1 : spd * 2; if (timer) { clearInterval(timer); timer = setInterval(() => { if (!d.isConnected) return clearInterval(timer); step(); draw(); }, 900 / spd); } }
+      else if (w === 'fin') { let n = 0; while (s.win < 0 && n++ < 2000) step(); finish(); }
+      draw();
+    }
+    window.__cgWatch = { s, step, cmd, feed: () => feed };
+    draw();
+  });
+}
+/* 常連の 一覧(指名して 対戦・観戦)。店の 対戦画面に 出す */
+function cgRegularsHTML(g, role, esc) {
+  const R = role || { title: 'ことば市場', type: 'shop' }, PL = cgShopPlayers(R), M = cgMonth(), reg = cgCurReg(g), lvN = ['初級', '中級', '上級'];
+  let h = '<h3>👤 常連を えらんで 対戦</h3><div class="lg">店の 常連を 指名して 対戦できる。人ごとに デッキと 戦い方が ちがう。勝つと 初級 100 / 中級 270 / 上級 540🪙。</div>';
+  h += PL.map((p, i) => { let dn = '', pt = ''; try { const N = cgNpcInit(p, g, M, reg); dn = N.dk && N.dk.label ? N.dk.label : cgDkName(g, N.dk || { th: N.th }); pt = cgNpcPersTxt(cgNpcPers(N, p, g)); } catch (e) { }
+    const vs = cgHistVs(g, p.n);
+    return `<div class="card"><div class="row"><b>${esc(p.n)}</b><span class="lg">${lvN[p.lv || 0]} ・ ${CG_STYLE_JA[p.style] || ''}</span><span class="lg">${esc(dn)}</span><span class="lg">${vs[0] + vs[1] ? '対戦成績 ' + vs[0] + '勝' + vs[1] + '敗' : ''}</span><button data-a="ch_${i}" style="margin-left:auto">たいせんする</button></div><div class="lg">戦い方: ${esc(CG_STY_TIP[g][p.style] || '')}${pt ? ' ・ ' + esc(pt) : ''}</div></div>`; }).join('');
+  const opt = sel => PL.map((p, i) => `<option value="${i}" ${i === sel ? 'selected' : ''}>${esc(p.n)}(${lvN[p.lv || 0]}・${CG_STYLE_JA[p.style] || ''})</option>`).join('');
+  h += `<h3>👀 NPC どうしの 対戦を 見る</h3><div class="card"><div class="lg">デッキの 回し方や ルールを 見て おぼえよう。1手ずつ 解説が 出る。</div><div class="row"><select id="wa">${opt(0)}</select> vs <select id="wb">${opt(1)}</select><button data-a="watch">観戦する</button></div></div>`;
+  h += '<h3>📜 対戦の きろく</h3>' + cgHistHTML(g, esc);
+  return h;
+}
+/* セーブの 版 4: カードの 対戦きろく(S.cd.hist)を 追加 */
+MIG.push({ to: 4, name: 'カード: 対戦の きろく', run() { const d = S.cd; if (d && !d.hist) d.hist = [[], [], []]; save(); } });
+try { window.__cg2b = { cgHist, cgHistAdd, cgStyBias, cgExplain, cgWatchUI, cgRegularsHTML, cgShopPlayers, cgPersonaDeck }; } catch (e) { }
 /* テスト用(tests/smoke.cjs): セーブの 確認・状態の 参照 */
-try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3) }; } catch (e) { }
+try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
 /* =====================================================================
    V136: 本編の 選択場面を ふやす —
    ・道中の 場面(戦い 以外): 各ステージの 手前に 2つ(1章 およそ 10場面)。町・野営・旅の 人・仲間との 会話 など
