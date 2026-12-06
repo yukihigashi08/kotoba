@@ -22935,15 +22935,32 @@ function fvidPick(f, t) {
 { const _fm3 = fightMatch; fightMatch = async function (M, pc, ec) { try { if (FVID.p) await Promise.race([FVID.p, new Promise(r => setTimeout(r, 3000))]); const ks = ['idle', 'walk', 'punch', 'kick', 'hit', 'jump', 'crouch', 'block', 'a', 'b', 'f', 'u']; await Promise.all([pc, ec].map(i => FVID.d && FVID.d[i] ? artReady('fvid' + i, ks.filter(k => FVID.d[i][k]), 9000) : 0)); } catch (e) { } return _fm3.apply(this, arguments); }; }
 /* ---- V115: モンそろえ = あなた + NPC 3人 の 4人うち。卓を 囲む 配置で、相手の 手牌は 裏向き(あがった 人だけ 公開) ---- */
 let _djb = null; function djBack() { if (_djb) return _djb; const cv = document.createElement('canvas'); cv.width = 24; cv.height = 30; const c = cv.getContext('2d'); c.fillStyle = '#3a1a5a'; rr(c, 0, 2, 24, 28, 4); c.fill(); c.fillStyle = '#8a4ab8'; rr(c, 1, 0, 22, 26, 4); c.fill(); c.strokeStyle = '#ffd23a'; c.lineWidth = 1.5; c.strokeRect(5, 5, 14, 16); c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(12, 13, 3, 0, TAU); c.fill(); return (_djb = cv.toDataURL()); }
+/* V156(PHASE 2-E): モンそろえの しくみを 関数に わけ、牌の 数を 毎手 点検する(山 + 手牌 + すて牌 = 72、1種 6まい) */
+const DJ_KINDS = 12, DJ_COPY = 6, DJ_HAND = 8;
+function djDeal(N, rnd) { const R = rnd || (n => rndI(n)), wall = []; for (let i = 0; i < DJ_KINDS; i++) for (let k = 0; k < DJ_COPY; k++) wall.push(i); for (let i = wall.length - 1; i > 0; i--) { const j = R(i + 1); [wall[i], wall[j]] = [wall[j], wall[i]]; }
+  const H = Array.from({ length: N }, () => Array(DJ_KINDS).fill(0)); for (let p = 0; p < N; p++) for (let k = 0; k < DJ_HAND; k++) H[p][wall.pop()]++; return { wall, H, RV: Array.from({ length: N }, () => []) }; }
+function djAiDisc(h, rnd) { let best = -1, bs = 99; for (let i = 0; i < DJ_KINDS; i++) if (h[i]) { const f = Math.floor(i / 3) * 3; let sc = h[i] * 3; for (let k = 0; k < 3; k++) if (f + k !== i && h[f + k]) sc += 2; sc += (rnd ? rnd() : Math.random()) * .6; if (sc < bs) { bs = sc; best = i; } } return best; }
+/* 点検: big = 9まい 持っている 人(ひいた 直後・あがった 人)。もんだいが あれば 文で かえす */
+function djAudit(st, big) { const E = [], N = st.H.length;
+  for (let i = 0; i < DJ_KINDS; i++) { let n = st.wall.filter(x => x === i).length; st.H.forEach(h => { if (h[i] < 0) E.push('手牌が マイナス(' + i + ')'); n += h[i]; }); st.RV.forEach(r => n += r.filter(x => x === i).length); if (n !== DJ_COPY) E.push('牌' + i + 'が ' + n + 'まい'); }
+  for (let p = 0; p < N; p++) { const c = st.H[p].reduce((a, b) => a + b, 0), want = p === big ? DJ_HAND + 1 : DJ_HAND; if (c !== want) E.push('人' + p + 'の 手牌が ' + c + 'まい(' + want + 'の はず)'); }
+  return E.join(' / '); }
+/* NPC だけで 1局 打つ(テスト・点検用)。画面の ゲームと 同じ 手順 */
+function djAuto(seed, N) { N = N || 4; const r = cgRng(seed >>> 0), R = n => Math.floor(r() * n), st = djDeal(N, R), errs = []; let turn = 0, res = null, turns = 0;
+  while (!res && st.wall.length) { const t = st.wall.pop(); st.H[turn][t]++; turns++; let e = djAudit(st, turn); if (e) errs.push(e);
+    if (djWin(st.H[turn])) { res = { w: turn, tsumo: 1 }; break; }
+    const d = djAiDisc(st.H[turn], r); st.H[turn][d]--; st.RV[turn].push(d);
+    for (let k = 1; k < N && !res; k++) { const o = (turn + k) % N; st.H[o][d]++; if (djWin(st.H[o])) { st.RV[turn].pop(); res = { w: o, tsumo: 0, from: turn }; } else st.H[o][d]--; }
+    e = djAudit(st, res ? res.w : -1); if (e) errs.push(e); turn = (turn + 1) % N; }
+  return { res, errs, turns, st }; }
 donjaraGame = async function (M) {
   const ENTRY = 3, N = 4;
   for (;;) {
     if (M.gc < ENTRY) { await talk([{ who: '', text: 'ゲームコインが たりない。(さんかひ ' + ENTRY + '枚)' }]); return; }
-    const a0 = await waitAct(felt('モンスター・モンそろえ', '<p>さんかひ ' + ENTRY + '枚 ・ <b>あなた + NPC 3人の 4人うち</b>。</p><p>手牌は 9まい。「同じ牌 3まい」か「同じなかまの 3しゅるい(同じ いろの わく)」を 3組 つくれば あがり!<br>1まい ひいて 1まい すてる。だれかの すてた 牌でも あがれる(ロン)。<br>相手の 手牌は 見えない(裏向き)。</p><div style="margin:6px 0">' + [0, 1, 2, 3, 4, 5].map(i => dImg(i, 34)).join('') + '</div><div class="list"><button class="btn primary" data-act="go">はじめる(' + ENTRY + '枚)</button></div>') + '<button class="btn" data-act="back">やめる</button>');
+    const a0 = await waitAct(felt('モンスター・モンそろえ', '<p>さんかひ ' + ENTRY + '枚 ・ <b>あなた + NPC 3人の 4人うち</b>。</p><p>手牌は 8まい。1まい ひいて 9まいに なったら 1まい すてる。<br>9まいで「同じ牌 3まい」か「同じなかまの 3しゅるい(同じ いろの わく)」を 3組 つくれば あがり!<br>だれかの すてた 牌でも あがれる(ロン)。牌は 12しゅるい × 6まい = 72まい。<br>相手の 手牌は 見えない(裏向き)。</p><div style="margin:6px 0">' + [0, 1, 2, 3, 4, 5].map(i => dImg(i, 34)).join('') + '</div><div class="list"><button class="btn primary" data-act="go">はじめる(' + ENTRY + '枚)</button></div>') + '<button class="btn" data-act="back">やめる</button>');
     if (a0 !== 'go') return; M.gc -= ENTRY; save();
-    const wall = []; for (let i = 0; i < 12; i++) for (let k = 0; k < 6; k++) wall.push(i); for (let i = wall.length - 1; i > 0; i--) { const j = rndI(i + 1); [wall[i], wall[j]] = [wall[j], wall[i]]; }
-    const H = Array.from({ length: N }, () => Array(12).fill(0)); for (let p = 0; p < N; p++) for (let k = 0; k < 8; k++) H[p][wall.pop()]++;
-    const RV = Array.from({ length: N }, () => []), cnt = p => H[p].reduce((a, b) => a + b, 0), list = p => { const L = []; for (let i = 0; i < 12; i++) for (let k = 0; k < H[p][i]; k++) L.push(i); return L; };
+    const ST = djDeal(N), wall = ST.wall, H = ST.H, RV = ST.RV, audit = (big, at) => { const e = djAudit(ST, big); if (e) { try { errLog('donjara', 'モンそろえの 牌の 数が ずれた(' + at + '): ' + e); } catch (x) { } } return e; };
+    const cnt = p => H[p].reduce((a, b) => a + b, 0), list = p => { const L = []; for (let i = 0; i < 12; i++) for (let k = 0; k < H[p][i]; k++) L.push(i); return L; };
     const IDS = [null, SLOT_IDS[2], SLOT_IDS[4], SLOT_IDS[6] || SLOT_IDS[1]], NM = ['あなた'], AV = [''];
     for (let p = 1; p < N; p++) { let n = ['ゴブリン', 'ドラゴン', 'ゴースト'][p - 1], u = ''; try { n = spById(IDS[p]).name; } catch (e) { } try { u = monCv(IDS[p], 44).toDataURL(); } catch (e) { } NM.push(n); AV.push(u); }
     const bub = Array(N).fill(''); let turn = 0, res = null, last = -1;
@@ -22951,16 +22968,17 @@ donjaraGame = async function (M) {
       '<div style="line-height:0;margin:3px 0">' + Array.from({ length: cnt(p) }, () => '<img src="' + djBack() + '" style="width:' + (vert ? 10 : 13) + 'px;margin-right:-1px">').join('') + '</div><div style="line-height:0;min-height:18px">' + RV[p].map((t, i) => '<span style="opacity:' + (i === RV[p].length - 1 && last === p ? 1 : .75) + '">' + dImg(t, 16) + '</span>').join('') + '</div></div>';
     const view = (msg, extra) => felt('モンスター・モンそろえ', '<div style="background:radial-gradient(ellipse at center,#8a4a8a,#3a1a4a 80%);border:4px solid #6a4420;border-radius:22px;padding:6px;margin:4px 0;box-shadow:inset 0 0 22px #000a">' + seat(2) + '<div style="display:grid;grid-template-columns:1fr 64px 1fr;gap:4px;margin:4px 0;align-items:center">' + seat(3, 1) + '<div style="text-align:center;color:#ffe9a0"><div style="font:900 20px system-ui">山</div><div style="font-size:11px">のこり<br><b>' + wall.length + '</b></div></div>' + seat(1, 1) + '</div>' +
       '<div style="background:rgba(0,0,0,.3);border-radius:10px;padding:4px"><b style="font-size:11px;color:#fff">あなたの すて牌</b><div style="line-height:0;min-height:18px">' + RV[0].map(t => dImg(t, 16)).join('') + '</div></div></div><p style="margin:3px 0;font-size:12px;color:#fff">' + msg + '</p>' + (extra || ''));
-    const aiDisc = p => { let best = -1, bs = 99; for (let i = 0; i < 12; i++) if (H[p][i]) { const f = Math.floor(i / 3) * 3; let sc = H[p][i] * 3; for (let k = 0; k < 3; k++) if (f + k !== i && H[p][f + k]) sc += 2; sc += Math.random() * .6; if (sc < bs) { bs = sc; best = i; } } return best; };
+    const aiDisc = p => djAiDisc(H[p]);
     while (!res && wall.length) {
-      const t = wall.pop(); H[turn][t]++;
+      const t = wall.pop(); H[turn][t]++; audit(turn, 'ひいた あと');
       if (djWin(H[turn])) { res = { w: turn, tsumo: 1, c: H[turn].slice() }; break; }
       let d;
       if (turn === 0) { for (;;) { const act = await waitAct(view('あなたの ばん。いらない 牌を すてよう。(ひいた牌: ' + dImg(t, 28) + ')', '<div style="line-height:0">' + list(0).map(i => '<button data-act="d' + i + '" style="background:none;border:0;padding:0;margin:1px">' + dImg(i, 31) + '</button>').join('') + '</div>') + '<button class="btn" data-act="quit">やめる</button>'); if (act === 'quit') return; d = +act.slice(1); if (H[0][d] > 0) break; } }
       else { d = aiDisc(turn); bub.fill(''); bub[turn] = ['ふむ…', 'これかな', 'ほい', 'うーん', 'ここだ!', 'えいっ'][rndI(6)]; panel.innerHTML = view(NM[turn] + 'が かんがえている…', ''); await sleep(420); }
       H[turn][d]--; RV[turn].push(d); last = turn;
       for (let k = 1; k < N && !res; k++) { const o = (turn + k) % N; H[o][d]++; if (djWin(H[o])) { if (o === 0) { const a = await waitAct(view(NM[turn] + 'が すてた 牌で あがれる!', '<div style="margin:4px 0">' + dImg(d, 40) + '</div><button class="btn primary" data-act="ron">ロン!</button><button class="btn" data-act="pass">みおくる</button>')); if (a === 'ron') { res = { w: 0, tsumo: 0, c: H[0].slice(), from: turn }; } else H[o][d]--; } else { res = { w: o, tsumo: 0, c: H[o].slice(), from: turn }; } } else H[o][d]--; }
-      turn = (turn + 1) % N;
+      if (res) RV[turn].pop(); /* ロンされた 牌は すて牌から 手牌へ(2重に 数えない) */
+      audit(res ? res.w : -1, 'すてた あと'); turn = (turn + 1) % N;
     }
     if (!res) { M.gc += ENTRY; save(); await waitAct(view('ひきわけ(山が なくなった)。さんかひは もどる。', '<button class="btn primary" data-act="n">つぎへ</button>')); continue; }
     const same = res.c.filter(v => v >= 3).length >= 3, mult = (same ? 2 : 1) * (res.tsumo ? 1.5 : 1), pay = Math.round(ENTRY * 4 * mult);
@@ -25063,8 +25081,29 @@ const CG_STY_TIP = [
   { balanced: 'マナと 眷属を バランスよく', aggro: '安い 眷属で 結界を はやく 割る', control: '詠唱で 相手の 眷属を 減らす', ramp: 'マナを ためて 大きい カードを 出す', tech: '聖域・特殊な カードを 使いこなす' },
   { balanced: '2つの 戦場に 集中して 確実に 勝つ', aggro: '安い カードを 早い ラウンドから ならべる', control: '負けている 戦場に 入って、たおす・おいやる 効果で 逆転', ramp: '前半は エネルギー・ドロー、後半に 大きい パワーを 置く', tech: '戦場の 効果(草原の市・決戦の地・高台 など)を 最大限 使う' }
 ];
+/* アルカナ(g0)・星脈(g1)の 戦い方。手の 種類と カードで 加点(大きすぎると 無理な 攻撃を するので 小さめ) */
+function cgStyBias01(s, m, st) {
+  const c = cgMoveCard(s, m), k = (c && c.ef && c.ef.k) || '', p = s.cur, P = s.P[p], O = s.P[1 - p];
+  if (s.g === 0) {
+    const kd = m.k;
+    if (st === 'aggro') return kd === 'atk' ? .5 : kd === 'bp' ? .4 : (kd === 'sum' || kd === 'ps') ? .3 + ((c && c.atk) || 0) / 5000 : kd === 'sett' ? -.3 : kd === 'end' ? -.4 : 0;
+    if (st === 'control') return kd === 'sett' ? .9 : kd === 'spell' && /kill|sweep|bounce|negate|tap|mirror|shield/.test(k) ? .9 : kd === 'pos' ? .2 : kd === 'atk' && O.mz.some(x => x) ? -.2 : 0;
+    if (st === 'ramp') return kd === 'xs' || kd === 'rit' ? 1 : kd === 'pend' ? .6 : (kd === 'sum' || kd === 'ps') && c && c.lv >= 5 ? .5 : /search|draw|fetch/.test(k) ? .4 : 0;
+    if (st === 'tech') return kd === 'xeff' ? .8 : kd === 'spell' ? .5 : kd === 'pend' ? .4 : kd === 'sett' ? .3 : 0;
+    return 0;
+  }
+  if (s.g === 1) {
+    const kd = m.k, co = (c && c.co) || 0;
+    if (st === 'aggro') return kd === 'atk' ? .6 : kd === 'play' && co <= 3 ? .7 : kd === 'chg' && P.mana.length >= 4 ? -.4 : kd === 'end' ? -.4 : 0;
+    if (st === 'control') return kd === 'spell' ? .8 + (/kill|bounce|tap|negate/.test(k) ? .5 : 0) : kd === 'atk' && O.bz.length ? -.3 : 0;
+    if (st === 'ramp') return kd === 'chg' && P.mana.length < 7 ? .8 : kd === 'play' && co >= 6 ? .9 : kd === 'evo' ? .6 : /mana|draw|search/.test(k) ? .4 : 0;
+    if (st === 'tech') return kd === 'fld' ? 1 : kd === 'tws' ? .8 : /^px/.test(kd) ? .7 : kd === 'spell' ? .3 : 0;
+    return 0;
+  }
+  return 0;
+}
 function cgStyBias(s, m, st) {
-  if (s.g !== 2) return 0; const p = s.cur;
+  if (s.g !== 2) return cgStyBias01(s, m, st); const p = s.cur;
   if (m.k !== 'play') return st === 'aggro' ? -.6 : st === 'ramp' && s.rd <= 2 ? .3 : 0;
   const E = CGE[2], P = s.P[p], c = P.hand[m.h], L = s.L[m.l]; if (!c || !L) return 0;
   const Q = L.Q || [[], []], mine = L.S[p].length + Q[p].length, lead = E.laneLead(s, m.l) * (p === 0 ? 1 : -1), k = (c.ef && c.ef.k) || '';
@@ -25078,10 +25117,10 @@ function cgStyBias(s, m, st) {
 }
 [0, 1, 2].forEach(g => { const E = CGE[g], _i = E.init; E.init = function (decks, seed) { const s = _i.apply(this, arguments); try { s.sty = [0, 1].map(i => (decks[i] && decks[i].style) || null); s.styH = [0, 1].map(i => cgHash(String((decks[i] && decks[i].by) || i)) >>> 0); } catch (e) { } return s; }; });
 { const _ai = cgAIMove; cgAIMove = function (s) {
-  const st = s && s.g === 2 && s.sty && s.sty[s.cur]; if (!st) return _ai.apply(this, arguments);
-  const E = CGE[2], p = s.cur, M = E.moves(s); if (!M.length) return { k: 'end' }; let best = null, bv = E.eval(s, p) + .02 + cgStyBias(s, { k: 'end' }, st); const noise = s.ai || 0;
+  const st = s && s.sty && s.sty[s.cur]; if (!st || s.win >= 0) return _ai.apply(this, arguments);
+  const E = CGE[s.g], p = s.cur, M = E.moves(s); if (!M.length) return _ai.apply(this, arguments); let best = null, bv = E.eval(s, p) + .02 + cgStyBias(s, { k: 'end' }, st); const noise = s.ai || 0;
   for (const m of M) { if (m.k === 'end') continue; const t = cgClone(s); E.apply(t, m); const v = E.eval(t, p) + cgStyBias(s, m, st) + (cgRnd(s) - .5) * noise; if (v > bv) { bv = v; best = m; } }
-  return best || M.find(m => m.k === 'end'); }; }
+  return best || _ai.apply(this, arguments); }; }
 
 /* ---- 初心者むけの 解説(手の 種類ごと) ---- */
 function cgMoveCard(s, m) { try { const P = s.P[s.cur]; if (m.h != null && P.hand) return P.hand[m.h]; if (m.e != null && P.ex) return P.ex[m.e]; if (m.z != null && P.mz && P.mz[m.z]) return P.mz[m.z].c; } catch (e) { } return null; }
@@ -25097,12 +25136,13 @@ function cgExplain(g, m, c, st) {
 }
 /* 盤面の まとめ(ゲームごと) */
 function cgWatchBoard(g, s, nm, esc) {
+  const cn = c => c ? esc(c.n) : '?', hand = P => '<div class="lg">🂠 手札: ' + (P.hand.map(cn).join('、') || 'なし') + '</div>';
   const side = p => { const P = s.P[p], who = '<b style="color:' + (p ? '#ffb0b0' : '#a0d8ff') + '">' + esc(nm[p]) + '</b>' + (s.cur === p && s.win < 0 ? ' ▶' : '');
-    if (g === 0) return `<div class="card">${who} <span class="lg">ライフ ${P.lp} ・ 手札 ${P.hand.length} ・ デッキ ${P.deck.length} ・ 伏札 ${P.sz.filter(x => x).length} ・ 墓地 ${P.gy.length}</span><div class="lg">場: ${P.mz.filter(x => x).map(x => esc(x.c.n) + '(' + (x.pos === 'a' ? '攻' + (x.c.atk || 0) : '守' + (x.c.df || 0)) + ')').join('、') || 'なし'}</div></div>`;
-    if (g === 1) return `<div class="card">${who} <span class="lg">結界 ${P.sh.length} ・ マナ ${P.mana.length} ・ 手札 ${P.hand.length} ・ デッキ ${P.deck.length}${P.fld ? ' ・ 聖域 ' + esc(P.fld.n || (P.fld.c && P.fld.c.n) || '') : ''}</span><div class="lg">場: ${P.bz.map(b => esc(b.c.n) + '(' + (b.c.pw || 0) + (b.tap ? '・タップ' : '') + ')').join('、') || 'なし'}</div></div>`;
-    return `<div class="card">${who} <span class="lg">エネルギー ${P.en}${P.ex ? '+' + P.ex : ''} ・ 手札 ${P.hand.length} ・ デッキ ${P.deck.length}</span></div>`; };
+    if (g === 0) return `<div class="card">${who} <span class="lg">ライフ ${P.lp} ・ 手札 ${P.hand.length} ・ デッキ ${P.deck.length} ・ 伏札 ${P.sz.filter(x => x).length} ・ 墓地 ${P.gy.length}</span><div class="lg">場: ${P.mz.filter(x => x).map(x => esc(x.c.n) + '(' + (x.pos === 'a' ? '攻' + (x.c.atk || 0) : '守' + (x.c.df || 0)) + (x.pos === 'd' || x.fd ? '・裏' : '') + ')').join('、') || 'なし'}</div><div class="lg">🔒 ふせた カード: ${P.sz.filter(x => x).map(x => cn(x.c)).join('、') || 'なし'}</div>${hand(P)}</div>`;
+    if (g === 1) return `<div class="card">${who} <span class="lg">結界 ${P.sh.length} ・ マナ ${P.mana.length} ・ 手札 ${P.hand.length} ・ デッキ ${P.deck.length}${P.fld ? ' ・ 聖域 ' + esc(P.fld.n || (P.fld.c && P.fld.c.n) || '') : ''}</span><div class="lg">場: ${P.bz.map(b => esc(b.c.n) + '(' + (b.c.pw || 0) + (b.tap ? '・タップ' : '') + ')').join('、') || 'なし'}</div><div class="lg">🛡 結界の 中身: ${P.sh.map(cn).join('、') || 'なし'}</div>${hand(P)}</div>`;
+    return `<div class="card">${who} <span class="lg">エネルギー ${P.en}${P.ex ? '+' + P.ex : ''} ・ 手札 ${P.hand.length} ・ デッキ ${P.deck.length}</span>${hand(P)}</div>`; };
   if (g !== 2) return side(1) + side(0);
-  const E = CGE[2], lanes = s.L.map((L, l) => { const ld = E.laneLead(s, l), fx = (E.FX[L.fx] || ['?'])[0], cs = p => L.S[p].map(x => esc(x.c.n) + ' ' + x.pw).join('<br>') + (L.Q && L.Q[p].length ? '<br>(ふせ ' + L.Q[p].length + ')' : '');
+  const E = CGE[2], lanes = s.L.map((L, l) => { const ld = E.laneLead(s, l), fx = (E.FX[L.fx] || ['?'])[0], cs = p => L.S[p].map(x => esc(x.c.n) + ' ' + x.pw).join('<br>') + (L.Q && L.Q[p].length ? '<br>🔒 ' + L.Q[p].map(x => cn(x.c) + ' ' + x.pw).join('<br>🔒 ') : '');
     return `<div class="lane" style="font-size:11px"><b>戦場${l + 1}</b> ${esc(fx)}<div style="color:#ffb0b0">${cs(1) || '-'}</div><div>${E.lanePw(s, l, 1)} : ${E.lanePw(s, l, 0)} ${ld > 0 ? '◀' + esc(nm[0]) : ld < 0 ? '▶' + esc(nm[1]) : '='}</div><div style="color:#a0d8ff">${cs(0) || '-'}</div></div>`; }).join('');
   return side(1) + `<div class="lg">ラウンド ${s.rd}</div><div class="row" style="flex-wrap:nowrap;align-items:stretch">${lanes}</div>` + side(0);
 }
@@ -25122,7 +25162,7 @@ function cgWatchUI(ov, g, A, B, da, db) {
       const fin = s.win >= 0 ? `<div class="card" style="border-color:#ffd86a"><b>🏁 ${esc(nm[s.win])} の 勝ち!</b>(${s.tn || steps}ターン)</div>` : '';
       d.innerHTML = `<div class="card" id="cgw">${head()}${fin}${cgWatchBoard(g, s, nm, esc)}
 <div class="row" style="margin:4px 0"><button data-w="step" ${done ? 'disabled' : ''}>▶ 1手 すすめる</button><button data-w="auto" ${done ? 'disabled' : ''}>${timer ? '⏸ とめる' : '⏩ 自動で 見る'}</button><button data-w="spd">速さ ×${spd}</button><button data-w="fin" ${done ? 'disabled' : ''}>⏭ 最後まで</button><button data-w="close">とじる</button></div>
-<div class="lg">💡 1手ごとに「なにを したか」と「なぜ その手か(初心者むけ)」が 出る。</div>
+<div class="lg">💡 1手ごとに「なにを したか」と「なぜ その手か(初心者むけ)」が 出る。観戦では 手札(🂠)・ふせた カード(🔒)・結界(🛡)の 中身も 見える。</div>
 <div id="cgwf" style="max-height:38vh;overflow:auto">${feed.map(f => `<div class="card" style="padding:4px 6px;font-size:12px">${f.p >= 0 ? '<b style="color:' + (f.p ? '#ffb0b0' : '#a0d8ff') + '">' + (f.lines.length && f.lines[0].startsWith(nm[f.p]) ? '●' : esc(nm[f.p])) + '</b> ' : ''}${f.lines.map(esc).join(' / ') || ''}${f.ex ? '<div class="lg">📘 ' + esc(f.ex) + (f.dv ? (f.dv > 0 ? ' ・ 形勢 ↑' : ' ・ 形勢 ↓') : '') + '</div>' : ''}</div>`).join('')}</div></div>`;
       d.querySelectorAll('[data-w]').forEach(b => b.onclick = () => cmd(b.dataset.w));
     }
@@ -25130,7 +25170,7 @@ function cgWatchUI(ov, g, A, B, da, db) {
       if (s.win >= 0) return finish(); const p = s.cur, m = cgAIMove(s), c = cgMoveCard(s, m), e0 = E.eval(s, p); s.log = []; E.apply(s, m); steps++;
       if (s.win < 0 && steps > 1500) s.win = 0;
       const lines = s.log.map(fix), dv = s.win >= 0 ? 0 : E.eval(s, p) - e0;
-      if (m.k !== 'end' || lines.length) feed.unshift({ p, lines, ex: cgExplain(g, m, c) + (m.k !== 'end' && s.sty && s.sty[p] && g === 2 ? '(' + CG_STYLE_JA[s.sty[p]] + 'タイプの 考え: ' + (CG_STY_TIP[2][s.sty[p]] || '') + ')' : ''), dv: Math.abs(dv) > .5 ? dv : 0 });
+      if (m.k !== 'end' || lines.length) feed.unshift({ p, lines, ex: cgExplain(g, m, c) + (m.k !== 'end' && s.sty && s.sty[p] ? '(' + CG_STYLE_JA[s.sty[p]] + 'タイプの 考え: ' + (CG_STY_TIP[g][s.sty[p]] || '') + ')' : ''), dv: Math.abs(dv) > .5 ? dv : 0 });
       feed.length = Math.min(feed.length, 80); if (s.win >= 0) finish();
     }
     function finish() { if (done) return; done = true; if (timer) { clearInterval(timer); timer = null; } }
@@ -25160,6 +25200,7 @@ function cgRegularsHTML(g, role, esc) {
 }
 /* セーブの 版 4: カードの 対戦きろく(S.cd.hist)を 追加 */
 MIG.push({ to: 4, name: 'カード: 対戦の きろく', run() { const d = S.cd; if (d && !d.hist) d.hist = [[], [], []]; save(); } });
+try { window.__dj = { djDeal, djAudit, djAuto, djWin, djAiDisc, play: M => donjaraGame(M) }; } catch (e) { }
 try { window.__cg2b = { cgHist, cgHistAdd, cgStyBias, cgExplain, cgWatchUI, cgRegularsHTML, cgShopPlayers, cgPersonaDeck }; } catch (e) { }
 /* テスト用(tests/smoke.cjs): セーブの 確認・状態の 参照 */
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
