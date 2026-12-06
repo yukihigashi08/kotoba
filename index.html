@@ -26909,12 +26909,152 @@ const CY_BOSS = [
     { log: '[認証] backup で 4624 ― 古い パスワードが まだ 生きて いた?', good: 'lock', ok: 'fw' }] }
 ];
 const CY_STEPS = (() => { const L = []; for (let ch = 1; ch <= 5; ch++) { CY_OPS.filter(o => o.ch === ch).forEach(o => L.push({ k: 'op', o })); CY_BOSS.filter(b => b.ch === ch).forEach(b => L.push({ k: 'boss', b })); } return L; })();
+const CY_ACT1 = Object.assign({}, CY_ACT);
+/* ==== 第2弾 E13: CYBER DEFENDER ― EPISODE 02 THE THREE GATES(CERBERUS)====
+   ・EPISODE 01 と 同じく ログ・ファイル・鍵は すべて 作りもの。IP は 説明用、ドメインは .example。会社・人物は 架空
+   ・セーブは 足すだけ(ended2・ep2c)。EPISODE 01 の 進行・記録は そのまま */
+Object.assign(CY_ACT, { rot: '🔑 鍵・トークンを 無効化して 作り直す', priv: '🪪 権限を しぼる(最小権限)', sig: '✍ 署名を 確かめ、更新を 止める', rule: '📭 あやしい 転送ルールを 消す' });
+CY_FOE.mirage = { n: 'MIRAGE', i: '🌫', r: 'NULL の 偽装役。にせの 顔で 門を たたく' };
+Object.assign(CY_SK, {
+  n4: { br: 'n', t: '多層の 目', d: '対決で 正しい 対応の 追跡 さらに +10', need: 'n3' },
+  f4: { br: 'f', t: 'タイムライン分析', d: '任務の ヒント +1', need: 'f3' },
+  d4: { br: 'd', t: 'ゼロトラスト', d: '対決で 侵入の 進みが さらに -5', need: 'd3' } });
+Object.assign(CY_TOOLS, {
+  mailf: { t: '📨 メールフィルター', d: 'メールの 任務で ヒント +1', cat: 'mail', ch: 1, ep: 2 },
+  sigil: { t: '✍ 署名チェッカー', d: '部品・更新の 任務で ヒント +1', cat: 'sup', ch: 2, ep: 2 },
+  mapc: { t: '☁ 権限マップ', d: 'クラウドの 任務で ヒント +1', cat: 'cloud', ch: 3, ep: 2 },
+  decoy: { t: '🪤 おとりキット', d: '対決で 侵入 -5', cat: 'def', ch: 5, ep: 2 } });
+const CY2_CH = [null,
+  { name: '三つ首の 招待状', intro: ['ORACLE「NEXUS社 事件から 2か月。AQUALINE社(NEO-CITY の 水道)で 異常な メールを 検知」', 'レイ「CERBERUS ― 秘密ファイルに あった 名前だ。三つの 門を ねらって くる はず」', 'クロエ「1つめの 門は メール。人の 手で 扉を あけさせる 手口よ」'] },
+  { name: '偽りの 更新', intro: ['カイ「水道メーターの 管理ソフトに 更新が 来た。…でも 何か 変だ」', 'ORACLE「信頼された 道ほど、疑われずに 通れます。2つめの 門は ソフトウェア」'] },
+  { name: '雲の 裂け目', intro: ['カイ「顧客の データが 外から 読まれてる。こわされた 形跡は ない ― 扉が もとから 開いてた」', 'レイ「3つめの 門は 雲(クラウド)か。鍵の かけ忘れも 攻撃者には 招待状だ」'] },
+  { name: '内側の 声', intro: ['クロエ「侵入者は 社内を 横へ 横へと 歩いてる。そして… 社員が 1人、手を 貸した かも しれない」', 'レイ「決めつけるな。記録から 事実を ひろう」'] },
+  { name: '番犬の 眠る 門', intro: ['ORACLE「CERBERUS の 総攻撃を 予測。目標は 水道の 制御システム」', 'レイ「三つの 門を 同時に 守る。最後は 手順と 準備の 勝負だ」'] }
+];
+const CY2_OPS = [
+  { id: 'd1a', ep: 2, ch: 1, t: 'にせものの 招待状', cat: 'mail', xp: 70, who: 'chloe', brief: '社員に とどいた メールの ヘッダ(作りもの)を 読み、本物か どうか を 見ぬく。',
+    art: 'From: "AQUALINE 情報システム部" <it-support@aqualine-help.example>\nReply-To: reset@mailbox-7.example\nTo: staff@aqualine.example\nSubject: 【至急】パスワードの 有効期限が きれます\nX-Mailer: K9-gate/3\nAuthentication-Results: mx.aqualine.example;\n   spf=fail (198.51.100.23 is not permitted) smtp.mailfrom=aqualine-help.example;\n   dkim=none; dmarc=fail\n---\n24時間 以内に 下の リンクから 再設定して ください。\nhttps://aqualine.example.login-check.example/reset',
+    terms: ['SPF = 送信サーバーの 許可リスト', 'DKIM = メールの 電子署名', 'DMARC = SPF/DKIM が 失敗した ときの 方針', 'フィッシング(なりすましメール)'],
+    q: [{ q: '本物の 会社の ドメインは aqualine.example。この メールの 送信元ドメインは?', c: ['aqualine-help.example(よく 似た 別の ドメイン)', 'aqualine.example(本物)', 'mx.aqualine.example(本物の 受信サーバー)', '送信元は 書かれて いない'], ex: '表示名(「AQUALINE 情報システム部」)は だれでも 自由に 書ける。見るべきは < > の 中の アドレスの @ より 右。aqualine-help.example は 本物と よく 似た 別の ドメイン。' },
+      { q: 'spf=fail は 何を 意味する?', c: ['その 送信サーバーは、その ドメインから 送る 許可が ない', 'メールの 本文が こわれて いる', 'ウイルスが 見つかった', '受信者の 箱が いっぱい'], ex: 'SPF は「この ドメインの メールを 送って よい サーバー」の 一覧。一覧に ない サーバーから 来ると fail。DKIM は 電子署名、DMARC は 失敗した ときに どう あつかうか の 方針。' },
+      { q: 'リンク https://aqualine.example.login-check.example/reset の 本当の 行き先(ドメイン)は?', c: ['login-check.example', 'aqualine.example', 'reset', 'example'], ex: 'URL の ドメインは 最初の / の 前を、いちばん 右から 読む。aqualine.example.login-check.example は login-check.example の 中の サブドメインに すぎない。' },
+      { q: '「至急」「24時間 以内」と 急がせ、返信先(Reply-To)が 別の アドレス ― これは?', c: ['フィッシングの 典型的な 特徴', '会社の ふつうの 連絡', '迷惑メール フィルターの 誤作動', 'メールサーバーの 時刻ずれ'], ex: '急がせて 考える 時間を うばう・返信先を すりかえる・本物そっくりの ドメイン。どれも なりすましメールの サイン。あやしいと 思ったら リンクを 押さず 報告する。' }],
+    secret: { q: '(調査メモ)ヘッダに 小さく 書かれた 送信ソフトの 名前は?', c: ['K9-gate/3', 'mx.aqualine.example', 'mailbox-7', 'dmarc'], file: 'NULL メモ #5「三つの 門の 鍵は、1つずつ 別の 者が もつ」' } },
+  { id: 'd1b', ep: 2, ch: 1, t: '鳴りやまない 通知', cat: 'log', xp: 70, who: 'rei', brief: '多要素認証(MFA)の ログ(作りもの)から、何が 起きたか を 読む。',
+    art: '02:40:11 MFA push → user=mori result=DENY\n02:40:42 MFA push → user=mori result=DENY\n02:41:15 MFA push → user=mori result=DENY\n   …(15分で 37回)…\n02:55:03 MFA push → user=mori result=APPROVE ip=203.0.113.77(国外)\n02:55:40 mailbox rule created user=mori: forward ALL → archive@mailbox-7.example',
+    terms: ['MFA 疲労攻撃(プッシュ爆撃)', '番号照合(ナンバーマッチング)', 'メール転送ルールの 悪用'],
+    q: [{ q: '承認の 通知を 何十回も 送り、根負けして 押させる 手口は?', c: ['MFA 疲労攻撃(プッシュ爆撃)', 'ブルートフォース', 'SQLインジェクション', 'DNSビーコン'], ex: '多要素認証の 「承認しますか?」通知を 大量に 送り、夜中に うっかり・根負けで 承認させる 手口。' },
+      { q: '通知が mori に とどいて いる ― 攻撃者は すでに 何を もって いる?', c: ['mori の パスワード(1つめの 要素)', 'mori の スマホ', '管理者の 権限', '何も もって いない'], ex: 'MFA の 通知は、パスワードが 正しかった あとに 送られる。つまり パスワードは もう もれて いる。パスワードの 変更も 必要。' },
+      { q: '02:55:40 の 行は 何が 危ない?', c: ['全メールが 外部へ 転送され、情報が もれ つづける', 'メールが 消える', 'パスワードが 変わる', 'とくに 危なくない'], ex: '侵入した あと、受信箱に 転送ルールを 作るのは よく ある 手口。パスワードを 変えても ルールが 残れば もれ つづける。' },
+      { q: 'この 手口を ふせぐ 多要素認証の 方式は?', c: ['画面の 番号を 入力して 承認する(番号照合)', '通知の 音を 消す', 'パスワードを 短く する', '承認の 回数を ふやす'], ex: '番号照合(ナンバーマッチング)なら、ログイン画面を 見て いる 本人しか 番号が わからない。ただ「承認」を 押すだけの 方式より 強い。' }] },
+  { id: 'd2a', ep: 2, ch: 2, t: 'すりかえられた 更新', cat: 'ev', xp: 75, who: 'chloe', brief: '配布された 更新ファイルの 記録(作りもの)から、本物か どうか を 確かめる。',
+    art: '配布サーバー: updates.aqualine.example/meter-agent-4.2.1.zip\n  公開されて いる SHA-256 : 5e1c…a0b2\n  ダウンロードした ファイル: 9f37…11cd\n  署名: なし(4.2.0 までは「AQUALINE Software」の 署名 あり)\n  ファイルの 更新時刻: 2031-08-03 03:12(配布の 担当は 休暇中)\n  配布サーバーの 最後の ログオン: 2031-08-03 03:11 user=build-bot(パスワード 400日 未変更)',
+    terms: ['コード署名', 'サプライチェーン攻撃', 'ハッシュで 改ざんを 確かめる'],
+    q: [{ q: 'ダウンロードした ファイルの ハッシュが 公開値と ちがう。考えられる ことは?', c: ['ファイルが すりかえられた・改ざんされた', 'ダウンロードが 速すぎた', 'ハッシュは 毎回 かわる もの', '問題は ない'], ex: '同じ ファイルなら SHA-256 は かならず 同じ。1ビットでも ちがえば 別の ファイル。公開値と ちがうなら 使っては いけない。' },
+      { q: '前の 版には あった 署名が 消えた ― 何が 確かめられなく なる?', c: ['本当の 開発元が 作り、とちゅうで 変えられて いない こと', 'ファイルの 大きさ', 'ダウンロードの 速さ', '画面の 色'], ex: 'コード署名は「だれが 作ったか」と「あとから 変えられて いないか」を 確かめる しくみ。署名の ない 更新は 信用できない。' },
+      { q: 'いま まず すべき ことは?', c: ['この 更新の 配布を 止め、入れて しまった 端末を 調べる', '全員に 早く 入れる よう 呼びかける', 'ハッシュの 公開を やめる', '署名の しくみを 止める'], ex: '被害を 広げない ことが 先。配布を 止め、どの 端末に 入ったかを 記録から さがして 調べる。' },
+      { q: '信頼された 更新や 部品を 通って 入りこむ 攻撃を 何と いう?', c: ['サプライチェーン攻撃', 'ブルートフォース', 'ショルダーハック', 'DNSトンネリング'], ex: '直接 ねらう かわりに、みんなが 信頼して 使う ソフトや 部品(供給の 鎖)に しかける 攻撃。1か所で 多くの 相手に とどく。' }],
+    secret: { q: '(調査メモ)ファイルが 変わる 1分前に 配布サーバーへ 入った アカウントは?', c: ['build-bot', 'mori', 'admin', 'staff'], file: 'NULL メモ #6「番犬は、眠った 鍵を さがす」' } },
+  { id: 'd2b', ep: 2, ch: 2, t: 'まぎれこんだ 部品', cat: 'sup', xp: 75, who: 'kai', brief: 'ソフトが 使う 部品(ライブラリ)の 一覧と、それを 点検する 小さな プログラムを 読む。',
+    art: '# requirements.txt(メーター集計 サービス)\nrequests==2.31.0\nnumpy==1.26.4\nreqeusts==2.31.1\npandas==2.2.1\n\n# check_deps.py(点検用)\nallow = {"requests", "numpy", "pandas"}\nfor line in open("requirements.txt"):\n    name = line.split("==")[0].strip()\n    if name and not name.startswith("#") and name not in allow:\n        print("CHECK", name)',
+    terms: ['タイポスクワッティング', '依存関係(ライブラリ)の 固定', '許可リスト(allowlist)'],
+    q: [{ q: '一覧の 中で あやしい 行は?', c: ['reqeusts==2.31.1(つづりが ちがう)', 'requests==2.31.0', 'numpy==1.26.4', 'pandas==2.2.1'], ex: 'requests と reqeusts ― e と u が 入れかわって いる。人気の 部品の つづりまちがいの 名前で、にせの 部品が 配られる ことが ある。' },
+      { q: 'つづりまちがいを ねらって にせの 部品を 入れさせる 手口は?', c: ['タイポスクワッティング', 'フィッシング', 'MFA 疲労攻撃', '横展開'], ex: 'typo(打ちまちがい)を ねらう ので タイポスクワッティング。ドメイン名でも 同じ 手口が ある。' },
+      { q: 'check_deps.py を 実行すると 何が 表示される?', c: ['CHECK reqeusts', 'CHECK requests', '何も 表示されない', 'CHECK # requirements.txt(メーター集計 サービス)'], ex: '各行を == で 区切って 名前を とり、空行と # で はじまる 行は とばす。allow(許可リスト)に ない 名前だけ 表示 ― reqeusts だけが 当てはまる。' },
+      { q: '部品の すりかえを ふせぐ やり方は?', c: ['版と ハッシュを 固定し、追加は ほかの 人が 確認する', '最新版を 自動で 何でも 入れる', '部品の 一覧を 消す', '名前が 似て いれば 同じと みなす'], ex: '版(バージョン)と ハッシュを 固定すれば、ちがう 中身は 入らない。新しい 部品の 追加は レビューで 2人めの 目を 通す。' }] },
+  { id: 'd3a', ep: 2, ch: 3, t: 'だれでも 読める 箱', cat: 'cloud', xp: 80, who: 'kai', brief: 'クラウドの 保存場所(バケット)の 設定と アクセス記録(作りもの)を 読む。',
+    art: 'bucket: aqualine-meter-backup\nobjects: customers_2031.csv  meter_2031-07.db  .k9-gate\npolicy:\n{\n  "Effect": "Allow",\n  "Principal": "*",\n  "Action": ["storage:GetObject", "storage:ListBucket"],\n  "Resource": "aqualine-meter-backup/*"\n}\naccess log:\n  198.51.100.61  ListBucket                     200(外部・はじめて)\n  198.51.100.61  GetObject customers_2031.csv   200',
+    terms: ['設定ミス(ミスコンフィギュレーション)', 'Principal "*" = だれでも', '最小権限の 原則'],
+    q: [{ q: '"Principal": "*" は だれの こと?', c: ['だれでも(インターネットの 全員)', '管理者だけ', '社員だけ', 'だれも いない'], ex: 'ポリシーの Principal は「だれに 許すか」。* は すべて ― ログインして いない 外部の 人も ふくむ。' },
+      { q: 'アクセス記録から わかる ことは?', c: ['外部の 人が 一覧を 見て、顧客ファイルを 読みだした', 'ファイルが 消された', '中身が 暗号化された', '社員が バックアップを とった'], ex: 'ListBucket で 中身の 一覧を 見て、GetObject で customers_2031.csv を ダウンロード(200 は 成功)。こわされては いないが、情報は もれた。' },
+      { q: '正しい 直し方は?', c: ['公開を やめ、必要な 役割だけに 読む 権限を あたえる', 'ファイル名を むずかしく する', 'アクセス記録を 消す', '外部の IP を 1つ ずつ 止める だけ'], ex: '原因は 設定ミス。* を やめて、バックアップを 使う 仕事の 役割だけに 必要な 操作を 許す。IP を 止めても 別の IP から 読まれる。' },
+      { q: '「必要な 人に、必要な 分だけ」権限を あたえる 考え方は?', c: ['最小権限の 原則', '多層防御', 'ゼロデイ', '3-2-1 ルール'], ex: '最小権限の 原則。広く 許すほど、まちがいや 乗っとりの 被害が 大きく なる。' }],
+    secret: { q: '(調査メモ)バケットに まぎれた 見なれない ファイルは?', c: ['.k9-gate', 'customers_2031.csv', 'meter_2031-07.db', 'policy'], file: 'NULL メモ #7「第二の 門 ― 雲は もう ひらいた」' } },
+  { id: 'd3b', ep: 2, ch: 3, t: 'コミットに 残った 鍵', cat: 'cloud', xp: 80, who: 'rei', brief: 'ソースコードの 変更履歴(作りもの・鍵も 練習用の にせもの)を 読む。',
+    art: 'commit 4f2a9c1  "テスト用の 設定を 追加"\n+ STORAGE_KEY    = "AKXX-EXAMPLE-0000-FAKE"\n+ STORAGE_SECRET = "fake/secret/for/training/only"\n\ncommit 7b81d03  "鍵を 消した"\n- STORAGE_KEY    = "AKXX-EXAMPLE-0000-FAKE"\n- STORAGE_SECRET = "fake/secret/for/training/only"\n+ STORAGE_KEY    = os.environ["STORAGE_KEY"]',
+    terms: ['鍵の ローテーション', 'シークレット管理', 'シークレットスキャン'],
+    q: [{ q: '次の コミットで 消したのに、まだ 危ない 理由は?', c: ['履歴(前の コミット)に のこって いて 読める', '消した ことが 記録されない', 'Git は 文字を 暗号化する', '危なくない'], ex: 'Git は すべての 変更を 履歴として のこす。消した コミットの 1つ前を 見れば、鍵は そのまま 読める。公開リポジトリなら 世界中から。' },
+      { q: 'まず すべき ことは?', c: ['その 鍵を 無効化し、新しい 鍵を 作る(ローテーション)', '履歴が 見られない よう 祈る', 'コミットの 名前を 変える', 'リポジトリを 非公開に する だけ'], ex: 'もれた 鍵は「もう 使われた かも しれない」と 考える。まず 無効化して 新しい 鍵に 取りかえる。履歴の 掃除は その あと。' },
+      { q: '7b81d03 の os.environ["STORAGE_KEY"] は 何を して いる?', c: ['鍵を コードの 外(環境変数)から 読む', '鍵を 画面に 表示する', '鍵を 消す', '鍵を 暗号化して コードに 書く'], ex: '鍵は コードに 書かず、環境変数や 秘密情報の 保管庫(シークレット管理)から 実行の ときに 読む。' },
+      { q: '同じ ことを くり返さない ための 予防は?', c: ['コミットの 前に 鍵を 見つける チェック(シークレットスキャン)', 'コミットを しない', '鍵を 長く する', '鍵の 名前を 変える'], ex: 'コミット前・プッシュ前に 鍵の 形の 文字列を さがして 止める しくみ。人の 注意だけに たよらない。' }] },
+  { id: 'd4a', ep: 2, ch: 4, t: '横へ ひろがる 足あと', cat: 'log', xp: 85, who: 'kai', brief: '社内の 認証ログ(作りもの)から、侵入者の 動きを 追う。',
+    art: '03:20:14 4624 LogonType=3 Account=svc-meter Src=10.0.5.21 → Host=FILE01\n03:21:02 4624 LogonType=3 Account=svc-meter Src=10.0.5.21 → Host=SCADA-GW\n03:21:40 4624 LogonType=3 Account=svc-meter Src=10.0.5.21 → Host=HR02\n03:22:05 4732 Group=Administrators MemberAdded=svc-meter Host=SCADA-GW\n03:25:59 1102 監査ログが 消去された Host=FILE01\n(資産台帳: 10.0.5.21 = 配布担当の PC・担当者は 休暇中)',
+    terms: ['横展開(ラテラルムーブメント)', 'EventID 4732 = グループに メンバー追加', 'EventID 1102 = 監査ログの 消去', 'サービスアカウント'],
+    q: [{ q: '1台の 端末から 次々 ほかの サーバーへ 入って いく ― この 動きは?', c: ['横展開(ラテラルムーブメント)', 'ブルートフォース', 'フィッシング', 'バックアップ'], ex: '最初に 入った 場所から、社内の ほかの 機械へ 横へ 横へ 広がる 動き。LogonType=3 は ネットワーク経由の ログオン。' },
+      { q: 'EventID 4732 は 何を 表す?', c: ['グループに メンバーが 追加された(ここでは 管理者に)', 'ログオン失敗', 'ファイルの 削除', 'パスワードの 変更'], ex: '4732 は セキュリティが 有効な ローカルグループへの メンバー追加。Administrators に 入れば 強い 権限を 手に 入れた ことに なる。' },
+      { q: 'EventID 1102 は 何を 意味する?', c: ['監査ログが 消された ― 足あとを 消そうと した', 'ログが いっぱいに なった', '時刻が ずれた', 'ふつうの 再起動'], ex: '1102 は 監査ログの 消去。侵入者が 足あとを 消す ときの 典型。だから ログは 別の 場所にも 送って おく。' },
+      { q: 'メーター集計 用の svc-meter が 人事サーバーに ― ここから 言える ことは?', c: ['本来 使わない 場所 ― 乗っとられた 疑い', '人事の 仕事を 手伝った', 'ふつうの 動き', 'ログの まちがい'], ex: 'サービスアカウントは 決まった 仕事だけを する。ふだん 行かない 場所への ログオンは 乗っとりの サイン。' }],
+    secret: { q: '(調査メモ)最初の 足場に なった 10.0.5.21 は だれの 端末?', c: ['配布担当(休暇中)の PC', 'FILE01', '人事の サーバー', 'SCADA-GW'], file: 'NULL メモ #8「第三の 門は 人の 心。番犬は、弱った ところを かむ」' } },
+  { id: 'd4b', ep: 2, ch: 4, t: 'おどされた 協力者', cat: 'def', xp: 85, who: 'rei', brief: '入退室と 機器の 記録(作りもの)から、内側で 何が あったか を 考える。',
+    art: '[入退室] 02:58 tanaka(設備課) サーバー室 入室 ― 当番 外\n[USB]    03:01 SCADA-GW に 未登録の USB 接続(管理番号 なし)\n[USB]    03:04 USB 取りはずし\n[机の メモ] 「言う とおりに しないと、家族の 写真を ばらまく」',
+    terms: ['内部不正・内部の 協力者', '外部機器の 接続制限', '2人ルール(職務の 分離)'],
+    q: [{ q: '未登録の USB が つながれる ことを ふせぐ しくみは?', c: ['USB など 外部機器の 接続を 制限し、登録制に する', 'USB を 速い ものに する', '画面を 暗く する', '入退室の 記録を やめる'], ex: '制御システムの ような 大事な 機械では、登録した 機器しか つながらない よう 制限する。持ちこみ そのものを 記録・確認する。' },
+      { q: 'メモから 考えられる ことは?', c: ['tanaka は おどされて 協力させられた 可能性が ある', 'tanaka が 攻撃を 計画した', 'メモは 関係ない', '家族が 攻撃者'], ex: '脅迫で 人を 動かすのも ソーシャルエンジニアリングの 一種。行動は 事実として 記録しつつ、決めつけず 背景を 調べる。' },
+      { q: '内部の 協力者が 出た ときの 対応で 大事なのは?', c: ['事実を 記録し、人事・法務と 連携して 本人の 話も 聞く', 'すぐに 社内に 名前を 公表する', '何も なかった ことに する', '本人の PC を こっそり こわす'], ex: '証拠を 守り、正式な 手順で 進める。本人の 話を 聞く ことで、攻撃者の 手がかりが 見つかる ことも 多い。' },
+      { q: '1人だけで 大事な 操作が できない ように する ルールは?', c: ['2人で 確認する(職務の 分離・2人ルール)', '夜は だれも 入れない', '全員を 管理者に する', 'パスワードを 共有する'], ex: '重要な 操作は 2人で 確認。1人が おどされても、それだけでは 攻撃が 成り立たない。' }],
+    choice: { t: 'tanaka さんを どうする?', d: 'tanaka さんは 事情を 話して くれた。攻撃者の 連絡方法も 知って いる。', c: [['protect', '🤝 証言を 守り、家族の 安全を 警察と 相談する'], ['report', '📋 規則どおり、すぐに 処分の 手続きを とる']],
+      line: { protect: ['tanaka「…ありがとう ございます。あいつらの 連絡は いつも 03:00 ちょうど、k9-gate.example から です」', 'カイ「それだけ わかれば、次は 先回り できる」'], report: ['レイ「規則は 規則だ。…手続きは 進める」', 'クロエ「でも 記録は ていねいに。おどされた 事実も 書いて おく」'] } } },
+  { id: 'd5a', ep: 2, ch: 5, t: '最後の 砦', cat: 'def', xp: 90, who: 'chloe', brief: '水道の 制御データの バックアップ状況(作りもの)を 点検する。',
+    art: 'バックアップの 状態(水道 制御データ)\n  コピー1: 制御サーバー 本体                … 毎時\n  コピー2: 同じ 建物の NAS(常時 ネット接続) … 毎日\n  コピー3: なし\n  復元テスト: 最後に 行ったのは 14か月 前',
+    terms: ['3-2-1 バックアップ', 'オフライン(エアギャップ)バックアップ', '復元テスト'],
+    q: [{ q: 'バックアップの「3-2-1 ルール」とは?', c: ['コピー 3つ・2種類の 媒体・1つは 別の 場所(オフライン)', '3日ごと・2時間・1回', '3人で 2回 確認して 1つ 消す', 'パスワード 3つ・鍵 2つ・金庫 1つ'], ex: 'データの コピーを 3つ、2種類の 媒体に、そのうち 1つは 別の 場所(ネットから 切りはなす)に。災害にも 攻撃にも 強い。' },
+      { q: '今の 状態で 足りない ものは?', c: ['建物の 外の、ネットから 切りはなした コピー', 'もっと 速い サーバー', '毎分の コピー', '同じ NAS の 2台め'], ex: 'コピー1と2は 同じ 建物・同じ ネット。火事でも 攻撃でも いっしょに 失われる。外の オフラインの コピーが ない。' },
+      { q: '常時 ネットに つながった NAS が 危ない 理由は?', c: ['ランサムウェアが ネット経由で いっしょに 暗号化できる', 'NAS は 遅い から', '電気代が かかる から', '危なくない'], ex: 'ランサムウェアは つながって いる 保存先も さがして 暗号化する。バックアップまで 人質に される。' },
+      { q: '復元テストを 14か月 して いない ― 何が 問題?', c: ['いざ という とき 本当に もどせるか わからない', 'バックアップが 古く なる', '容量が へる', '問題ない'], ex: '「とって ある」と「もどせる」は ちがう。定期的に 実際に もどして みて、手順と 時間を 確かめる。' }] },
+  { id: 'd5b', ep: 2, ch: 5, t: 'おとりの 扉', cat: 'net', xp: 90, who: 'kai', brief: '社内に 置いた「おとり」の 記録(作りもの)を 読み、侵入者の 居場所を つかむ。',
+    art: '[おとり] 偽の 管理者アカウント decoy-admin(だれも 使わない)\n[おとり] 偽の ファイル passwords_old.xlsx(開くと 通知)\n03:40:12 decoy-admin で ログオン試行  Src=10.0.5.88\n03:40:30 passwords_old.xlsx が 開かれた Host=HR02  Src=10.0.5.88',
+    terms: ['ハニートークン(おとり)', '誤検知(フォールスポジティブ)', '能動的な 防御は 自分の 中だけ'],
+    q: [{ q: 'だれも 使わない はずの おとりに さわった ― これは?', c: ['ほぼ 確実に 侵入者(誤検知が 少ない)', 'ふつうの 社員の 仕事', 'システムの 故障', '気に しなくて よい'], ex: 'おとりは ふだん だれも さわらない。だから 反応が あれば ほぼ 確実に あやしい。ふつうの 監視より 誤検知(フォールスポジティブ)が 少ない。' },
+      { q: 'この ような しかけを 何と いう?', c: ['ハニートークン(おとり)', 'ファイアウォール', 'VPN', 'バックアップ'], ex: 'わざと 置く 偽の アカウント・ファイル・鍵など。さわった 瞬間に 知らせて くれる。' },
+      { q: 'いま 侵入者が いる 端末は?', c: ['10.0.5.88', 'HR02', '10.0.5.21', 'decoy-admin'], ex: 'どちらの 記録も 送信元(Src)は 10.0.5.88。HR02 は ファイルが 置かれた 場所。まず 10.0.5.88 を 隔離する。' },
+      { q: 'おとりを 使う ときに 守る ことは?', c: ['自分の 組織の 中だけで 使い、相手に 攻撃しかえさない', 'おとりで 相手の PC に 入りかえす', 'おとりに 本物の パスワードを 入れる', '社外の サイトにも 置く'], ex: '「能動的な 防御」は 自分の 管理する 範囲の 中だけ。相手の システムに 入りかえすのは 法律で 禁止。見つけたら 記録して 正式な 機関と 連携する。' }] }
+];
+const CY2_BOSS = [
+  { id: 'b3', ep: 2, ch: 3, foe: 'mirage', xp: 140, t: 'MIRAGE ― 蜃気楼の 門', intro: ['MIRAGE「名前も 顔も いくらでも 作れる。きみは どれを 信じる?」', 'クロエ「' + 'ヘッダ・署名・権限。見かけじゃ なくて 記録を 見て」'], win: 'MIRAGE の にせの 顔が すべて はがれた。だが 本体の 回線は まだ 奥に つながって いる。', moves: [
+    { log: '[メール] 「至急 請求書」 aqualine-billing.example から 全社員へ', good: 'mail', ok: 'fw' },
+    { log: '[認証] user=sato に MFA 通知が 3分で 20回', good: 'lock', ok: 'fw' },
+    { log: '[メール] mori の 受信箱に 外部転送ルールが また できた', good: 'rule', ok: 'lock' },
+    { log: '[雲] もれた 鍵で バケットの 一覧を 取得', good: 'rot', ok: 'priv' },
+    { log: '[雲] 一時アカウント tmp-ops に 管理者権限が ついた', good: 'priv', ok: 'rot' },
+    { log: '[DNS] login-check.example への 問い合わせが 急増', good: 'dns', ok: 'fw' },
+    { log: '[更新] 署名の ない meter-agent が また 配布サーバーに', good: 'sig', ok: 'hash' }] },
+  { id: 'b4', ep: 2, ch: 5, foe: 'cerberus', xp: 180, t: 'CERBERUS ― 三つ首の 番犬', intro: ['CERBERUS「三つの 門は 三つの 首。1つ ふさいでも、残りが かみつく」', 'レイ「' + '全員、持ち場へ。メール・更新・雲 ― 全部 同時に 守る!」'], win: 'CERBERUS の 三つの 首は すべて 門の 外へ 追いだされた。水道の 制御は 守られた。', moves: [
+    { log: '[メール] 社長の 名前で「至急 送金を」― 返信先は 外部', good: 'mail', ok: 'lock' },
+    { log: '[更新] 署名の ない 制御ソフトの 更新が 配布待ちに', good: 'sig', ok: 'iso' },
+    { log: '[雲] 3日前の 古い 鍵で また バケットに アクセス', good: 'rot', ok: 'fw' },
+    { log: '[端末] SCADA-GW で ファイルが つぎつぎ 読めない 形に', good: 'iso', ok: 'bkp' },
+    { log: '[復旧] 暗号化された 制御データ', good: 'bkp', ok: 'hash' },
+    { log: '[認証] svc-meter が また Administrators に', good: 'priv', ok: 'lock' },
+    { log: '[おとり] decoy-admin へ 10.0.5.90 から ログオン', good: 'iso', ok: 'fw' },
+    { log: '[DNS] k9-gate.example へ 60秒ごとの 問い合わせ', good: 'dns', ok: 'fw' }] }
+];
+const CY2_STEPS = (() => { const L = []; for (let ch = 1; ch <= 5; ch++) { CY2_OPS.filter(o => o.ch === ch).forEach(o => L.push({ k: 'op', o })); CY2_BOSS.filter(b => b.ch === ch).forEach(b => L.push({ k: 'boss', b })); } return L; })();
+const CY_EPS = { 1: { name: 'THE FIRST BREACH', case: 'NEXUS社侵入事件', ch: CY_CH, ops: CY_OPS, boss: CY_BOSS, steps: CY_STEPS }, 2: { name: 'THE THREE GATES', case: 'AQUALINE社 連続侵入事件', ch: CY2_CH, ops: CY2_OPS, boss: CY2_BOSS, steps: CY2_STEPS } };
+const cyEp = Y => CY_EPS[Y.ep] || CY_EPS[1], cyEpOf = o => CY_EPS[o.ep || 1], cySid = s => s.k === 'op' ? s.o.id : s.b.id;
+const cyAllSteps = Y => Y.ep >= 2 ? CY_STEPS.concat(CY2_STEPS) : CY_STEPS;
+const CY_TALK2 = {
+  rei: ['「新人じゃ なくなった 最初の 事件だ。…期待して いる」', '「信頼された 道ほど 疑え。それが 2つめの 門の 教訓だ」', '「鍵の かけ忘れは だれにでも ある。だから しくみで ふせぐ」', '「人を 責める 前に、何が その人を 追いつめたか を 見ろ」', '「三つの 門を 守りきった。きみの 手順は もう 第3班の 手本だ」'],
+  chloe: ['「表示名は うそを つける。でも 認証の 結果は つけない」', '「ハッシュが 1文字 ちがえば、それは もう 別の ファイル」', '「消したつもりの 鍵ほど こわい ものは ない。履歴は おぼえてる」', '「ログを 消されても、別の 場所に 送った 写しが ある。準備の 勝ち」', '「報告書の 最後に、tanaka さんの ことも ちゃんと 書いた」'],
+  kai: ['「メールの リンクは、いちばん 右の ドメインから 読むんだ」', '「reqeusts…1文字の ちがいで 世界が かわる」', '「* って 書いた 瞬間、扉は 地球の 全員に 開く」', '「横へ 歩く 足あとは、だいたい 同じ 鍵を 使い回してる」', '「k9-gate の 回線、今度は 最後まで 追えた。…次は ZERO か」'],
+  oracle: ['「なりすましの 確率 96%。ただし 最後に 判断するのは あなたです」', '「署名の ない 更新を 検出。実行は 推奨しません」', '「公開設定を 検出。最小権限への 変更を 提案します」', '「おとりへの 接触を 検出。誤検知の 可能性は 低い」', '「EPISODE 02 の 記録を 保存。あなたの 判断は 一貫して います」'] };
+async function cyStart2(api) { const Y = api.d.cy; if (Y.ep >= 2 || !Y.ended) return;
+  Y.ep = 2; Y.epName = CY_EPS[2].name; Y.case = CY_EPS[2].case; Y.ch = 1; Y.chName = CY2_CH[1].name; api.save();
+  await waitAct('<h2>EPISODE 02 ― THE THREE GATES</h2>' + cyTerm('> NEO-CITY 2031 ・ 2か月後\n> AQUALINE社(水道)で 異常な メール\n> 担当: A.E.G.I.S. 第3班 ・ ' + Y.op) + '<p class="note">EPISODE 01 の レベル・スキル・装備・記録は そのまま 引きつぎます。</p><button class="btn primary" data-act="n">はじめる</button>');
+  await waitAct('<h2>第1章「' + esc(CY2_CH[1].name) + '」</h2><p class="note">EPISODE 02 ・ THE THREE GATES</p><button class="btn primary" data-act="n">つづける</button>'); await cyTalk(CY2_CH[1].intro); }
+async function cyChoice2(api, o) { const Y = api.d.cy, C = o.choice;
+  const a = await waitAct('<h2>⚖ ' + esc(C.t) + '</h2><p>' + esc(C.d) + '</p><p class="note">えらんだ 道で 物語の 終わりが かわります(あとで 変えられません)。</p><div class="list">' + C.c.map(([k, t]) => '<button class="btn" data-act="x:' + k + '">' + esc(t) + '</button>').join('') + '</div>');
+  const k = a.slice(2); Y.ep2c = k; api.save(); await cyTalk(C.line[k]); }
+async function cyEnding2(api) { const Y = api.d.cy, all = CY2_OPS.filter(o => o.secret).every(o => Y.secrets.includes(o.id));
+  await cyTalk(['ORACLE「AQUALINE社 連続侵入事件 ― 三つの 門 すべて 封鎖。水道は 正常に 動いて います」', 'クロエ「すりかえの 更新・雲の 鍵・横への 足あと。証拠は ぜんぶ つながった」', Y.ep2c === 'protect' ? 'レイ「tanaka さんの 証言が 決め手に なった。…人を 守る ことも、防御だ」' : 'レイ「規則は 守った。だが tanaka さんが なぜ おどされたか ― それも 忘れるな」', 'カイ「CERBERUS の 回線、今度は 切れる 前に 行き先を つかんだ」', 'レイ「' + Y.op + '。もう だれも きみを 新人とは 呼ばない」']);
+  if (all) await cyTalk(['ORACLE「秘密ファイル #5〜#8 を つなぐと… 番犬に 命令して いた 者の 署名が 見えます」', 'ORACLE「ZERO。NULL の、はじまりの 名前です」']);
+  Y.ended2 = Y.ended2 || Date.now(); api.save();
+  await waitAct('<h2>EPISODE 02 ― THE THREE GATES 完</h2><p>NEO-CITY の 蛇口から、今日も きれいな 水が 出る。</p><p class="note">' + (Y.ep2c === 'protect' ? '🤝 tanaka さんは 家族と いっしょに 証言台に 立った。' : '📋 規則どおりに 処理された。報告書には、おどされた 事実も のこった。') + '<br>EPISODE 03 は じゅんび中です。拠点で 訓練・スキル・ランキング・アーカイブを 楽しめます。' + (all ? '' : '<br>🗝 EPISODE 02 の 秘密ファイルを ぜんぶ 見つけると、エンディングに つづきが…') + '</p><button class="btn primary" data-act="n">拠点へ</button>'); }
 SIDE_INIT.cyber = (orig => d => { orig(d); const Y = d.cy, add = (k, v) => { if (!(k in Y)) Y[k] = v; };
   add('sp', 0); add('sk', {}); add('tools', []); add('eq', []); add('done', {}); add('best', {}); add('secrets', []); add('terms', []); add('cnt', { q: 0, miss: 0, win: 0, lose: 0 }); add('ended', 0); add('talk', {}); })(SIDE_INIT.cyber);
-function cyNext(Y) { return CY_STEPS.find(s => !Y.done[s.k === 'op' ? s.o.id : s.b.id]) || null; }
+function cyNext(Y) { return cyEp(Y).steps.find(s => !Y.done[cySid(s)]) || null; }
 function cyRankOf(lv) { let r = 'ROOKIE'; CY_RANKS.forEach(([l, n]) => { if (lv >= l) r = n; }); return r; }
 function cyGainXP(Y, n) { Y.xp += n; const ups = []; while (Y.xp >= Y.next) { Y.xp -= Y.next; Y.lv++; Y.sp = (Y.sp || 0) + 1; Y.next = 100 + 50 * (Y.lv - 1); const r = cyRankOf(Y.lv); if (r !== Y.rank) { Y.rank = r; ups.push('ランク ' + r); } ups.push('Lv' + Y.lv); } return ups; }
-function cyHints(Y, o) { let h = 1; if (Y.sk.n2) h++; if (Y.sk.f2) h++; (Y.eq || []).forEach(t => { if (CY_TOOLS[t] && CY_TOOLS[t].cat === o.cat) h++; }); return h; }
+function cyHints(Y, o) { let h = 1; if (Y.sk.n2) h++; if (Y.sk.f2) h++; if (Y.sk.f4) h++; (Y.eq || []).forEach(t => { if (CY_TOOLS[t] && CY_TOOLS[t].cat === o.cat) h++; }); return h; }
 function cyXpMul(Y) { return 1 + (Y.sk.f1 ? .1 : 0) + (Y.sk.f3 ? .1 : 0); }
 function cyMix(n, seed) { const a = [...Array(n).keys()]; let h = seed >>> 0; for (let i = n - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = (h >>> 8) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function cyTerm(txt, cls) { return '<pre style="background:#050b10;border:1px solid #0fa5;border-radius:8px;padding:8px;font:11.5px/1.5 ui-monospace,Menlo,monospace;color:#9fffe0;white-space:pre-wrap;word-break:break-all;max-height:42vh;overflow:auto;margin:6px 0">' + esc(txt) + '</pre>'; }
@@ -26923,7 +27063,7 @@ function cyWho(k) { const A = CY_ALLY[k] || CY_FOE[k]; return A ? A.i + ' ' + A.
 async function cyTalk(lines) { for (const t of lines) { const m = /^([^「]{1,10})「/.exec(t), who = m ? m[1] : '', A = Object.values(CY_ALLY).concat(Object.values(CY_FOE)).find(x => x.n === who); await waitAct('<div class="dlg">' + (who ? '<div class="spk"><div class="who">' + (A ? A.i + ' ' : '') + esc(who) + '</div></div>' : '') + '<p>' + esc(m ? t.slice(who.length) : t) + '</p><button class="btn primary" data-act="n">つぎへ</button></div>'); } }
 /* 1つの 任務。practice = 訓練(もう一度。XP 少なめ・記録だけ 更新) */
 async function cyMission(api, o, practice) { const Y = api.d.cy; let miss = 0, hints = cyHints(Y, o), used = 0;
-  await waitAct('<h2>🛡 任務 ・ ' + esc(o.t) + '</h2><p class="note">第' + o.ch + '章「' + esc(CY_CH[o.ch].name) + '」 ・ 担当 ' + esc(cyWho(o.who)) + (practice ? ' ・ 訓練' : '') + '</p><p>' + esc(o.brief) + '</p>' + cyTerm(o.art) + '<p class="note">⚠ ここの ログ・ファイルは すべて 作りもの。本物の 攻撃コードや マルウェアは あつかいません。</p><button class="btn primary" data-act="n">解析を はじめる</button>');
+  await waitAct('<h2>🛡 任務 ・ ' + esc(o.t) + '</h2><p class="note">' + (o.ep === 2 ? 'EPISODE 02 ・ ' : '') + '第' + o.ch + '章「' + esc(cyEpOf(o).ch[o.ch].name) + '」 ・ 担当 ' + esc(cyWho(o.who)) + (practice ? ' ・ 訓練' : '') + '</p><p>' + esc(o.brief) + '</p>' + cyTerm(o.art) + '<p class="note">⚠ ここの ログ・ファイルは すべて 作りもの。本物の 攻撃コードや マルウェアは あつかいません。</p><button class="btn primary" data-act="n">解析を はじめる</button>');
   for (let qi = 0; qi < o.q.length; qi++) { const Q = o.q[qi], ord = cyMix(Q.c.length, qi * 7 + o.id.charCodeAt(1) * 31 + miss), cut = new Set();
     { const ta = await waitAct('<h2>📘 解説 ' + (qi + 1) + ' / ' + o.q.length + '</h2><p class="note">問題の 前に、ここで 使う 知識を 読もう。</p><div class="lt on"><b>' + esc(Q.q.replace(/[?？]$/, '')) + ' ― の ポイント</b></div><p>' + esc(Q.ex) + '</p>' + (Q.pre ? '<p class="note">' + esc(Q.pre) + '</p>' : '') + cyTerm(o.art) + '<button class="btn primary" data-act="n">わかった → 問題へ</button><button class="btn" data-act="quit">任務を 中断</button>'); if (ta === 'quit') return null; }
     for (;;) { const a = await waitAct('<h2>🛡 ' + esc(o.t) + ' ― ' + (qi + 1) + ' / ' + o.q.length + '</h2>' + cyTerm(o.art) + '<p><b>' + esc(Q.q) + '</b></p><div class="list">' + ord.filter(i => !cut.has(i)).map(i => '<button class="btn" data-act="c:' + i + '">' + esc(Q.c[i]) + '</button>').join('') + '</div>' + (hints - used > 0 && cut.size < Q.c.length - 2 ? '<button class="btn" data-act="hint">💡 ヒント(ちがう 答えを 1つ 消す)のこり ' + (hints - used) + '</button>' : '') + '<button class="btn" data-act="quit">任務を 中断(あとで やりなおせる)</button>');
@@ -26938,14 +27078,14 @@ async function cyMission(api, o, practice) { const Y = api.d.cy; let miss = 0, h
   const xp = Math.round(o.xp * mul * cyXpMul(Y) * (practice ? .25 : 1)); const ups = cyGainXP(Y, xp);
   const better = !Y.best[o.id] || 'SABC'.indexOf(rk) < 'SABC'.indexOf(Y.best[o.id]); if (better) Y.best[o.id] = rk;
   o.terms.forEach(t => { if (!Y.terms.includes(t)) Y.terms.push(t); });
-  let tool = null; if (first) { Y.done[o.id] = Date.now(); api.d.prog = (api.d.prog || 0) + 1; actLog('cyber', 'm'); const tk = Object.keys(CY_TOOLS).find(k => CY_TOOLS[k].ch === o.ch && !Y.tools.includes(k)); if (tk) { Y.tools.push(tk); tool = tk; if ((Y.eq || []).length < 2) Y.eq.push(tk); } }
+  let tool = null; if (first) { Y.done[o.id] = Date.now(); api.d.prog = (api.d.prog || 0) + 1; actLog('cyber', 'm'); const tk = Object.keys(CY_TOOLS).find(k => CY_TOOLS[k].ch === o.ch && (CY_TOOLS[k].ep || 1) === (o.ep || 1) && !Y.tools.includes(k)); if (tk) { Y.tools.push(tk); tool = tk; if ((Y.eq || []).length < 2) Y.eq.push(tk); } }
   api.save();
   await waitAct('<h2>📋 任務 完了 ・ ランク ' + rk + '</h2><div class="list"><div class="lt on"><b>' + esc(o.t) + '</b><small>まちがい ' + miss + ' ・ ヒント ' + used + ' ・ XP +' + xp + (better && !first ? ' ・ 自己ベスト 更新' : '') + '</small></div>' + (ups.length ? '<div class="lt on"><b>⬆ ' + esc(ups.join(' ・ ')) + '</b><small>スキルポイント +' + ups.filter(u => /^Lv/.test(u)).length + '</small></div>' : '') + (tool ? '<div class="lt on"><b>🧰 装備を 手に 入れた: ' + esc(CY_TOOLS[tool].t) + '</b><small>' + esc(CY_TOOLS[tool].d) + '</small></div>' : '') + (sec ? '<div class="lt on"><b>🗝 秘密ファイルを 見つけた</b><small>' + esc(sec) + '</small></div>' : '') + '<div class="lt"><b>おぼえた ことば</b><small>' + esc(o.terms.join(' / ')) + '</small></div></div><button class="btn primary" data-act="n">拠点へ</button>');
   return rk; }
-async function cyBattle(api, b, practice) { const Y = api.d.cy, F = CY_FOE[b.foe]; let inv = 0, tr = 0, turn = 0, isoUsed = false; const log = [];
-  const trBonus = (Y.sk.n3 ? 15 : 0) + ((Y.eq || []).includes('gate') ? 5 : 0), netB = Y.sk.n1 ? 10 : 0, invCut = (Y.sk.d1 ? 5 : 0) + (Y.sk.d3 ? 5 : 0) + ((Y.eq || []).includes('box') ? 5 : 0);
-  await cyTalk([F.n + '「…A.E.G.I.S. の 新人か。' + (b.foe === 'ghost' ? '足あとを 追えた ほめて やる。だが ここまでだ」' : 'リズムを 乱せるかな」'), 'レイ「' + Y.op + '、相手の 一手を 読んで 正しい 対応を えらべ。侵入を 100% に させるな」']);
-  for (;;) { const mv = b.moves[turn % b.moves.length], keys = Object.keys(CY_ACT).filter(k => k !== mv.good && k !== mv.ok), wr = cyMix(keys.length, turn * 17 + b.id.length).slice(0, 2).map(i => keys[i]), opts = [mv.good, mv.ok, ...wr], ord = cyMix(4, turn * 5 + 3);
+async function cyBattle(api, b, practice) { const Y = api.d.cy, F = CY_FOE[b.foe], wit = b.foe === 'cerberus' && Y.ep2c === 'protect'; let inv = 0, tr = wit ? 15 : 0, turn = 0, isoUsed = false; const log = wit ? ['> tanaka さんの 証言: 03:00 の 連絡先が わかって いる ― 追跡 +15'] : [];
+  const trBonus = (Y.sk.n3 ? 15 : 0) + (Y.sk.n4 ? 10 : 0) + ((Y.eq || []).includes('gate') ? 5 : 0), netB = Y.sk.n1 ? 10 : 0, invCut = (Y.sk.d1 ? 5 : 0) + (Y.sk.d3 ? 5 : 0) + (Y.sk.d4 ? 5 : 0) + ((Y.eq || []).includes('box') ? 5 : 0) + ((Y.eq || []).includes('decoy') ? 5 : 0);
+  await cyTalk(b.intro || [F.n + '「…A.E.G.I.S. の 新人か。' + (b.foe === 'ghost' ? '足あとを 追えた ほめて やる。だが ここまでだ」' : 'リズムを 乱せるかな」'), 'レイ「' + Y.op + '、相手の 一手を 読んで 正しい 対応を えらべ。侵入を 100% に させるな」']);
+  for (;;) { const mv = b.moves[turn % b.moves.length], keys = Object.keys(b.ep === 2 ? CY_ACT : CY_ACT1).filter(k => k !== mv.good && k !== mv.ok), wr = cyMix(keys.length, turn * 17 + b.id.length).slice(0, 2).map(i => keys[i]), opts = [mv.good, mv.ok, ...wr], ord = cyMix(4, turn * 5 + 3);
     const bar = (v, c) => '<div style="height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden"><div style="width:' + Math.min(100, v) + '%;height:100%;background:' + c + '"></div></div>';
     const a = await waitAct('<h2>⚔ 対決 ・ ' + esc(b.t) + '</h2><div style="display:flex;gap:8px;align-items:center"><b style="font-size:26px">' + F.i + '</b><div style="flex:1"><small>' + esc(F.n) + ' の 侵入 ' + inv + '%</small>' + bar(inv, '#e24a4a') + '<small>あなたの 追跡 ' + tr + '%</small>' + bar(tr, '#0fa') + '</div></div>' + cyTerm('> ターン ' + (turn + 1) + '\n' + mv.log + (log.length ? '\n\n' + log.slice(-3).join('\n') : '')) + '<p><b>どう 対応する?</b></p><div class="list">' + ord.map(i => '<button class="btn" data-act="a:' + opts[i] + '">' + esc(CY_ACT[opts[i]]) + '</button>').join('') + (Y.sk.d2 && !isoUsed ? '<button class="btn" data-act="iso2">🛡 隔離コマンド(侵入 -30・1回だけ)</button>' : '') + '</div><button class="btn" data-act="run">撤退する(何も 失わない)</button>');
     if (a === 'run') { Y.cnt.lose++; api.save(); return false; }
@@ -26960,7 +27100,7 @@ async function cyBattle(api, b, practice) { const Y = api.d.cy, F = CY_FOE[b.foe
   Y.cnt.win++; const first = !Y.done[b.id], xp = Math.round(b.xp * (practice ? .25 : 1)), ups = cyGainXP(Y, xp);
   if (first) { Y.done[b.id] = Date.now(); api.d.prog = (api.d.prog || 0) + 1; actLog('cyber', 'm'); }
   const rk = turn <= 4 ? 'S' : turn <= 6 ? 'A' : turn <= 8 ? 'B' : 'C'; if (!Y.best[b.id] || 'SABC'.indexOf(rk) < 'SABC'.indexOf(Y.best[b.id])) Y.best[b.id] = rk; api.save();
-  await waitAct('<h2>🏁 追跡 完了 ・ ランク ' + rk + '</h2><p>' + esc(F.n) + ' の 通り道を すべて 特定した。' + (b.foe === 'ghost' ? 'GHOST は 回線を 切って 消えた ― だが NEXUS社の 被害は 止まった。' : 'PHANTOM の 通信は とだえた。') + '</p><div class="lt on"><b>ターン ' + turn + ' ・ XP +' + xp + '</b>' + (ups.length ? '<small>⬆ ' + esc(ups.join(' ・ ')) + '</small>' : '') + '</div><button class="btn primary" data-act="n">拠点へ</button>');
+  await waitAct('<h2>🏁 追跡 完了 ・ ランク ' + rk + '</h2><p>' + esc(F.n) + ' の 通り道を すべて 特定した。' + (b.win ? esc(b.win) : b.foe === 'ghost' ? 'GHOST は 回線を 切って 消えた ― だが NEXUS社の 被害は 止まった。' : 'PHANTOM の 通信は とだえた。') + '</p><div class="lt on"><b>ターン ' + turn + ' ・ XP +' + xp + '</b>' + (ups.length ? '<small>⬆ ' + esc(ups.join(' ・ ')) + '</small>' : '') + '</div><button class="btn primary" data-act="n">拠点へ</button>');
   return true; }
 async function cyEnding(api) { const Y = api.d.cy, all = Y.secrets.length >= CY_OPS.filter(o => o.secret).length;
   await cyTalk(['ORACLE「NEXUS社侵入事件 ― 封じ込め・根絶・復旧 完了。報告書を 作成します」', 'クロエ「証拠の 鎖は 1つも 切れて いない。これなら NULL を 追いつめられる」', 'カイ「でも GHOST は まだ どこかに いる。回線の 先は 海の 向こうだ」', 'レイ「' + Y.op + '。初日に しては ― いや、よく やった。今日から きみは 第3班の 正式な 仲間だ」']);
@@ -26971,8 +27111,9 @@ async function cyRun(api) { const Y = api.d.cy;
   if (!Y.firstOp) { const a = await waitAct('<h2>🛡 最初の 作戦</h2>' + cyTerm('> NEXUS社 認証サーバー: 異常な ログオン\n> 第3班 出動。新人オペレーターの 担当を 決めよ') + '<p>はじめの 一手を えらぶ(あとで 変えられません。どれを えらんでも 最後まで 進めます)。</p><div class="list">' + Object.keys(CY_FIRST).map(k => '<button class="btn" data-act="f:' + k + '"><b>' + esc(CY_FIRST[k].t) + '</b><small>' + esc(CY_ALLY[CY_FIRST[k].ally].r) + ' と 組む ・ ' + CY_BR[CY_FIRST[k].br] + ' の スキル +1</small></button>').join('') + '</div><button class="btn" data-act="back">まだ 決めない</button>');
     if (a === 'back') return; const k = a.slice(2); Y.firstOp = k; const F = CY_FIRST[k], s1 = F.br + '1'; if (!Y.sk[s1]) Y.sk[s1] = 1; api.save();
     await cyTalk([...CY_CH[1].intro, F.line]); }
-  for (;;) { const st = cyNext(Y); if (!st) { if (!Y.ended) await cyEnding(api); return; }
-    const ch = st.k === 'op' ? st.o.ch : st.b.ch; if (ch > Y.ch) { Y.ch = ch; Y.chName = CY_CH[ch].name; api.save(); await waitAct('<h2>第' + ch + '章「' + esc(CY_CH[ch].name) + '」</h2><p class="note">EPISODE 01 ・ ' + esc(Y.epName) + '</p><button class="btn primary" data-act="n">つづける</button>'); await cyTalk(CY_CH[ch].intro); }
+  for (;;) { if (Y.ep === 2) { const co = CY2_OPS.find(o => o.choice && Y.done[o.id]); if (co && !Y.ep2c) await cyChoice2(api, co); }
+    const st = cyNext(Y); if (!st) { if (Y.ep === 2) { if (!Y.ended2) await cyEnding2(api); } else if (!Y.ended) await cyEnding(api); return; }
+    const E = cyEp(Y), ch = st.k === 'op' ? st.o.ch : st.b.ch; if (ch > Y.ch) { Y.ch = ch; Y.chName = E.ch[ch].name; api.save(); await waitAct('<h2>第' + ch + '章「' + esc(E.ch[ch].name) + '」</h2><p class="note">EPISODE 0' + Y.ep + ' ・ ' + esc(Y.epName) + '</p><button class="btn primary" data-act="n">つづける</button>'); await cyTalk(E.ch[ch].intro); }
     const r = st.k === 'op' ? await cyMission(api, st.o) : await cyBattle(api, st.b); if (!r) return;
     const nx = cyNext(Y); if (!nx) continue; const a = await waitAct('<h2>つぎの 任務へ?</h2><div class="list"><button class="btn primary" data-act="go">▶ つづける ・ ' + esc(nx.k === 'op' ? nx.o.t : '⚔ ' + nx.b.t) + '</button><button class="btn" data-act="back">拠点へ もどる</button></div>'); if (a !== 'go') return; } }
 async function cySkill(api) { const Y = api.d.cy; for (;;) {
@@ -26988,26 +27129,27 @@ const CY_TALK = {
   oracle: ['「解析支援を 開始。わたしは 判断しません。判断するのは あなたです」', '「入力は 値として あつかう。これは 人間にも 言える 原則です」', '「規則的な 通信を 検出。ビーコンの 可能性 87%」', '「静的解析を 推奨。実行は 隔離環境のみ」', '「EPISODE 01 の 記録を 保存。あなたの 成長曲線は 良好です」']
 };
 async function cyHQ(api) { const Y = api.d.cy; for (;;) {
-    const a = await waitAct('<h2>🏢 拠点 ― A.E.G.I.S. 第3班</h2><p class="note">仲間と 話す(章ごとに 話が 変わる)</p><div class="list">' + Object.keys(CY_ALLY).map(k => '<button class="btn" data-act="t:' + k + '"><b>' + CY_ALLY[k].i + ' ' + esc(CY_ALLY[k].n) + '</b><small>' + esc(CY_ALLY[k].r) + (Y.firstOp && CY_FIRST[Y.firstOp].ally === k ? ' ・ 最初の 相棒' : '') + '</small></button>').join('') + '</div><h3 style="margin:8px 0 2px">NULL ファイル</h3><div class="list">' + Object.keys(CY_FOE).map(k => { const seen = k === 'cerberus' ? Y.ended && Y.secrets.length >= 4 : CY_BOSS.some(b => b.foe === k && Y.done[b.id]) || (k === 'ghost' && Y.done.c2a); return '<div class="lt ' + (seen ? 'on' : '') + '"><b>' + (seen ? CY_FOE[k].i + ' ' + esc(CY_FOE[k].n) : '??? ') + '</b><small>' + (seen ? esc(CY_FOE[k].r) : 'まだ わからない') + '</small></div>'; }).join('') + '</div><button class="btn primary" data-act="back">もどる</button>');
-    if (a === 'back') return; const k = a.slice(2), L = CY_TALK[k]; Y.talk[k] = (Y.talk[k] || 0) + 1; api.save(); await cyTalk([CY_ALLY[k].n + L[Math.min(L.length - 1, Math.max(0, (Y.ended ? 5 : Y.ch) - 1))]]); } }
-async function cyRankScr(api) { const Y = api.d.cy, pt = r => ({ S: 100, A: 80, B: 60, C: 40 }[r] || 0), ids = [...CY_OPS.map(o => o.id), ...CY_BOSS.map(b => b.id)], mine = ids.reduce((s, id) => s + pt(Y.best[id]), 0);
-  const npc = [['ナイトオウル', 1020], ['ミント', 940], ['ブラックソルト', 860], ['ルーキー・ジン', 520], ['ポテト', 300]], all = [...npc, [Y.op + '(あなた)', mine]].sort((x, y) => y[1] - x[1]);
-  await waitAct('<h2>🏆 作戦ランキング</h2><p class="note">任務ごとの 自己ベスト(S 100 / A 80 / B 60 / C 40)の 合計。A.E.G.I.S. の 同期(架空)と くらべる。</p><div class="list">' + all.map((r, i) => '<div class="lt ' + (/あなた/.test(r[0]) ? 'on' : '') + '"><b>' + (i + 1) + '位 ' + esc(r[0]) + '</b><small>' + r[1] + ' 点</small></div>').join('') + '</div><h3 style="margin:8px 0 2px">任務の 記録</h3><div class="list">' + CY_STEPS.map(s => { const id = s.k === 'op' ? s.o.id : s.b.id; return '<div class="lt ' + (Y.best[id] ? 'on' : '') + '"><b>' + (Y.best[id] || '―') + ' ・ ' + esc(s.k === 'op' ? s.o.t : '⚔ ' + s.b.t) + '</b><small>第' + (s.k === 'op' ? s.o.ch : s.b.ch) + '章</small></div>'; }).join('') + '</div><button class="btn primary" data-act="back">もどる</button>'); }
+    const a = await waitAct('<h2>🏢 拠点 ― A.E.G.I.S. 第3班</h2><p class="note">仲間と 話す(章ごとに 話が 変わる)</p><div class="list">' + Object.keys(CY_ALLY).map(k => '<button class="btn" data-act="t:' + k + '"><b>' + CY_ALLY[k].i + ' ' + esc(CY_ALLY[k].n) + '</b><small>' + esc(CY_ALLY[k].r) + (Y.firstOp && CY_FIRST[Y.firstOp].ally === k ? ' ・ 最初の 相棒' : '') + '</small></button>').join('') + '</div><h3 style="margin:8px 0 2px">NULL ファイル</h3><div class="list">' + Object.keys(CY_FOE).map(k => { const seen = k === 'cerberus' ? Y.ended && Y.secrets.length >= 4 || Y.ep >= 2 : CY_BOSS.concat(CY2_BOSS).some(b => b.foe === k && Y.done[b.id]) || (k === 'ghost' && Y.done.c2a) || (k === 'mirage' && Y.done.d1a); return '<div class="lt ' + (seen ? 'on' : '') + '"><b>' + (seen ? CY_FOE[k].i + ' ' + esc(CY_FOE[k].n) : '??? ') + '</b><small>' + (seen ? esc(CY_FOE[k].r) : 'まだ わからない') + '</small></div>'; }).join('') + '</div><button class="btn primary" data-act="back">もどる</button>');
+    if (a === 'back') return; const k = a.slice(2), e2 = Y.ep === 2, L = (e2 ? CY_TALK2 : CY_TALK)[k]; Y.talk[k] = (Y.talk[k] || 0) + 1; api.save(); await cyTalk([CY_ALLY[k].n + L[Math.min(L.length - 1, Math.max(0, ((e2 ? Y.ended2 : Y.ended) ? 5 : Y.ch) - 1))]]); } }
+async function cyRankScr(api) { const Y = api.d.cy, pt = r => ({ S: 100, A: 80, B: 60, C: 40 }[r] || 0), AS = cyAllSteps(Y), ids = AS.map(cySid), mine = ids.reduce((s, id) => s + pt(Y.best[id]), 0), mul = Y.ep >= 2 ? 2 : 1;
+  const npc = [['ナイトオウル', 1020], ['ミント', 940], ['ブラックソルト', 860], ['ルーキー・ジン', 520], ['ポテト', 300]].map(([n, v]) => [n, v * mul]), all = [...npc, [Y.op + '(あなた)', mine]].sort((x, y) => y[1] - x[1]);
+  await waitAct('<h2>🏆 作戦ランキング</h2><p class="note">任務ごとの 自己ベスト(S 100 / A 80 / B 60 / C 40)の 合計。A.E.G.I.S. の 同期(架空)と くらべる。</p><div class="list">' + all.map((r, i) => '<div class="lt ' + (/あなた/.test(r[0]) ? 'on' : '') + '"><b>' + (i + 1) + '位 ' + esc(r[0]) + '</b><small>' + r[1] + ' 点</small></div>').join('') + '</div><h3 style="margin:8px 0 2px">任務の 記録</h3><div class="list">' + AS.map(s => { const id = s.k === 'op' ? s.o.id : s.b.id; return '<div class="lt ' + (Y.best[id] ? 'on' : '') + '"><b>' + (Y.best[id] || '―') + ' ・ ' + esc(s.k === 'op' ? s.o.t : '⚔ ' + s.b.t) + '</b><small>' + ((s.k === 'op' ? s.o.ep : s.b.ep) === 2 ? 'EP02 ' : '') + '第' + (s.k === 'op' ? s.o.ch : s.b.ch) + '章</small></div>'; }).join('') + '</div><button class="btn primary" data-act="back">もどる</button>'); }
 async function cyArchive(api) { const Y = api.d.cy;
-  await waitAct('<h2>🗄 アーカイブ</h2><h3 style="margin:6px 0 2px">おぼえた ことば(' + Y.terms.length + ')</h3><div class="list">' + (Y.terms.map(t => '<div class="lt on"><b>' + esc(t) + '</b></div>').join('') || '<div class="lt"><b>まだ ない</b></div>') + '</div><h3 style="margin:6px 0 2px">🗝 秘密ファイル(' + Y.secrets.length + ' / ' + CY_OPS.filter(o => o.secret).length + ')</h3><div class="list">' + CY_OPS.filter(o => o.secret).map(o => '<div class="lt ' + (Y.secrets.includes(o.id) ? 'on' : '') + '"><b>' + (Y.secrets.includes(o.id) ? esc(o.secret.file) : '??? (第' + o.ch + '章の どこか)') + '</b></div>').join('') + '</div><h3 style="margin:6px 0 2px">安全の 約束</h3><p class="note">この 物語の ログ・パケット・ファイルは すべて 作りものです。本物の マルウェアを 調べる ときは、ネットに つながらない 隔離環境で、許可を 受けた 人が 行います。他人の システムを 勝手に 調べたり 攻撃したり するのは 法律で 禁止されて います。</p><button class="btn primary" data-act="back">もどる</button>'); }
-async function cyTrain(api) { const Y = api.d.cy; for (;;) { const L = CY_STEPS.filter(s => Y.done[s.k === 'op' ? s.o.id : s.b.id]);
+  await waitAct('<h2>🗄 アーカイブ</h2><h3 style="margin:6px 0 2px">おぼえた ことば(' + Y.terms.length + ')</h3><div class="list">' + (Y.terms.map(t => '<div class="lt on"><b>' + esc(t) + '</b></div>').join('') || '<div class="lt"><b>まだ ない</b></div>') + '</div><h3 style="margin:6px 0 2px">🗝 秘密ファイル(' + Y.secrets.length + ' / ' + cyAllSteps(Y).filter(s => s.k === 'op' && s.o.secret).length + ')</h3><div class="list">' + cyAllSteps(Y).filter(s => s.k === 'op' && s.o.secret).map(s => s.o).map(o => '<div class="lt ' + (Y.secrets.includes(o.id) ? 'on' : '') + '"><b>' + (Y.secrets.includes(o.id) ? esc(o.secret.file) : '??? (' + (o.ep === 2 ? 'EP02 ' : '') + '第' + o.ch + '章の どこか)') + '</b></div>').join('') + '</div><h3 style="margin:6px 0 2px">安全の 約束</h3><p class="note">この 物語の ログ・パケット・ファイルは すべて 作りものです。本物の マルウェアを 調べる ときは、ネットに つながらない 隔離環境で、許可を 受けた 人が 行います。他人の システムを 勝手に 調べたり 攻撃したり するのは 法律で 禁止されて います。</p><button class="btn primary" data-act="back">もどる</button>'); }
+async function cyTrain(api) { const Y = api.d.cy; for (;;) { const L = cyAllSteps(Y).filter(s => Y.done[cySid(s)]);
     const a = await waitAct('<h2>🎯 訓練室</h2><p class="note">クリアした 任務を もう一度(XP は 4分の1・自己ベストは 更新できる)</p><div class="list">' + (L.map((s, i) => '<button class="btn" data-act="r:' + i + '"><b>' + esc(s.k === 'op' ? s.o.t : '⚔ ' + s.b.t) + '</b><small>自己ベスト ' + (Y.best[s.k === 'op' ? s.o.id : s.b.id] || '―') + '</small></button>').join('') || '<div class="lt"><b>まだ ない</b></div>') + '</div><button class="btn primary" data-act="back">もどる</button>');
     if (a === 'back') return; const s = L[+a.slice(2)]; if (s) { if (s.k === 'op') await cyMission(api, s.o, true); else await cyBattle(api, s.b, true); } } }
 cyHub = async function (api) { const Y = api.d.cy;
   for (;;) { const row = (k, v) => '<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(0,255,170,.15);padding:3px 0"><span style="opacity:.7">' + k + '</span><b>' + esc(String(v)) + '</b></div>', nx = cyNext(Y);
-    const a = await waitAct('<h2>🛡 CYBER DEFENDER: BLACK PROTOCOL</h2><div style="background:#050b10;border:1px solid #0fa;border-radius:8px;padding:10px;font:13px/1.6 ui-monospace,Menlo,monospace;color:#9fffe0"><div style="color:#0fa">&gt; A.E.G.I.S. TERMINAL ― NEO-CITY 2031</div>' + row('EPISODE 0' + Y.ep, Y.epName) + row('第' + Y.ch + '章', '「' + Y.chName + '」') + row('OPERATOR', Y.op) + row('LEVEL', 'Lv' + Y.lv + ' ' + Y.rank) + row('XP', Y.xp + ' / ' + Y.next) + row('CASE', Y.case) + row('最初の 作戦', Y.firstOp ? CY_FIRST[Y.firstOp] ? CY_FIRST[Y.firstOp].t : Y.firstOp : '未決定') + row('任務', Object.keys(Y.done).length + ' / ' + CY_STEPS.length) + '</div>' +
-      '<div class="list"><button class="btn primary" data-act="op"><b>' + (Y.firstOp ? nx ? '▶ 任務へ ・ ' + esc(nx.k === 'op' ? nx.o.t : '⚔ ' + nx.b.t) : '📼 エンディングを 見る' : '▶ 最初の 作戦を 決める') + '</b></button><button class="btn" data-act="hq">🏢 拠点(仲間・NULL ファイル)</button><button class="btn" data-act="sk">🌳 スキル' + (Y.sp ? '(ポイント ' + Y.sp + ')' : '') + '</button><button class="btn" data-act="eq">🧰 装備</button><button class="btn" data-act="tr">🎯 訓練室</button><button class="btn" data-act="rk">🏆 ランキング</button><button class="btn" data-act="ar">🗄 アーカイブ(ことば・秘密ファイル・安全の 約束)</button><button class="btn" data-act="book">📖 依頼帳(本編・ほかの 番外編へ)</button></div><button class="btn" data-act="back">番外編の 一覧へ</button>');
+    const a = await waitAct('<h2>🛡 CYBER DEFENDER: BLACK PROTOCOL</h2><div style="background:#050b10;border:1px solid #0fa;border-radius:8px;padding:10px;font:13px/1.6 ui-monospace,Menlo,monospace;color:#9fffe0"><div style="color:#0fa">&gt; A.E.G.I.S. TERMINAL ― NEO-CITY 2031</div>' + row('EPISODE 0' + Y.ep, Y.epName) + row('第' + Y.ch + '章', '「' + Y.chName + '」') + row('OPERATOR', Y.op) + row('LEVEL', 'Lv' + Y.lv + ' ' + Y.rank) + row('XP', Y.xp + ' / ' + Y.next) + row('CASE', Y.case) + row('最初の 作戦', Y.firstOp ? CY_FIRST[Y.firstOp] ? CY_FIRST[Y.firstOp].t : Y.firstOp : '未決定') + row('任務', cyEp(Y).steps.filter(s => Y.done[cySid(s)]).length + ' / ' + cyEp(Y).steps.length) + '</div>' +
+      '<div class="list"><button class="btn primary" data-act="op"><b>' + (Y.firstOp ? nx ? '▶ 任務へ ・ ' + esc(nx.k === 'op' ? nx.o.t : '⚔ ' + nx.b.t) : '📼 エンディングを 見る' : '▶ 最初の 作戦を 決める') + '</b></button>' + (Y.ep === 1 && Y.ended && !nx ? '<button class="btn primary" data-act="ep2"><b>▶ EPISODE 02 ― THE THREE GATES を はじめる</b><small>CERBERUS の 三つの 門。レベル・スキル・装備は 引きつぐ</small></button>' : '') + '<button class="btn" data-act="hq">🏢 拠点(仲間・NULL ファイル)</button><button class="btn" data-act="sk">🌳 スキル' + (Y.sp ? '(ポイント ' + Y.sp + ')' : '') + '</button><button class="btn" data-act="eq">🧰 装備</button><button class="btn" data-act="tr">🎯 訓練室</button><button class="btn" data-act="rk">🏆 ランキング</button><button class="btn" data-act="ar">🗄 アーカイブ(ことば・秘密ファイル・安全の 約束)</button><button class="btn" data-act="book">📖 依頼帳(本編・ほかの 番外編へ)</button></div><button class="btn" data-act="back">番外編の 一覧へ</button>');
     if (a === 'back') return; if (a === 'book') { if (await sideBook(api)) return; continue; }
-    if (a === 'op') { if (!nx && Y.firstOp) { await cyEnding(api); continue; } await cyRun(api); }
+    if (a === 'ep2') { await cyStart2(api); await cyRun(api); continue; }
+    if (a === 'op') { if (!nx && Y.firstOp) { if (Y.ep === 2) await cyEnding2(api); else await cyEnding(api); continue; } await cyRun(api); }
     if (a === 'hq') await cyHQ(api); if (a === 'sk') await cySkill(api); if (a === 'eq') await cyEquip(api); if (a === 'rk') await cyRankScr(api); if (a === 'ar') await cyArchive(api); if (a === 'tr') await cyTrain(api); } };
 sideRegister('cyber', cyHub);
 { const L = SIDE_LIST.find(x => x.id === 'cyber'); if (L) delete L.wip; }
-try { window.__cy = { OPS: CY_OPS, BOSS: CY_BOSS, STEPS: CY_STEPS, next: cyNext, xp: cyGainXP, rank: cyRankOf, ACT: CY_ACT, SK: CY_SK }; } catch (e) { }
+try { window.__cy = { OPS2: CY2_OPS, BOSS2: CY2_BOSS, STEPS2: CY2_STEPS, EPS: CY_EPS, start2: cyStart2, OPS: CY_OPS, BOSS: CY_BOSS, STEPS: CY_STEPS, next: cyNext, xp: cyGainXP, rank: cyRankOf, ACT: CY_ACT, SK: CY_SK }; } catch (e) { }
 /* ==== 第2弾: 問題の 前に 解説(再起動・CYBER DEFENDER)。ユーザーの 指示(2026-12-06)・DECISIONS E7 ====
    再起動: ミッションの 前に「📘 解説」(考え方 + 小さな 例 + 実行結果)。答えそのものは 見せない
    CYBER: 各問題の 前に 解説を 読んでから 答える */
