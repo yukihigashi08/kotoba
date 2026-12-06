@@ -16955,7 +16955,7 @@ playFx = async function (f, tg, mv, self) {
 };
 /* 物語の 特技・呪文にも わざ固有の 演出 */
 /* 奥義カットインの 大きな イラストを 先に 読みこむ */
-(async () => { try { if (ART_PIC.p) await ART_PIC.p; await artReady('cutin', Object.keys((ART_PIC.map || {}).cutin || {}), 8000); } catch (e) { } })();
+setTimeout(async () => { try { if (ART_PIC.p) await ART_PIC.p; await artReady('cutin', Object.keys((ART_PIC.map || {}).cutin || {}), 8000); } catch (e) { } }, 5000);
 const _cineSkill0 = cineSkill;
 cineSkill = async function (m, s) {
   await _cineSkill0(m, s);
@@ -18157,7 +18157,7 @@ function fbRun() {
 #fb .bar{height:9px;background:#06140c;border-radius:5px;overflow:hidden;margin:2px 0}#fb .bar i{display:block;height:100%;background:linear-gradient(#9af0b8,#2aa860)}
 #fb .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#fb h3{margin:6px 0 2px;color:#ffe066;font-size:15px}
 #fb .lg{font-size:12px;color:#cde}#fb .s{color:#ffe066}#fb .b{color:#ff8a8a}#fb .h{color:#8affd8}#fb .r{color:#ffb0ff}#fb .g{color:#ffe066;font-weight:900}
-#fb input,#fb select{font:inherit;padding:5px;border-radius:6px;border:1px solid #7ae8a8;background:#06180e;color:#fff;max-width:100%}
+#fb input,#fb select{font:inherit;padding:5px;border-radius:6px;border:1px solid #7ae8a8;background:#06180e;color:#fff;max-width:100%;min-height:40px}
 #fb table{border-collapse:collapse;width:100%}#fb td,#fb th{padding:2px 4px;border-bottom:1px solid #245a3a;text-align:left;font-size:12.5px}
 #fb .pitch{background:repeating-linear-gradient(90deg,#1e7a3e 0 40px,#1a6e38 40px 80px);border:2px solid #e8ffe8;border-radius:8px;padding:8px;text-align:center;position:relative}
 #fb .sb{font-size:22px;font-weight:900;color:#fff;text-shadow:0 2px 0 #000}#fb .mlog{height:42vh;overflow:auto;background:#06140c;border-radius:8px;padding:6px;margin-top:6px;font-size:13px}
@@ -19257,7 +19257,7 @@ function slRun(SP) {
 #sl .card{background:rgba(255,255,255,.06);border:1px solid var(--a);border-radius:8px;padding:6px 8px;margin:5px 0}#sl .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#sl h3{margin:6px 0 2px;color:#ffe066;font-size:15px}
 #sl .lg{font-size:12px;color:#cde}#sl .s{color:#ffe066}#sl .b{color:#ff8a8a}#sl .h{color:#8affd8}#sl .g{color:#ffe066;font-weight:900}
 #sl .gauge{height:9px;background:#0006;border-radius:5px;overflow:hidden;margin:2px 0}#sl .gauge i{display:block;height:100%;background:linear-gradient(#ffe9a0,#d8a830)}
-#sl input,#sl select{font:inherit;padding:5px;border-radius:6px;border:1px solid var(--a);background:#0008;color:#fff;max-width:100%}#sl table{border-collapse:collapse;width:100%}#sl td,#sl th{padding:2px 4px;border-bottom:1px solid #fff2;text-align:left;font-size:12.5px}
+#sl input,#sl select{font:inherit;padding:5px;border-radius:6px;border:1px solid var(--a);background:#0008;color:#fff;max-width:100%;min-height:40px}#sl table{border-collapse:collapse;width:100%}#sl td,#sl th{padding:2px 4px;border-bottom:1px solid #fff2;text-align:left;font-size:12.5px}
 #sl .pitch{border:2px solid #fff;border-radius:8px;padding:8px;text-align:center}#sl .sb{font-size:22px;font-weight:900;text-shadow:0 2px 0 #000}#sl .mlog{height:42vh;overflow:auto;background:#0008;border-radius:8px;padding:6px;margin-top:6px;font-size:13px}
 #sl .modal{position:absolute;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:9}#sl .modal>div{background:var(--b);border:3px solid #ffe066;border-radius:14px;padding:14px;max-width:min(92vw,460px);text-align:center}
 #sl .q{background:#2a1a00;border:2px solid #ffd166;border-radius:10px;padding:8px;margin-top:6px}`; document.head.appendChild(st); }
@@ -25241,14 +25241,17 @@ try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY,
    ・どの 場面も 選択肢ごとに 展開が 分かれ、のちの 場面で 思い出される。「自分で行動を書く」は Claude が 事前に 書いた 分岐(public/data/free_branches.json の pre / road)
    ・文章は Claude(Sonnet)が 事前に 書いた public/data/story_scenes.json
    ===================================================================== */
-const STORY_SC = { d: null }; try { STORY_SC.p = fetch('public/data/story_scenes.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => { STORY_SC.d = d; }).catch(() => { }); } catch (e) { }
+/* PHASE 3: 起動時に 読まず、空き時間(起動 6秒後)か 使う 直前に 読む(D14) */
+const lazyJSON = (o, url) => () => { if (!o.p) { try { o.p = fetch(url, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => { o.d = d; }).catch(() => { }); } catch (e) { o.p = Promise.resolve(); } } return o.p; };
+const lazyIdle = (f, ms) => { try { setTimeout(() => { (window.requestIdleCallback || (g => g()))(() => f()); }, ms); } catch (e) { } };
+const STORY_SC = { d: null }, storyScLoad = lazyJSON(STORY_SC, 'public/data/story_scenes.json'); lazyIdle(storyScLoad, 6000);
 function stMate() { try { const pc = FREE_PCN(), c = party().find(x => x.name !== pc); if (!c) return { name: 'ポコ', id: 'poko' }; return { name: c.name, id: Object.keys(S.chars).find(k => S.chars[k] === c) }; } catch (e) { return { name: 'ポコ', id: 'poko' }; } }
 function stSubL(L, foe, mate) { const pc = FREE_PCN(), sub = x => String(x || '').replace(/\{pc\}/g, pc).replace(/\{m\}/g, mate.name).replace(/\{foe\}/g, foe || ''); return (L || []).map(l => ({ who: sub(l.who), text: sub(l.text) })); }
 function stEsc(t) { return String(t || '').replace(/[<>&]/g, ''); }
 async function stChoose(text, opts, prefix, sub) { sub = sub || (x => x); return waitAct('<p>' + stEsc(text) + '</p><div class="list">' + opts.map(o => '<button class="btn" data-act="' + prefix + o.id + '">' + stEsc(sub(o.label)) + '</button>').join('') + '</div>'); }
 /* 道中の 場面 */
 async function storyRoad(st) {
-  try { if (STORY_SC.p) await Promise.race([STORY_SC.p, new Promise(r => setTimeout(r, 1500))]); } catch (e) { }
+  try { await Promise.race([storyScLoad(), new Promise(r => setTimeout(r, 1500))]); } catch (e) { }
   const foe = st && st.enemy && st.enemy.name, L = ((STORY_SC.d || {}).road || {})[foe] || []; if (!L.length) return;
   S.flags = S.flags || {};
   for (const sc of L) {
@@ -25271,7 +25274,7 @@ async function storyRoad(st) {
 }
 /* 出会いの 場面(戦う 前) */
 async function storyPre(st, E, pt) {
-  try { if (STORY_SC.p) await Promise.race([STORY_SC.p, new Promise(r => setTimeout(r, 1500))]); } catch (e) { }
+  try { await Promise.race([storyScLoad(), new Promise(r => setTimeout(r, 1500))]); } catch (e) { }
   const foe = st && st.enemy && st.enemy.name, sc = ((STORY_SC.d || {}).scenes || {})[foe];
   if (S.preCalm) { E.calm = Math.min(90, (E.calm || 0) + S.preCalm); S.preCalm = 0; }
   if (!sc || !sc.opts || !sc.opts.length) return;
@@ -25295,7 +25298,8 @@ try { window.__story = { storyRoad, storyPre, SC: () => STORY_SC.d }; } catch (e
    ・ガイド: キャッチ・個性ある 戦い方・強み/弱み・試合の 流れ(序盤/中盤/終盤)・実際の 展開例(ターンごと)・コツ
    ・レクチャー: ガイドの 手順どおりに 実際の デッキで カードを 動かす(キーカードを 手札に 用意、次の 一手が 光る)
    ===================================================================== */
-const CG_GUIDE = { d: null }; try { CG_GUIDE.p = fetch('public/data/theme_guides.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => { CG_GUIDE.d = d; }).catch(() => { }); } catch (e) { }
+const CG_GUIDE = { d: null }, cgGuideLoad = lazyJSON(CG_GUIDE, 'public/data/theme_guides.json'); lazyIdle(cgGuideLoad, 12000);
+{ const _cs = cardShop; cardShop = async function () { try { await Promise.race([cgGuideLoad(), new Promise(r => setTimeout(r, 1500))]); } catch (e) { } return _cs.apply(this, arguments); }; }
 function cgGuide(key) { return ((CG_GUIDE.d || {}).guides || {})[key] || null; }
 function cgGuideHTML(key, esc, noBtn) { const G = cgGuide(key); if (!G) return ''; const L = x => '<div style="margin-top:4px">' + x + '</div>';
   return '<div class="lg" style="margin-top:6px;padding:7px 9px;border-radius:8px;background:rgba(255,216,106,.08);border-left:3px solid #ffd86a;line-height:1.55"><b style="color:#ffd86a">⚔ 戦い方</b>' + (G.catch ? ' <span style="background:#ffd86a;color:#2a1a00;border-radius:6px;padding:0 6px;font-size:11px;font-weight:800">' + esc(G.catch) + '</span>' : '') + L(esc(G.style || ''))
