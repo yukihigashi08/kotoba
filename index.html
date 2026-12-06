@@ -2935,6 +2935,7 @@ async function menuScreen(atFire) {
       '<button class="btn" data-act="letter">ばあちゃんの手紙<small>かけら ' + (S.letters || 0) + ' / ' + LETTER.length + '</small></button>' +
       '<button class="btn" data-act="friends">なかまのこと<small>プロフィール ・ ひみつ</small></button>' +
       '<button class="btn" data-act="living">なかまの うごき と 因果<small>仲間どうしの 関係 ・ うわさ帳 ・ 因果の 記録</small></button>' +
+      '<button class="btn" data-act="people">👥 人物帳<small>町の 人・常連の 記憶 ・ なかよし度 ・ 気分</small></button>' +
       '<button class="btn" data-act="dojo">ききとり道場<small>戦闘なしで 聞き取りの 練習</small></button>' +
       '<button class="btn" data-act="review">📗 ことば帳・復習<small>' + srsMenuTxt() + ' / 出題プール ' + (Q.length + GENW.total()) + '問</small></button>' +
       '<button class="btn" data-act="diary">ミレーナの 日記<small>章を クリアすると 1ページずつ 見つかる</small></button>' +
@@ -2970,6 +2971,7 @@ async function menuScreen(atFire) {
     else if (a === 'living') await livingScreen();
     else if (a === 'dojo') await dojo();
     else if (a === 'review') await notebook();
+    else if (a === 'people') await nmScreen();
   }
 }
 
@@ -3842,6 +3844,8 @@ async function houseMenu(role, h) {
   const say = lines => cineLines(null, lines);
   if (role.scene) { await role.scene(); return; }
   if (role.type === 'inn' || role.type === 'study') await sysAfterRest('inn');
+  const nmId = role.who ? 't:' + CHN + ':' + h.id : null; NPC_CUR = nmId;
+  if (nmId) { const m0 = nmEv(nmId, 'visit', '', role.who, role.type); await nmGift(m0); }
   for (;;) {
     let btns = '';
     if (role.type === 'inn') btns = '<button class="btn primary" data-act="rest"><b>やすむ</b><small>みんなの HPが ぜんかいふく (むりょう)</small></button>' + kqBtn();
@@ -3853,22 +3857,23 @@ async function houseMenu(role, h) {
     else if (role.type === 'shop') btns = '<button class="btn primary" data-act="buy"><b>道具を かう</b><small>ことばコイン ' + (S.coins || 0) + ' 枚</small></button>' + (role.split ? '' : '<button class="btn primary" data-act="buyg"><b>武器・防具を かう</b><small>第' + gearTier() + '章の 品ぞろえ</small></button>') + '<button class="btn" data-act="swap"><b>ことばで こうかん</b><small>せいかいで やくそう +1 (のこり ' + Math.max(0, 8 - (S.seen.shopHerb || 0)) + ' 回)</small></button>';
     else if (role.type === 'mirena') btns = '<button class="btn primary" data-act="look"><b>つくえを しらべる</b></button>';
     else btns = '<button class="btn" data-act="quiz">ことばを ならう</button>';
-    const a = await waitAct('<div class="dlg cin"><p>' + esc(role.who || role.title) + '</p><div class="list">' + btns + (role.who ? '<button class="btn" data-act="talk">はなす</button>' : '') + '<button class="btn" data-act="out">もどる</button></div></div>');
-    if (a === 'out') return;
+    const a = await waitAct('<div class="dlg cin"><p>' + esc(role.who || role.title) + (nmId ? ' ' + nmBadge(nmGet(nmId)) : '') + '</p><div class="list">' + btns + (nmId ? nmFavBtn(nmGet(nmId)) : '') + (role.who ? '<button class="btn" data-act="talk">はなす</button>' : '') + '<button class="btn" data-act="out">もどる</button></div></div>');
+    if (a === 'out') { NPC_CUR = null; save(); return; }
     if (a === 'kq') { await kqRun(CHN); continue; }
+    if (a === 'fav') { await nmFavor(nmGet(nmId)); continue; }
     if (a === 'rest') {
-      party().forEach(c => { c.hp = maxHp(c); c.mp = maxMp(c); c.guard = 0; }); save(); sfx('heal');
+      party().forEach(c => { c.hp = maxHp(c); c.mp = maxMp(c); c.guard = 0; }); if (nmId) nmEv(nmId, 'rest'); save(); sfx('heal');
       await say([{ who: role.who, text: 'おつかれさま。ゆっくり やすんでいって。' }, { who: '', text: 'ぐっすり ねむって、みんなの HPが かいふくした!' }]);
     } else if (a === 'talk') {
       const L = role.type === 'inn' ? [S.stage >= 2 ? '遺跡の 鐘が 鳴る 夜は、ふしぎと 言葉が よみがえる って 話だよ。' : '森の 奥へ 行くなら、HPが へったら ここで やすみなさい。'] : role.type === 'study' ? ['ことばは 毎日 少しずつ。きいて、まねして、つかうんじゃよ。', '動画を 理解したいなら、まず 「きく」じゃ。声に 出して まねすると、耳が そだつぞ。'] : role.type === 'shop' ? ['いらっしゃい! ことばさえ 通じりゃ、品物は ただで 持っていきな。'] : ['旅の人かい。この村は ことばの 森の 入口じゃ。'];
-      await say([{ who: role.who, text: L[(h.id + (S.stage || 0)) % L.length] }]);
+      await say(nmId ? nmTalk(nmGet(nmId), L[(h.id + (S.stage || 0)) % L.length]) : [{ who: role.who, text: L[(h.id + (S.stage || 0)) % L.length] }]);
     } else if ((a === 'learn' || a === 'swap' || a === 'quiz') && (S.seen['tp' + CHN + '_' + h.id] || 0) >= 1) {
       await say([{ who: role.who, text: ['れんしゅうは もう じゅうぶん! つづきは 冒険で ためして おいで。', 'おなじ ことを くりかえしても つまらないだろう? 外で 本物の ことばに 会って きなさい。'][h.id % 2] }]);
     } else if (a === 'learn' || a === 'swap' || a === 'quiz') {
       S.seen['tp' + CHN + '_' + h.id] = 1;
       const langs = a === 'quiz' ? [['en', 'es', 'ko'][h.id % 3]] : ['en', 'es', 'ko'];
       const q = pickQuestion(langs, a === 'quiz' ? 1 : 2, null); const r = await ask(q, role.title + ' の れんしゅう');
-      setAsking(false);
+      setAsking(false); if (nmId) nmEv(nmId, r.ok ? 'learnOk' : 'learnNg');
       if (r.ok && a === 'learn') { S.seen.tutorOk = (S.seen.tutorOk || 0) + 1; if (S.seen.tutorOk % 3 === 0 && (S.seen.tutorSp || 0) < 3) { S.seen.tutorSp = (S.seen.tutorSp || 0) + 1; party().forEach(c => { c.sp += 1; }); sfx('lv'); await say([{ who: role.who, text: 'すばらしい! ことばの かけらを さずけよう。(全員 SP +1)' }]); } else await say([{ who: role.who, text: 'よく できた。その調子じゃ。' }]); }
       else if (r.ok && a === 'swap') { if ((S.seen.shopHerb || 0) < 8) { S.seen.shopHerb = (S.seen.shopHerb || 0) + 1; S.herb += 1; await say([{ who: role.who, text: 'おみごと! ほら、やくそう 1つ。' }]); } else await say([{ who: role.who, text: 'もう 品切れだ。気持ちだけ 受けとりな!' }]); }
       else if (r.ok) { const p = pickPhrase(h); await say([{ who: role.who, text: 'いいね! ついでに 一つ。「' + p[0] + '」は…' }, { who: role.who, text: pfmt(p) }]); const nr = noteAdd(p); if (nr.isNew) await say([{ who: '', text: '📒 ことばノートに きろくした!(' + nr.n + ' / ' + PHRASES.length + ')' + nr.extra }]); }
@@ -4381,13 +4386,14 @@ async function buyScreen(kind) {
       const ids = Object.keys(EQ).filter(k => EQ[k].gt === n && eqSlot(k) === tab && (tab !== 'w' || mine[EQ[k].cat]) && eqWho(k).length);
       rows = ids.map(id => { const e = EQ[id], who = eqWho(id), have = ownN(id); return { id, name: e.name, price: e.price, desc: eqDesc(e) + '<br>装備できる: ' + esc(who.join('・')) + (have ? ' ・ もっている ' + have : ''), ok: have < who.length }; });
     }
+    { const dc = nmDisc(); if (dc) rows.forEach(x => { x.price = Math.max(1, Math.round(x.price * (1 - dc))); x.desc += ' 〔なじみ割引 ' + Math.round(dc * 100) + '%〕'; }); }
     const tabs = kind === 'item' || kind === 'weapon' ? '' : kind === 'armor' ? '<div class="tags" style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px">' + [['a', '🛡 防具'], ['x', '💍 アクセサリー']].map(([k, l]) => '<button class="btn mini' + (tab === k ? ' primary' : '') + '" data-act="tab:' + k + '">' + l + '</button>').join('') + '</div>' : '<div class="tags" style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px">' + (kind === 'both' ? [['i', '🧪 道具']] : []).concat([['w', '⚔ 武器'], ['a', '🛡 防具'], ['x', '💍 アクセサリー']]).map(([k, l]) => '<button class="btn mini' + (tab === k ? ' primary' : '') + '" data-act="tab:' + k + '">' + l + '</button>').join('') + '</div>';
     const ttl = kind === 'item' ? '🧪 道具屋' : kind === 'weapon' ? '⚔ 武器屋' : kind === 'armor' ? '🛡 防具屋' : kind === 'gear' ? '武具屋' : 'よろず屋';
     const a = await waitAct('<h2>' + ttl + '</h2><p>ことばコイン: ' + coins + ' 枚' + (tab !== 'i' ? ' ・ ' + GT_MAT[n].replace('の', '') + 'の 品(第' + n + '章)' : '') + '</p>' + tabs + '<div class="list">' + rows.map(r => '<button class="btn" data-act="b:' + r.id + '"' + (!r.ok || coins < r.price ? ' disabled' : '') + '><b>' + esc(r.name) + '</b> — ' + r.price + ' 枚<small>' + (r.id.startsWith('w') || r.id.startsWith('a') || r.id.startsWith('x') ? r.desc : esc(r.desc)) + (!r.ok ? ' (もう じゅうぶん)' : '') + '</small></button>').join('') + (rows.length ? '' : '<p class="note">いま 並んでいる 品は ない。</p>') + '</div><button class="btn" data-act="back">もどる</button>');
     if (a === 'back') return;
     if (a.startsWith('tab:')) { tab = a.slice(4); continue; }
     const r = rows.find(x => 'b:' + x.id === a); if (!r || !r.ok || (S.coins || 0) < r.price) continue;
-    S.coins -= r.price; sfx('ok');
+    S.coins -= r.price; sfx('ok'); if (NPC_CUR) nmEv(NPC_CUR, 'buy', r.name);
     if (r.id === 'herb') S.herb += 1; else if (r.id === 'herb5') S.herb += 5; else if (['bigherb', 'incense', 'mpwater', 'lifeleaf'].includes(r.id)) bagAdd(r.id, 1);
     else if (r.id === 'spbook') { S.seen.spBook = bk + 1; party().forEach(c => { c.sp += 1; }); await say([{ who: '', text: 'ことばの書を 読んだ。全員の SPが 1 ふえた!' }]); }
     else { S.owned.push(r.id); await say([{ who: '', text: r.name + ' を 手に入れた! パーティ画面で 装備できるよ。' }]); }
@@ -25002,7 +25008,7 @@ function drawGearOn(key, k, scale, t, o, layer) {
    ・起動時に 全キーを 点検(JSON が こわれて いないか)。こわれて いたら 自動バックアップから もどすか 聞く(もどすまで 自動バックアップは 止める)
    ・移行を 足す ときは MIG に { to: 版, name, run() } を 追加し、SAVE_VER を 上げる(development/DECISIONS.md にも 記録)
    ===================================================================== */
-const SAVE_VER = 5, SAVE_META = 'kotoba~meta';
+const SAVE_VER = 6, SAVE_META = 'kotoba~meta';
 const MIG = [
   { to: 2, name: '版番号の 導入(データの 形は そのまま)', run() { } },
 ];
@@ -25099,7 +25105,7 @@ MIG.push({ to: 3, name: 'むしバトル: すばやさ・技ごとの 強化', r
    ===================================================================== */
 /* 対戦の きろく(カードの データ S.cd.hist[g]。新しい 順に 40件) */
 function cgHist(g) { const D = cgData(); D.hist = D.hist || [[], [], []]; return D.hist[g] = D.hist[g] || []; }
-function cgHistAdd(g, e) { const H = cgHist(g); H.unshift(Object.assign({ t: Date.now() }, e)); H.length = Math.min(H.length, 40); }
+function cgHistAdd(g, e) { const H = cgHist(g); H.unshift(Object.assign({ t: Date.now() }, e)); H.length = Math.min(H.length, 40); if (e && e.o && e.k !== '観戦') try { nmEv('c:' + e.o, e.w ? 'beatMe' : 'beatYou', e.od || '', e.o, 'card'); } catch (x) { } }
 function cgHistVs(g, name) { let w = 0, l = 0; cgHist(g).forEach(e => { if (e.k !== '観戦' && e.o === name) e.w ? w++ : l++; }); return [w, l]; }
 function cgHistHTML(g, esc) {
   const H = cgHist(g); if (!H.length) return '<div class="card lg">まだ 対戦の きろくが ない</div>';
@@ -25225,7 +25231,7 @@ function cgRegularsHTML(g, role, esc) {
   let h = '<h3>👤 常連を えらんで 対戦</h3><div class="lg">店の 常連を 指名して 対戦できる。人ごとに デッキと 戦い方が ちがう。勝つと 初級 100 / 中級 270 / 上級 540🪙。</div>';
   h += PL.map((p, i) => { let dn = '', pt = ''; try { const N = cgNpcInit(p, g, M, reg); dn = N.dk && N.dk.label ? N.dk.label : cgDkName(g, N.dk || { th: N.th }); pt = cgNpcPersTxt(cgNpcPers(N, p, g)); } catch (e) { }
     const vs = cgHistVs(g, p.n);
-    return `<div class="card"><div class="row"><b>${esc(p.n)}</b><span class="lg">${lvN[p.lv || 0]} ・ ${CG_STYLE_JA[p.style] || ''}</span><span class="lg">${esc(dn)}</span><span class="lg">${vs[0] + vs[1] ? '対戦成績 ' + vs[0] + '勝' + vs[1] + '敗' : ''}</span><button data-a="ch_${i}" style="margin-left:auto">たいせんする</button></div><div class="lg">戦い方: ${esc(CG_STY_TIP[g][p.style] || '')}${pt ? ' ・ ' + esc(pt) : ''}</div></div>`; }).join('');
+    return `<div class="card"><div class="row"><b>${esc(p.n)}</b><span class="lg">${lvN[p.lv || 0]} ・ ${CG_STYLE_JA[p.style] || ''}</span><span class="lg">${esc(dn)}</span><span class="lg">${vs[0] + vs[1] ? '対戦成績 ' + vs[0] + '勝' + vs[1] + '敗' : ''}</span><span class="lg">${nmCardLine(p.n)}</span><button data-a="ch_${i}" style="margin-left:auto">たいせんする</button></div><div class="lg">戦い方: ${esc(CG_STY_TIP[g][p.style] || '')}${pt ? ' ・ ' + esc(pt) : ''}</div></div>`; }).join('');
   const opt = sel => PL.map((p, i) => `<option value="${i}" ${i === sel ? 'selected' : ''}>${esc(p.n)}(${lvN[p.lv || 0]}・${CG_STYLE_JA[p.style] || ''})</option>`).join('');
   h += `<h3>👀 NPC どうしの 対戦を 見る</h3><div class="card"><div class="lg">デッキの 回し方や ルールを 見て おぼえよう。1手ずつ 解説が 出る。</div><div class="row"><select id="wa">${opt(0)}</select> vs <select id="wb">${opt(1)}</select><button data-a="watch">観戦する</button></div></div>`;
   h += '<h3>📜 対戦の きろく</h3>' + cgHistHTML(g, esc);
@@ -25335,9 +25341,77 @@ async function kqRun(ch) {
   const st = miss === 0 ? 3 : miss <= 2 ? 2 : 1, prev = S.kq[ch] || {};
   await talk(K.outro.map(([w, x]) => ({ who: w, text: x })));
   if (!again) { const c = 20 + 5 * ch; S.coins = (S.coins || 0) + c; sfx('lv'); await talk([{ who: '', text: '🗣 ことばで 話せた! ことばコイン +' + c + (st === 3 ? '(★★★ 1回も まちがえずに)' : '') + '。返事の ことばは 📗 ことば帳の 復習にも 入った。' }]); }
+  if (!again) { nmEv('q:' + ch, 'kq', '', K.who, 'kq'); nmGossip(ch, K.who + 'を ' + (K.lang === 'mix' ? '3つの ことば' : LANG[K.lang]) + 'で 助けたって', 'q:' + ch); }
   S.kq[ch] = { st: Math.max(prev.st || 0, st), t: Date.now() }; save();
 }
 try { window.__kq = { mark: srsMark, due: srsDue, stat: srsStat, q: kqQ, byId: qById, KQ, run: kqRun, notebook, btn: kqBtn, setCh: n => { CHN = n; } }; } catch (e) { }
+/* ==== PHASE 9: NPC の 自律 AI ― 記憶・関係(なかよし度・NPC どうし)・気分・自分で 動く。外部 AI は 使わず ルールだけ(D22・D23) ==== */
+let NPC_CUR = null, NM_SHIFT = 0;
+const nmNow = () => Date.now() + NM_SHIFT, nmDay = () => new Date(nmNow()).toDateString();
+const nmHash = t => { let x = 2166136261; for (const c of String(t)) { x ^= c.codePointAt(0); x = Math.imul(x, 16777619) >>> 0; } return x; };
+const NM_EMO = { calm: ['🙂', 'おだやか'], joy: ['😊', 'ごきげん'], worry: ['😟', 'こまっている'], lonely: ['😔', 'さびしそう'], proud: ['😤', 'リベンジに 燃えている'], grateful: ['🥰', '感謝している'] };
+const NM_TOWN = ['inn', 'shop', 'study'];
+const NM_EV = { rest: [.3, { joy: .5 }], buy: [.5, { joy: 1 }], learnOk: [.3, { joy: 1 }], learnNg: [0, { worry: .5 }], favorOk: [1.5, { grateful: 2, worry: -3 }], favorNg: [0, { worry: .5 }], kq: [2, { grateful: 2 }], beatMe: [.3, { proud: 1.5, joy: -1 }], beatYou: [.2, { joy: 1, proud: -1 }], heard: [.3, { joy: .3 }] };
+function nmAll() { S.npc = S.npc || {}; return S.npc; }
+function nmDecay(m) { const now = nmNow(), hr = Math.max(0, (now - (m.te || now)) / 36e5); if (hr > 0) { const f = Math.pow(.5, hr / 24); Object.keys(m.e).forEach(k => { if (k !== 'lonely') m.e[k] *= f; }); } m.te = now; const d = m.last ? (now - m.last) / 864e5 : 0; m.e.lonely = m.v >= 2 && d >= 3 ? Math.min(3, d / 3) : 0; }
+function nmGet(id, name, kind) { const A = nmAll(); let m = A[id]; if (!m) m = A[id] = { n: name || id, k: kind || 'inn', ch: CHN || 0, r: 0, e: { joy: 0, worry: 0, lonely: 0, proud: 0, grateful: 0 }, mem: [], v: 0, last: 0, day: '', gift: 0, fd: '' }; if (name) m.n = name; nmDecay(m); return m; }
+function nmMem(m, k, x) { const top = m.mem[0]; if (top && top.k === k && top.x === (x || '')) { top.c = (top.c || 1) + 1; top.t = nmNow(); return; } m.mem.unshift({ k, t: nmNow(), x: x || '', c: 1, ch: CHN || 0 }); m.mem.length = Math.min(m.mem.length, 10); }
+function nmEv(id, ty, x, name, kind) { const m = nmGet(id, name, kind), now = nmNow();
+  if (ty === 'visit') { const back = m.e.lonely >= 1; m.v++; if (m.day !== nmDay()) { m.r = Math.min(10, m.r + .3); m.day = nmDay(); } if (back) nmMem(m, 'back'); m.last = now; m.e.lonely = 0; return m; }
+  const E = NM_EV[ty]; if (!E) return m; m.r = clamp(m.r + E[0], -5, 10); Object.keys(E[1]).forEach(k => { m.e[k] = clamp((m.e[k] || 0) + E[1][k], 0, 5); }); nmMem(m, ty, x); if (ty !== 'heard') m.last = now; return m; }
+function nmEmo(m) { let best = 'calm', v = .6; Object.keys(m.e).forEach(k => { if (m.e[k] > v) { v = m.e[k]; best = k; } }); return best; }
+const nmHearts = r => { const n = clamp(Math.floor((r + .001) / 2), 0, 5); return '♥'.repeat(n) + '♡'.repeat(5 - n); };
+function nmBadge(m) { const e = NM_EMO[nmEmo(m)]; return '<small style="opacity:.85">' + e[0] + ' ' + e[1] + ' ・ <span style="color:#f28ab0">' + nmHearts(m.r) + '</span></small>'; }
+function nmPeers(m) { return Object.keys(nmAll()).map(k => [k, S.npc[k]]).filter(([k, o]) => o !== m && o.ch === m.ch && NM_TOWN.includes(o.k) && NM_TOWN.includes(m.k)); }
+const NM_REL = ['幼なじみ', '商売がたき', 'いとこ', '昔の 先生と 教え子', 'けんか友だち', 'お茶 友だち'];
+function nmPeer(m) { const P = nmPeers(m); if (!P.length) return null; const [id, o] = P[nmHash(m.n) % P.length]; const pair = [m.n, o.n].sort().join('|'); return { id, o, rel: NM_REL[nmHash(pair) % NM_REL.length] }; }
+function nmGossip(ch, text, from) { Object.keys(nmAll()).forEach(k => { const o = S.npc[k]; if (k !== from && o.ch === ch && NM_TOWN.includes(o.k)) nmEv(k, 'heard', text); }); }
+const NM_ACT = { inn: ['シーツを 外に ほして いる', 'スープを ことこと 煮こんで いる', '旅人の 話に 耳を かたむけて いた', '帳場で うとうと して いる', '窓を みがいて いる'], shop: ['品物を ならべかえて いる', '帳簿を つけて いる', 'となり町から 仕入れて 帰った ところだ', '値札を 書きなおして いる', 'お客と 値段の 交渉中だ'], study: ['古い 本を 書き写して いる', '子どもたちに ことばを 教えて いた', '辞書の 新しい ページを 作って いる', '黒板を ふいて いる'], card: ['デッキを 調整して いる', '新しい パックを 開けて いる', 'ほかの 常連と 感想戦を して いる'], kq: ['空を 見あげて いる', '旅の 日記を 書いて いる'] };
+function nmAct(m) { const L = NM_ACT[m.k] || NM_ACT.inn; return L[nmHash(m.n + nmDay()) % L.length]; }
+function nmMemTxt(mm) { const c = mm.c || 1; switch (mm.k) {
+  case 'buy': return 'この前 買って くれた ' + mm.x + (c > 1 ? '(' + c + '回も!)' : '') + '、役に 立ってる?';
+  case 'rest': return c > 2 ? 'すっかり 常連さんだね。部屋は いつでも あけて おくよ。' : 'ゆうべは よく ねむれた?';
+  case 'learnOk': return 'この前の ことば、ちゃんと おぼえてたね。えらい えらい。';
+  case 'learnNg': return '前に まちがえた ところ、もう 大丈夫? 何度でも 聞いて いいからね。';
+  case 'favorOk': return 'たのみごとを 聞いて くれた こと、ほんとうに たすかったよ。';
+  case 'favorNg': return 'この前の 手紙、むずかしかったね。気に しないで。';
+  case 'kq': return 'あのときは ありがとう。きみの ことばで 救われたよ。';
+  case 'heard': return 'うわさで 聞いたよ。' + mm.x + '。すごいじゃない!';
+  case 'back': return 'ずいぶん ひさしぶりだね! どうしてたの? 心配したよ。';
+  case 'beatMe': return c > 1 ? c + '回も 負けたなんて…。次は ぜったい 勝つ!' : 'この前は 負けちゃった。' + (mm.x ? mm.x + 'で ' : '') + 'リベンジさせて!';
+  case 'beatYou': return 'この前は わたしの 勝ち。でも いい 勝負だったよ。また やろう!';
+  default: return ''; } }
+const NM_HELLO = [['いらっしゃい。はじめて 見る 顔だね。', 'おや、旅の 人かい。'], ['また 来たね。', 'やあ、こんにちは。'], ['いらっしゃい! 待ってたよ。', 'やあ、きみか! 元気そうだね。'], ['おかえり! きみが 来ると 町が 明るく なる。', 'いつもの 顔を 見ると ほっと するよ。'], ['きみは もう 家族みたいな ものだよ。', '親友が 来た! 今日は どんな 冒険の 話?']];
+function nmTalk(m, hint) { const tier = m.r < 1 ? 0 : m.r < 3 ? 1 : m.r < 6 ? 2 : m.r < 9 ? 3 : 4, em = nmEmo(m), L = [];
+  L.push({ who: '', text: '(' + m.n + 'は ' + nmAct(m) + '。' + NM_EMO[em][1] + 'だ)' });
+  const H = NM_HELLO[tier]; L.push({ who: m.n, text: em === 'worry' ? 'ああ、きみか…。ちょっと こまった ことが あってね。' : em === 'grateful' ? 'きみには ほんとうに 感謝して いるんだ。' : H[nmHash(m.n + nmDay()) % H.length] });
+  const mm = m.mem.find(x => x.k !== 'visit'); if (mm && (tier >= 1 || ['beatMe', 'beatYou', 'kq', 'back'].includes(mm.k))) L.push({ who: m.n, text: nmMemTxt(mm) });
+  const pr = tier >= 2 ? nmPeer(m) : null; if (pr) L.push({ who: m.n, text: pr.o.r >= 5 ? pr.o.n + 'さん(' + pr.rel + ')が、きみの こと ほめてたよ。' : pr.o.n + 'さんとは ' + pr.rel + 'なんだ。' + (pr.rel === '商売がたき' || pr.rel === 'けんか友だち' ? 'あっちにも よろしくね…いや、やっぱり いい!' : 'よかったら 会いに 行って あげて。') });
+  if (hint) L.push({ who: m.n, text: hint });
+  return L; }
+const NM_GIFT = [3, 6, 9];
+async function nmGift(m) { if (!NM_TOWN.includes(m.k) || m.gift >= NM_GIFT.length || m.r < NM_GIFT[m.gift]) return; m.gift++; const g = m.gift; let what;
+  if (m.k === 'inn') { S.herb = (S.herb || 0) + 2 * g; what = 'やくそう ×' + 2 * g; } else if (m.k === 'shop') { const c = 20 + 15 * g; S.coins = (S.coins || 0) + c; what = 'ことばコイン ' + c + ' 枚'; } else { bagAdd('incense', g); what = 'ことばの香 ×' + g; }
+  sfx('lv'); save(); await cineLines(null, [{ who: m.n, text: ['いつも 来て くれる お礼だよ。', 'きみは もう 大事な お得意さんだ。これ、もらって。', 'きみの 旅の 話が いちばんの 楽しみなんだ。ほんの 気持ちだよ。'][g - 1] }, { who: '', text: '🎁 ' + m.n + 'から ' + what + ' を もらった!(なかよし度 ' + nmHearts(m.r) + ')' }]); }
+function nmDisc() { const m = NPC_CUR && S.npc && S.npc[NPC_CUR]; if (!m || m.k !== 'shop') return 0; return m.r >= 7 ? .1 : m.r >= 4 ? .05 : 0; }
+function nmFavReady(m) { return NM_TOWN.includes(m.k) && m.v >= 2 && m.fd !== nmDay() && (m.e.worry >= 1 || nmHash(m.n + nmDay()) % 3 === 0); }
+function nmFavBtn(m) { return nmFavReady(m) ? '<button class="btn' + (m.e.worry >= 1 ? ' primary' : '') + '" data-act="fav"><b>🤝 ' + esc(m.n) + 'の たのみごと</b><small>' + (m.e.worry >= 1 ? 'こまって いる みたいだ' : '何か 手つだえる ことが ある みたい') + '</small></button>' : ''; }
+async function nmFavor(m) { if (!nmFavReady(m)) return; m.fd = nmDay(); const lang = ['en', 'es', 'ko'][nmHash(m.n + nmDay()) % 3];
+  await cineLines(null, [{ who: m.n, text: ['遠くの 友だちから 手紙が 来たんだけど、', 'お客さんが 置いて いった メモが あってね。', '古い 本の 書きこみが 読めなくて…。'][nmHash(m.n) % 3] + LANG[lang] + 'で 書いて あって 読めないんだ。たすけて くれる?' }]);
+  const r = await ask(pickQuestion([lang], clamp(1 + Math.floor(m.r / 4), 1, 3), null), m.n + 'の たのみごと'); setAsking(false);
+  if (r.ok) { const c = 15 + Math.round(m.r) * 2; S.coins = (S.coins || 0) + c; nmEv(Object.keys(S.npc).find(k => S.npc[k] === m), 'favorOk'); nmGossip(m.ch, m.n + 'さんの たのみごとを 聞いて あげたって', Object.keys(S.npc).find(k => S.npc[k] === m)); sfx('lv'); await cineLines(null, [{ who: m.n, text: 'そう いう ことだったのか! ほんとうに ありがとう!' }, { who: '', text: 'ことばコイン +' + c + ' ・ なかよし度 ' + nmHearts(m.r) + '(町の 人にも うわさが 広まった)' }]); }
+  else { nmEv(Object.keys(S.npc).find(k => S.npc[k] === m), 'favorNg'); await cineLines(null, [{ who: m.n, text: 'むずかしかったね。また こんど おねがい するよ。' }]); }
+  save(); }
+function nmCardLine(name) { const m = S.npc && S.npc['c:' + name]; if (!m) return ''; nmDecay(m); const e = NM_EMO[nmEmo(m)]; return e[0] + ' ' + e[1] + ' <span style="color:#f28ab0">' + nmHearts(m.r) + '</span>'; }
+const NM_KIND = { inn: '宿', shop: '店', study: '学び舎', card: 'カードショップの 常連', kq: '旅の 人' };
+async function nmScreen() {
+  for (;;) { const L = Object.keys(nmAll()).map(k => [k, nmGet(k)]).sort((a, b) => b[1].last - a[1].last);
+    const rows = L.length ? L.slice(0, 40).map(([k, m]) => { const em = NM_EMO[nmEmo(m)], pr = nmPeer(m), mm = m.mem.filter(x => x.k !== 'visit').slice(0, 2);
+      return '<div class="lt on"><b>' + em[0] + ' ' + esc(m.n) + ' <span style="color:#f28ab0">' + nmHearts(m.r) + '</span></b><small>' + (m.k === 'card' ? NM_KIND.card : '第' + m.ch + '章の ' + NM_KIND[m.k]) + ' ・ ' + em[1] + ' ・ 会った 回数 ' + m.v + (pr ? ' ・ ' + esc(pr.o.n) + 'と ' + pr.rel : '') + (nmFavReady(m) ? ' ・ 🤝 たのみごと あり' : '') + (mm.length ? '<br>' + mm.map(x => '💭 ' + esc(nmMemTxt(x))).join('<br>') : '') + '</small></div>'; }).join('') : '<p class="note">まだ だれとも 話して いない。町の 宿・店・学び舎で「はなす」と、ここに 記録される。</p>';
+    const a = await waitAct('<h2>👥 人物帳</h2><p class="note">町の 人は きみの ことを おぼえて いる。何を 買ったか・手つだって くれたか・どれくらい 来て いないか で、なかよし度(♥)と 気分が かわる。仲よく なると おくりものや なじみ割引、こまった ときは たのみごとを して くる。同じ 町の 人どうしで うわさも 広まる。</p><div class="list">' + rows + '<button class="btn primary" data-act="back">もどる</button></div>');
+    if (a === 'back') return; } }
+try { window.__nm = { ev: nmEv, get: nmGet, talk: nmTalk, emo: nmEmo, peer: nmPeer, gossip: nmGossip, disc: nmDisc, favReady: nmFavReady, gift: nmGift, screen: nmScreen, shift: h => { NM_SHIFT += h * 36e5; }, setCur: id => { NPC_CUR = id; }, cardLine: nmCardLine }; } catch (e) { }
+MIG.push({ to: 6, name: '町の 人の 記憶・関係・気分(npc)', run() { S.npc = S.npc || {}; save(); } });
 MIG.push({ to: 5, name: '本編の 学習: おぼえ具合(srs)・ことばの 出会い(kq)', run() { const R = srsOf(), now = Date.now(); (S.missed || []).forEach(id => { const q = qById(id); if (q && !R[id]) R[id] = { b: 0, d: now, n: 1, c: 0, l: q.lang }; }); S.kq = S.kq || {}; save(); } });
 
 try { window.__dj = { djDeal, djAudit, djAuto, djWin, djAiDisc, play: M => donjaraGame(M) }; } catch (e) { }
