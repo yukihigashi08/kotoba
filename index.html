@@ -2935,7 +2935,6 @@ async function menuScreen(atFire) {
       '<button class="btn" data-act="letter">ばあちゃんの手紙<small>かけら ' + (S.letters || 0) + ' / ' + LETTER.length + '</small></button>' +
       '<button class="btn" data-act="friends">なかまのこと<small>プロフィール ・ ひみつ</small></button>' +
       '<button class="btn" data-act="living">なかまの うごき と 因果<small>仲間どうしの 関係 ・ うわさ帳 ・ 因果の 記録</small></button>' +
-      (/github\.io$/.test(location.hostname) ? '<button class="btn" data-act="ailab">🧪 端末内AI テスト<small>この 端末で AI が 動くか しらべる(PHASE 10)</small></button>' : '') +
       '<button class="btn" data-act="people">👥 人物帳<small>町の 人・常連の 記憶 ・ なかよし度 ・ 気分</small></button>' +
       '<button class="btn" data-act="dojo">ききとり道場<small>戦闘なしで 聞き取りの 練習</small></button>' +
       '<button class="btn" data-act="review">📗 ことば帳・復習<small>' + srsMenuTxt() + ' / 出題プール ' + (Q.length + GENW.total()) + '問</small></button>' +
@@ -2973,7 +2972,6 @@ async function menuScreen(atFire) {
     else if (a === 'dojo') await dojo();
     else if (a === 'review') await notebook();
     else if (a === 'people') await nmScreen();
-    else if (a === 'ailab') { save(); try { window.open('public/ai-lab.html', '_blank'); } catch (e) { } }
   }
 }
 
