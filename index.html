@@ -2921,7 +2921,7 @@ async function menuScreen(atFire) {
       (S.ended && (S.ch || 1) === 1 ? '<button class="btn primary" data-act="ch2">第2章へ すすむ<small>港町の 旅が はじまる</small></button>' : '') +
       (S.ended2 && (S.ch || 1) === 2 ? '<button class="btn primary" data-act="ch3">第3章へ すすむ<small>城のある 王都へ</small></button>' : '') +
       [3,4,5,6,7,8,9,10,11].map(k=>S['ended'+k] && (S.ch||1)===k ? '<button class="btn primary" data-act="ch'+(k+1)+'">第'+(k+1)+'章へ すすむ<small>あたらしい 大陸へ</small></button>' : '').join('') +
-      '<button class="btn" data-act="coinshop">ことばコイン<small>' + (S.coins || 0) + ' 枚(パン屋・港町の お店で つかえる)</small></button><button class="btn" data-act="quests">依頼帳<small>町の 人から うけた 依頼</small></button><button class="btn" data-act="secrets">なかまの ひみつ帳<small>うわさ ・ 手がかり ・ 関係</small></button><button class="btn" data-act="lives">いきものの ことば図鑑<small>たたかった 相手の くらし と その あと</small></button>' +
+      '<button class="btn" data-act="coinshop">ことばコイン<small>' + (S.coins || 0) + ' 枚 ・ 💰 お金の 管理(収入・支出・貯金)</small></button><button class="btn" data-act="quests">依頼帳<small>町の 人から うけた 依頼</small></button><button class="btn" data-act="secrets">なかまの ひみつ帳<small>うわさ ・ 手がかり ・ 関係</small></button><button class="btn" data-act="lives">いきものの ことば図鑑<small>たたかった 相手の くらし と その あと</small></button>' +
       '<button class="btn" data-act="monart">📥 図鑑の 絵を まとめて 読みこむ<small>モンスターの 絵を 端末に 保存(すぐ 表示・通信が 不安定でも 安心)</small></button>' +
       '<button class="btn" data-act="mons">モンスター<small>仲間 ' + (S.mon ? S.mon.team.length : 0) + ' / 6 ・ 闘技場 ・ ことだまスタジアム</small></button>' +
       '<button class="btn" data-act="extra">やりこみ<small>星かけら ' + (S.frags || 0) + ' / ' + FRAG_TOTAL + ' ・ 称号 ・ ひみつの 扉</small></button>' +
@@ -2936,6 +2936,7 @@ async function menuScreen(atFire) {
       '<button class="btn" data-act="friends">なかまのこと<small>プロフィール ・ ひみつ</small></button>' +
       '<button class="btn" data-act="living">なかまの うごき と 因果<small>仲間どうしの 関係 ・ うわさ帳 ・ 因果の 記録</small></button>' +
       '<button class="btn" data-act="people">👥 人物帳<small>町の 人・常連の 記憶 ・ なかよし度 ・ 気分</small></button>' +
+      '<button class="btn" data-act="life">🏠 くらし<small>お金の 管理 ・ 商店街 ・ 自宅 ・ 服 ・ 趣味 ・ 推し活 ・ 家族 ・ 友だち ・ 結婚 ・ 旅行</small></button>' +
       '<button class="btn" data-act="dojo">ききとり道場<small>戦闘なしで 聞き取りの 練習</small></button>' +
       '<button class="btn" data-act="review">📗 ことば帳・復習<small>' + srsMenuTxt() + ' / 出題プール ' + (Q.length + GENW.total()) + '問</small></button>' +
       '<button class="btn" data-act="diary">ミレーナの 日記<small>章を クリアすると 1ページずつ 見つかる</small></button>' +
@@ -2950,7 +2951,7 @@ async function menuScreen(atFire) {
     else if (a === 'ch3') { await startChapter3(); return 'back'; }
     else if (/^ch(4|5|6|7|8|9|10|11|12)$/.test(a)) { await startChapterG(+a.slice(2)); return 'back'; }
     else if (a === 'monart') await monBulkUI();
-    else if (a === 'coinshop') await talk([{ who: '', text: 'ことばコインは、港町の 道具屋と 武具屋で つかえる。いま 持っているのは ' + (S.coins || 0) + ' 枚。' }]);
+    else if (a === 'coinshop') await lvMoneyScreen();
     else if (a === 'quests') await questBook();
     else if (a === 'savescr') await saveScreen();
     else if (a === 'diary') await diaryScreen();
@@ -2972,6 +2973,7 @@ async function menuScreen(atFire) {
     else if (a === 'dojo') await dojo();
     else if (a === 'review') await notebook();
     else if (a === 'people') await nmScreen();
+    else if (a === 'life') await lvHub();
   }
 }
 
@@ -13240,7 +13242,7 @@ function gdevRun() {
         if (G.hwDev) b += `<div class="card">🔧 自社ハード開発中 ${G.hwDev.wk}/${G.hwDev.total}週${bar(G.hwDev.wk, G.hwDev.total)}</div>`;
         b += '<h3>週間ランキング</h3><div class="card"><table>' + (G.rank && G.rank.length ? G.rank.map((x, i) => `<tr style="${x.me ? 'color:#ffe066;font-weight:bold' : ''}"><td>${i + 1}</td><td>${esc(x.name)}</td><td>${x.u.toLocaleString()}本</td></tr>`).join('') : '<tr><td>まだ 発売された ソフトが ありません</td></tr>') + '</table></div>';
         b += '<h3>できごと</h3><div class="card">' + (logHtml(8) || '<div class="lg">…</div>') + '</div>';
-        f = spdBtn + `<button data-a="v_inbox">📥受信箱${gdzOpen(G) ? '(' + gdzOpen(G) + ')' : ''}</button><button data-a="v_hr">🏛人事・福利厚生</button><button data-a="v_dept">🗂部署</button><button data-a="v_staff">👥スタッフ</button><button data-a="v_hire">📋採用</button><button data-a="v_ad">📣広告</button><button data-a="v_hw">🕹ハード</button><button data-a="v_games">📀ソフト一覧</button><button data-a="v_int">🛋インテリア</button><button data-a="v_co">🏢会社</button><button data-a="v_stock">📈株式</button><button data-a="save">💾保存</button><button data-a="quit">⏏やめる</button>`;
+        f = spdBtn + `<button data-a="v_plan">🗂企画会議${gdaiOpen(G) ? '(' + gdaiOpen(G) + ')' : ''}</button><button data-a="v_inbox">📥受信箱${gdzOpen(G) ? '(' + gdzOpen(G) + ')' : ''}</button><button data-a="v_hr">🏛人事・福利厚生</button><button data-a="v_dept">🗂部署</button><button data-a="v_staff">👥スタッフ</button><button data-a="v_hire">📋採用</button><button data-a="v_ad">📣広告</button><button data-a="v_hw">🕹ハード</button><button data-a="v_games">📀ソフト一覧</button><button data-a="v_int">🛋インテリア</button><button data-a="v_co">🏢会社</button><button data-a="v_stock">📈株式</button><button data-a="save">💾保存</button><button data-a="quit">⏏やめる</button>`;
       }
       else if (view === 'staff') { b = '<h3>スタッフ</h3>' + (G.staff.map(s => staffCard(s, `<button data-a="train${s.id}">研修</button><button data-a="rest${s.id}">休み</button><button data-a="fire${s.id}">解雇</button>`)).join('') || '<div class="card">スタッフが いない</div>'); f = '<button data-a="back">←もどる</button>'; }
       else if (view === 'hire') { b = `<h3>採用活動</h3><div class="card lg">社員 ${G.staff.length}/${gdCap(G)}　応募者は 4週で いなくなる</div><div class="row">` + [['flyer', 'チラシ', 12], ['mag', '求人誌', 45], ['scout', 'スカウト会社', 120], ['head', 'ヘッドハント', 420]].map(a => `<button data-a="c_${a[0]}">${a[1]} ${gdMoney(a[2] * gdE(G.year))}</button>`).join('') + '</div><h3>応募者</h3>' + (G.cand.map((s, i) => staffCard(s, `<button data-a="h${i}">採用 ${gdMoney(s.lv * 8 * gdE(G.year) + 10)}</button>`)).join('') || '<div class="card lg">応募者は いません</div>'); f = '<button data-a="back">←もどる</button>'; }
@@ -13250,6 +13252,8 @@ function gdevRun() {
           (G.own ? `${gdOwnOld(G) ? '<div class="card">世代交代できる! 次世代機を つくれる</div>' : ''}<div class="card"><b>${esc(G.own.name)}</b>(自社) 品質${Math.round(G.own.q * 100)} ・ 普及 約${Math.round(G.own.users).toLocaleString()}万台<div class="lg">ライセンス料は かからない! ソフトを つくって 普及させよう(本体の売上 +${gdMoney(G.own.inc || 0)}/週)</div></div>` : '') + (G.hwDev ? '<div class="card">開発中…</div>' : (!G.own || gdOwnOld(G)) ? `<h3>自社ハードを つくる</h3><div class="card lg">開発費 ${gdMoney(sp.cost)} ・ ${sp.weeks}週間 ・ プログラム/デザインが 高い人が 3人いじょう必要。失敗すると 会社が かたむく…!<div class="row"><button data-a="ownhw">開発する</button></div></div>` : '');
         f = '<button data-a="back">←もどる</button>'; }
       else if (view === 'build') { const nx = GD_OFFICE[G.office + 1], fac = G.staff.filter(s => s.dept === 'fac').length; b = `<h3>🏗 ${esc(nx[0])}への ${nx[3] ? '増築' : '引っこし'}工事</h3><div class="card"><b>業者に 委託</b><div class="lg">費用 ${gdMoney(nx[2])} ・ 2週間で 完了</div><button data-a="zbv">業者に 委託する</button></div><div class="card"><b>施設管理課で 自社施工</b><div class="lg">費用 ${gdMoney(Math.round(nx[2] * 0.75))}(25%減)・ ${8 + G.office}週間 ・ 施設管理課 2人 以上 必要(いま ${fac}人)・ 工事中は 作業効率 すこし ダウン</div><button data-a="zbs" ${fac < 2 ? 'disabled' : ''}>自社施工する</button></div>`; f = '<button data-a="v_co">←もどる</button>'; }
+      else if (view === 'plan') { b = gdaiPlanHTML(G, esc); f = spdBtn + '<button data-a="back">←もどる</button>'; }
+      else if (view === 'planitem') { b = gdaiItemHTML(G, esc); f = '<button data-a="v_plan">←企画会議</button>'; }
       else if (view === 'hr') { b = gdzHRHTML(G, esc); f = '<button data-a="back">←もどる</button>'; }
       else if (view === 'dept') { b = gdzDeptHTML(G, esc); f = '<button data-a="back">←もどる</button>'; }
       else if (view === 'inbox') { b = gdzInboxHTML(G, esc); f = '<button data-a="back">←もどる</button>'; }
@@ -26099,8 +26103,8 @@ function travelRead() { try { const o = JSON.parse(localStorage.getItem(TRAVEL_K
 async function sideBook(api) {
   for (;;) {
     const others = SIDE_LIST.filter(L => L.id !== api.id);
-    const a = await waitAct('<h2>📖 依頼帳</h2><p class="note">いまは 番外編「' + esc(api.title) + '」の スロット ' + (api.slot + 1) + '。本編・ほかの 番外編へ 行ける。いまの 進み具合を 保存して から 移動します(セーブは それぞれ べつ)。</p><div class="list"><button class="btn primary" data-act="main">🌳 本編へ もどる</button>' + others.map(L => '<button class="btn" data-act="t:' + L.id + '"><b>→ ' + esc(L.t) + '</b><small>' + (L.s ? '【' + esc(L.s) + '】 ' : '') + esc(L.g) + (L.wip ? ' ・ ' + esc(L.wip) : '') + '</small></button>').join('') + '<button class="btn" data-act="act">📊 きょうの きろく</button><button class="btn" data-act="back">もどる(この 番外編を つづける)</button></div>');
-    if (a === 'back') return null; if (a === 'act') { await actScreen(); continue; }
+    const a = await waitAct('<h2>📖 依頼帳</h2><p class="note">いまは 番外編「' + esc(api.title) + '」の スロット ' + (api.slot + 1) + '。本編・ほかの 番外編へ 行ける。いまの 進み具合を 保存して から 移動します(セーブは それぞれ べつ)。</p><div class="list"><button class="btn primary" data-act="main">🌳 本編へ もどる</button>' + others.map(L => '<button class="btn" data-act="t:' + L.id + '"><b>→ ' + esc(L.t) + '</b><small>' + (L.s ? '【' + esc(L.s) + '】 ' : '') + esc(L.g) + (L.wip ? ' ・ ' + esc(L.wip) : '') + '</small></button>').join('') + '<button class="btn" data-act="daily">📅 デイリーミッション(見るだけ)</button><button class="btn" data-act="act">📊 きょうの きろく</button><button class="btn" data-act="back">もどる(この 番外編を つづける)</button></div>');
+    if (a === 'back') return null; if (a === 'act') { await actScreen(); continue; } if (a === 'daily') { await dmScreen(true); continue; }
     api.save(); if (a === 'main') return 'main';
     api._next = a.slice(2); return 'go';
   }
@@ -26126,6 +26130,828 @@ sideRegister('cyber', cyHub);
 try { window.__act = { log: actLog, read: actRead, today: actToday, day: actDay, screen: actScreen, travel: travelRead, left: () => window.__travelLeft || null }; } catch (e) { }
 /* 版7: 第2弾の 枠(世界史・パズル・くらし・お金・デイリー)。中身は 各 PHASE で 入れる */
 MIG.push({ to: 7, name: '第2弾の 枠(世界史・パズル・くらし・お金・デイリー)', run() { ['wh', 'jig', 'life', 'money', 'daily'].forEach(k => { if (!S[k] || typeof S[k] !== 'object') S[k] = {}; }); save(); } });
+/* ==== 第2弾 PHASE 2: くらし・経済(development/expansion2/PHASE0_REPORT.md 8・9章、DECISIONS E1・E3) ====
+   ・お金 = ことばコイン(S.coins)。出入りは save() の たびに 差を とって 分類(いまの 場所 = MNY_CTX)ごとに S.money へ 記録。くらしの 買い物は lvPay で 分類つき
+   ・🏠 くらし: 商店街(服・家具/家電・趣味・推し活・プレゼント)・自宅(家具の 配置)・クローゼット(コーデ → 見た目に 出る)・趣味・推し活・
+     家族(ばあちゃんだけ。物語に 合わせて 手紙・家の 手入れ・日記)・友だち(仲間・ともだちに なった ボス)・自由結婚・外食・旅行・行事(実際の 日付)・ごほうび
+   ・本編の 進行・戦闘には 影響しない(見た目と きろくだけ)。会社(kotoba-gdev)との お金の 行き来は 自分で えらんだ ときだけ(出資・役員報酬) */
+const MNY_OUT = { A: '🏠 生活(住まい・家具・家電・外食)', B: '👕 ファッション', C: '💖 推し活', D: '🎣 趣味・娯楽・旅行', E: '💐 家族・交友・結婚', F: '⚔ 冒険・自己投資', G: '🏢 会社への 出資' };
+const MNY_IN = { F: '⚔ 冒険・学び', D: '🎰 娯楽の 勝ち', K: '🏢 会社から(役員報酬)', L: '🏠 くらし', S: '🏦 貯金から' };
+let MNY_CTX = null, MNY_S = null, MNY_LAST = 0;
+function lvMoney() { const M = S.money && typeof S.money === 'object' ? S.money : (S.money = {}); M.log = M.log || []; M.mon = M.mon || {}; M.bank = M.bank || 0; M.goal = M.goal || 0; return M; }
+function mnyRec(delta, cat, memo) { if (!delta) return; const M = lvMoney(), d = new Date(), ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), o = M.mon[ym] || (M.mon[ym] = { in: {}, out: {} });
+  const side = delta > 0 ? 'in' : 'out', c = cat || (delta > 0 ? 'F' : 'F'); o[side][c] = (o[side][c] || 0) + Math.abs(delta);
+  const last = M.log[M.log.length - 1]; if (last && !memo && last.c === c && Math.sign(last.v) === Math.sign(delta) && Date.now() - last.t < 60000 && !last.m) { last.v += delta; last.t = Date.now(); }
+  else { M.log.push({ t: Date.now(), v: delta, c, m: memo || '' }); if (M.log.length > 300) M.log.splice(0, M.log.length - 300); }
+  Object.keys(M.mon).sort().slice(0, -24).forEach(k => delete M.mon[k]); }
+function mnyWatch() { try { if (typeof S === 'undefined' || !S) return; const c = S.coins || 0; if (MNY_S !== S) { MNY_S = S; MNY_LAST = c; return; } if (c !== MNY_LAST) { mnyRec(c - MNY_LAST, MNY_CTX); MNY_LAST = c; } } catch (e) { } }
+{ const _sv = save; save = function () { mnyWatch(); return _sv.apply(this, arguments); }; }
+async function mnyIn(ctx, f) { mnyWatch(); const p = MNY_CTX; MNY_CTX = ctx; try { return await f(); } finally { mnyWatch(); MNY_CTX = p; } }
+{ const _hm = houseMenu; houseMenu = function (role, h) { const t = (role && role.type) || ''; return mnyIn(/card|casino|game|arcade|sport|gc|fight|bug/.test(t) ? 'D' : 'F', () => _hm.apply(this, [role, h])); }; }
+{ const _ch = casinoHub; casinoHub = function () { return mnyIn('D', () => _ch.apply(this, arguments)); }; }
+/* くらしの 支払い: 分類つきで 記録(save の 差分と 二重に ならない ように MNY_LAST も うごかす) */
+function lvPay(cat, n, memo) { n = Math.round(n); if ((S.coins || 0) < n) return false; mnyWatch(); S.coins -= n; MNY_LAST = S.coins; mnyRec(-n, cat, memo); save(); try { actLog('main', 'life'); } catch (e) { } return true; }
+function lvGain(cat, n, memo) { n = Math.round(n); if (n <= 0) return; mnyWatch(); S.coins = (S.coins || 0) + n; MNY_LAST = S.coins; mnyRec(n, cat, memo); save(); }
+
+/* ---- くらしの データ ---- */
+function lvDate(d) { d = d || new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate(), md: String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), day: actDay(d.getTime()), wd: d.getDay() }; }
+function lvS() { const L = S.life && typeof S.life === 'object' ? S.life : (S.life = {}); L.wear = L.wear || {}; L.own = L.own || {}; L.room = L.room || Array(12).fill(null); L.hb = L.hb || {}; L.os = L.os || { list: {} }; L.os.list = L.os.list || {}; L.fam = L.fam || { letters: [], care: 0 }; L.fr = L.fr || {}; L.love = L.love || { st: 0, pt: 0 }; L.trip = L.trip || {}; L.food = L.food || {}; L.ev = L.ev || {}; L.mem = L.mem || []; L.day = L.day || {}; L.coords = L.coords || []; return L; }
+function lvMem(txt) { const L = lvS(); L.mem.unshift({ t: Date.now(), x: txt }); if (L.mem.length > 120) L.mem.length = 120; }
+function lvDay(k, max) { const L = lvS(), t = lvDate().day; if (L.day.d !== t) L.day = { d: t }; L.day[k] = L.day[k] || 0; if (max != null && L.day[k] >= max) return false; L.day[k]++; return true; }
+function lvDayLeft(k, max) { const L = lvS(), t = lvDate().day; return max - (L.day.d === t ? (L.day[k] || 0) : 0); }
+/* 品物: k = wear(slot)・furn・kit(趣味)・gift・goods(推し)・ring */
+const LV_ITEMS = [
+  /* 服(B)― slot: hat / eye / neck / outer / bag */
+  ['w_straw', '麦わら帽子', 'B', 'wear', 'hat', '#e8c86a', '👒', 120, '夏の 日ざしに ちょうど いい'], ['w_beret', 'ベレー帽', 'B', 'wear', 'hat', '#b03a4a', '🎨', 180, '絵かきの 気分に なれる'], ['w_knit', 'ニット帽', 'B', 'wear', 'hat', '#3a6ac8', '🧶', 150, 'あたたかい 毛糸の 帽子'],
+  ['w_witch', 'とんがり帽子', 'B', 'wear', 'hat', '#5a3a8a', '🪄', 400, '星の 刺しゅう入り'], ['w_flower', '花の 髪かざり', 'B', 'wear', 'hat', '#ff8ac8', '🌸', 90, '春いろの 小さな 花'], ['w_santa', 'サンタ帽', 'B', 'wear', 'hat', '#d83a3a', '🎅', 200, '12月だけの 限定品', [12]],
+  ['w_round', '丸めがね', 'B', 'wear', 'eye', '#3a2a1a', '👓', 150, '本好きの 定番'], ['w_sun', 'サングラス', 'B', 'wear', 'eye', '#111111', '🕶', 220, '港の 日ざしに'],
+  ['w_muff', 'マフラー', 'B', 'wear', 'neck', '#e0443e', '🧣', 160, 'ふかふかの 赤い マフラー'], ['w_star', '星の ペンダント', 'B', 'wear', 'neck', '#ffd86a', '⭐', 300, '夜に かすかに 光る'], ['w_bow', '蝶ネクタイ', 'B', 'wear', 'neck', '#3a3a8a', '🎀', 120, 'ちょっと よそゆき'],
+  ['w_denim', 'デニムジャケット', 'B', 'wear', 'outer', '#4a6aa8', '🧥', 380, '旅に つよい じょうぶな 上着'], ['w_hood', 'パーカー', 'B', 'wear', 'outer', '#8ac86a', '👕', 300, 'ゆったり 着られる'], ['w_haori', '和の はおり', 'B', 'wear', 'outer', '#a83a3a', '👘', 450, '紅葉もようの はおり'],
+  ['w_coat', '白衣', 'B', 'wear', 'outer', '#f4f4f4', '🥼', 350, '研究者の 気分'], ['w_yukata', 'ゆかたの 帯', 'B', 'wear', 'outer', '#3a5ad8', '🎐', 260, '夏(7〜8月)だけの 限定品', [7, 8]],
+  ['w_shb', 'ショルダーバッグ', 'B', 'wear', 'bag', '#8a5a2a', '👜', 200, '革の 小さな かばん'], ['w_ruck', 'リュック', 'B', 'wear', 'bag', '#3aa86a', '🎒', 240, '冒険の おともに'],
+  /* 家具・家電(A) */
+  ['f_bed', 'ふかふかベッド', 'A', 'furn', 0, 0, '🛏', 300, '居心地 +3', 0, 3], ['f_chair', '木の いす', 'A', 'furn', 0, 0, '🪑', 80, '居心地 +1', 0, 1], ['f_shelf', '本棚', 'A', 'furn', 0, 0, '📚', 200, '居心地 +2', 0, 2],
+  ['f_plant', '観葉植物', 'A', 'furn', 0, 0, '🪴', 90, '居心地 +1', 0, 1], ['f_sofa', 'ソファ', 'A', 'furn', 0, 0, '🛋', 450, '居心地 +4', 0, 4], ['f_clock', '柱時計', 'A', 'furn', 0, 0, '🕰', 260, '居心地 +2', 0, 2],
+  ['f_pic', '風景画', 'A', 'furn', 0, 0, '🖼', 180, '居心地 +2', 0, 2], ['f_lamp', 'ランプ', 'A', 'furn', 0, 0, '💡', 70, '居心地 +1', 0, 1], ['f_bear', 'ぬいぐるみ', 'A', 'furn', 0, 0, '🧸', 110, '居心地 +1', 0, 1],
+  ['f_fish', '水そう', 'A', 'furn', 0, 0, '🐠', 380, '居心地 +3', 0, 3], ['f_tv', '魔導テレビ', 'A', 'furn', 0, 0, '📺', 600, '家電・居心地 +3', 0, 3], ['f_radio', 'ラジオ', 'A', 'furn', 0, 0, '📻', 150, '家電・居心地 +1', 0, 1],
+  ['f_fridge', '冷蔵庫', 'A', 'furn', 0, 0, '🧊', 500, '家電・居心地 +2', 0, 2], ['f_kitchen', 'キッチン', 'A', 'furn', 0, 0, '🍳', 700, '家電・居心地 +3', 0, 3], ['f_piano', 'ピアノ', 'A', 'furn', 0, 0, '🎹', 1500, '居心地 +5', 0, 5],
+  ['f_tree', 'クリスマスツリー', 'A', 'furn', 0, 0, '🎄', 250, '12月だけ・居心地 +3', [12], 3], ['f_kado', '門松', 'A', 'furn', 0, 0, '🎍', 200, '1月だけ・居心地 +2', [1], 2], ['f_koi', 'こいのぼり', 'A', 'furn', 0, 0, '🎏', 200, '5月だけ・居心地 +2', [5], 2],
+  /* 趣味の 道具(D) */
+  ['k_fish', '釣りざお', 'D', 'kit', 'fish', 0, '🎣', 200, '趣味「釣り」を はじめる'], ['k_cam', 'カメラ', 'D', 'kit', 'photo', 0, '📷', 400, '趣味「写真」を はじめる'], ['k_cook', '料理の 道具', 'D', 'kit', 'cook', 0, '🥘', 250, '趣味「料理」を はじめる'],
+  ['k_garden', '園芸セット', 'D', 'kit', 'garden', 0, '🌱', 150, '趣味「園芸」を はじめる'], ['k_guitar', 'ギター', 'D', 'kit', 'music', 0, '🎸', 500, '趣味「楽器」を はじめる'], ['k_scope', '望遠鏡', 'D', 'kit', 'star', 0, '🔭', 600, '趣味「天体観測」を はじめる'],
+  ['k_model', '模型キット', 'D', 'kit', 'model', 0, '🛠', 300, '趣味「模型」を はじめる'], ['k_lib', '図書カード', 'D', 'kit', 'read', 0, '📖', 50, '趣味「読書」を はじめる'],
+  /* プレゼント(E) */
+  ['g_flower', '花束', 'E', 'gift', 'pretty', 0, '💐', 80, 'もらうと うれしい 定番'], ['g_cookie', '手作りクッキー', 'E', 'gift', 'food', 0, '🍪', 40, 'あまい においの 小袋'], ['g_charm', 'お守り', 'E', 'gift', 'calm', 0, '🧿', 120, '旅の 安全を 願って'],
+  ['g_pen', '万年筆', 'E', 'gift', 'smart', 0, '✒', 300, '書く ことが すきな 人に'], ['g_tea', '高級な お茶', 'E', 'gift', 'calm', 0, '🍵', 150, '香りの よい 茶葉'], ['g_ball', 'ボール', 'E', 'gift', 'active', 0, '⚽', 90, '体を うごかす ことが すきな 人に'],
+  ['g_cake', 'ケーキ', 'E', 'gift', 'food', 0, '🎂', 200, 'お祝いに'], ['g_book', '絵本', 'E', 'gift', 'smart', 0, '📗', 100, 'ことばの 多い 一冊']
+].map(a => ({ id: a[0], n: a[1], cat: a[2], k: a[3], slot: a[4], col: a[5], em: a[6], p: a[7], d: a[8], mon: a[9] || null, cf: a[10] || 0 }));
+const LV_IT = {}; LV_ITEMS.forEach(i => LV_IT[i.id] = i);
+const lvInSeason = it => !it.mon || it.mon.includes(lvDate().m);
+/* 趣味: 8種 × コレクション 8 */
+const LV_HB = {
+  fish: { n: '釣り', em: '🎣', v: 'つり糸を たらした', col: ['フナ', 'ニジマス', 'アユ', 'ヤマメ', 'タイ', 'カツオ', '虹色の コイ', '伝説の 大ナマズ'] },
+  photo: { n: '写真', em: '📷', v: 'カメラを かまえた', col: ['朝やけ', '森の こもれび', '港の 夕日', '雪の 町なみ', '星空', '虹', '満月の 湖', '世界の はての 光'] },
+  cook: { n: '料理', em: '🥘', v: 'エプロンを しめた', col: ['目玉焼き', 'おにぎり', 'シチュー', 'パエリア', 'キムチチゲ', 'オムライス', 'ブイヤベース', 'ばあちゃんの スープ'] },
+  garden: { n: '園芸', em: '🌱', v: '土を たがやした', col: ['ミニトマト', 'ひまわり', 'ラベンダー', 'バラ', 'いちご', 'あさがお', '月見草', '七色の 花'] },
+  music: { n: '楽器', em: '🎸', v: 'ギターを かかえた', col: ['きらきら星', 'かえるの 歌', '港の 舟歌', '雪の ワルツ', '森の 子守歌', '太陽の マーチ', '鐘の 丘の 歌', 'じぶんの 作った 曲'] },
+  star: { n: '天体観測', em: '🔭', v: '望遠鏡を のぞいた', col: ['月の クレーター', '北の 星', '天の川', 'すばる', '土星の 輪', '流れ星', 'オーロラ', 'ほうき星'] },
+  model: { n: '模型', em: '🛠', v: '部品を ならべた', col: ['小舟', '風車', '機関車', '帆船', '飛行船', 'お城', '灯台', '空飛ぶ 島'] },
+  read: { n: '読書', em: '📖', v: 'ページを めくった', col: ['昔話の 本', '冒険小説', '星の 図鑑', 'ことばの 辞典', '詩集', '旅行記', '歴史の 本', 'まぼろしの 古書'] }
+};
+/* 推し: 架空の アーティスト(実在の 名前は 使わない)+ ゲームの 中の 人 */
+const LV_OSHI = [
+  { id: 'stella', n: 'ステラリズム', k: '5人組 アイドル', col: '#ff7ac8', bd: '03-21', live: 6, g: ['アクリルスタンド', 'うちわ', 'ペンライト', 'ライブ写真集'] },
+  { id: 'tin', n: '夜明けの ブリキ楽団', k: 'バンド', col: '#e8a23a', bd: '07-14', live: 5, g: ['バンドTシャツ', 'タオル', 'ピック', 'レコード'] },
+  { id: 'mint', n: 'ミルク・ド・ミント', k: '2人組 ユニット', col: '#7ae0c8', bd: '05-05', live: 0, g: ['缶バッジ', 'ポーチ', 'CD', 'フォトブック'] },
+  { id: 'kazami', n: '風見ソウタ', k: 'ソロ歌手', col: '#6a9aff', bd: '10-02', live: 3, g: ['ポスター', 'マグカップ', 'アルバム', 'サイン色紙'] },
+  { id: 'tsuki', n: '劇団 つきあかり', k: '劇団', col: '#c8a8ff', bd: '09-15', live: 4, g: ['パンフレット', 'ブロマイド', '台本の 複製', '舞台の 映像集'] },
+  { id: 'myu', n: '電脳ねこ ミュウ', k: '配信者', col: '#ffd86a', bd: '02-22', live: 0, g: ['ねこ耳カチューシャ', 'ステッカー', 'まくら', '記念 ボイス集'] }
+];
+const LV_FOOD = [['bakery', 'パン屋の モーニング', 30, '焼きたての パンと 温かい ミルク。'], ['stall', '屋台の 焼きそば', 40, 'ソースの においに つられて 一皿。'], ['sea', '港の 海鮮丼', 80, 'とれたての 魚が きらきら 光る。'],
+  ['cheese', '高原の チーズフォンデュ', 150, 'とろとろの チーズに パンを くぐらせる。'], ['royal', '王都の レストラン', 200, '白い テーブルクロスと 銀の 食器。'], ['cloud', '雲の上の カフェ', 300, '足もとに 雲が 流れて いく。']];
+const LV_TOWN = n => n === 1 ? '森の 村' : n === 2 ? '港町' : n === 3 ? '城のある 王都' : (GDEF[n] && GDEF[n].zones ? GDEF[n].zones[1] : '第' + n + '章の 町');
+/* 行事(実際の 日付)。1年に 1回、記念の 品が もらえる */
+const LV_EV = [
+  { id: 'ny', n: 'お正月', ok: D => D.m === 1 && D.d <= 7, em: '🎍', t: 'あけまして おめでとう! 今年も ことばの 橋を かけて いこう。', gift: 'g_cake' },
+  { id: 'val', n: 'バレンタイン', ok: D => D.m === 2 && D.d >= 10 && D.d <= 14, em: '🍫', t: 'あまい においが 町じゅうに。だれかに 気持ちを つたえる 日。', gift: 'g_cookie' },
+  { id: 'hanami', n: 'お花見', ok: D => D.m === 4, em: '🌸', t: '花の 下で お弁当。風が ふくと 花びらが まう。', gift: 'w_flower' },
+  { id: 'tana', n: '七夕', ok: D => D.m === 7 && D.d >= 1 && D.d <= 7, em: '🎋', t: '短冊に ねがいごとを 書いた。', gift: 'g_charm' },
+  { id: 'natsu', n: '夏祭り', ok: D => D.m === 8, em: '🎆', t: '夜空に 花火。屋台の 明かりが ゆれて いる。', gift: 'w_yukata' },
+  { id: 'hallo', n: 'ハロウィン', ok: D => D.m === 10 && D.d >= 24, em: '🎃', t: 'かぼちゃの ランタンが 町に ならぶ。', gift: 'w_witch' },
+  { id: 'xmas', n: 'クリスマス', ok: D => D.m === 12 && D.d >= 18 && D.d <= 25, em: '🎄', t: 'ツリーの 光が きらきら。あたたかい 夜。', gift: 'w_santa' },
+  { id: 'nye', n: '大みそか', ok: D => D.m === 12 && D.d >= 30, em: '🔔', t: '遠くで 鐘の 音。1年を ふりかえる 夜。', gift: 'g_tea' }
+];
+function lvHas(id) { return (lvS().own[id] || 0) > 0; }
+function lvGive(id, n) { const L = lvS(); L.own[id] = (L.own[id] || 0) + (n || 1); }
+function lvTake(id) { const L = lvS(); if (!L.own[id]) return false; L.own[id]--; if (!L.own[id]) delete L.own[id]; return true; }
+function lvComfort() { return lvS().room.reduce((s, id) => s + (id && LV_IT[id] ? LV_IT[id].cf : 0), 0); }
+function lvRank(c) { return c >= 30 ? '夢の おうち' : c >= 20 ? 'すてきな 家' : c >= 12 ? '居心地の よい 部屋' : c >= 5 ? 'ふつうの 部屋' : 'がらんとした 部屋'; }
+function lvFriends() { const out = []; try { Object.keys(S.chars || {}).filter(id => id !== 'hero').forEach(id => out.push({ id: 'c:' + id, n: S.chars[id].name || id })); (S.allies || []).forEach(a => out.push({ id: 'a:' + a.n, n: a.n })); } catch (e) { } return out; }
+function lvLike(fid) { const ks = ['pretty', 'food', 'calm', 'smart', 'active']; let h = 0; for (const c of fid) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ks[h % ks.length]; }
+const LV_LIKE_N = { pretty: 'きれいな もの', food: 'おいしい もの', calm: 'おちつく もの', smart: '知的な もの', active: '体を うごかす もの' };
+function lvPartner() { const V = lvS().love; return V.st >= 1 ? V : null; }
+function lvSpouse() { const V = lvS().love; return V.st >= 3 ? V : null; }
+
+/* ---- 見た目: 服を 主人公に 重ねる(フィールド・プレビュー) ---- */
+function drawWearOn(k, t, o) {
+  const W = lvS().wear; if (!W || o && o.down) return; const D = 62 * k * 1.08, ol = '#1d1642'; const it = s => W[s] && LV_IT[W[s]];
+  const fill = (c, f) => { g.fillStyle = c; g.fill(); g.lineWidth = 1.4; g.strokeStyle = ol; g.stroke(); };
+  const o2 = it('outer'); if (o2) { g.save(); g.globalAlpha *= .92; [-1, 1].forEach(s => { g.beginPath(); g.moveTo(s * D * .05, -D * .55); g.lineTo(s * D * .17, -D * .55); g.lineTo(s * D * .19, -D * .3); g.lineTo(s * D * .06, -D * .3); g.closePath(); fill(o2.col); }); if (o2.id === 'w_yukata') { g.fillStyle = '#ffd86a'; g.fillRect(-D * .17, -D * .42, D * .34, D * .05); } g.restore(); }
+  const b = it('bag'); if (b) { g.save(); g.strokeStyle = gearShade(b.col, .7); g.lineWidth = D * .02; g.beginPath(); g.moveTo(-D * .12, -D * .55); g.lineTo(D * .14, -D * .33); g.stroke(); g.beginPath(); g.roundRect ? g.roundRect(D * .1, -D * .36, D * .12, D * .1, D * .02) : g.rect(D * .1, -D * .36, D * .12, D * .1); fill(b.col); g.restore(); }
+  const n = it('neck'); if (n) { g.save(); if (n.id === 'w_star') { g.beginPath(); g.arc(0, -D * .5, D * .025, 0, TAU); fill(n.col); } else if (n.id === 'w_bow') { g.beginPath(); g.moveTo(0, -D * .55); g.lineTo(-D * .06, -D * .58); g.lineTo(-D * .06, -D * .52); g.closePath(); g.moveTo(0, -D * .55); g.lineTo(D * .06, -D * .58); g.lineTo(D * .06, -D * .52); g.closePath(); fill(n.col); } else { g.beginPath(); g.ellipse(0, -D * .555, D * .13, D * .035, 0, 0, TAU); fill(n.col); g.beginPath(); g.rect(D * .05, -D * .555, D * .04, D * .12); fill(n.col); } g.restore(); }
+  const e = it('eye'); if (e) { g.save(); g.lineWidth = D * .012; g.strokeStyle = e.col; [-1, 1].forEach(s => { g.beginPath(); g.arc(s * D * .05, -D * .68, D * .034, 0, TAU); if (e.id === 'w_sun') { g.fillStyle = 'rgba(10,10,20,.85)'; g.fill(); } g.stroke(); }); g.beginPath(); g.moveTo(-D * .016, -D * .68); g.lineTo(D * .016, -D * .68); g.stroke(); g.restore(); }
+  const h = it('hat'); if (h) { g.save(); const y = -D * .86;
+    if (h.id === 'w_flower') { for (let i = 0; i < 5; i++) { const q = i / 5 * TAU; g.beginPath(); g.arc(D * .1 + Math.cos(q) * D * .025, y + D * .04 + Math.sin(q) * D * .025, D * .02, 0, TAU); fill(h.col); } g.beginPath(); g.arc(D * .1, y + D * .04, D * .015, 0, TAU); fill('#ffd86a'); }
+    else if (h.id === 'w_witch') { g.beginPath(); g.moveTo(-D * .17, y + D * .03); g.lineTo(D * .17, y + D * .03); g.lineTo(D * .02, y - D * .22); g.closePath(); fill(h.col); g.fillStyle = '#ffd86a'; g.beginPath(); g.arc(D * .01, y - D * .06, D * .015, 0, TAU); g.fill(); }
+    else if (h.id === 'w_santa') { g.beginPath(); g.moveTo(-D * .13, y + D * .02); g.quadraticCurveTo(0, y - D * .16, D * .16, y - D * .04); g.lineTo(D * .13, y + D * .02); g.closePath(); fill(h.col); g.beginPath(); g.rect(-D * .14, y + D * .005, D * .28, D * .035); fill('#fff'); g.beginPath(); g.arc(D * .17, y - D * .04, D * .025, 0, TAU); fill('#fff'); }
+    else if (h.id === 'w_straw') { g.beginPath(); g.ellipse(0, y + D * .03, D * .2, D * .04, 0, 0, TAU); fill(h.col); g.beginPath(); g.ellipse(0, y, D * .1, D * .06, 0, Math.PI, TAU); fill(h.col); g.fillStyle = '#d83a3a'; g.fillRect(-D * .1, y - D * .005, D * .2, D * .015); }
+    else { g.beginPath(); g.ellipse(0, y + D * .01, D * .13, D * .07, 0, Math.PI, TAU); g.closePath(); fill(h.col); if (h.id === 'w_knit') { g.beginPath(); g.arc(0, y - D * .07, D * .025, 0, TAU); fill('#fff'); } if (h.id === 'w_beret') { g.beginPath(); g.ellipse(D * .03, y - D * .02, D * .15, D * .04, -.15, 0, TAU); fill(h.col); } }
+    g.restore(); }
+}
+{ const _dh = drawHero; drawHero = function (x, y, k, t, o) { const r = _dh.apply(this, arguments); try { if (!(o && o.down) && S && S.life && S.life.wear && Object.keys(S.life.wear).length) { g.save(); g.translate(x, y); if (o && o.face < 0) g.scale(-1, 1); drawWearOn(k, t, o); g.restore(); } } catch (e) { } return r; }; }
+/* プレビュー: 主人公を 小さな 画像に して 画面に 出す */
+function lvPreview() { try { const c = document.createElement('canvas'); c.width = 180; c.height = 200; const g0 = g; g = c.getContext('2d'); try { g.fillStyle = '#2a2350'; g.fillRect(0, 0, 180, 200); g.fillStyle = '#3a3168'; g.beginPath(); g.ellipse(90, 182, 50, 10, 0, 0, TAU); g.fill(); drawHero(90, 182, 2.2, performance.now() / 1000, {}); } finally { g = g0; } return '<img alt="いまの すがた" src="' + c.toDataURL() + '" style="display:block;margin:0 auto 6px;width:150px;height:167px;border-radius:12px;image-rendering:pixelated">'; } catch (e) { return ''; } }
+
+/* ---- 画面 ---- */
+const lvBack = '<button class="btn primary" data-act="back">もどる</button>';
+const lvCoins = () => '<p class="note">💰 ことばコイン ' + (S.coins || 0) + ' 枚' + (lvMoney().bank ? ' ・ 🏦 貯金 ' + lvMoney().bank : '') + '</p>';
+async function lvSay(lines) { await talk(lines.map(x => typeof x === 'string' ? { who: '', text: x } : x)); }
+function lvAch() { const L = lvS(), r = [];
+  const own = Object.keys(L.own); if (own.some(id => LV_IT[id] && LV_IT[id].k === 'furn')) r.push('🪑 はじめての 家具'); if (lvComfort() >= 20) r.push('🏡 すてきな 家'); if (L.coords.length >= 3) r.push('👗 コーデ名人');
+  if (Object.values(L.hb).some(h => h.lv >= 5)) r.push('🎓 趣味の 達人'); if (Object.values(L.hb).some(h => Object.keys(h.col || {}).length >= 8)) r.push('🏆 コレクション 完成');
+  if (Object.values(L.os.list).some(o => Object.keys(o.goods || {}).length >= 4)) r.push('💖 グッズ コンプリート'); if (Object.keys(L.food).length >= LV_FOOD.length) r.push('🍽 グルメ 全制覇');
+  if (Object.keys(L.trip).length >= 5) r.push('🧳 旅の 達人'); if ((L.fam.letters || []).length >= 10) r.push('📮 手紙 10通'); if (L.love.st >= 3) r.push('💍 結婚'); if (lvMoney().bank >= 1000) r.push('🏦 貯金 1000');
+  return r; }
+async function lvHub() {
+  lvS(); await lvEvCheck();
+  for (;;) { const L = lvS(), sp = lvSpouse(), ach = lvAch();
+    const a = await waitAct('<h2>🏠 くらし</h2>' + lvCoins() + '<p class="note">冒険の あいまの ふだんの 生活。物語の 進み方には 影響しません。' + (sp ? '<br>💞 ' + esc(sp.n) + ' と いっしょに くらして いる。' : '') + '</p><div class="list">' +
+      '<button class="btn primary" data-act="money">💰 お金の 管理<small>収入・支出・分類・貯金・会社の お金</small></button>' +
+      '<button class="btn" data-act="mall">🛍 商店街<small>服・家具・家電・趣味の 道具・プレゼント</small></button>' +
+      '<button class="btn" data-act="home">🏡 自宅<small>' + lvRank(lvComfort()) + '(居心地 ' + lvComfort() + ')・家具を ならべる</small></button>' +
+      '<button class="btn" data-act="closet">👕 クローゼット<small>コーデが フィールドの 見た目に 出る</small></button>' +
+      '<button class="btn" data-act="hobby">🎣 趣味<small>' + (Object.keys(L.hb).length ? Object.keys(L.hb).map(k => LV_HB[k].em + 'Lv' + L.hb[k].lv).join(' ') : '道具を 買うと はじめられる') + '</small></button>' +
+      '<button class="btn" data-act="oshi">💖 推し活<small>' + (L.os.main ? '推し: ' + esc(lvOshiName(L.os.main)) : 'グッズ・ライブ・ファンクラブ・記念日') + '</small></button>' +
+      '<button class="btn" data-act="fam">👵 家族<small>ばあちゃん' + (sp ? '・' + esc(sp.n) : '') + '</small></button>' +
+      '<button class="btn" data-act="fr">🤝 友だち・プレゼント<small>仲間と あそぶ・おくりもの</small></button>' +
+      '<button class="btn" data-act="love">💞 恋愛・結婚<small>' + ['だれとでも 自由に。時期も 自分で', 'おつきあい中: ' + esc(L.love.n || ''), '婚約中: ' + esc(L.love.n || ''), '結婚: ' + esc(L.love.n || '')][Math.min(3, L.love.st)] + '</small></button>' +
+      '<button class="btn" data-act="food">🍽 外食<small>グルメ ' + Object.keys(L.food).length + ' / ' + LV_FOOD.length + '</small></button>' +
+      '<button class="btn" data-act="trip">🧳 旅行<small>クリアした 章の 町へ ・ おみやげ</small></button>' +
+      '<button class="btn" data-act="treat">🎁 自分への ごほうび</button>' +
+      '<button class="btn" data-act="mem">📔 くらしの 思い出・実績<small>実績 ' + ach.length + ' ・ 思い出 ' + L.mem.length + '</small></button>' +
+      '</div>' + lvBack);
+    if (a === 'back') return;
+    const F = { money: lvMoneyScreen, mall: lvMall, home: lvHome, closet: lvCloset, hobby: lvHobby, oshi: lvOshi, fam: lvFamily, fr: lvFriendsScr, love: lvLove, food: lvFood, trip: lvTrip, treat: lvTreat, mem: lvMemScr }[a];
+    if (F) await F();
+  }
+}
+/* 💰 お金の 管理 */
+function lvYm(off) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (off || 0)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+async function lvMoneyScreen() {
+  for (;;) { mnyWatch(); const M = lvMoney(), cur = M.mon[lvYm(0)] || { in: {}, out: {} }, prev = M.mon[lvYm(1)] || { in: {}, out: {} }, sum = o => Object.values(o).reduce((s, v) => s + v, 0);
+    const tin = sum(cur.in), tout = sum(cur.out), mx = Math.max(1, ...Object.values(cur.out));
+    const bars = Object.keys(MNY_OUT).map(c => { const v = cur.out[c] || 0; return '<div style="font-size:12px;margin:2px 0">' + MNY_OUT[c] + ' <b>' + v + '</b><div style="height:6px;border-radius:3px;background:rgba(255,255,255,.1)"><div style="height:6px;border-radius:3px;width:' + Math.round(v / mx * 100) + '%;background:#ffd166"></div></div></div>'; }).join('');
+    const ins = Object.keys(MNY_IN).filter(c => cur.in[c]).map(c => MNY_IN[c] + ' <b>' + cur.in[c] + '</b>').join('<br>') || 'まだ ない';
+    const G = lvCorp();
+    const a = await waitAct('<h2>💰 お金の 管理</h2><div class="dlg"><b>所持金 ' + (S.coins || 0) + ' 枚</b> ・ 🏦 貯金 ' + M.bank + (M.goal ? '(目標 ' + M.goal + ' ・ ' + Math.min(100, Math.round(M.bank / M.goal * 100)) + '%)' : '') + '<br><small>今月(' + lvYm(0).replace('-', '/') + ')収入 ' + tin + ' ・ 支出 ' + tout + ' ・ 差 ' + (tin - tout >= 0 ? '+' : '') + (tin - tout) + '<br>先月 収入 ' + sum(prev.in) + ' ・ 支出 ' + sum(prev.out) + '</small></div><h3>今月の 支出(分類)</h3>' + bars + '<h3>今月の 収入</h3><p style="font-size:12px">' + ins + '</p>' +
+      '<h3>🏢 会社の お金(個人とは べつ)</h3><p style="font-size:12px">' + (G ? esc(G.name || '会社') + ' ・ 資金 ' + Math.round(G.cash) + '万円 ・ ' + (G.year || '') + '年' : 'まだ 会社を もって いない(ゲームセンターの「ゲーム会社」)') + '</p>' +
+      '<div class="list"><button class="btn" data-act="log">📜 出入りの 履歴</button><button class="btn" data-act="dep">🏦 貯金する</button>' + (M.bank ? '<button class="btn" data-act="wd">🏦 貯金を おろす</button>' : '') + '<button class="btn" data-act="goal">🎯 貯金の 目標を きめる</button>' + (G ? '<button class="btn" data-act="inv">🏢 会社に 出資する(コイン → 会社の 資金)</button><button class="btn" data-act="pay">🏢 役員報酬を うけとる(1年に 1回)</button>' : '') + '</div>' + lvBack);
+    if (a === 'back') return;
+    if (a === 'log') { await waitAct('<h2>📜 出入りの 履歴</h2><div class="list">' + (M.log.length ? M.log.slice().reverse().slice(0, 60).map(x => { const d = new Date(x.t); return '<div class="lt on"><b style="color:' + (x.v > 0 ? '#7ae0a0' : '#ff9a8a') + '">' + (x.v > 0 ? '+' : '') + x.v + '</b> <small>' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') + ' ・ ' + ((x.v > 0 ? MNY_IN : MNY_OUT)[x.c] || (x.c === 'S' ? '🏦 貯金へ' : x.c)) + (x.m ? ' ・ ' + esc(x.m) : '') + '</small></div>'; }).join('') : '<p>まだ ない</p>') + '</div>' + lvBack); continue; }
+    if (a === 'dep' || a === 'wd' || a === 'goal' || a === 'inv') { const max = a === 'wd' ? M.bank : a === 'goal' ? 99999 : (S.coins || 0); const opts = (a === 'goal' ? [500, 1000, 3000, 10000] : [10, 50, 100, 500, 1000]).filter(v => v <= max); if (a !== 'goal' && max > 0 && !opts.includes(max)) opts.push(max);
+      const r = await waitAct('<h2>' + { dep: '🏦 貯金する', wd: '🏦 貯金を おろす', goal: '🎯 貯金の 目標', inv: '🏢 会社に 出資' }[a] + '</h2><p class="note">' + (a === 'inv' ? '個人の コインを 会社の 資金に 入れます(1枚 = 1万円)。あとで 自動では もどりません。' : a === 'goal' ? '目標を きめると 管理画面に 進み具合が 出ます。' : '貯金は 買い物に 使えない 別の さいふ。いつでも おろせます。') + '</p><div class="list">' + (opts.length ? opts.map(v => '<button class="btn" data-act="v' + v + '">' + v + (a === 'goal' ? '' : ' 枚') + (a !== 'goal' && v === max ? '(ぜんぶ)' : '') + '</button>').join('') : '<p>たりない</p>') + '</div>' + lvBack);
+      if (r === 'back') continue; const v = +r.slice(1);
+      if (a === 'goal') M.goal = v;
+      else if (a === 'dep') { if (lvPay('S', v, '貯金へ')) { const o = M.mon[lvYm(0)]; o.out.S = (o.out.S || 0) - v; if (!o.out.S) delete o.out.S; M.bank += v; } }
+      else if (a === 'wd') { M.bank -= v; lvGain('S', v, '貯金から'); }
+      else if (a === 'inv') { const G2 = lvCorp(); if (G2 && lvPay('G', v, '会社へ 出資')) { G2.cash += v; G2.log = G2.log || []; try { G2.log.unshift({ t: '社長が 個人の お金から ' + v + '万円を 出資した' }); } catch (e) { } gdSave(G2); await lvSay(['会社に ' + v + '万円を 出資した。']); } }
+      save(); continue; }
+    if (a === 'pay') { const G2 = lvCorp(); if (!G2) continue; const pay = Math.max(0, Math.min(500, Math.floor(G2.cash * .05))); const L = lvS();
+      if (L.corpYear === G2.year) { await lvSay(['役員報酬は この 会社の 年(' + G2.year + '年)は もう うけとった。会社の 年が すすむと また うけとれる。']); continue; }
+      if (G2.cash < 300 || pay <= 0) { await lvSay(['会社の 資金が すくない(300万円 未満)ので、いまは うけとらない ほうが よさそうだ。']); continue; }
+      const ok = await waitAct('<h2>🏢 役員報酬</h2><p>会社の 資金から ' + pay + '万円を、個人の ことばコイン ' + pay + ' 枚として うけとります(資金の 5%・上限 500)。</p><div class="list"><button class="btn primary" data-act="y">うけとる</button><button class="btn" data-act="n">やめる</button></div>');
+      if (ok !== 'y') continue; G2.cash -= pay; try { (G2.log = G2.log || []).unshift({ t: '社長に 役員報酬 ' + pay + '万円' }); } catch (e) { } gdSave(G2); L.corpYear = G2.year; lvGain('K', pay, '役員報酬(' + G2.year + '年)'); }
+  }
+}
+function lvCorp() { try { const G = gdLoad(); return G && typeof G.cash === 'number' ? G : null; } catch (e) { return null; } }
+/* 🛍 商店街 */
+async function lvMall() {
+  const tabs = [['B', '👕 服'], ['A', '🛋 家具・家電'], ['D', '🎣 趣味の 道具'], ['E', '💐 プレゼント']]; let tab = 'B';
+  for (;;) { const list = LV_ITEMS.filter(i => i.cat === tab && lvInSeason(i));
+    const a = await waitAct('<h2>🛍 商店街</h2>' + lvCoins() + '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">' + tabs.map(([k, n]) => '<button class="btn' + (k === tab ? ' primary' : '') + '" data-act="t' + k + '" style="flex:1;min-width:70px;font-size:12px;padding:6px">' + n + '</button>').join('') + '</div><div class="list">' +
+      list.map(i => { const have = lvS().own[i.id] || 0, kitHave = i.k === 'kit' && lvS().hb[i.slot]; return '<button class="btn" data-act="b:' + i.id + '"' + (kitHave ? ' disabled' : '') + '><b>' + i.em + ' ' + esc(i.n) + ' ・ ' + i.p + '枚</b><small>' + esc(i.d) + (kitHave ? '(はじめて いる)' : have ? ' ・ もっている ' + have : '') + '</small></button>'; }).join('') + '</div>' + lvBack);
+    if (a === 'back') return; if (a[0] === 't') { tab = a.slice(1); continue; }
+    const it = LV_IT[a.slice(2)]; if (!it) continue;
+    if (!lvPay(it.cat, it.p, it.n)) { await lvSay(['ことばコインが たりない。(' + it.p + ' 枚 ひつよう)']); continue; }
+    sfx('ok'); if (it.k === 'kit') { lvS().hb[it.slot] = { lv: 1, xp: 0, col: {} }; lvMem('趣味「' + LV_HB[it.slot].n + '」を はじめた'); await lvSay([it.n + ' を 買った! 趣味「' + LV_HB[it.slot].n + '」を はじめられる。']); }
+    else { lvGive(it.id); await lvSay([it.em + ' ' + it.n + ' を 買った!' + (it.k === 'wear' ? '(クローゼットで 着られる)' : it.k === 'furn' ? '(自宅で かざれる)' : '(友だち・家族に おくれる)')]); }
+    save();
+  }
+}
+/* 🏡 自宅 */
+async function lvHome() { let sel = null;
+  for (;;) { const L = lvS(), inv = Object.keys(L.own).filter(id => LV_IT[id] && LV_IT[id].k === 'furn'), placed = {}; L.room.forEach(id => { if (id) placed[id] = (placed[id] || 0) + 1; });
+    const free = inv.filter(id => (L.own[id] || 0) > (placed[id] || 0)), c = lvComfort(), sp = lvSpouse();
+    const grid = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:linear-gradient(#5a4a3a,#3a2e24);padding:8px;border-radius:10px;margin-bottom:6px">' + L.room.map((id, i) => '<button data-act="s' + i + '" style="aspect-ratio:1;font-size:28px;border-radius:8px;border:2px solid ' + (sel != null && !id ? '#ffd166' : 'rgba(255,255,255,.15)') + ';background:rgba(255,240,220,.08)">' + (id ? LV_IT[id].em : '') + '</button>').join('') + '</div>';
+    const a = await waitAct('<h2>🏡 自宅 ― ' + lvRank(c) + '</h2><p class="note">居心地 ' + c + '。' + (sel ? 'えらんだ: ' + LV_IT[sel].em + ' ' + esc(LV_IT[sel].n) + ' → 空いた マスを タップ' : 'マスを タップすると 家具を しまう。下から 家具を えらんで 置く。') + (sp ? '<br>💞 ' + esc(sp.n) + '「' + lvSpLine(sp) + '」' : '') + '</p>' + grid + '<div class="list">' + (free.length ? free.map(id => '<button class="btn' + (sel === id ? ' primary' : '') + '" data-act="f:' + id + '">' + LV_IT[id].em + ' ' + esc(LV_IT[id].n) + '<small>' + esc(LV_IT[id].d) + '</small></button>').join('') : '<p class="note">置ける 家具が ない(商店街で 買える)</p>') + '<button class="btn" data-act="rest">☕ 家で ゆっくり する</button></div>' + lvBack);
+    if (a === 'back') return; if (a[0] === 'f') { sel = a.slice(2); continue; }
+    if (a === 'rest') { if (!lvDay('rest', 1)) { await lvSay(['今日は もう ゆっくり した。']); continue; } const lines = c >= 20 ? 'お気に入りの 家具に かこまれて、心から くつろいだ。' : c >= 5 ? '部屋で ひと息。少し 落ちついた。' : 'がらんとした 部屋で ひと休み。家具が あると もっと いいかも。'; lvMem('家で ゆっくり した(居心地 ' + c + ')'); try { actLog('main', 'life'); } catch (e) { } save(); await lvSay([lines].concat(sp ? [{ who: sp.n, text: lvSpLine(sp) }] : [])); continue; }
+    const i = +a.slice(1); if (L.room[i]) { L.room[i] = null; save(); continue; } if (sel) { L.room[i] = sel; sel = null; if (!lvS().ev.furn1) { lvS().ev.furn1 = 1; lvMem('はじめて 家具を 置いた'); } save(); }
+  }
+}
+/* 👕 クローゼット */
+const LV_SLOT = { hat: '🎩 帽子・髪', eye: '👓 めがね', neck: '🧣 首もと', outer: '🧥 上着', bag: '👜 かばん' };
+async function lvCloset() {
+  for (;;) { const L = lvS();
+    const a = await waitAct('<h2>👕 クローゼット</h2>' + lvPreview() + '<p class="note">着た 服は フィールドの すがたに 出ます(戦闘中の 能力は 変わりません)。</p><div class="list">' + Object.keys(LV_SLOT).map(s => { const w = L.wear[s] && LV_IT[L.wear[s]]; return '<button class="btn" data-act="s:' + s + '">' + LV_SLOT[s] + '<small>' + (w ? w.em + ' ' + esc(w.n) : 'なし') + '</small></button>'; }).join('') +
+      '<button class="btn" data-act="save">💾 いまの コーデを 保存(' + L.coords.length + ' / 5)</button>' + L.coords.map((c, i) => '<button class="btn" data-act="c' + i + '">👗 ' + esc(c.n) + '<small>' + Object.values(c.w).map(id => LV_IT[id] ? LV_IT[id].em : '').join(' ') + '</small></button>').join('') + '<button class="btn" data-act="off">ぜんぶ ぬぐ</button></div>' + lvBack);
+    if (a === 'back') return; if (a === 'off') { L.wear = {}; save(); continue; }
+    if (a === 'save') { if (L.coords.length >= 5) L.coords.shift(); L.coords.push({ n: 'コーデ ' + (L.coords.length + 1), w: Object.assign({}, L.wear) }); lvMem('コーデを 保存した'); save(); continue; }
+    if (a[0] === 'c') { const c = L.coords[+a.slice(1)]; if (c) { L.wear = {}; Object.keys(c.w).forEach(s => { if (lvHas(c.w[s])) L.wear[s] = c.w[s]; }); save(); } continue; }
+    const s = a.slice(2), have = Object.keys(L.own).filter(id => LV_IT[id] && LV_IT[id].k === 'wear' && LV_IT[id].slot === s);
+    const r = await waitAct('<h2>' + LV_SLOT[s] + '</h2><div class="list"><button class="btn" data-act="none">なし</button>' + have.map(id => '<button class="btn' + (L.wear[s] === id ? ' primary' : '') + '" data-act="w:' + id + '">' + LV_IT[id].em + ' ' + esc(LV_IT[id].n) + '</button>').join('') + (have.length ? '' : '<p class="note">もって いない(商店街で 買える)</p>') + '</div>' + lvBack);
+    if (r === 'none') delete L.wear[s]; else if (r.startsWith('w:')) L.wear[s] = r.slice(2); save();
+  }
+}
+/* 🎣 趣味 */
+async function lvHobby() {
+  for (;;) { const L = lvS(), ks = Object.keys(L.hb), left = lvDayLeft('hb', 3);
+    const a = await waitAct('<h2>🎣 趣味</h2><p class="note">1日 3回まで(のこり ' + left + ')。つづけると レベルが 上がり、めずらしい ものに 出会える。</p><div class="list">' + (ks.length ? ks.map(k => { const H = L.hb[k], B = LV_HB[k]; return '<button class="btn" data-act="h:' + k + '"><b>' + B.em + ' ' + B.n + ' Lv' + H.lv + '</b><small>経験 ' + H.xp + ' / ' + H.lv * 5 + ' ・ コレクション ' + Object.keys(H.col).length + ' / 8</small></button><button class="btn" data-act="c:' + k + '" style="font-size:12px">📒 ' + B.n + 'の コレクション</button>'; }).join('') : '<p class="note">まだ 趣味が ない。商店街の「趣味の 道具」で はじめられる。</p>') + '</div>' + lvBack);
+    if (a === 'back') return; const k = a.slice(2), H = L.hb[k], B = LV_HB[k]; if (!H) continue;
+    if (a[0] === 'c') { await waitAct('<h2>📒 ' + B.n + 'の コレクション</h2><div class="list">' + B.col.map((n, i) => '<div class="lt ' + (H.col[i] ? 'on' : '') + '"><b>' + (H.col[i] ? B.em + ' ' + esc(n) : '？？？') + '</b><small>' + (H.col[i] ? H.col[i] + '回' : 'まだ 出会って いない') + '</small></div>').join('') + '</div>' + lvBack); continue; }
+    if (!lvDay('hb', 3)) { await lvSay(['今日は もう 十分 楽しんだ。また あした。']); continue; }
+    const max = Math.min(7, 1 + Math.floor(H.lv * .9)), wts = B.col.map((_, i) => i <= max ? Math.pow(.55, i) : 0), tot = wts.reduce((s, v) => s + v, 0); let r = Math.random() * tot, got = 0; for (let i = 0; i < wts.length; i++) { r -= wts[i]; if (r <= 0) { got = i; break; } }
+    const nw = !H.col[got]; H.col[got] = (H.col[got] || 0) + 1; H.xp += 2 + (nw ? 2 : 0); let up = false; while (H.xp >= H.lv * 5 && H.lv < 10) { H.xp -= H.lv * 5; H.lv++; up = true; }
+    if (nw) lvMem(B.n + ': 「' + B.col[got] + '」に 出会った'); try { actLog('main', 'life'); } catch (e) { } save(); sfx(nw ? 'lv' : 'ok');
+    await lvSay([B.em + ' ' + B.v + '……', '「' + B.col[got] + '」' + (nw ? '! はじめての 出会いだ。コレクションに くわわった。' : '。'), up ? B.n + 'の レベルが ' + H.lv + ' に 上がった!' : null].filter(Boolean));
+  }
+}
+/* 💖 推し活 */
+function lvOshiName(id) { const o = LV_OSHI.find(x => x.id === id); if (o) return o.n; const f = lvFriends().find(x => x.id === id); return f ? f.n : id; }
+async function lvOshi() {
+  for (;;) { const L = lvS(), D = lvDate(), mine = Object.keys(L.os.list);
+    const a = await waitAct('<h2>💖 推し活</h2>' + lvCoins() + '<p class="note">推しを 登録すると グッズ・ライブ・ファンクラブ・記念日を 楽しめる(架空の アーティストと、ゲームの 中の 人)。</p><div class="list">' + mine.map(id => { const o = L.os.list[id], A = LV_OSHI.find(x => x.id === id); return '<button class="btn' + (L.os.main === id ? ' primary' : '') + '" data-act="o:' + id + '"><b>' + (L.os.main === id ? '⭐ ' : '') + esc(lvOshiName(id)) + '</b><small>' + (A ? A.k + ' ・ ' : 'ゲームの 中の 人 ・ ') + '推し度 ' + (o.pt || 0) + ' ・ グッズ ' + Object.keys(o.goods || {}).length + (o.fc ? ' ・ FC会員' : '') + (A && A.bd === D.md ? ' ・ 🎂 今日は 誕生日!' : '') + '</small></button>'; }).join('') + '<button class="btn" data-act="add">＋ 推しを ふやす</button></div>' + lvBack);
+    if (a === 'back') return;
+    if (a === 'add') { const cand = LV_OSHI.map(o => ({ id: o.id, n: o.n, s: o.k })).concat(lvFriends().map(f => ({ id: f.id, n: f.n, s: 'ゲームの 中の 人' }))).filter(c => !L.os.list[c.id]);
+      const r = await waitAct('<h2>＋ 推しを ふやす</h2><div class="list">' + cand.map(c => '<button class="btn" data-act="n:' + c.id + '"><b>' + esc(c.n) + '</b><small>' + esc(c.s) + '</small></button>').join('') + '</div>' + lvBack);
+      if (r.startsWith('n:')) { const id = r.slice(2); L.os.list[id] = { pt: 0, goods: {}, since: D.md, live: 0 }; if (!L.os.main) L.os.main = id; lvMem('「' + lvOshiName(id) + '」を 推しに した'); save(); } continue; }
+    await lvOshiOne(a.slice(2));
+  }
+}
+async function lvOshiOne(id) {
+  for (;;) { const L = lvS(), o = L.os.list[id], A = LV_OSHI.find(x => x.id === id), D = lvDate(); if (!o) return; o.goods = o.goods || {};
+    const goods = A ? A.g.map((n, i) => ({ i, n, p: [60, 90, 150, 300][i] })) : ['手作りうちわ', '手作りアクスタ', '応援タオル', '似顔絵'].map((n, i) => ({ i, n, p: [40, 70, 90, 120][i] }));
+    const liveDay = A && A.live && D.wd === A.live, bday = A && A.bd === D.md, anniv = o.since === D.md && o.sinceY !== D.y;
+    const a = await waitAct('<h2>💖 ' + esc(lvOshiName(id)) + '</h2>' + lvCoins() + '<p class="note">推し度 ' + (o.pt || 0) + (A ? ' ・ 誕生日 ' + A.bd.replace('-', '/') + (A.live ? ' ・ ライブは 毎週' + '日月火水木金土'[A.live] + '曜日' : ' ・ ライブなし(配信・CD)') : '') + ' ・ 推しはじめ ' + o.since.replace('-', '/') + '</p><div class="list">' +
+      goods.map(gd => '<button class="btn" data-act="g' + gd.i + '"' + (o.goods[gd.i] ? ' disabled' : '') + '>🛍 ' + esc(gd.n) + ' ・ ' + gd.p + '枚<small>' + (o.goods[gd.i] ? 'もっている' : 'グッズ') + '</small></button>').join('') +
+      (A ? '<button class="btn" data-act="fc"' + (o.fc ? ' disabled' : '') + '>🎫 ファンクラブに 入る ・ 500枚<small>' + (o.fc ? '会員(限定グッズが 買える)' : '限定グッズ・誕生日の 記念品') + '</small></button>' + (o.fc ? '<button class="btn" data-act="lim"' + (o.goods.lim ? ' disabled' : '') + '>✨ FC限定グッズ ・ 400枚<small>' + (o.goods.lim ? 'もっている' : '会員だけ') + '</small></button>' : '') + '<button class="btn" data-act="live"' + (liveDay ? '' : ' disabled') + '>🎤 ライブに 行く ・ 400枚<small>' + (liveDay ? '今日は ライブの 日!' : 'ライブの 日だけ') + ' ・ 行った 回数 ' + (o.live || 0) + '</small></button>' : '<button class="btn" data-act="cheer">📣 応援の ことばを おくる<small>1日 1回</small></button>') +
+      (bday || anniv ? '<button class="btn primary" data-act="cel">🎉 ' + (bday ? '誕生日を お祝い' : '推しはじめ記念日') + '</button>' : '') + (L.os.main === id ? '' : '<button class="btn" data-act="main">⭐ いちばんの 推しに する</button>') + '<button class="btn" data-act="del">推しを やめる</button></div>' + lvBack);
+    if (a === 'back') return;
+    if (a === 'main') { L.os.main = id; save(); continue; }
+    if (a === 'del') { const y = await waitAct('<h2>推しを やめる?</h2><p class="note">グッズは のこります。</p><div class="list"><button class="btn" data-act="y">やめる</button><button class="btn primary" data-act="n">やめない</button></div>'); if (y === 'y') { delete L.os.list[id]; if (L.os.main === id) L.os.main = Object.keys(L.os.list)[0] || null; save(); return; } continue; }
+    if (a[0] === 'g') { const gd = goods[+a.slice(1)]; if (lvPay('C', gd.p, lvOshiName(id) + ' ' + gd.n)) { o.goods[gd.i] = 1; o.pt = (o.pt || 0) + 2; lvMem(lvOshiName(id) + 'の「' + gd.n + '」を 買った'); save(); sfx('ok'); } else await lvSay(['コインが たりない。']); continue; }
+    if (a === 'fc') { if (lvPay('C', 500, lvOshiName(id) + ' ファンクラブ')) { o.fc = 1; o.pt = (o.pt || 0) + 5; lvMem(lvOshiName(id) + 'の ファンクラブに 入った'); save(); await lvSay(['会員証が とどいた! 限定グッズが 買える ように なった。']); } else await lvSay(['コインが たりない。']); continue; }
+    if (a === 'lim') { if (lvPay('C', 400, lvOshiName(id) + ' FC限定')) { o.goods.lim = 1; o.pt = (o.pt || 0) + 4; save(); await lvSay(['✨ FC限定グッズを 手に入れた!']); } else await lvSay(['コインが たりない。']); continue; }
+    if (a === 'live') { if (!lvDay('live:' + id, 1)) { await lvSay(['今日の ライブには もう 行った。']); continue; } if (!lvPay('C', 400, lvOshiName(id) + ' ライブ')) { await lvSay(['コインが たりない。']); continue; } o.live = (o.live || 0) + 1; o.pt = (o.pt || 0) + 6; lvMem(lvOshiName(id) + 'の ライブに 行った(' + o.live + '回目)'); save();
+      await lvSay(['🎤 会場の 明かりが 消えて、歓声が 上がった。', '「' + esc(lvOshiName(id)) + '」が ステージに あらわれた!', ['いちばん 前で 声を からして 応援した。', '新曲の 初披露に 立ちあえた!', 'アンコールの 一曲で 涙が 出た。'][o.live % 3]]); continue; }
+    if (a === 'cheer') { if (!lvDay('cheer:' + id, 1)) { await lvSay(['今日は もう おくった。']); continue; } o.pt = (o.pt || 0) + 1; save(); await lvSay([{ who: lvOshiName(id), text: ['えっ、ぼく(わたし)の 応援?……ありがとう、てれるな。', 'その ことば、ちゃんと とどいたよ。', 'また 明日も がんばれそう!'][(o.pt || 0) % 3] }]); continue; }
+    if (a === 'cel') { const key = 'cel:' + id + ':' + D.y; if (L.ev[key]) { await lvSay(['今年は もう お祝いした。']); continue; } L.ev[key] = 1; o.pt = (o.pt || 0) + 5; if (!anniv) {} else o.sinceY = D.y; if (o.fc && bday) lvGive('g_cake'); lvMem(lvOshiName(id) + (bday ? 'の 誕生日を お祝いした' : 'の 推しはじめ記念日')); save();
+      await lvSay([bday ? '🎂 ' + lvOshiName(id) + '、お誕生日 おめでとう!' : '🎉 推しはじめて 1年(以上)。これからも 応援するよ!', o.fc && bday ? 'ファンクラブから 記念の ケーキが とどいた!' : null].filter(Boolean)); continue; }
+  }
+}
+/* 👵 家族(ばあちゃんだけ。物語に 合わせ「会う」は ない)+ 結婚した あとの パートナー */
+const LV_LET = [['day', '今日の できごと'], ['word', '学んだ ことば'], ['party', '仲間の こと'], ['thanks', 'ありがとう']];
+async function lvFamily() {
+  for (;;) { const L = lvS(), F = L.fam, sp = lvSpouse();
+    const a = await waitAct('<h2>👵 家族</h2><p class="note">ばあちゃん(ミレーナ)の 家と、ばあちゃんへの 手紙。' + (sp ? '<br>💞 パートナー: ' + esc(sp.n) : '') + '</p><div class="list"><button class="btn" data-act="let">📮 ばあちゃんへ 手紙を 書く<small>書いた 手紙 ' + (F.letters || []).length + '通(1日 1通)</small></button><button class="btn" data-act="care">🏡 ばあちゃんの 家の 手入れ<small>' + (F.care || 0) + '回(1日 1回)</small></button><button class="btn" data-act="deco">🖼 ばあちゃんの 家に 品物を かざる<small>' + ((F.deco || []).length ? (F.deco || []).map(id => LV_IT[id] ? LV_IT[id].em : '').join('') : 'まだ ない') + '</small></button><button class="btn" data-act="read">📜 書いた 手紙を 読みかえす</button><button class="btn" data-act="diary">📖 ミレーナの 日記</button>' + (sp ? '<button class="btn" data-act="sp">💞 ' + esc(sp.n) + 'と すごす<small>1日 1回</small></button>' : '') + '</div>' + lvBack);
+    if (a === 'back') return; if (a === 'diary') { await diaryScreen(); continue; }
+    if (a === 'read') { await waitAct('<h2>📜 ばあちゃんへの 手紙</h2><div class="list">' + ((F.letters || []).length ? F.letters.slice().reverse().map(x => '<div class="lt on"><small>' + esc(x.d) + '</small><br>' + esc(x.t) + '</div>').join('') : '<p>まだ ない</p>') + '</div>' + lvBack); continue; }
+    if (a === 'let') { if (lvDayLeft('let', 1) <= 0) { await lvSay(['今日の 手紙は もう 書いた。']); continue; } const r = await waitAct('<h2>📮 何を 書く?</h2><div class="list">' + LV_LET.map(([k, n]) => '<button class="btn" data-act="' + k + '">' + n + '</button>').join('') + '</div>' + lvBack); if (r === 'back') continue; lvDay('let', 1);
+      const ch = S.ch || 1, w = (S.notes || [])[(S.notes || []).length - 1], txt = { day: 'ばあちゃん、今日は 第' + ch + '章の 旅の とちゅう。' + (S.coins || 0) + '枚の コインを もって、元気に して いるよ。', word: 'ばあちゃん、きょう おぼえた ことばを 書くね。' + (w ? '「' + (w.t || w.en || w.w || w) + '」' : '「ありがとう」は 三つの ことばで 言えるように なったよ。'), party: 'ばあちゃん、仲間の ' + ((S.chars.bardo && S.chars.bardo.name) || 'バルド') + 'と ' + ((S.chars.poko && S.chars.poko.name) || 'ポコ') + 'は 今日も にぎやかだよ。', thanks: 'ばあちゃん、ことばを 教えて くれて ありがとう。ぼくは 今日も 橋を かけて いるよ。' }[r];
+      (F.letters = F.letters || []).push({ d: lvDate().day, t: txt }); if (F.letters.length > 60) F.letters.shift(); lvMem('ばあちゃんへ 手紙を 書いた'); try { actLog('main', 'life'); } catch (e) { } save(); await lvSay([txt, '手紙は ばあちゃんの 家の 引き出しに、そっと しまった。']); continue; }
+    if (a === 'care') { if (!lvDay('care', 1)) { await lvSay(['今日は もう 手入れした。']); continue; } F.care = (F.care || 0) + 1; const M = [[1, 'ほこりを はらうと、本棚に 三つの ことばの 辞書が ならんで いた。'], [3, '窓を ふくと、庭の 花が 見えた。ばあちゃんが 育てて いた 花だ。'], [7, '引き出しの おくに、小さな ソラの 絵が しまって あった。'], [14, '台所の すみに「ソラの すきな スープ」の レシピが はって あった。'], [30, 'ばあちゃんの 家は、いつ 帰って きても いい ように ぴかぴかに なった。']].find(m => m[0] === F.care);
+      lvMem('ばあちゃんの 家を 手入れした(' + F.care + '回目)'); try { actLog('main', 'life'); } catch (e) { } save(); await lvSay(['🏡 ばあちゃんの 家を きれいに した。', M ? M[1] : '家の 中が また 少し 明るく なった 気が する。']); continue; }
+    if (a === 'deco') { const have = Object.keys(L.own).filter(id => LV_IT[id] && (LV_IT[id].k === 'gift' || LV_IT[id].k === 'furn')); const r = await waitAct('<h2>🖼 かざる 品物</h2><div class="list">' + (have.length ? have.map(id => '<button class="btn" data-act="d:' + id + '">' + LV_IT[id].em + ' ' + esc(LV_IT[id].n) + '</button>').join('') : '<p class="note">品物が ない(商店街・旅行の おみやげ)</p>') + '</div>' + lvBack);
+      if (r.startsWith('d:') && lvTake(r.slice(2))) { (F.deco = F.deco || []).push(r.slice(2)); if (F.deco.length > 12) F.deco.shift(); lvMem('ばあちゃんの 家に ' + LV_IT[r.slice(2)].n + 'を かざった'); save(); } continue; }
+    if (a === 'sp') { if (!lvDay('sp', 1)) { await lvSay(['今日は もう いっしょに すごした。']); continue; } const V = L.love; V.pt = (V.pt || 0) + 1; save(); await lvSay(['💞 ' + V.n + 'と ' + ['お茶を のんだ。', '散歩に 出かけた。', 'いっしょに 料理を した。', '星を 見た。'][V.pt % 4], { who: V.n, text: lvSpLine(V) }]); continue; }
+  }
+}
+function lvSpLine(V) { const D = lvDate(); if (V.wed && V.wed.md === D.md) return '今日は 結婚記念日だね。これからも よろしく。'; return ['おかえり。今日は どんな ことばに 出会った?', 'むりは しないでね。', 'こんど いっしょに 旅行に 行こうよ。', '部屋に 花を かざって おいたよ。'][(V.pt || 0) % 4]; }
+/* 🤝 友だち */
+async function lvFriendsScr() {
+  for (;;) { const L = lvS(), fs = lvFriends();
+    const a = await waitAct('<h2>🤝 友だち</h2><p class="note">仲間・ともだちに なった ボスと あそんだり、プレゼントを おくったり できる(1人 1日 1回ずつ)。物語の きずなとは べつの「くらしの 仲よし度」です。</p><div class="list">' + (fs.length ? fs.map(f => { const r = L.fr[f.id] || {}; return '<button class="btn" data-act="f:' + f.id + '"><b>' + esc(f.n) + '</b><small>仲よし ' + (r.pt || 0) + (r.like ? ' ・ すきな もの: ' + LV_LIKE_N[lvLike(f.id)] : '') + '</small></button>'; }).join('') : '<p>まだ いない</p>') + '</div>' + lvBack);
+    if (a === 'back') return; const f = fs.find(x => 'f:' + x.id === a); if (!f) continue; const r = L.fr[f.id] || (L.fr[f.id] = { pt: 0 });
+    const b = await waitAct('<h2>' + esc(f.n) + '</h2><p class="note">仲よし ' + r.pt + '</p><div class="list"><button class="btn" data-act="play">🎈 いっしょに あそぶ</button><button class="btn" data-act="gift">🎁 プレゼントを おくる</button></div>' + lvBack);
+    if (b === 'play') { if (!lvDay('play:' + f.id, 1)) { await lvSay(['今日は もう あそんだ。']); continue; } r.pt += 2; lvMem(f.n + 'と あそんだ'); try { actLog('main', 'life'); } catch (e) { } save(); await lvSay(['🎈 ' + f.n + 'と ' + ['市場を ぶらぶら 歩いた。', '川で 水きりを した。', 'カードショップを のぞいた。', 'ベンチで 夕日を ながめた。'][r.pt % 4], { who: f.n, text: ['また さそってくれよな。', 'たのしかった!', 'こういう 日も いいもんだ。'][r.pt % 3] }]); }
+    if (b === 'gift') { const have = Object.keys(L.own).filter(id => LV_IT[id] && LV_IT[id].k === 'gift'); const c = await waitAct('<h2>🎁 なにを おくる?</h2><div class="list">' + (have.length ? have.map(id => '<button class="btn" data-act="g:' + id + '">' + LV_IT[id].em + ' ' + esc(LV_IT[id].n) + ' ×' + L.own[id] + '</button>').join('') : '<p class="note">プレゼントが ない(商店街の「プレゼント」・旅行の おみやげ)</p>') + '</div>' + lvBack);
+      if (!c.startsWith('g:')) continue; if (!lvDay('gift:' + f.id, 1)) { await lvSay(['今日は もう おくった。']); continue; } const it = LV_IT[c.slice(2)]; lvTake(it.id); const hit = it.slot === lvLike(f.id); r.pt += hit ? 5 : 2; if (hit) r.like = 1; lvMem(f.n + 'に ' + it.n + 'を おくった'); save();
+      await lvSay([{ who: f.n, text: hit ? 'わあ、' + it.n + '! こういうの、だいすきなんだ。ありがとう!' : it.n + '? ありがとう、大事に するよ。' }].concat(hit ? ['(' + f.n + 'は ' + LV_LIKE_N[lvLike(f.id)] + 'が すきな ようだ)'] : [])); }
+  }
+}
+/* 💞 恋愛・結婚(自由: 相手も 時期も 自分で えらぶ。物語には 影響しない) */
+const LV_DATE = [['park', '公園を 散歩', 0], ['cafe', 'カフェで おしゃべり', 60], ['movie', '劇場で 芝居を 見る', 120], ['sea', '海辺で 夕日を 見る', 80], ['dinner', 'ディナー', 250]];
+const LV_RING = [['silver', '銀の 指輪', 800], ['gold', '金の 指輪', 2000], ['star', '星の 宝石の 指輪', 5000]];
+const LV_WED = [['none', '式は しない(ふたりで 届けを 出す)', 0], ['small', '小さな 式(仲間だけ)', 500], ['forest', '森の 教会', 1500], ['ship', '港の 船上式', 3000]];
+async function lvLove() {
+  for (;;) { const L = lvS(), V = L.love;
+    if (V.st === 0) { const cand = lvFriends().map(f => ({ id: f.id, n: f.n, pt: (L.fr[f.id] || {}).pt || 0 }));
+      const a = await waitAct('<h2>💞 恋愛・結婚</h2><p class="note">だれと つきあうか・結婚するか・いつに するか は 自由。物語の 進み方には 影響しません。<br>仲間・ボスと つきあう には「くらしの 仲よし度」10 以上(友だち で あそぶ・おくりもの)。町で 出会った 人を 自分で 名前を つけて えらぶ ことも できます。</p><div class="list">' + cand.map(c => '<button class="btn" data-act="c:' + c.id + '"' + (c.pt >= 10 ? '' : ' disabled') + '><b>' + esc(c.n) + '</b><small>仲よし ' + c.pt + (c.pt >= 10 ? ' ・ 気持ちを つたえる' : ' ・ あと ' + (10 - c.pt)) + '</small></button>').join('') + '<button class="btn" data-act="free">✏ 町で 出会った 人(名前を 入れる)</button></div>' + lvBack);
+      if (a === 'back') return; let who = null;
+      if (a === 'free') { const nm = (window.prompt('相手の 名前(12文字まで)', '') || '').replace(/[<>&"']/g, '').trim().slice(0, 12); if (!nm) continue; who = { id: 'free:' + nm, n: nm }; }
+      else { const c = cand.find(x => 'c:' + x.id === a); if (c) who = { id: c.id, n: c.n }; }
+      if (!who) continue; const ok = await waitAct('<h2>💌 ' + esc(who.n) + 'に 気持ちを つたえる?</h2><div class="list"><button class="btn primary" data-act="y">つたえる</button><button class="btn" data-act="n">やめる</button></div>'); if (ok !== 'y') continue;
+      Object.assign(V, { st: 1, id: who.id, n: who.n, pt: 0, since: lvDate().day, dates: 0 }); lvMem(who.n + 'と おつきあいを はじめた'); save(); sfx('lv'); await lvSay([{ who: '', text: '「……あの、' + who.n + '。いっしょに いると、うれしいんだ。」' }, { who: who.n, text: '……うん。わたしも。' }, '💞 ' + who.n + 'と おつきあいを はじめた。']); continue; }
+    const a = await waitAct('<h2>💞 ' + esc(V.n) + '</h2>' + lvCoins() + '<p class="note">' + ['', 'おつきあい中', '婚約中', '結婚している'][Math.min(3, V.st)] + ' ・ 思い出 ' + (V.pt || 0) + ' ・ デート ' + (V.dates || 0) + '回' + (V.wed ? ' ・ 結婚記念日 ' + V.wed.md.replace('-', '/') : '') + '</p><div class="list"><button class="btn" data-act="date">🌹 デート(1日 1回)</button>' + (V.st === 1 ? '<button class="btn" data-act="ring"' + ((V.pt || 0) >= 8 ? '' : ' disabled') + '>💍 指輪を えらんで プロポーズ<small>' + ((V.pt || 0) >= 8 ? '' : '思い出 8 から(あと ' + (8 - (V.pt || 0)) + ')') + '</small></button><button class="btn" data-act="bye">おわかれする</button>' : '') + (V.st === 2 ? '<button class="btn primary" data-act="wed">💒 結婚式の 準備</button>' : '') + '</div>' + lvBack);
+    if (a === 'back') return;
+    if (a === 'date') { if (lvDayLeft('date', 1) <= 0) { await lvSay(['今日は もう デートした。']); continue; } const r = await waitAct('<h2>🌹 どこへ 行く?</h2><div class="list">' + LV_DATE.map(([k, n, p]) => '<button class="btn" data-act="' + k + '">' + n + (p ? ' ・ ' + p + '枚' : ' ・ 無料') + '</button>').join('') + '</div>' + lvBack); const d = LV_DATE.find(x => x[0] === r); if (!d) continue;
+      if (d[2] && !lvPay('E', d[2], 'デート: ' + d[1])) { await lvSay(['コインが たりない。']); continue; } lvDay('date', 1); V.pt = (V.pt || 0) + 1 + (d[2] >= 120 ? 1 : 0); V.dates = (V.dates || 0) + 1; lvMem(V.n + 'と ' + d[1]); save();
+      await lvSay(['🌹 ' + V.n + 'と ' + d[1] + '。', { who: V.n, text: ['また 来たいね。', '時間が たつのが はやいね。', 'きょうの こと、ずっと おぼえて おくよ。'][V.dates % 3] }]); continue; }
+    if (a === 'bye') { const y = await waitAct('<h2>おわかれする?</h2><p class="note">思い出の きろくは のこります。</p><div class="list"><button class="btn" data-act="y">おわかれする</button><button class="btn primary" data-act="n">やめる</button></div>'); if (y === 'y') { lvMem(V.n + 'と おわかれした'); L.love = { st: 0, pt: 0 }; save(); } continue; }
+    if (a === 'ring') { const r = await waitAct('<h2>💍 指輪を えらぶ</h2>' + lvCoins() + '<div class="list">' + LV_RING.map(([k, n, p]) => '<button class="btn" data-act="' + k + '">' + n + ' ・ ' + p + '枚</button>').join('') + '</div>' + lvBack); const R = LV_RING.find(x => x[0] === r); if (!R) continue;
+      if (!lvPay('E', R[2], R[1])) { await lvSay(['コインが たりない。(' + R[2] + '枚)']); continue; } V.st = 2; V.ring = R[0]; lvMem(V.n + 'に プロポーズした'); save(); sfx('lv');
+      await lvSay(['夕日の 見える 丘で、' + R[1] + 'を さしだした。', { who: '', text: '「' + V.n + '。これからも ずっと、となりに いて くれる?」' }, { who: V.n, text: '……はい。よろこんで。' }, '💍 婚約した!']); continue; }
+    if (a === 'wed') { const r = await waitAct('<h2>💒 結婚式</h2>' + lvCoins() + '<div class="list">' + LV_WED.map(([k, n, p]) => '<button class="btn" data-act="' + k + '">' + n + (p ? ' ・ ' + p + '枚' : '') + '</button>').join('') + '</div>' + lvBack); const W = LV_WED.find(x => x[0] === r); if (!W) continue;
+      if (W[2] && !lvPay('E', W[2], '結婚式: ' + W[1])) { await lvSay(['コインが たりない。']); continue; } const D = lvDate(); V.st = 3; V.wed = { md: D.md, day: D.day, v: W[0] }; lvMem(V.n + 'と 結婚した(' + W[1] + ')'); save(); sfx('lv');
+      const p = lvFriends().filter(f => f.id !== V.id).slice(0, 2).map(f => ({ who: f.n, text: 'おめでとう! しあわせに な!' }));
+      await lvSay([W[0] === 'none' ? 'ふたりで 届けを 出した。帰り道、手を つないで 歩いた。' : '鐘の 音が ひびく。' + W[1] + 'で、仲間たちが 花びらを まいた。'].concat(p, [{ who: V.n, text: 'これからも よろしくね。' }, '💞 ' + V.n + 'と 結婚した! これからは 家族として いっしょに くらす。'])); continue; }
+  }
+}
+/* 🍽 外食・🧳 旅行・🎁 ごほうび */
+async function lvFood() {
+  for (;;) { const L = lvS();
+    const a = await waitAct('<h2>🍽 外食</h2>' + lvCoins() + '<p class="note">1日 2回まで(のこり ' + lvDayLeft('food', 2) + ')。はじめての 店は グルメの きろくに のこる。</p><div class="list">' + LV_FOOD.map(([k, n, p]) => '<button class="btn" data-act="' + k + '">' + (L.food[k] ? '🍽 ' : '❔ ') + n + ' ・ ' + p + '枚<small>' + (L.food[k] ? L.food[k] + '回' : 'まだ 行って いない') + '</small></button>').join('') + '</div>' + lvBack);
+    if (a === 'back') return; const F = LV_FOOD.find(x => x[0] === a); if (!F) continue; if (lvDayLeft('food', 2) <= 0) { await lvSay(['今日は もう おなかいっぱい。']); continue; }
+    if (!lvPay('A', F[2], F[1])) { await lvSay(['コインが たりない。']); continue; } lvDay('food', 2); const nw = !L.food[a]; L.food[a] = (L.food[a] || 0) + 1; if (nw) lvMem('グルメ: ' + F[1]); save(); await lvSay([F[3], nw ? '📒 グルメの きろくに のこった。' : 'やっぱり おいしい。']);
+  }
+}
+async function lvTrip() {
+  for (;;) { const L = lvS(), ns = []; for (let n = 1; n <= 12; n++) if (endedOf(n)) ns.push(n);
+    const a = await waitAct('<h2>🧳 旅行</h2>' + lvCoins() + '<p class="note">クリアした 章の 町へ。1日 1回。おみやげは 友だちへの プレゼントにも なる。</p><div class="list">' + (ns.length ? ns.map(n => '<button class="btn" data-act="t' + n + '">' + (L.trip[n] ? '✈ ' : '') + esc(LV_TOWN(n)) + '(第' + n + '章) ・ ' + (60 + 30 * n) + '枚<small>' + (L.trip[n] ? L.trip[n] + '回' : 'まだ 行って いない') + '</small></button>').join('') : '<p class="note">章を クリアすると 旅行先が ふえる。</p>') + '</div>' + lvBack);
+    if (a === 'back') return; const n = +a.slice(1); if (!n) continue; if (lvDayLeft('trip', 1) <= 0) { await lvSay(['今日は もう 旅行した。']); continue; }
+    if (!lvPay('D', 60 + 30 * n, '旅行: ' + LV_TOWN(n))) { await lvSay(['コインが たりない。']); continue; } lvDay('trip', 1); L.trip[n] = (L.trip[n] || 0) + 1; const sv = ['g_cookie', 'g_tea', 'g_charm', 'g_flower', 'g_book'][n % 5]; lvGive(sv); lvMem('旅行: ' + LV_TOWN(n)); save(); const sp = lvSpouse();
+    await lvSay(['🧳 ' + LV_TOWN(n) + 'へ ' + (sp ? sp.n + 'と ' : '') + '旅行した。', ['冒険の ときは 気づかなかった 小道を 見つけた。', '町の 人が 「あの ときの 旅人だ」と 手を ふって くれた。', '市場で 地元の ことばを 一つ おぼえた。'][L.trip[n] % 3], 'おみやげに ' + LV_IT[sv].em + ' ' + LV_IT[sv].n + 'を 買った。']);
+  }
+}
+async function lvTreat() { const T = [['bath', '🛁 いい 香りの 入浴剤', 40, 'ゆっくり お湯に つかった。'], ['sweets', '🍰 ごほうびの ケーキ', 60, 'がんばった 自分に かんぱい。'], ['spa', '💆 マッサージ', 150, '肩の 力が すっと ぬけた。']];
+  for (;;) { const a = await waitAct('<h2>🎁 自分への ごほうび</h2>' + lvCoins() + '<div class="list">' + T.map(([k, n, p]) => '<button class="btn" data-act="' + k + '">' + n + ' ・ ' + p + '枚</button>').join('') + '</div>' + lvBack); if (a === 'back') return; const t = T.find(x => x[0] === a); if (!t) continue;
+    if (!lvPay('A', t[2], t[1].slice(2))) { await lvSay(['コインが たりない。']); continue; } lvMem('ごほうび: ' + t[1].slice(2)); save(); await lvSay([t[3]]); } }
+async function lvMemScr() { const L = lvS(), ach = lvAch();
+  await waitAct('<h2>📔 くらしの 思い出</h2><h3>実績(' + ach.length + ')</h3><p style="font-size:13px">' + (ach.join(' ・ ') || 'まだ ない') + '</p><h3>思い出</h3><div class="list">' + (L.mem.length ? L.mem.slice(0, 60).map(m => { const d = new Date(m.t); return '<div class="lt on"><small>' + (d.getMonth() + 1) + '/' + d.getDate() + ' ・ ' + esc(m.x) + '</small></div>'; }).join('') : '<p>まだ ない</p>') + '</div>' + lvBack); }
+/* 行事: くらしを 開いた ときに 1年 1回 */
+async function lvEvCheck() { const D = lvDate(), L = lvS(); const ev = LV_EV.find(e => e.ok(D)); if (!ev) return; const key = ev.id + ':' + D.y; if (L.ev[key]) return; L.ev[key] = 1; lvGive(ev.gift); lvMem(ev.n + '(' + D.y + ')'); save();
+  const sp = lvSpouse(); await lvSay([ev.em + ' ' + ev.n + '! ' + ev.t].concat(sp ? [{ who: sp.n, text: 'いっしょに すごせて うれしいな。' }] : [], ['記念に ' + LV_IT[ev.gift].em + ' ' + LV_IT[ev.gift].n + 'を もらった。'])); }
+try { window.__life = { hub: () => lvHub(), money: () => lvMoneyScreen(), S: lvS, M: lvMoney, pay: lvPay, gain: lvGain, watch: mnyWatch, items: LV_IT, ach: lvAch, comfort: lvComfort, preview: lvPreview, corp: lvCorp, ctx: (c, f) => mnyIn(c, f) }; } catch (e) { }
+/* ==== 第2弾 PHASE 3: 自律型社員AI(ゲーム会社シム。development/expansion2/DECISIONS.md E4) ====
+   ・生成 AI は 使わない(D22・D25)。ルールと 重み付けで 社員ごとに ちがう 企画・言い回しを つくる
+   ・社員 s.ai = { ab: 10能力, per: 性格, gx: ジャンル別 経験, know: ノウハウ, props/adopt/hit/miss }。G.ai = 企画・採用待ち・報告・教訓・改善提案
+   ・今の セーブの 項目は 変えずに 足すだけ。はじめて 使う とき 元の データを 'kotoba~gdev-pre-ai' に 1回だけ 控える
+   ・最終決定は プレイヤー: 採用 / 保留 / 却下。採用した 企画だけを 承認した 予算の 中で 自動で 作る。予算を こえる ときは 必ず 聞く。直接指示(🎮 新作を つくる)は そのまま */
+const GDAI_AB = ['発想', '企画', '分析', '技術', '管理', '市場', '創造', '問題解決', 'プレゼン', 'チーム'];
+const GDAI_PER = { inno: ['革新型', '新しい 組み合わせに 挑む'], safe: ['慎重型', '実績の ある 道を えらぶ'], story: ['物語型', '物語と 世界観を 大事にする'], tech: ['技術型', '新しい 技術と 品質に こだわる'],
+  profit: ['利益型', '売れる ことを 第一に 考える'], user: ['ユーザー型', '遊ぶ 人の 目線で 考える'], team: ['協調型', 'みんなの 力を まとめる'], free: ['奔放型', '思いつきで 大きく ふれる'] };
+const GDAI_PK = Object.keys(GDAI_PER);
+const GDAI_BUD = ['企画', 'プログラム', 'グラフィック', 'サウンド', 'テスト', '宣伝', '予備'];
+const GDAI_AGE = ['子ども', '10代', '大人', '全年齢'];
+function gdaiH(a, b) { let h = (a * 2654435761 + b * 40503) >>> 0; return () => { h = (h ^ (h << 13)) >>> 0; h = (h ^ (h >>> 17)) >>> 0; h = (h ^ (h << 5)) >>> 0; return (h % 10000) / 10000; }; }
+function gdaiP(s) { if (s.ai && s.ai.ab) return s.ai; const r = gdaiH(s.id || 1, s.look || 7), v = s.s || [10, 10, 10, 10], c = x => Math.max(1, Math.min(99, Math.round(x)));
+  const per = GDAI_PK[Math.floor(r() * GDAI_PK.length)], lv = s.lv || 1;
+  const ab = [v[0] * .9 + r() * 12, v[0] * .7 + lv * 3 + r() * 8, (v[0] + v[1]) / 2 + r() * 8, v[1] + r() * 6, lv * 6 + v[1] * .3 + r() * 10, v[0] * .5 + v[3] * .3 + r() * 14, (v[2] + v[3]) / 2 + r() * 8, v[1] * .6 + v[0] * .4 + r() * 8, 15 + lv * 4 + r() * 30, 25 + r() * 40].map(c);
+  if (per === 'inno' || per === 'free') ab[0] = c(ab[0] + 8); if (per === 'tech') ab[3] = c(ab[3] + 8); if (per === 'profit') ab[5] = c(ab[5] + 8); if (per === 'team') ab[9] = c(ab[9] + 12); if (per === 'user') ab[5] = c(ab[5] + 5); if (per === 'safe') ab[2] = c(ab[2] + 8); if (per === 'story') ab[6] = c(ab[6] + 8);
+  s.ai = { ab, per, gx: {}, know: [], props: 0, adopt: 0, hit: 0, miss: 0 }; return s.ai; }
+function gdaiG(G) { if (!G.ai) { try { if (!localStorage.getItem('kotoba~gdev-pre-ai')) localStorage.setItem('kotoba~gdev-pre-ai', JSON.stringify(G)); } catch (e) { }
+    G.ai = { v: 1, on: true, auto: true, nid: 1, props: [], queue: [], rep: [], les: {}, lessons: [], imp: [], ask: null, sel: null, li: 0, seen: 0 }; }
+  const A = G.ai; ['props', 'queue', 'rep', 'lessons', 'imp'].forEach(k => A[k] = A[k] || []); A.les = A.les || {}; (G.staff || []).forEach(gdaiP); return A; }
+function gdaiCnt(G, k) { const A = gdaiG(G); A.cnt = A.cnt || {}; A.cnt[k] = (A.cnt[k] || 0) + 1; }
+function gdaiRep(G, t, k) { const A = gdaiG(G); A.rep.unshift({ w: gdAbs(G), y: G.year, m: GD_MON(G.week), t, k: k || '' }); if (A.rep.length > 40) A.rep.length = 40; }
+const gdaiDev = G => G.staff.filter(s => (s.dept || 'dev') === 'dev' && !s.quitting);
+const gdaiAb = (s, i) => gdaiP(s).ab[i];
+/* 企画の 点数づけ: 得意・性格・流行・新ハード・教訓・過去作(続編)・ばらつき */
+function gdaiScore(G, s, g, t, r) { const P = gdaiP(s), w = GD_GENRE[g][2], A = gdaiG(G), k = GD_GENRE[g][0] + '-' + GD_THEME[t], kn = G.known[k], nm = GD_GENRE[g][0];
+  let v = 0; for (let i = 0; i < 4; i++) v += (s.s[i] || 0) * w[i]; v = v / Math.max(10, (s.s[0] + s.s[1] + s.s[2] + s.s[3]) / 4) * 20;
+  v += (P.gx[g] || 0) * 1.5 + (A.les['g:' + g] || 0) * 3 + (A.les['t:' + t] || 0) * 2 + (A.les['c:' + k] || 0) * 4;
+  const per = P.per;
+  if (per === 'inno') v += kn == null ? 9 : -4; if (per === 'safe') v += kn != null ? kn * 4 : -3; if (per === 'story' && /RPG|アドベンチャー/.test(nm)) v += 8;
+  if (per === 'profit') v += (G.boom && G.boom.g === g ? 12 : 0) + (kn != null ? kn * 3 : 0); if (per === 'user' && /パズル|スポーツ|リズム|アクション/.test(nm)) v += 6; if (per === 'tech' && /シューティング|レース|格闘|シミュレーション/.test(nm)) v += 6;
+  if (G.boom && G.boom.g === g) v += 4 + gdaiAb(s, 5) / 20; if (kn != null) v += (kn - 1.2) * (gdaiAb(s, 2) / 25);
+  v += (r() - .5) * (per === 'free' ? 26 : 10); return v; }
+function gdaiNewHw(G) { const L = []; GD_HW.forEach((h, i) => { if (gdHwOut(G, i)) L.push(i); }); return L; }
+function gdaiPropose(G, s, forced) {
+  const A = gdaiG(G), P = gdaiP(s), r = gdaiH(gdAbs(G) + (s.id || 1) * 31, A.nid * 17 + (s.look || 1)), gs = GD_GENRE.map((x, i) => i).filter(i => GD_GENRE[i][1] <= G.year);
+  let best = null; for (const g of gs) for (let n = 0; n < 6; n++) { const t = Math.floor(r() * GD_THEME.length), v = gdaiScore(G, s, g, t, r); if (!best || v > best.v) best = { g, t, v }; }
+  if (!best) return null;
+  /* 続編: 出来の よかった 過去作と 同じ 組み合わせなら 続編に */
+  const prev = G.games.filter(x => x.g === best.g && x.t === best.t && x.S >= 70).pop(), seq = prev && (P.per !== 'inno' || r() < .3);
+  const hws = gdaiNewHw(G); let hw = hws[hws.length - 1]; if (G.own && (P.per === 'profit' || P.per === 'tech' || r() < .5)) hw = 'own'; if (P.per === 'safe' && hws.length > 1 && r() < .5) hw = hws[hws.length - 2];
+  const maxSc = GD_SC.reduce((m, x, i) => G.office >= (x[6] || 0) ? i : m, 0); let scale = P.per === 'safe' ? 0 : P.per === 'inno' || P.per === 'tech' || P.per === 'free' ? Math.min(maxSc, 1 + (r() < .4 ? 1 : 0)) : Math.min(maxSc, r() < .55 ? 1 : 0);
+  let cost; for (;;) { cost = gdStartCost(G, { hw, scale }); if (scale === 0 || cost.fee + cost.bud <= G.cash * .7) break; scale--; }
+  const dev = gdaiDev(G), size = GD_SC[scale][2], w = GD_GENRE[best.g][2];
+  const fit = x => x.s.reduce((a, v, i) => a + v * w[i], 0) + (gdaiP(x).gx[best.g] || 0) * 3;
+  let co = null; if (P.per === 'team' || r() < .22) co = dev.filter(x => x !== s).sort((a, b) => (gdaiAb(b, 1) + gdaiAb(b, 9)) - (gdaiAb(a, 1) + gdaiAb(a, 9)))[0] || null;
+  const team = [s].concat(co ? [co] : [], dev.filter(x => x !== s && x !== co).sort((a, b) => fit(b) - fit(a))).slice(0, size).map(x => x.id);
+  /* 予算の 内わけ(%) */
+  const bud = [10, 22, 22, 14, 14, 12, 6]; for (let i = 0; i < 4; i++) bud[i] = Math.round(bud[i] * (.6 + w[i] * 2)); if (P.per === 'profit') bud[5] += 8; if (P.per === 'tech') bud[1] += 6; if (P.per === 'safe') { bud[4] += 6; bud[6] += 4; } if (P.per === 'story') bud[0] += 6; if (P.per === 'free') bud[2] += 6;
+  const sum = bud.reduce((a, b) => a + b, 0), budP = bud.map(x => Math.round(x / sum * 100)); budP[6] += 100 - budP.reduce((a, b) => a + b, 0);
+  const nm = GD_GENRE[best.g][0], th = GD_THEME[best.t];
+  const age = /パズル|リズム/.test(nm) ? 3 : /学園|アイドル|恋愛/.test(th) ? 1 : /戦国|探偵|スパイ|ゾンビ/.test(th) ? 2 : /動物|怪獣|料理|農場/.test(th) ? 0 : P.per === 'user' ? 3 : Math.floor(r() * 4);
+  const foc = [0, 1, 2, 3].sort((a, b) => w[b] - w[a]).slice(0, 2);
+  const name = seq ? prev.name.replace(/\s*[0-9０-９]+$/, '') + ' ' + (((prev.name.match(/(\d+)$/) || [])[1] | 0) + (prev.name.match(/\d+$/) ? 1 : 2)) : gdPick(GD_TITLES1) + th + gdPick(['伝説', 'クエスト', 'ファイト', 'ストーリー', 'マスター', 'パニック', 'ワールド', 'アカデミー']);
+  /* 予想(はば): 似た 過去作の 平均、なければ 規模と 市場から */
+  const sim = G.games.filter(x => x.g === best.g).slice(-4), base = sim.length ? sim.reduce((a, x) => a + (x.sold || x.U || 0), 0) / sim.length : (gdHwInfo(G, hw).peak || 100) * 120 * (scale + 1);
+  const pred = [Math.round(base * .55 / 1000) * 1000, Math.round(base * 1.4 / 1000) * 1000];
+  const les = A.lessons.filter(l => l.g === best.g || l.t === best.t).slice(0, 2).map(l => l.txt);
+  const why = []; if (G.boom && G.boom.g === best.g) why.push(nm + 'ブームが きている'); if (G.known[nm + '-' + th] >= 2) why.push('この 組み合わせは 相性が よいと わかって いる'); if (seq) why.push('前作「' + prev.name + '」(' + prev.S + '点)の ファンが いる'); if ((P.gx[best.g] || 0) >= 2) why.push(s.name + 'は ' + nm + 'を ' + P.gx[best.g] + '本 作った 経験が ある');
+  if (hw === 'own') why.push('自社ハードなら ライセンス料が かからない'); else if (hws.length && hws[hws.length - 1] === hw && gdAbs(G) - ((GD_HW[hw][1] - 1978) * 52 + GD_HW[hw][2]) < 40) why.push('新しい ハード「' + GD_HW[hw][0] + '」の 立ち上がりに 乗れる');
+  if (!why.length) why.push(['チームの 得意分野を 生かせる', 'まだ 市場に 少ない 組み合わせ', '幅広い 人に とどく'][Math.floor(r() * 3)]);
+  const risk = []; if (G.known[nm + '-' + th] == null) risk.push(['相性が まだ わからない', '小さく 試作して 確かめる']); if (scale >= 2) risk.push(['規模が 大きく 資金の 負担が 重い', '予備費を 確保し、進み具合を 毎月 報告']); if (G.boom && G.boom.g === best.g) risk.push(['ブームが 発売前に 終わるかも', '宣伝を 早めに うつ']); if (!risk.length) risk.push(['目新しさが 足りないと 埋もれる', '重点を しぼって 個性を 出す']);
+  const p = { id: A.nid++, w: gdAbs(G), y: G.year, m: GD_MON(G.week), by: s.id, co: co ? co.id : null, per: P.per, name: name.slice(0, 16), g: best.g, t: best.t, hw, scale, team, bud: budP, cost: cost.fee + cost.bud, age, foc, pred, why, risk, les, seq: !!seq, trig: forced ? 'ask' : (G.boom && G.boom.g === best.g ? 'boom' : seq ? 'seq' : hws.length && hw === hws[hws.length - 1] ? 'hw' : 'idea'), st: 'new' };
+  A.props.unshift(p); if (A.props.length > 12) A.props.length = 12; P.props++; if (co) gdaiP(co).props++;
+  gdLog(G, '💡 ' + s.name + (co ? 'と ' + co.name : '') + 'が 企画「' + p.name + '」を 提案した(企画会議)', 'f'); return p;
+}
+/* 言い回し(性格ごと) */
+const GDAI_SAY = {
+  inno: { c: (n, t) => 'だれも 見た ことの ない「' + n + '×' + t + '」で、市場を おどろかせましょう!', z: 'ちょっと 冒険ですが、だからこそ 価値が あります。' },
+  safe: { c: (n, t) => '実績の ある「' + n + '×' + t + '」で、確実に ファンを ふやします。', z: '無理の ない 計画です。失敗の 心配は 小さいです。' },
+  story: { c: (n, t) => '「' + t + '」の 世界で、心に 残る 物語の ' + n + 'を 作りたいんです。', z: '遊んだ 人が 何年も 語りつぐ 作品に します。' },
+  tech: { c: (n, t) => '最新の 技術で「' + n + '×' + t + '」の 表現を 一段 上げます。', z: '品質で 勝負します。技術は うそを つきません。' },
+  profit: { c: (n, t) => '数字で 見ても「' + n + '×' + t + '」は いま いちばん 売れる 組み合わせです。', z: '費用対効果は 十分。回収の 見通しも 立って います。' },
+  user: { c: (n, t) => '遊ぶ 人が すぐ 楽しめる「' + n + '×' + t + '」を 作ります。', z: 'お客さんの 声を いちばんに 考えました。' },
+  team: { c: (n, t) => 'チームの 得意を 合わせた「' + n + '×' + t + '」です。みんなで 話して 決めました。', z: 'このメンバーなら、きっと うまく いきます。' },
+  free: { c: (n, t) => 'ひらめいたんです!「' + n + '×' + t + '」、ぜったい おもしろい!', z: '細かい ことは 作りながら 考えます!' }
+};
+function gdaiDoc(G, p) { const by = G.staff.find(s => s.id === p.by), co = p.co != null && G.staff.find(s => s.id === p.co), nm = GD_GENRE[p.g][0], th = GD_THEME[p.t], SY = GDAI_SAY[p.per] || GDAI_SAY.team, hwN = p.hw === 'own' ? (G.own ? G.own.name + '(自社)' : '自社ハード') : GD_HW[p.hw][0];
+  const team = p.team.map(id => (G.staff.find(s => s.id === id) || {}).name).filter(Boolean);
+  return [['1. タイトル案', p.name + (p.seq ? '(続編)' : '')], ['2. ジャンル × テーマ', nm + ' × ' + th + (G.known[nm + '-' + th] != null ? '(相性 ' + GD_CN[G.known[nm + '-' + th]] + ' ・ 経験ずみ)' : '(相性は 未知)')], ['3. コンセプト', SY.c(nm, th)],
+    ['4. ターゲット', GDAI_AGE[p.age]], ['5. 対応ハード', hwN], ['6. 規模・期間', GD_SC[p.scale][0] + '規模 ・ 約' + GD_SC[p.scale][1] + '週(+バグとり)'], ['7. 予算', gdMoney(p.cost) + '(' + GDAI_BUD.map((b, i) => b + ' ' + p.bud[i] + '%').join(' ・ ') + ')'],
+    ['8. チーム', team.join('・') + '(' + team.length + '人)'], ['9. 重点', p.foc.map(k => ['アイデア', 'プログラム', 'デザイン', 'ミュージック'][k]).join('と ') + 'に 力を 入れる'], ['10. 売れる 理由', p.why.join('。') + '。'],
+    ['11. リスクと 対策', p.risk.map(x => x[0] + ' → ' + x[1]).join('。') + '。'], ['12. 売上の 見通し', '約' + Math.round(p.pred[0] / 10000 * 10) / 10 + '〜' + Math.round(p.pred[1] / 10000 * 10) / 10 + '万本(はばの ある 予想)'],
+    ['13. 過去の 経験から', p.les.length ? p.les.join('。') + '。' : (G.games.length ? 'この ジャンルの 教訓は まだ ない。発売後に 振り返って 次に 生かす。' : 'はじめての 企画。発売後に 振り返って 次に 生かす。')],
+    ['14. ひとこと', (by ? by.name : '提案者') + '「' + SY.z + '」' + (co ? ' ' + co.name + '「わたしも 全力で 支えます。」' : '')]]; }
+function gdaiTalk(G, p) { const by = G.staff.find(s => s.id === p.by), co = p.co != null && G.staff.find(s => s.id === p.co), n = by ? by.name : '提案者', D = gdaiDoc(G, p), L = [];
+  L.push([n, '社長、お時間 ありがとうございます。企画「' + p.name + '」を ご説明します。']); L.push([n, D[2][1]]); L.push([n, 'ねらうのは ' + D[3][1] + '。ハードは ' + D[4][1] + 'で、' + D[5][1] + 'を 考えて います。']);
+  L.push([co ? co.name : n, '売れる 理由は、' + p.why[0] + (p.why[1] ? '。それに ' + p.why[1] : '') + '。']); L.push([n, '心配なのは「' + p.risk[0][0] + '」。そこは ' + p.risk[0][1] + 'つもりです。']);
+  L.push([n, '予算は ' + gdMoney(p.cost) + '。' + D[11][1]]); if (p.les.length) L.push([n, '前の 作品の 反省も 入れて あります。' + p.les[0]]); L.push([n, (GDAI_SAY[p.per] || GDAI_SAY.team).z]); return L; }
+/* 判断: 採用 / 保留 / 却下(社員の 気持ちにも 少し ひびく) */
+function gdaiDecide(G, id, d) { const A = gdaiG(G), p = A.props.find(x => x.id === id); if (!p) return; const by = G.staff.find(s => s.id === p.by);
+  if (d === 'a') { p.st = 'ok'; A.props = A.props.filter(x => x !== p); A.queue.push(p); if (by) { gdaiP(by).adopt++; by.sat = Math.min(100, (by.sat == null ? 65 : by.sat) + 6); } gdaiRep(G, '✅ 企画「' + p.name + '」を 採用(' + gdMoney(p.cost) + ')。' + (G.dev ? '今の 開発が 終わったら 始めます。' : '準備が できしだい 始めます。'), 'a'); }
+  if (d === 'h') { p.st = 'hold'; gdaiRep(G, '⏸ 企画「' + p.name + '」を 保留', 'h'); }
+  if (d === 'r') { A.props = A.props.filter(x => x !== p); if (by) by.sat = Math.max(0, (by.sat == null ? 65 : by.sat) - (gdaiP(by).per === 'free' ? 1 : 4)); gdaiRep(G, '✖ 企画「' + p.name + '」を 却下', 'r'); } }
+/* 自動制作: 採用ずみの 企画を 順に 始め、進み具合を 報告する */
+function gdaiAutoStart(G) { const A = gdaiG(G); if (!A.auto || G.dev || G.over || A.ask || !A.queue.length) return; const p = A.queue[0];
+  let team = p.team.filter(id => { const s = G.staff.find(x => x.id === id); return s && (s.dept || 'dev') === 'dev' && !(G.hwDev && G.hwDev.staff.includes(id)); });
+  if (!team.length) team = gdaiDev(G).slice(0, GD_SC[p.scale][2]).map(s => s.id); if (!team.length) return;
+  const c = gdStartCost(G, { hw: p.hw === 'own' && !G.own ? gdaiNewHw(G).pop() : p.hw, scale: p.scale }); if (c.fee + c.bud > G.cash) { if (A.waitCash) return; A.ask = { id: p.id, need: c.fee + c.bud }; gdaiRep(G, '⚠ 企画「' + p.name + '」: 資金が 足りない(必要 ' + gdMoney(c.fee + c.bud) + ')。社長の 判断を 待って います。', 'w'); return; }
+  const foc = [15, 15, 15, 15]; p.foc.forEach(k => foc[k] += 20);
+  const e = gdStartDev(G, { name: p.name, g: p.g, t: p.t, hw: p.hw === 'own' && !G.own ? gdaiNewHw(G).pop() : p.hw, scale: p.scale, staff: team, opt: { age: 0, vol: 1, price: 1, feat: {}, foc } });
+  if (e) { gdaiRep(G, '⚠ 企画「' + p.name + '」を 始められない: ' + e, 'w'); A.ask = { id: p.id, need: 0, why: e }; return; }
+  A.queue.shift(); A.waitCash = 0; G.dev.ai = { id: p.id, by: p.by, per: p.per, pred: p.pred, bud: p.bud, rep: 0, ad: 0, cost: p.cost }; gdaiRep(G, '▶ 企画「' + p.name + '」の 制作を 開始(リーダー: ' + ((G.staff.find(s => s.id === p.by) || {}).name || '-') + ')', 's'); }
+function gdaiProgress(G) { const d = G.dev; if (!d || !d.ai) return;
+  /* メンバーが ぬけたら 開発課から 補充(だれも いなければ 1回だけ 報告) */
+  if (!d.staff.some(id => G.staff.some(s => s.id === id))) { const add = gdaiDev(G).filter(s => !(G.hwDev && G.hwDev.staff.includes(s.id))).slice(0, GD_SC[d.scale][2]); if (add.length) { d.staff = add.map(s => s.id); d.ai.by = add[0].id; gdaiRep(G, '👥 「' + d.name + '」の メンバーが いなく なったので ' + add.map(s => s.name).join('・') + 'が 引きつぎました', 'w'); } else if (!d.ai.noStaff) { d.ai.noStaff = 1; gdaiRep(G, '⚠ 「' + d.name + '」を 作る 社員が いません。採用して 開発課に 入れて ください', 'w'); } }
+  const A = gdaiG(G), q = d.stage === 'dev' ? Math.floor(d.wk / Math.max(1, d.total) * 4) : 4, lead = G.staff.find(s => s.id === d.ai.by), ln = lead ? lead.name : 'リーダー';
+  if (q > d.ai.rep && q <= 4) { d.ai.rep = q; const sc = gdScore(G, d, d.bugs || 0); gdaiRep(G, ['', '📑 企画が かたまりました', '📑 試作が 動きました', '📑 制作が 山場です', '📑 本作りが 終わり、テストと 修正に 入ります'][q] + '(「' + d.name + '」 出来ぐあい 約' + sc.S + '点)― ' + ln, 'p'); }
+  /* 宣伝: 承認した 予算の 宣伝分の 中で 1回だけ */
+  if (d.stage === 'debug' && !d.ai.ad) { d.ai.ad = 1; const lim = d.ai.cost * (d.ai.bud[5] || 0) / 100 * 1.6; let pick = -1; GD_ADS.forEach((a, i) => { const c = Math.round(a[2] * gdE(G.year)); if (G.year >= a[1] && c <= lim && c <= G.cash * .3) pick = i; });
+    if (pick >= 0) { const r = gdAd(G, pick); if (!r) gdaiRep(G, '📣 宣伝の 予算で「' + GD_ADS[pick][0] + '」を うった(' + ln + ')', 'p'); } } }
+/* 振り返り: 企画・制作・宣伝・市場に 分けて 原因を 見る → 教訓・社員の 成長・ノウハウ */
+function gdaiReview(G, gm, info) { const A = gdaiG(G), nm = GD_GENRE[gm.g][0], th = GD_THEME[gm.t], w = GD_GENRE[gm.g][2], n = gm.n || [0, 0, 0, 0];
+  const exp = info && info.pred ? info.pred : null, U = gm.U || 0, hit = gm.S >= 72 || (exp && U >= exp[1]), miss = gm.S < 45 || (exp && U < exp[0] * .8);
+  const parts = [];
+  parts.push('企画: 相性 ' + GD_CN[gm.cm] + (gm.cm >= 2 ? '(よい 組み合わせ)' : gm.cm === 0 ? '(相性が わるかった)' : ''));
+  const weak = [0, 1, 2, 3].sort((a, b) => (n[a] / Math.max(.05, w[a])) - (n[b] / Math.max(.05, w[b])))[0]; parts.push('制作: ' + ['アイデア', 'プログラム', 'デザイン', 'ミュージック'][weak] + 'が 弱かった' + (gm.bugs ? ' ・ バグ ' + gm.bugs + ' のこり' : ''));
+  parts.push('宣伝: ' + (G.adAttn > 10 || (info && info.ad) ? '宣伝あり' : '宣伝が 少なかった')); parts.push('市場: ' + (G.boom && G.boom.g === gm.g ? nm + 'ブームに 乗れた' : 'ブームなし'));
+  const d = hit ? 1 : miss ? -1 : 0; A.les['g:' + gm.g] = Math.max(-5, Math.min(5, (A.les['g:' + gm.g] || 0) + d)); A.les['t:' + gm.t] = Math.max(-5, Math.min(5, (A.les['t:' + gm.t] || 0) + d * .5)); A.les['c:' + nm + '-' + th] = (gm.cm - 1.2);
+  const txt = hit ? nm + '×' + th + 'は 当たった(' + gm.S + '点)。' + (gm.cm >= 2 ? '相性の よさが 効いた' : '制作の 力で 勝った') : miss ? nm + '×' + th + 'は ふるわなかった(' + gm.S + '点)。' + (gm.cm === 0 ? '相性を 見なおす' : ['アイデア', 'プログラム', 'デザイン', 'ミュージック'][weak] + 'を 強化する') : nm + '×' + th + 'は まずまず(' + gm.S + '点)。次は ' + ['アイデア', 'プログラム', 'デザイン', 'ミュージック'][weak] + 'に 力を';
+  A.lessons.unshift({ y: G.year, g: gm.g, t: gm.t, txt, d }); if (A.lessons.length > 40) A.lessons.length = 40;
+  const team = (info && info.staff) || []; team.forEach(id => { const s = G.staff.find(x => x.id === id); if (!s) return; const P = gdaiP(s); P.gx[gm.g] = (P.gx[gm.g] || 0) + 1;
+    const grow = hit ? [1, 6] : miss ? [2, 7] : [1, 3]; grow.forEach(i => P.ab[i] = Math.min(99, P.ab[i] + 1 + (P.per === 'free' ? Math.round(Math.random()) : 0)));
+    if (P.know.length < 8 && !P.know.some(k => k.g === gm.g && k.t === gm.t)) P.know.push({ g: gm.g, t: gm.t, d, y: G.year }); });
+  if (info && info.by != null) { const s = G.staff.find(x => x.id === info.by); if (s) { const P = gdaiP(s); if (hit) P.hit++; if (miss) P.miss++; } }
+  gdaiRep(G, '🔍 振り返り「' + gm.name + '」: ' + parts.join(' / ') + ' → 教訓: ' + txt, hit ? 's' : miss ? 'r' : 'p'); }
+/* 毎月: 自発的な 提案・ノウハウの 共有・新人教育・改善提案 */
+function gdaiMonth(G) { const A = gdaiG(G), dev = gdaiDev(G);
+  if (A.on && A.props.filter(p => p.st === 'new').length < 5) { let n = 0; dev.slice().sort(() => Math.random() - .5).forEach(s => { if (n >= 2) return; const P = gdaiP(s), pr = .06 + P.ab[0] / 500 + (P.per === 'inno' || P.per === 'free' ? .05 : 0) + (G.boom ? .03 : 0); if (Math.random() < pr) { if (gdaiPropose(G, s)) n++; } }); }
+  /* ノウハウの 共有(協調型ほど 広める。奔放・革新型は 受け入れにくい) */
+  dev.forEach(s => { const P = gdaiP(s); if (!P.know.length || Math.random() > .12 + P.ab[9] / 400 + (P.per === 'team' ? .15 : 0)) return; const to = dev.filter(x => x !== s)[Math.floor(Math.random() * Math.max(1, dev.length - 1))]; if (!to) return; const Q = gdaiP(to), k = P.know[Math.floor(Math.random() * P.know.length)];
+    if (Q.know.some(x => x.g === k.g && x.t === k.t) || Math.random() < (Q.per === 'free' || Q.per === 'inno' ? .5 : .15)) return; if (Q.know.length >= 8) Q.know.shift(); Q.know.push(Object.assign({}, k, { from: s.id })); Q.gx[k.g] = (Q.gx[k.g] || 0) + .5;
+    gdaiCnt(G, 'share'); gdaiRep(G, '🤝 ' + s.name + 'が ' + to.name + 'に「' + GD_GENRE[k.g][0] + '×' + GD_THEME[k.t] + '」の ノウハウを 共有', 'h'); });
+  /* 新人教育: Lv4 以上が Lv2 以下を 見る */
+  const sen = dev.filter(s => s.lv >= 4).sort((a, b) => gdaiAb(b, 9) - gdaiAb(a, 9))[0], jr = dev.filter(s => s.lv <= 2); if (sen && jr.length && Math.random() < .5) { const j = jr[Math.floor(Math.random() * jr.length)]; j.xp += 6 + Math.round(gdaiAb(sen, 9) / 12); gdLvUp(G, j); gdaiCnt(G, 'teach'); gdaiRep(G, '🎓 ' + sen.name + 'が 新人の ' + j.name + 'を 指導した', 'h'); }
+  /* 改善提案 */
+  if (A.imp.filter(x => !x.done).length < 3 && dev.length && Math.random() < .45) { const s = dev[Math.floor(Math.random() * dev.length)], P = gdaiP(s), avgF = G.staff.reduce((a, x) => a + x.fat, 0) / Math.max(1, G.staff.length);
+    const cand = []; if (avgF > 55) cand.push({ k: 'rest', t: 'みんな 疲れて います。つかれの たまった 人を 1週 休ませましょう', c: 0 });
+    const ii = GD_INT.findIndex((it, i) => !G.int[i] && G.year >= it[1] && it[2] * gdE(G.year) < G.cash * .15); if (ii >= 0) cand.push({ k: 'int', i: ii, t: '「' + GD_INT[ii][0] + '」を 入れると 仕事が はかどります(' + GD_INT[ii][3] + ')', c: Math.round(GD_INT[ii][2] * gdE(G.year)) });
+    const low = dev.slice().sort((a, b) => a.s.reduce((x, y) => x + y, 0) - b.s.reduce((x, y) => x + y, 0))[0]; if (low) { const k = low.s.indexOf(Math.min(...low.s)); cand.push({ k: 'train', id: low.id, sk: k, t: low.name + 'の ' + ['アイデア', 'プログラム', 'デザイン', 'ミュージック'][k] + 'を 研修で のばしましょう', c: Math.round(25 * gdE(G.year)) }); }
+    if (G.dev && G.dev.stage === 'debug' && G.adAttn < 5) cand.push({ k: 'ad', t: '発売前に 宣伝を うちましょう(チラシ)', c: Math.round(GD_ADS[0][2] * gdE(G.year)) });
+    const pick = P.per === 'profit' ? cand.find(x => x.k === 'ad') || cand[0] : P.per === 'user' || P.per === 'team' ? cand.find(x => x.k === 'rest') || cand[0] : P.per === 'tech' ? cand.find(x => x.k === 'int') || cand[0] : cand[Math.floor(Math.random() * cand.length)];
+    if (pick && !A.imp.some(x => !x.done && x.k === pick.k)) { A.imp.unshift(Object.assign({ id: A.nid++, by: s.id, y: G.year, m: GD_MON(G.week) }, pick)); if (A.imp.length > 12) A.imp.length = 12; gdLog(G, '📝 ' + s.name + 'から 改善提案(企画会議)', 'f'); } }
+}
+function gdaiImp(G, id, yes) { const A = gdaiG(G), x = A.imp.find(q => q.id === id); if (!x || x.done) return null; x.done = 1; if (!yes) { x.res = '見送り'; return null; } let e = null;
+  if (x.k === 'rest') { G.staff.filter(s => s.fat > 50).forEach(s => { s.rest = Math.max(s.rest || 0, 1); }); x.res = '実施'; }
+  else if (x.k === 'int') { e = gdBuyInt(G, x.i); x.res = e ? '失敗: ' + e : '導入'; }
+  else if (x.k === 'train') { e = gdTrain(G, x.id, x.sk); x.res = e ? '失敗: ' + e : '研修'; }
+  else if (x.k === 'ad') { e = gdAd(G, 0); x.res = e ? '失敗: ' + e : '実施'; }
+  if (!e) gdaiRep(G, '✅ 改善提案を 実施: ' + x.t, 'a'); return e; }
+/* フック: 毎週・発売 */
+{ const _tk = gdTick; gdTick = function (G) { const m0 = GD_MON(G.week), y0 = G.year; _tk.apply(this, arguments); try { if (G.over) return; gdaiG(G); if (GD_MON(G.week) !== m0 || G.year !== y0) gdaiMonth(G); gdaiAutoStart(G); gdaiProgress(G); } catch (e) { console.error(e); } }; }
+{ const _rl = gdRelease; gdRelease = function (G) { const d = G.dev, info = d ? { pred: d.ai && d.ai.pred, ad: d.ai && d.ai.ad, by: d.ai ? d.ai.by : null, staff: (d.staff || []).slice() } : null, n0 = G.games.length; const r = _rl.apply(this, arguments);
+  try { if (G.games.length > n0) gdaiReview(G, G.games[G.games.length - 1], info); } catch (e) { console.error(e); } return r; }; }
+/* 画面 */
+function gdaiPlanHTML(G, esc) { const A = gdaiG(G), nm = id => esc((G.staff.find(s => s.id === id) || { name: '(退職)' }).name);
+  const pr = A.props.map(p => `<div class="card"><b>${p.st === 'hold' ? '⏸ ' : '🆕 '}「${esc(p.name)}」</b> <span class="lg">${GD_GENRE[p.g][0]}×${GD_THEME[p.t]} ・ ${GD_SC[p.scale][0]}規模 ・ ${gdMoney(p.cost)} ・ 提案 ${nm(p.by)}${p.co != null ? '・' + nm(p.co) + '(共同)' : ''}(${GDAI_PER[p.per][0]})</span><div class="row"><button data-a="zqo${p.id}">📄 資料を 見る・説明を 聞く</button></div></div>`).join('') || '<div class="card lg">いまは 提案が ない。社員は 毎月 自分で 考えて 提案して くる(' + (A.on ? 'ON' : 'OFF') + ')。</div>';
+  const qu = A.queue.map((p, i) => `<div class="card row"><b>${i + 1}. 「${esc(p.name)}」</b><span class="lg">${GD_GENRE[p.g][0]}×${GD_THEME[p.t]} ・ ${gdMoney(p.cost)}</span><button data-a="zqx${p.id}">取りやめ</button></div>`).join('');
+  const ask = A.ask ? (() => { const p = A.queue.find(x => x.id === A.ask.id); return p ? `<div class="card" style="border-color:#ffe066"><b>⚠ 判断を おねがいします</b><div class="lg">企画「${esc(p.name)}」${A.ask.why ? ': ' + esc(A.ask.why) : 'を 始めるには ' + gdMoney(A.ask.need) + ' 必要です(いま ' + gdMoney(G.cash) + ')'}</div><div class="row">${p.scale > 0 ? '<button data-a="zqbs">規模を 1つ 小さくして 始める</button>' : ''}<button data-a="zqbw">資金が たまるまで 待つ</button><button data-a="zqbx">取りやめる</button></div></div>` : ''; })() : '';
+  const im = A.imp.filter(x => !x.done).map(x => `<div class="card"><b>📝 ${nm(x.by)}の 改善提案</b><div class="lg">${esc(x.t)}${x.c ? '(費用 ' + gdMoney(x.c) + ')' : ''}</div><div class="row"><button data-a="zqiy${x.id}">承認</button><button data-a="zqin${x.id}">見送り</button></div></div>`).join('');
+  const dv = G.dev && G.dev.ai ? `<div class="card">🛠 社員主導で 制作中: 「${esc(G.dev.name)}」(リーダー ${nm(G.dev.ai.by)})</div>` : '';
+  const ppl = gdaiDev(G).map(s => { const P = gdaiP(s); return `<div class="card"><b>${esc(s.name)}</b> <span class="lg">${GDAI_PER[P.per][0]}(${GDAI_PER[P.per][1]}) ・ 提案 ${P.props} ・ 採用 ${P.adopt} ・ ヒット ${P.hit} ・ ノウハウ ${P.know.length}</span><div class="lg">${GDAI_AB.map((n, i) => n + P.ab[i]).join(' ')}</div></div>`; }).join('');
+  return `<h3>🗂 企画会議</h3><div class="card lg">社員が 自分で 企画を 考えて 提案します。採用した 企画は、承認した 予算の 中で 社員が 自動で 作り、進み具合を 報告します。最終決定は 社長(あなた)。「🎮 新作を つくる」での 直接指示も これまでどおり 使えます。</div>
+  <div class="row"><button class="${A.on ? 'on' : ''}" data-a="zqt1">自発的な 提案 ${A.on ? 'ON' : 'OFF'}</button><button class="${A.auto ? 'on' : ''}" data-a="zqt2">採用した 企画の 自動制作 ${A.auto ? 'ON' : 'OFF'}</button><button data-a="zqp">💡 企画を 出して もらう</button></div>
+  ${ask}${dv}<h3>提案(${A.props.length})</h3>${pr}${qu ? '<h3>採用ずみ(制作待ち)</h3>' + qu : ''}${im ? '<h3>改善提案</h3>' + im : ''}
+  <h3>📑 報告</h3><div class="card lg">${A.rep.slice(0, 14).map(r => `<div>${r.y}年${r.m}月 ${esc(r.t)}</div>`).join('') || 'まだ ない'}</div>
+  <h3>📚 会社の 教訓</h3><div class="card lg">${A.lessons.slice(0, 10).map(l => `<div>${l.d > 0 ? '⭕' : l.d < 0 ? '❌' : '△'} ${l.y}年 ${esc(l.txt)}</div>`).join('') || '発売した 作品を 振り返ると ここに たまる'}</div>
+  <h3>👥 社員の 個性</h3>${ppl}`; }
+function gdaiItemHTML(G, esc) { const A = gdaiG(G), p = A.props.find(x => x.id === A.sel); if (!p) return '<div class="card">この 企画は もう ない</div>';
+  const D = gdaiDoc(G, p), L = gdaiTalk(G, p), li = Math.min(A.li || 0, L.length);
+  return `<h3>📄 企画書「${esc(p.name)}」</h3><div class="card">${D.map(([k, v]) => `<div style="margin:3px 0"><b style="color:#ffe066">${k}</b><div class="lg" style="color:#eef">${esc(v)}</div></div>`).join('')}</div>
+  <h3>🎤 プレゼン</h3><div class="card">${L.slice(0, li).map(([w, t]) => `<div style="margin:3px 0"><b>${esc(w)}</b>「${esc(t)}」</div>`).join('') || '<div class="lg">「説明を 聞く」で 提案者が 話します</div>'}${li < L.length ? '<div class="row"><button data-a="zql">🎤 説明を 聞く(' + li + '/' + L.length + ')</button></div>' : ''}</div>
+  <div class="row"><button data-a="zqa" style="background:#2a8a4a">✅ 採用</button><button data-a="zqh">⏸ 保留</button><button data-a="zqr" style="background:#8a2a2a">✖ 却下</button></div>`; }
+function gdaiAct(G, a) { const A = gdaiG(G);
+  if (a === 'zqt1') { A.on = !A.on; return { view: 'plan' }; } if (a === 'zqt2') { A.auto = !A.auto; return { view: 'plan' }; }
+  if (a === 'zqp') { const dev = gdaiDev(G); if (!dev.length) return { e: '開発課に 社員が いない', view: 'plan' }; const s = dev.slice().sort((x, y) => gdaiAb(y, 0) + gdaiAb(y, 1) - gdaiAb(x, 0) - gdaiAb(x, 1))[Math.floor(Math.random() * Math.min(3, dev.length))]; const p = gdaiPropose(G, s, true); if (p) { A.sel = p.id; A.li = 0; return { view: 'planitem' }; } return { view: 'plan' }; }
+  if (a.startsWith('zqo')) { A.sel = +a.slice(3); A.li = 0; return { view: 'planitem' }; }
+  if (a === 'zql') { A.li = (A.li || 0) + 1; return { view: 'planitem' }; }
+  if (a === 'zqa' || a === 'zqh' || a === 'zqr') { gdaiDecide(G, A.sel, a[2]); A.sel = null; try { gdaiAutoStart(G); } catch (e) { } return { view: 'plan' }; }
+  if (a.startsWith('zqx')) { const id = +a.slice(3); A.queue = A.queue.filter(p => p.id !== id); if (A.ask && A.ask.id === id) A.ask = null; return { view: 'plan' }; }
+  if (a.startsWith('zqiy') || a.startsWith('zqin')) { const e = gdaiImp(G, +a.slice(4), a[3] === 'y'); return { view: 'plan', e }; }
+  if (a === 'zqbs' || a === 'zqbw' || a === 'zqbx') { const p = A.ask && A.queue.find(x => x.id === A.ask.id); if (p) { if (a === 'zqbs' && p.scale > 0) { p.scale--; p.team = p.team.slice(0, GD_SC[p.scale][2]); const c = gdStartCost(G, { hw: p.hw === 'own' && !G.own ? gdaiNewHw(G).pop() : p.hw, scale: p.scale }); p.cost = c.fee + c.bud; gdaiRep(G, '↘ 企画「' + p.name + '」を ' + GD_SC[p.scale][0] + '規模に 変更', 'h'); } if (a === 'zqbx') A.queue = A.queue.filter(x => x !== p); }
+    A.ask = null; if (a !== 'zqbw') try { gdaiAutoStart(G); } catch (e) { } else A.waitCash = 1; return { view: 'plan' }; }
+  return { view: 'plan' }; }
+{ const _za = gdzAct; gdzAct = function (G, a) { if (a.startsWith('zq')) return gdaiAct(G, a); return _za.apply(this, arguments); }; }
+const gdaiOpen = G => { try { const A = gdaiG(G); return A.props.filter(p => p.st === 'new').length + A.imp.filter(x => !x.done).length + (A.ask ? 1 : 0); } catch (e) { return 0; } };
+try { window.__gdai = { G: gdaiG, P: gdaiP, propose: gdaiPropose, decide: gdaiDecide, doc: gdaiDoc, talk: gdaiTalk, month: gdaiMonth, auto: gdaiAutoStart, review: gdaiReview, act: gdaiAct, plan: gdaiPlanHTML, item: gdaiItemHTML, imp: gdaiImp, fresh: (n, lv) => { const G = gdNew('テスト社'); for (let i = 0; i < (n || 4); i++) gdAddStaff(G, gdStaff(lv || 2)); return G; }, tick: G => gdTick(G), hire: (G, lv) => { const st = gdStaff(lv || 1); gdAddStaff(G, st); return st; }, save: G => gdSave(G), load: () => gdLoad() }; } catch (e) { }
+/* ==== 第2弾 PHASE 4: デイリーミッション(DECISIONS E5) ====
+   ・判定は 共通の 達成記録(kotoba-act)の 今日の 数だけ。画面を 開いた・移動した だけでは 数えない
+   ・本編 S.daily に 日替わり 4件。報酬は 1件 1回(受け取り済みの しるし)+ 全達成ボーナス 1回
+   ・番外編の 中からは 見るだけ(番外編から 本編の セーブは 書かない)。連続記録は 表示だけ(休んでも 何も 失わない) */
+const DM_POOL = [
+  { id: 'q5', c: '学習', t: 'ことばの 問題に 5問 正解する', k: ['main:q'], n: 5, rw: 20 },
+  { id: 'q12', c: '学習', t: 'ことばの 問題に 12問 正解する', k: ['main:q'], n: 12, rw: 40, need: () => (S.ch || 1) >= 2 },
+  { id: 'a10', c: '学習', t: '問題に 10回 答える(まちがいも かぞえる)', k: ['main:a'], n: 10, rw: 20 },
+  { id: 'kq', c: '学習', t: 'ことばの 出会い(町の 人と 外国語で 会話)を 1回', k: ['main:kq'], n: 1, rw: 30, need: () => { try { return !!KQ[S.ch || 1]; } catch (e) { return false; } } },
+  { id: 'win3', c: '本編', t: '戦いに 3回 勝つ', k: ['main:win'], n: 3, rw: 30 },
+  { id: 'win6', c: '本編', t: '戦いに 6回 勝つ', k: ['main:win'], n: 6, rw: 50, need: () => (S.ch || 1) >= 3 },
+  { id: 'life2', c: 'くらし', t: 'くらしで 2回 何かを する(趣味・外食・手紙・家で ゆっくり など)', k: ['main:life'], n: 2, rw: 25 },
+  { id: 'civm', c: '番外編', t: 'AIクリエーターズ・クエストで ミッションを 1つ クリア', k: ['civ:m'], n: 1, rw: 40, need: () => dmPlayed('civ') },
+  { id: 'civp', c: '番外編', t: 'AIクリエーターズ・クエストの 物語を 1つ すすめる', k: ['civ:prog'], n: 1, rw: 50, need: () => dmPlayed('civ') && dmUnfinished('civ', 10) },
+  { id: 'cym', c: '番外編', t: 'CYBER DEFENDER で 任務を 1つ 完了', k: ['cyber:m'], n: 1, rw: 40, need: () => dmPlayed('cyber') && typeof CY_OPS !== 'undefined' },
+  { id: 'cyq', c: '番外編', t: 'CYBER DEFENDER で 解析の 問題に 5問 正解', k: ['cyber:q'], n: 5, rw: 30, need: () => dmPlayed('cyber') && typeof CY_OPS !== 'undefined' }
+];
+function dmPlayed(id) { for (let s = 0; s < SIDE_SLOTS; s++) { const d = sideLoad(id, s); if (d && (d.prog || 0) >= 1) return true; } return false; }
+function dmUnfinished(id, max) { for (let s = 0; s < SIDE_SLOTS; s++) { const d = sideLoad(id, s); if (d && (d.prog || 0) < max) return true; } return false; }
+function dmRnd(day) { let h = 0; for (const c of day) h = (h * 131 + c.charCodeAt(0)) >>> 0; return () => { h = (h * 1103515245 + 12345) >>> 0; return (h >>> 8) / 16777216; }; }
+function dmPick(day) { const r = dmRnd(day), ok = DM_POOL.filter(m => { try { return !m.need || m.need(); } catch (e) { return false; } }), take = c => { const L = ok.filter(m => m.c === c && !out.includes(m)); return L.length ? L[Math.floor(r() * L.length)] : null; };
+  const out = []; [take('学習'), take('番外編') || take('本編'), take(r() < .5 ? '本編' : 'くらし') || take('本編')].forEach(m => { if (m) out.push(m); });
+  const rest = ok.filter(m => !out.includes(m)); while (out.length < 4 && rest.length) out.push(rest.splice(Math.floor(r() * rest.length), 1)[0]); return out.map(m => m.id); }
+function dmYest(day) { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() - 1); return actDay(d.getTime()); }
+/* 日付が かわって いたら 新しい 日に(前の 日は 履歴へ)。本編でだけ 呼ぶ */
+function dmEnsure() { const D = S.daily && typeof S.daily === 'object' ? S.daily : (S.daily = {}), today = actDay();
+  D.hist = D.hist || []; if (D.day === today && Array.isArray(D.ids)) return D;
+  if (D.day && Array.isArray(D.ids)) { const done = D.ids.filter(id => dmProg(D, id, D.day).ok).length; D.hist.unshift({ d: D.day, done, tot: D.ids.length, got: Object.keys(D.got || {}).length, all: !!D.all }); if (D.hist.length > 30) D.hist.length = 30; }
+  D.day = today; D.ids = dmPick(today); D.got = {}; D.all = 0; save(); return D; }
+function dmProg(D, id, day) { const m = DM_POOL.find(x => x.id === id); if (!m) return { m: null, v: 0, ok: false }; const A = actRead().d[day || D.day] || {}; const v = m.k.reduce((s, k) => s + (A[k] || 0), 0); return { m, v: Math.min(v, m.n), ok: v >= m.n }; }
+function dmStreak(D) { let n = 0, day = dmYest(D.day); const H = {}; (D.hist || []).forEach(h => { H[h.d] = h; }); while (H[day] && H[day].done >= H[day].tot && H[day].tot) { n++; day = dmYest(day); } const today = D.ids && D.ids.every(id => dmProg(D, id).ok); return n + (today ? 1 : 0); }
+function dmSummary() { try { const D = S.daily; if (!D || D.day !== actDay() || !D.ids) return '今日の ミッション'; return '今日 ' + D.ids.filter(id => dmProg(D, id).ok).length + ' / ' + D.ids.length + ' 達成'; } catch (e) { return ''; } }
+async function dmScreen(readonly) {
+  for (;;) { let D = S.daily; if (!readonly) D = dmEnsure(); const today = actDay(), fresh = D && D.day === today && D.ids;
+    if (!fresh) { await waitAct('<h2>📅 デイリーミッション</h2><p class="note">本編の 依頼帳で 開くと、今日の ミッションが 出ます。番外編で できた ことも 本編で 判定されます。</p><button class="btn primary" data-act="back">もどる</button>'); return; }
+    const rows = D.ids.map(id => { const P = dmProg(D, id), m = P.m; if (!m) return ''; const got = D.got[id];
+      return '<div class="lt ' + (P.ok ? 'on' : '') + '"><b>' + (got ? '✅ ' : P.ok ? '🎁 ' : '⬜ ') + esc(m.t) + '</b><small>' + m.c + ' ・ ' + P.v + ' / ' + m.n + ' ・ 報酬 コイン ' + m.rw + (got ? '(受け取りずみ)' : '') + '</small>' + (P.ok && !got && !readonly ? '<button class="btn primary" data-act="g:' + id + '" style="margin-top:4px">受け取る</button>' : '') + '</div>'; }).join('');
+    const allOk = D.ids.every(id => dmProg(D, id).ok), allGot = D.ids.every(id => D.got[id]), st = dmStreak(D), best = Math.max(D.best || 0, st);
+    const hist = (D.hist || []).slice(0, 14).map(h => '<span title="' + h.d + '" style="display:inline-block;width:18px;height:18px;margin:1px;border-radius:4px;background:' + (h.tot && h.done >= h.tot ? '#4ac878' : h.done ? '#c8a84a' : 'rgba(255,255,255,.12)') + '"></span>').reverse().join('');
+    const a = await waitAct('<h2>📅 デイリーミッション</h2><p class="note">' + today.replace(/-/g, '/') + ' ・ 本編・番外編・くらしで 本当に できた ことで 判定します。' + (readonly ? '<br>(番外編の 中では 見るだけ。受け取りは 本編の 依頼帳で)' : '') + '</p><div class="list">' + rows + '</div>' +
+      '<div class="lt ' + (allOk ? 'on' : '') + '"><b>' + (D.all ? '🏆 全達成ボーナス(受け取りずみ)' : allOk ? '🏆 全達成ボーナス ― コイン 60' : '🏆 ぜんぶ 達成すると ボーナス コイン 60') + '</b>' + (allOk && allGot && !D.all && !readonly ? '<button class="btn primary" data-act="all" style="margin-top:4px">受け取る</button>' : allOk && !allGot && !D.all ? '<small>先に 4つの 報酬を 受け取ろう</small>' : '') + '</div>' +
+      '<p class="note">連続で 全達成: ' + st + '日(さいこう ' + best + '日)。休んでも 何も なくなりません。<br>最近 14日: ' + (hist || 'まだ ない') + '</p><button class="btn primary" data-act="back">もどる</button>');
+    if (a === 'back') return;
+    if (readonly) continue;
+    if (a.startsWith('g:')) { const id = a.slice(2), P = dmProg(D, id); if (P.ok && !D.got[id]) { D.got[id] = Date.now(); lvGain('F', P.m.rw, 'デイリー: ' + P.m.t); sfx('ok'); } continue; }
+    if (a === 'all' && !D.all && D.ids.every(id => D.got[id] && dmProg(D, id).ok)) { D.all = Date.now(); D.best = Math.max(D.best || 0, dmStreak(D)); lvGain('F', 60, 'デイリー 全達成'); try { lvMem('デイリーミッションを ぜんぶ 達成(' + today + ')'); } catch (e) { } save(); sfx('lv'); await talk([{ who: '', text: '🏆 今日の ミッションを ぜんぶ 達成! ことばコイン +60' }]); }
+  }
+}
+try { window.__daily = { screen: r => dmScreen(r), ensure: dmEnsure, prog: id => dmProg(S.daily, id), pick: dmPick, POOL: DM_POOL, streak: () => dmStreak(S.daily) }; } catch (e) { }
+/* ==== 第2弾 PHASE 5: CYBER DEFENDER: BLACK PROTOCOL ― EPISODE 01 THE FIRST BREACH(DECISIONS E6) ====
+   ・ログ・パケット・ハッシュ・ファイルは すべて 作りもの(シミュレーション)。本物の マルウェア・本物の 通信は 一切 あつかわない
+   ・IP は 説明用の 範囲(192.0.2.x / 198.51.100.x / 203.0.113.x)、ドメインは .example。会社・人物・組織は 架空
+   ・初期状態(CY_INIT)は 変えない。すすめた 値は リセットしない(足りない 項目だけ 足す) */
+const CY_ALLY = {
+  rei: { n: 'レイ', i: '🧭', r: 'A.E.G.I.S. 第3班 班長', b: '封じ込め' },
+  chloe: { n: 'クロエ', i: '🔬', r: 'フォレンジック担当', b: '証拠' },
+  kai: { n: 'カイ', i: '📡', r: 'ネットワーク担当', b: '追跡' },
+  oracle: { n: 'ORACLE', i: '◈', r: '解析支援AI(作中の 架空の 仕組み)', b: '支援' }
+};
+const CY_FOE = { ghost: { n: 'GHOST', i: '👤', r: 'NULL の 実行役。足あとを 消す 名人' }, phantom: { n: 'PHANTOM', i: '🎭', r: 'NULL の 通信役。見えない 道を つくる' }, cerberus: { n: 'CERBERUS', i: '🐺', r: 'NULL の 番犬。正体 不明' } };
+const CY_FIRST = {
+  trace: { t: '回線を 追う(カイと)', ally: 'kai', br: 'n', line: 'カイ「まずは 相手が どこから 来たか だ。回線の 足あとは うそを つかない」' },
+  evidence: { t: '証拠を 守る(クロエと)', ally: 'chloe', br: 'f', line: 'クロエ「あわてて さわると 証拠が 消える。まず 記録して、写しを とってから」' },
+  contain: { t: '被害を 止める(レイと)', ally: 'rei', br: 'd', line: 'レイ「広がる 前に 止める。調べるのは それからでも おそくない」' }
+};
+const CY_CH = [null,
+  { name: '黒い雨が降る夜', intro: ['ORACLE「深夜 2時14分。NEXUS社 の 認証サーバーで 異常を 検知」', 'レイ「新人、初日から 本番だ。NEXUS社侵入事件 ― 担当は 第3班。きみも 来い」'] },
+  { name: '見えない扉', intro: ['カイ「入口は 1つじゃ なかった。Webの ショップにも 傷あとが ある」', 'ORACLE「同じ 夜、別の 住所から。NULL は 手分けして いる 可能性」'] },
+  { name: '囁くビーコン', intro: ['クロエ「社内の 端末が 1台、夜中に ずっと 誰かと 話してる」', 'カイ「ささやき声みたいな 通信だ。耳を すませよう」'] },
+  { name: '証拠の鎖', intro: ['レイ「NULL を 止めるには 証拠が いる。裁判でも 通じる ように」', 'クロエ「ここからは わたしの 番。鎖の 1つでも 切れたら 証拠に ならない」'] },
+  { name: '防壁の夜明け', intro: ['ORACLE「GHOST の 再侵入を 予測。残り 時間 わずか」', 'レイ「壁を 立てて、手順どおりに 終わらせる。全員 配置に つけ」'] }
+];
+const CY_RANKS = [[1, 'ROOKIE'], [3, 'ANALYST'], [5, 'HUNTER'], [7, 'SENTINEL'], [9, 'GUARDIAN']];
+const CY_SK = {
+  n1: { br: 'n', t: 'パケットの 目', d: '対決で 回線の 攻撃に 強く なる(追跡 +10)', need: null },
+  n2: { br: 'n', t: 'ビーコン探知', d: '任務の ヒント +1', need: 'n1' },
+  n3: { br: 'n', t: '逆探知', d: '対決で 正しい 対応の 追跡 +15', need: 'n2' },
+  f1: { br: 'f', t: 'ハッシュ照合', d: '任務の XP +10%', need: null },
+  f2: { br: 'f', t: '証拠保全の 手順', d: '任務の ヒント +1', need: 'f1' },
+  f3: { br: 'f', t: 'メモリの 声', d: '任務の XP +20%(合計)・秘密ファイルに 気づきやすい', need: 'f2' },
+  d1: { br: 'd', t: 'ファイアウォール', d: '対決で 侵入の 進みが -5', need: null },
+  d2: { br: 'd', t: '隔離', d: '対決で 1回だけ 侵入を -30(隔離コマンド)', need: 'd1' },
+  d3: { br: 'd', t: '自動防御', d: '対決で 侵入の 進みが さらに -5', need: 'd2' }
+};
+const CY_BR = { n: '📡 ネットワーク', f: '🔬 フォレンジック', d: '🛡 防御' };
+const CY_TOOLS = {
+  lens: { t: '🔍 パケットレンズ', d: 'ネットワークの 任務で ヒント +1', cat: 'net', ch: 1 },
+  scope: { t: '📜 ログスコープ', d: 'ログの 任務で ヒント +1', cat: 'log', ch: 1 },
+  scale: { t: '⚖ ハッシュの 秤', d: '証拠の 任務で ヒント +1', cat: 'ev', ch: 3 },
+  box: { t: '📦 隔離ボックス', d: '解析の 任務で ヒント +1・対決で 侵入 -5', cat: 'mal', ch: 4 },
+  gate: { t: '🧱 ゲートキーパー', d: '対決の 追跡 +5', cat: 'def', ch: 5 }
+};
+/* 任務: q = 問題(c[0] が 正解。画面では 順番を まぜる)。art = 作りものの ログなど */
+const CY_OPS = [
+  { id: 'c1a', ch: 1, t: '深夜の 警報', cat: 'log', xp: 50, who: 'oracle', brief: 'NEXUS社 認証サーバーの ログ(作りもの)を 読み、何が 起きたか を つかむ。',
+    art: '2031-06-12 02:14:01 EventID=4625 Account=admin  Src=203.0.113.45 LogonType=10\n2031-06-12 02:14:02 EventID=4625 Account=admin  Src=203.0.113.45 LogonType=10\n2031-06-12 02:14:02 EventID=4625 Account=root   Src=203.0.113.45 LogonType=10\n   …(同じ 送信元から 5分で 1,412件)…\n2031-06-12 02:19:36 EventID=4625 Account=backup Src=203.0.113.45 LogonType=10\n2031-06-12 02:19:37 EventID=4624 Account=backup Src=203.0.113.45 LogonType=10\n2031-06-12 02:21:10 EventID=4624 Account=clerk  Src=10.0.2.15    LogonType=2',
+    terms: ['EventID 4625 = ログオン失敗', 'EventID 4624 = ログオン成功', 'ブルートフォース(総当たり)', 'LogonType 10 = リモートデスクトップ'],
+    q: [{ q: 'EventID 4625 は 何を 表す?', c: ['ログオンの 失敗', 'ログオンの 成功', 'ログオフ', 'パスワードの 変更'], ex: 'Windows の セキュリティログで 4625 は ログオン失敗、4624 は 成功。' },
+      { q: '短い 時間に 同じ 送信元から 失敗が 大量 ― これは どんな 攻撃?', c: ['ブルートフォース(総当たり)', 'SQLインジェクション', 'DNSビーコン', 'のぞき見(ショルダーハック)'], ex: 'パスワードを 次々 ためす 総当たり。失敗の 数と 速さが 手がかり。' },
+      { q: '侵入に 成功した ことを 示す 行は?', c: ['02:19:37 の 4624(backup)', '02:14:01 の 4625(admin)', '02:21:10 の 4624(clerk)', '成功した 行は ない'], ex: '攻撃元 203.0.113.45 からの 4624。clerk は 社内(10.0.2.15)から その場で(LogonType 2)の ふつうの ログオン。' },
+      { q: 'LogonType=10 は どんな ログオン?', c: ['リモートデスクトップ(遠くから 画面を 操作)', 'その場の キーボード', 'ファイル共有への 接続', 'サービスの 起動'], ex: '10 は RemoteInteractive。2 は その場(Interactive)、3 は ネットワーク。' }],
+    secret: { q: '(調査メモ)ログの 時刻を よく 見ると、成功の 1秒前に 試した アカウントは?', c: ['backup', 'admin', 'root', 'clerk'], file: 'NULL メモ #1「backup は 去年から パスワードが 変わって いない」' } },
+  { id: 'c1b', ch: 1, t: '最初の 判断', cat: 'log', xp: 50, who: 'rei', brief: '侵入された 直後の 初動と、ログを 数える 小さな プログラムを 読む。',
+    art: '# auth_count.py(調査用の 小さな スクリプト)\nfails = {}\nfor line in open("auth.log"):\n    if "EventID=4625" in line:\n        ip = line.split("Src=")[1].split()[0]\n        fails[ip] = fails.get(ip, 0) + 1\nfor ip, n in fails.items():\n    if n >= 50:\n        print("ALERT", ip, n)',
+    terms: ['初動対応', 'アカウントの 無効化', '多要素認証', 'ロックアウト'],
+    q: [{ q: 'この Python は 何を する?', c: ['失敗ログオンを 送信元ごとに 数え、50回 以上の 送信元を 知らせる', '成功した ログオンを 消す', '攻撃元に 仕返しの 通信を 送る', 'パスワードを 自動で 変える'], ex: 'fails は 辞書。IP を キーに 回数を 足し、しきい値 50 で ALERT。' },
+      { q: '侵入に 使われた backup アカウント。まず やる ことは?', c: ['アカウントを 止めて パスワードを 変え、ログを 保全する', 'サーバーの 電源を いきなり 抜く', 'ログを 消して きれいに する', '朝まで 様子を 見る'], ex: '入口を ふさぎつつ 証拠は のこす。電源を 抜くと メモリの 証拠が 消える ことが ある。' },
+      { q: '総当たりに いちばん 効く そなえは?', c: ['多要素認証と、失敗が つづいたら 一時的に ロック', 'パスワードを 短く して 覚えやすく', '管理者の 名前を みんなに 知らせる', 'ログを とらない'], ex: 'パスワードが 当たっても 2つめの 要素が ないと 入れない。ロックで 試行回数も へらせる。' }] },
+  { id: 'c2a', ch: 2, t: 'Webの 傷あと', cat: 'log', xp: 55, who: 'kai', brief: 'NEXUS社 の Webショップの アクセスログ(作りもの)を 読む。',
+    art: '198.51.100.77 - - [12/Jun/2031:03:02:11] "GET /shop/item?id=12 HTTP/1.1" 200 5120\n198.51.100.77 - - [12/Jun/2031:03:02:15] "GET /shop/item?id=12\' HTTP/1.1" 500 312\n198.51.100.77 - - [12/Jun/2031:03:02:20] "GET /shop/item?id=12\'+OR+\'1\'=\'1 HTTP/1.1" 200 98211\n198.51.100.77 - - [12/Jun/2031:03:03:02] "GET /shop/item?id=0+UNION+SELECT+user,pass+FROM+members HTTP/1.1" 200 4411\n198.51.100.77 - - [12/Jun/2031:03:03:05] "GET /shop/item?id=12 HTTP/1.1" 200 5120  UA="NULL/ghost-0"',
+    terms: ['SQLインジェクション', 'HTTP ステータス 500', 'UNION SELECT', 'アクセスログ'],
+    q: [{ q: 'この ログの 攻撃は?', c: ['SQLインジェクション', 'ブルートフォース', 'DNSトンネリング', 'フィッシング'], ex: '入力(id)に SQL の 部品を まぜて、データベースへの 命令を 書きかえる 攻撃。' },
+      { q: 'id=12\' で 500(サーバーエラー)に なった のは なぜ?', c: ['入力が そのまま SQL文に 入り、文が こわれた から', 'ショップが 休み だった から', '通信が 暗号化 されて いた から', 'ブラウザが 古い から'], ex: '\' 1文字で エラー = 入力が SQL に 直接 つながって いる しるし。攻撃者は これで 弱点を 見つける。' },
+      { q: '\'1\'=\'1 の 行で 応答が 98211 バイトに ふえた。意味は?', c: ['条件が いつも 真に なり、ほかの 行まで まとめて 返った', 'ショップの 画像が ふえた', '攻撃が 失敗した', '通信が 圧縮された'], ex: 'OR \'1\'=\'1 は つねに 真。WHERE の しぼりこみが 効かなく なる。' }],
+    secret: { q: '(調査メモ)最後の 行に のこった 足あとは?', c: ['UA="NULL/ghost-0"', '200 5120', '/shop/item', '03:03:05'], file: 'NULL メモ #2「GHOST は 名札を わざと のこす。からかって いるのか」' } },
+  { id: 'c2b', ch: 2, t: '扉を しめる', cat: 'mal', xp: 55, who: 'chloe', brief: '弱い コードの 直し方と、流出の あとの 対応を 考える。',
+    art: '# 修正前\nq = "SELECT * FROM item WHERE id = " + request.args["id"]\ncur.execute(q)\n\n# 修正後(プレースホルダ)\ncur.execute("SELECT * FROM item WHERE id = ?", (request.args["id"],))',
+    terms: ['プレースホルダ(パラメータ化クエリ)', 'ソルト付きハッシュ', '流出の 通知'],
+    q: [{ q: '修正後が 安全な 理由は?', c: ['入力を「値」として 渡すので、SQL の 命令として 読まれない', '文字が 短く なった から', 'エラーを 画面に 出さない から', 'id を 数字に 見せかけた から'], ex: 'プレースホルダ(?)に 入る ものは いつも データ。\' や OR が 入っても 命令に ならない。' },
+      { q: 'UNION SELECT user,pass FROM members で ねらわれた ものは?', c: ['会員の ユーザー名と パスワード(の 保存値)', '商品の 値段', 'サーバーの 時計', 'ショップの ロゴ'], ex: 'UNION で 別の 表(members)の 列を 商品の 結果に つなげて ぬすむ。' },
+      { q: 'パスワードの 保存方法として 正しいのは?', c: ['ソルト付きの、計算に 時間が かかる ハッシュで 保存', 'そのまま 文字で 保存', '逆に 読みやすく 1文字ずつ ずらして 保存', '保存せず メールで 送る'], ex: '流出しても 元に もどしにくく する。ソルトで 同じ パスワードでも 別の 値に なる。' },
+      { q: '会員への 対応で 大切なのは?', c: ['事実を 正直に 知らせ、パスワードの 変更を お願いする', 'だまって おく', '会員の アカウントを 全部 消す', '攻撃者に 交渉する'], ex: 'ほかの サービスで 同じ パスワードを 使って いる 人も いる。早めの 連絡が 被害を へらす。' }] },
+  { id: 'c3a', ch: 3, t: 'ささやく 問い合わせ', cat: 'net', xp: 60, who: 'kai', brief: '社内 DNS の 記録(作りもの)から、おかしな 通信を さがす。',
+    art: '03:10:00 query A  k7f2a.cdn-update.example  from 10.0.4.21\n03:11:00 query A  q91xz.cdn-update.example  from 10.0.4.21\n03:12:00 query A  m02pd.cdn-update.example  from 10.0.4.21\n03:12:31 query A  www.nexus-corp.example    from 10.0.4.8\n03:13:00 query A  z8c1v.cdn-update.example  from 10.0.4.21\n03:13:44 query A  mail.nexus-corp.example   from 10.0.3.2\n03:14:00 query A  b5t0q.cdn-update.example  from 10.0.4.21',
+    terms: ['DNS', 'ビーコン(定期的な 呼びかけ)', 'DNSトンネリング', 'C2(指令サーバー)'],
+    q: [{ q: 'いちばん 怪しい 点は?', c: ['ちょうど 60秒ごとに、毎回 ちがう ランダムな 名前を 問い合わせ', 'www を 見に 行った こと', 'mail を 見に 行った こと', '夜中に 通信した こと だけ'], ex: '人は 正確な 間隔で 動かない。きっちり 同じ 間隔 = プログラムの ビーコン。' },
+      { q: '感染が 疑われる 端末は?', c: ['10.0.4.21', '10.0.4.8', '10.0.3.2', 'cdn-update.example'], ex: '問い合わせて いる 側が 社内の 感染端末。cdn-update.example は 相手側。' },
+      { q: 'ランダムに 見える サブドメイン(k7f2a など)に ひそむ 危険は?', c: ['名前の 中に データを うめて 持ち出す(DNSトンネリング)', 'ただの 打ちまちがい', '画像を 速く 読む 工夫', '時計あわせ'], ex: 'DNS は ふさがれにくい ので、名前の 部分に 情報を 入れて こっそり 運ぶ 手口が ある。' },
+      { q: 'まず とる 対策は?', c: ['そのドメインを DNS で 止め、10.0.4.21 を ネットワークから 隔離', '全社の インターネットを 1か月 止める', '10.0.4.8 を 再起動', 'なにも しない'], ex: '相手との 会話を 切り、感染端末を ほかから 切りはなす(封じ込め)。' }] },
+  { id: 'c3b', ch: 3, t: '暗号の 向こう', cat: 'net', xp: 60, who: 'oracle', brief: 'パケットの 記録(作りもの)を 読む。中身は 暗号で 見えない。',
+    art: 'No. Time      Source      Destination  Proto Len  Info\n41  03:20:00  10.0.4.21   192.0.2.66   TCP   74   49822 → 443 [SYN]\n42  03:20:00  192.0.2.66  10.0.4.21    TCP   74   443 → 49822 [SYN, ACK]\n43  03:20:00  10.0.4.21   192.0.2.66   TCP   66   49822 → 443 [ACK]\n44  03:20:01  10.0.4.21   192.0.2.66   TLS   1514 Application Data\n45  03:25:01  10.0.4.21   192.0.2.66   TLS   1514 Application Data\n46  03:30:01  10.0.4.21   192.0.2.66   TLS   1514 Application Data',
+    terms: ['3ウェイハンドシェイク', 'ポート 443 / HTTPS', 'メタデータ', 'TLS'],
+    q: [{ q: '41〜43(SYN → SYN,ACK → ACK)は?', c: ['TCP の 3ウェイハンドシェイク(接続の あいさつ)', 'データの 持ち出し', 'DNS の 問い合わせ', '接続の 切断'], ex: 'TCP は 3回の やりとりで 接続を はじめる。' },
+      { q: '443番 ポートは ふつう 何に 使う?', c: ['HTTPS(暗号化した Web)', 'メール 受信', 'DNS', 'リモートデスクトップ'], ex: '443 は HTTPS。ふつうの Web に まぎれる ため、攻撃者も よく 使う。' },
+      { q: '中身が 暗号で 読めない とき、手がかりに なるのは?', c: ['時刻・間隔・大きさ・相手(メタデータ)', '何も わからない', '画面の 色', 'ケーブルの 長さ'], ex: 'きっちり 5分ごと・同じ 大きさ・同じ 相手 ― 中身が 読めなくても 異常は 見える。' }],
+    secret: { q: '(調査メモ)送信の 間隔は?', c: ['5分ごと', '1分ごと', '1時間ごと', 'ばらばら'], file: 'NULL メモ #3「PHANTOM は 5分の リズムを 好む。音楽家 だった という うわさ」' } },
+  { id: 'c4a', ch: 4, t: '鎖を つなぐ', cat: 'ev', xp: 65, who: 'chloe', brief: '証拠の 記録票と ハッシュ値(作りもの)を 読む。',
+    art: '証拠番号   E-0412\n品目       10.0.4.21 の ディスクイメージ(複製)\n取得者     クロエ(A.E.G.I.S. 第3班)\n取得日時   2031-06-12 05:40\n書込防止   あり\nSHA-256    9f2c4e…a81b07e71a(取得時)\nSHA-256    9f2c4e…a81b07e71a(解析前)\n受け渡し   05:55 クロエ → 証拠ロッカー3(立会: レイ)',
+    terms: ['ハッシュ値(SHA-256)', 'チェーン・オブ・カストディ(証拠の 連鎖)', '書き込み防止', 'ディスクイメージ'],
+    q: [{ q: '取得時と 解析前に ハッシュを とる 理由は?', c: ['中身が 1ビットも 変わって いない ことを 示す ため', 'ファイルを 小さく する ため', '暗号に する ため', 'ウイルスを 消す ため'], ex: '同じ 値なら 同じ 中身。証拠が いじられて いない ことの 証明に なる。' },
+      { q: '解析は 何で 行う?', c: ['原本ではなく 複製(イメージ)で、書き込みを 防いで', '原本を 直接 ひらいて', '感染した 端末の 上で そのまま', '社員の 家の パソコンで'], ex: '原本は さわらず 保管。調べるのは 複製。' },
+      { q: '「だれが いつ 何を だれに 渡したか」を 切れめなく 記録する ことを 何と いう?', c: ['チェーン・オブ・カストディ(証拠の 連鎖)', 'バックアップ', 'ファイアウォール', 'パッチ'], ex: '途中が ぬけると「すりかえ られた かも」と 言われ、証拠の 力が 弱く なる。' },
+      { q: '中身が 1文字だけ 変わったら SHA-256 は?', c: ['まったく ちがう 値に なる', '1文字だけ 変わる', '変わらない', '短く なる'], ex: 'ハッシュは 少しの ちがいで 大きく 変わる。だから 改ざんの 検出に 使える。' }] },
+  { id: 'c4b', ch: 4, t: '眠る 罠', cat: 'mal', xp: 65, who: 'oracle', brief: '見つかった ファイルを「動かさずに」調べる(静的解析)。ファイルは 訓練用の 作りもの。',
+    art: 'file    invoice_0612.pdf.exe  (訓練用の 作りもの・実行できない)\nsize    184,320 bytes\nsha256  3b7d…c90f\nstrings:\n  cdn-update.example\n  Software\\Microsoft\\Windows\\CurrentVersion\\Run\n  schtasks /create /tn "UpdateCheck" /sc minute /mo 60\n  cmd.exe /c whoami\n  -- signed: (なし)',
+    terms: ['静的解析', '二重拡張子', '永続化(Run キー・タスク)', '隔離環境'],
+    q: [{ q: 'ファイル名 invoice_0612.pdf.exe の 危ない 点は?', c: ['文書(.pdf)に 見せかけた 実行ファイル(.exe)', '日付が 入って いる', '英語の 名前', '数字が 多い'], ex: '最後の 拡張子が 本当の 種類。拡張子を かくす 設定だと .pdf に 見えて しまう。' },
+      { q: '…\\CurrentVersion\\Run の 文字列が ある。ねらいは?', c: ['ログオンの たびに 自動で 動く(永続化)', '画面を 明るく する', 'ファイルを 圧縮', '時計を あわせる'], ex: 'Run キーに 登録すると 起動の たびに 実行される。再起動しても いなく ならない ための しかけ。' },
+      { q: 'schtasks /sc minute /mo 60 は?', c: ['60分ごとに 動く 予定タスクを 作る(これも 永続化)', '60秒 待つ', 'タスクを 消す', '60個 コピー'], ex: '予定タスクも よく 使われる 永続化。消し残すと また 動き出す。' },
+      { q: '静的解析とは?', c: ['動かさずに 中身(文字列・ハッシュ・構造)を 調べる こと', '本番の パソコンで 動かして みる こと', 'ネットに 公開して 意見を 聞く こと', 'ファイル名を 変える こと'], ex: '動かして 調べる(動的解析)のは、外に つながらない 隔離環境だけ。本番では 決して 動かさない。' }],
+    secret: { q: '(調査メモ)署名(signed)の 欄は?', c: ['なし(だれが 作ったか 保証が ない)', 'NEXUS社', 'A.E.G.I.S.', 'ORACLE'], file: 'NULL メモ #4「CERBERUS は まだ 動いて いない。番犬は 門の 前で 待つ」' } },
+  { id: 'c5a', ch: 5, t: '壁の 順番', cat: 'net', xp: 70, who: 'kai', brief: 'ファイアウォールの ルール(作りもの)と、遮断を 判定する Go の コードを 読む。',
+    art: '# 上から 順に 判定。最初に 一致した ルールで 決まる\n1 allow tcp any          -> 10.0.1.10:443  (Webサーバー)\n2 allow udp 10.0.0.0/16  -> 10.0.0.53:53   (社内DNS)\n3 deny  ip  any          -> 192.0.2.66\n4 allow ip  10.0.0.0/16  -> any\n5 deny  ip  any          -> any\n\n// Go\nfunc allowed(dst string) bool {\n    for _, bad := range blocklist {\n        if dst == bad {\n            return false\n        }\n    }\n    return true\n}',
+    terms: ['ファイアウォール', 'ルールの 順番(最初に 一致)', 'デフォルト拒否', 'ブロックリスト'],
+    q: [{ q: '10.0.4.21 → 192.0.2.66:443 の 通信は?', c: ['ルール3で 拒否される', 'ルール4で 許可される', 'ルール1で 許可される', 'ルール5まで 判定されない まま 通る'], ex: '上から 見て、最初に 一致するのは 3(宛先 192.0.2.66 は 拒否)。' },
+      { q: 'ルール3を 4の 下に 動かすと?', c: ['4(社内から どこへでも 許可)に 先に 一致して 通って しまう', '何も 変わらない', 'すべて 止まる', 'Webサーバーが 止まる'], ex: 'ファイアウォールは 順番が 命。止めたい ものは 許可より 上に 置く。' },
+      { q: '5 deny ip any -> any の 考え方は?', c: ['明示的に 許した もの 以外は 拒否(デフォルト拒否)', 'すべて 許可', 'ルールの 書きまちがい', 'ログを 消す'], ex: '知らない 通信は 通さない。必要な ものだけ 上で 許す。' },
+      { q: 'Go の allowed() は 何を 返す?', c: ['宛先が blocklist に あれば false(止める)、なければ true', 'いつも true', 'いつも false', 'blocklist を 消す'], ex: 'range で 1つずつ くらべ、一致したら すぐ false を 返す。' }] },
+  { id: 'c5b', ch: 5, t: '手順で 終わらせる', cat: 'def', xp: 70, who: 'rei', brief: 'インシデント対応の 流れ(NIST SP 800-61 の 4段階)で、ここまでの 行動を 整理する。',
+    art: 'インシデント対応の 4段階(NIST SP 800-61 の 考え方)\n  ① 準備\n  ② 検知と 分析\n  ③ 封じ込め・根絶・復旧\n  ④ 事後の 活動(教訓)\n\n今夜の 行動:\n  ・10.0.4.21 を ネットワークから 切りはなした\n  ・Run キーと 予定タスクを 消し、backup の パスワードを 変えた\n  ・バックアップから ショップを もどした\n  ・来週、ふりかえりの 会を ひらく',
+    terms: ['インシデント対応', '封じ込め', '根絶', '復旧', '事後活動(教訓)'],
+    q: [{ q: '端末を ネットワークから 切りはなすのは どの 段階?', c: ['封じ込め', '準備', '事後の 活動', '検知と 分析'], ex: '被害が 広がらない ように 閉じこめる。' },
+      { q: 'Run キーと 予定タスクを 消すのは?', c: ['根絶(原因を 取りのぞく)', '準備', '検知', '事後の 活動'], ex: '入りこんだ しかけを のこさず 取りのぞく。' },
+      { q: '来週の ふりかえりの 会は?', c: ['事後の 活動(教訓を 次の 準備に いかす)', '封じ込め', '検知と 分析', 'いらない'], ex: '同じ ことを くりかえさない ため、何が よかったか・何を 直すか を 記録する。' },
+      { q: '4段階の 正しい 順番は?', c: ['準備 → 検知と分析 → 封じ込め・根絶・復旧 → 事後の 活動', '封じ込め → 準備 → 事後 → 検知', '検知 → 準備 → 復旧 → 封じ込め', '事後 → 封じ込め → 検知 → 準備'], ex: '④の 教訓が ①の 準備に もどる、ぐるっと 回る 流れ。' }] }
+];
+/* 対決(ハイブリッド): 相手の 一手(作りものの ログ)に 正しい 対応を えらぶ。侵入 100% で 撤退(何も 失わない)、追跡 100% で 勝ち */
+const CY_ACT = { lock: '🔐 アカウントを ロック・多要素認証', fw: '🧱 送信元を ファイアウォールで 遮断', iso: '🔌 端末を ネットワークから 隔離', patch: '🩹 弱い コードを 直す(プレースホルダ)', dns: '🚫 ドメインを DNS で 止める', mail: '📨 メールを 隔離し 全員に 注意', hash: '🧾 ハッシュで 同じ ファイルを さがして 削除', bkp: '💾 オフラインの バックアップから もどす', task: '🗑 Run キー・予定タスクを 消す' };
+const CY_BOSS = [
+  { id: 'b1', ch: 3, foe: 'phantom', xp: 80, t: 'PHANTOM ― 5分の リズム', moves: [
+    { log: '[DNS] 60秒ごとに x9a1.cdn-update.example へ 問い合わせ', good: 'dns', ok: 'iso' },
+    { log: '[TLS] 10.0.4.21 → 192.0.2.66:443 が 5分ごと', good: 'fw', ok: 'iso' },
+    { log: '[認証] 203.0.113.45 から 4625 が 1分に 300件', good: 'lock', ok: 'fw' },
+    { log: '[端末] 10.0.4.21 で 知らない プロセスが 動き つづける', good: 'iso', ok: 'hash' },
+    { log: '[メール] 「請求書の ご確認」invoice.pdf.exe 付き が 40通', good: 'mail', ok: 'hash' }] },
+  { id: 'b2', ch: 5, foe: 'ghost', xp: 120, t: 'GHOST ― 消える 足あと', moves: [
+    { log: '[Web] /shop/item?id=0+UNION+SELECT… が また 来た', good: 'patch', ok: 'fw' },
+    { log: '[端末] Run キーに UpdateCheck が もどって いる', good: 'task', ok: 'iso' },
+    { log: '[ファイル] 共有フォルダの ファイルが つぎつぎ 読めない 形に', good: 'iso', ok: 'bkp' },
+    { log: '[復旧] 暗号化された ショップの データ', good: 'bkp', ok: 'hash' },
+    { log: '[DNS] 新しい ドメイン sync-cdn.example へ ビーコン', good: 'dns', ok: 'fw' },
+    { log: '[ファイル] 3b7d…c90f と 同じ ハッシュの ファイルが 別の 端末にも', good: 'hash', ok: 'iso' },
+    { log: '[認証] backup で 4624 ― 古い パスワードが まだ 生きて いた?', good: 'lock', ok: 'fw' }] }
+];
+const CY_STEPS = (() => { const L = []; for (let ch = 1; ch <= 5; ch++) { CY_OPS.filter(o => o.ch === ch).forEach(o => L.push({ k: 'op', o })); CY_BOSS.filter(b => b.ch === ch).forEach(b => L.push({ k: 'boss', b })); } return L; })();
+SIDE_INIT.cyber = (orig => d => { orig(d); const Y = d.cy, add = (k, v) => { if (!(k in Y)) Y[k] = v; };
+  add('sp', 0); add('sk', {}); add('tools', []); add('eq', []); add('done', {}); add('best', {}); add('secrets', []); add('terms', []); add('cnt', { q: 0, miss: 0, win: 0, lose: 0 }); add('ended', 0); add('talk', {}); })(SIDE_INIT.cyber);
+function cyNext(Y) { return CY_STEPS.find(s => !Y.done[s.k === 'op' ? s.o.id : s.b.id]) || null; }
+function cyRankOf(lv) { let r = 'ROOKIE'; CY_RANKS.forEach(([l, n]) => { if (lv >= l) r = n; }); return r; }
+function cyGainXP(Y, n) { Y.xp += n; const ups = []; while (Y.xp >= Y.next) { Y.xp -= Y.next; Y.lv++; Y.sp = (Y.sp || 0) + 1; Y.next = 100 + 50 * (Y.lv - 1); const r = cyRankOf(Y.lv); if (r !== Y.rank) { Y.rank = r; ups.push('ランク ' + r); } ups.push('Lv' + Y.lv); } return ups; }
+function cyHints(Y, o) { let h = 1; if (Y.sk.n2) h++; if (Y.sk.f2) h++; (Y.eq || []).forEach(t => { if (CY_TOOLS[t] && CY_TOOLS[t].cat === o.cat) h++; }); return h; }
+function cyXpMul(Y) { return 1 + (Y.sk.f1 ? .1 : 0) + (Y.sk.f3 ? .1 : 0); }
+function cyMix(n, seed) { const a = [...Array(n).keys()]; let h = seed >>> 0; for (let i = n - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = (h >>> 8) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function cyTerm(txt, cls) { return '<pre style="background:#050b10;border:1px solid #0fa5;border-radius:8px;padding:8px;font:11.5px/1.5 ui-monospace,Menlo,monospace;color:#9fffe0;white-space:pre-wrap;word-break:break-all;max-height:42vh;overflow:auto;margin:6px 0">' + esc(txt) + '</pre>'; }
+function cyWho(k) { const A = CY_ALLY[k] || CY_FOE[k]; return A ? A.i + ' ' + A.n : ''; }
+/* 本編の talk() は ことばノートに 記録する(本編の セーブが 変わる)ので、番外編では 自前の 会話表示 */
+async function cyTalk(lines) { for (const t of lines) { const m = /^([^「]{1,10})「/.exec(t), who = m ? m[1] : '', A = Object.values(CY_ALLY).concat(Object.values(CY_FOE)).find(x => x.n === who); await waitAct('<div class="dlg">' + (who ? '<div class="spk"><div class="who">' + (A ? A.i + ' ' : '') + esc(who) + '</div></div>' : '') + '<p>' + esc(m ? t.slice(who.length) : t) + '</p><button class="btn primary" data-act="n">つぎへ</button></div>'); } }
+/* 1つの 任務。practice = 訓練(もう一度。XP 少なめ・記録だけ 更新) */
+async function cyMission(api, o, practice) { const Y = api.d.cy; let miss = 0, hints = cyHints(Y, o), used = 0;
+  await waitAct('<h2>🛡 任務 ・ ' + esc(o.t) + '</h2><p class="note">第' + o.ch + '章「' + esc(CY_CH[o.ch].name) + '」 ・ 担当 ' + esc(cyWho(o.who)) + (practice ? ' ・ 訓練' : '') + '</p><p>' + esc(o.brief) + '</p>' + cyTerm(o.art) + '<p class="note">⚠ ここの ログ・ファイルは すべて 作りもの。本物の 攻撃コードや マルウェアは あつかいません。</p><button class="btn primary" data-act="n">解析を はじめる</button>');
+  for (let qi = 0; qi < o.q.length; qi++) { const Q = o.q[qi], ord = cyMix(Q.c.length, qi * 7 + o.id.charCodeAt(1) * 31 + miss), cut = new Set();
+    for (;;) { const a = await waitAct('<h2>🛡 ' + esc(o.t) + ' ― ' + (qi + 1) + ' / ' + o.q.length + '</h2>' + cyTerm(o.art) + '<p><b>' + esc(Q.q) + '</b></p><div class="list">' + ord.filter(i => !cut.has(i)).map(i => '<button class="btn" data-act="c:' + i + '">' + esc(Q.c[i]) + '</button>').join('') + '</div>' + (hints - used > 0 && cut.size < Q.c.length - 2 ? '<button class="btn" data-act="hint">💡 ヒント(ちがう 答えを 1つ 消す)のこり ' + (hints - used) + '</button>' : '') + '<button class="btn" data-act="quit">任務を 中断(あとで やりなおせる)</button>');
+      if (a === 'quit') return null;
+      if (a === 'hint') { const w = ord.filter(i => i !== 0 && !cut.has(i)); if (w.length) { cut.add(w[0]); used++; } continue; }
+      const i = +a.slice(2); if (i === 0) { actLog('cyber', 'q'); Y.cnt.q++; sfx('ok'); await waitAct('<h2>✅ 正解</h2><p>' + esc(Q.ex) + '</p><button class="btn primary" data-act="n">つぎへ</button>'); break; }
+      miss++; Y.cnt.miss++; cut.add(i); sfx('ng'); await waitAct('<h2>❌ ちがう</h2><p class="note">「' + esc(Q.c[i]) + '」では ない。もう一度 ログを 見よう。</p><button class="btn primary" data-act="n">もう一度</button>'); } }
+  let sec = null; if (o.secret && !Y.secrets.includes(o.id)) { const S2 = o.secret, ord = cyMix(S2.c.length, o.id.length * 13 + 5);
+    const a = await waitAct('<h2>🗝 気に なる ところが ある…</h2>' + (Y.sk.f3 ? '<p class="note">メモリの 声: 「答えは ログの 中に ある」</p>' : '') + cyTerm(o.art) + '<p><b>' + esc(S2.q) + '</b></p><div class="list">' + ord.map(i => '<button class="btn" data-act="s:' + i + '">' + esc(S2.c[i]) + '</button>').join('') + '</div><button class="btn" data-act="skip">気に しない</button>');
+    if (a === 's:0') { Y.secrets.push(o.id); sec = S2.file; actLog('cyber', 'q'); Y.cnt.q++; } }
+  const rk = miss === 0 ? 'S' : miss <= 2 ? 'A' : miss <= 4 ? 'B' : 'C', mul = { S: 1.5, A: 1.2, B: 1, C: .8 }[rk], first = !Y.done[o.id];
+  const xp = Math.round(o.xp * mul * cyXpMul(Y) * (practice ? .25 : 1)); const ups = cyGainXP(Y, xp);
+  const better = !Y.best[o.id] || 'SABC'.indexOf(rk) < 'SABC'.indexOf(Y.best[o.id]); if (better) Y.best[o.id] = rk;
+  o.terms.forEach(t => { if (!Y.terms.includes(t)) Y.terms.push(t); });
+  let tool = null; if (first) { Y.done[o.id] = Date.now(); api.d.prog = (api.d.prog || 0) + 1; actLog('cyber', 'm'); const tk = Object.keys(CY_TOOLS).find(k => CY_TOOLS[k].ch === o.ch && !Y.tools.includes(k)); if (tk) { Y.tools.push(tk); tool = tk; if ((Y.eq || []).length < 2) Y.eq.push(tk); } }
+  api.save();
+  await waitAct('<h2>📋 任務 完了 ・ ランク ' + rk + '</h2><div class="list"><div class="lt on"><b>' + esc(o.t) + '</b><small>まちがい ' + miss + ' ・ ヒント ' + used + ' ・ XP +' + xp + (better && !first ? ' ・ 自己ベスト 更新' : '') + '</small></div>' + (ups.length ? '<div class="lt on"><b>⬆ ' + esc(ups.join(' ・ ')) + '</b><small>スキルポイント +' + ups.filter(u => /^Lv/.test(u)).length + '</small></div>' : '') + (tool ? '<div class="lt on"><b>🧰 装備を 手に 入れた: ' + esc(CY_TOOLS[tool].t) + '</b><small>' + esc(CY_TOOLS[tool].d) + '</small></div>' : '') + (sec ? '<div class="lt on"><b>🗝 秘密ファイルを 見つけた</b><small>' + esc(sec) + '</small></div>' : '') + '<div class="lt"><b>おぼえた ことば</b><small>' + esc(o.terms.join(' / ')) + '</small></div></div><button class="btn primary" data-act="n">拠点へ</button>');
+  return rk; }
+async function cyBattle(api, b, practice) { const Y = api.d.cy, F = CY_FOE[b.foe]; let inv = 0, tr = 0, turn = 0, isoUsed = false; const log = [];
+  const trBonus = (Y.sk.n3 ? 15 : 0) + ((Y.eq || []).includes('gate') ? 5 : 0), netB = Y.sk.n1 ? 10 : 0, invCut = (Y.sk.d1 ? 5 : 0) + (Y.sk.d3 ? 5 : 0) + ((Y.eq || []).includes('box') ? 5 : 0);
+  await cyTalk([F.n + '「…A.E.G.I.S. の 新人か。' + (b.foe === 'ghost' ? '足あとを 追えた ほめて やる。だが ここまでだ」' : 'リズムを 乱せるかな」'), 'レイ「' + Y.op + '、相手の 一手を 読んで 正しい 対応を えらべ。侵入を 100% に させるな」']);
+  for (;;) { const mv = b.moves[turn % b.moves.length], keys = Object.keys(CY_ACT).filter(k => k !== mv.good && k !== mv.ok), wr = cyMix(keys.length, turn * 17 + b.id.length).slice(0, 2).map(i => keys[i]), opts = [mv.good, mv.ok, ...wr], ord = cyMix(4, turn * 5 + 3);
+    const bar = (v, c) => '<div style="height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden"><div style="width:' + Math.min(100, v) + '%;height:100%;background:' + c + '"></div></div>';
+    const a = await waitAct('<h2>⚔ 対決 ・ ' + esc(b.t) + '</h2><div style="display:flex;gap:8px;align-items:center"><b style="font-size:26px">' + F.i + '</b><div style="flex:1"><small>' + esc(F.n) + ' の 侵入 ' + inv + '%</small>' + bar(inv, '#e24a4a') + '<small>あなたの 追跡 ' + tr + '%</small>' + bar(tr, '#0fa') + '</div></div>' + cyTerm('> ターン ' + (turn + 1) + '\n' + mv.log + (log.length ? '\n\n' + log.slice(-3).join('\n') : '')) + '<p><b>どう 対応する?</b></p><div class="list">' + ord.map(i => '<button class="btn" data-act="a:' + opts[i] + '">' + esc(CY_ACT[opts[i]]) + '</button>').join('') + (Y.sk.d2 && !isoUsed ? '<button class="btn" data-act="iso2">🛡 隔離コマンド(侵入 -30・1回だけ)</button>' : '') + '</div><button class="btn" data-act="run">撤退する(何も 失わない)</button>');
+    if (a === 'run') { Y.cnt.lose++; api.save(); return false; }
+    if (a === 'iso2') { isoUsed = true; inv = Math.max(0, inv - 30); log.push('> 隔離コマンド: 侵入 -30'); continue; }
+    const k = a.slice(2), net = /^\[(DNS|TLS)\]/.test(mv.log);
+    if (k === mv.good) { const g = 25 + trBonus + (net ? netB : 0); tr += g; log.push('> ✅ ' + CY_ACT[k] + ' ― 追跡 +' + g); actLog('cyber', 'q'); Y.cnt.q++; sfx('ok'); }
+    else if (k === mv.ok) { tr += 10; const v = Math.max(0, 10 - invCut); inv += v; log.push('> △ ' + CY_ACT[k] + ' ― 追跡 +10・侵入 +' + v); }
+    else { const v = Math.max(5, 25 - invCut); inv += v; Y.cnt.miss++; log.push('> ❌ ' + CY_ACT[k] + ' では 止まらない ― 侵入 +' + v + '(正しくは「' + CY_ACT[mv.good] + '」)'); sfx('ng'); }
+    turn++;
+    if (tr >= 100) break;
+    if (inv >= 100) { Y.cnt.lose++; api.save(); await waitAct('<h2>⚠ 侵入を 許した</h2><p>' + esc(F.n) + ' に 先を こされた。でも データは のこって いる。拠点で 立て直して もう一度。</p><p class="note">失う ものは ありません。</p><button class="btn primary" data-act="n">拠点へ</button>'); return false; } }
+  Y.cnt.win++; const first = !Y.done[b.id], xp = Math.round(b.xp * (practice ? .25 : 1)), ups = cyGainXP(Y, xp);
+  if (first) { Y.done[b.id] = Date.now(); api.d.prog = (api.d.prog || 0) + 1; actLog('cyber', 'm'); }
+  const rk = turn <= 4 ? 'S' : turn <= 6 ? 'A' : turn <= 8 ? 'B' : 'C'; if (!Y.best[b.id] || 'SABC'.indexOf(rk) < 'SABC'.indexOf(Y.best[b.id])) Y.best[b.id] = rk; api.save();
+  await waitAct('<h2>🏁 追跡 完了 ・ ランク ' + rk + '</h2><p>' + esc(F.n) + ' の 通り道を すべて 特定した。' + (b.foe === 'ghost' ? 'GHOST は 回線を 切って 消えた ― だが NEXUS社の 被害は 止まった。' : 'PHANTOM の 通信は とだえた。') + '</p><div class="lt on"><b>ターン ' + turn + ' ・ XP +' + xp + '</b>' + (ups.length ? '<small>⬆ ' + esc(ups.join(' ・ ')) + '</small>' : '') + '</div><button class="btn primary" data-act="n">拠点へ</button>');
+  return true; }
+async function cyEnding(api) { const Y = api.d.cy, all = Y.secrets.length >= CY_OPS.filter(o => o.secret).length;
+  await cyTalk(['ORACLE「NEXUS社侵入事件 ― 封じ込め・根絶・復旧 完了。報告書を 作成します」', 'クロエ「証拠の 鎖は 1つも 切れて いない。これなら NULL を 追いつめられる」', 'カイ「でも GHOST は まだ どこかに いる。回線の 先は 海の 向こうだ」', 'レイ「' + Y.op + '。初日に しては ― いや、よく やった。今日から きみは 第3班の 正式な 仲間だ」']);
+  if (all) await cyTalk(['ORACLE「秘密ファイル 4つを つなぐと… 1つの 名前が 浮かびます」', 'ORACLE「CERBERUS。NULL の 番犬。門は まだ ひらいて いない」']);
+  Y.ended = Y.ended || Date.now(); api.save();
+  await waitAct('<h2>EPISODE 01 ― THE FIRST BREACH 完</h2><p>NEO-CITY に 朝が 来た。黒い 雨は やんだ。</p><p class="note">EPISODE 02 は じゅんび中です。拠点で 訓練・スキル・ランキング・アーカイブを 楽しめます。' + (all ? '' : '<br>🗝 秘密ファイルを ぜんぶ 見つけると、エンディングに つづきが…') + '</p><button class="btn primary" data-act="n">拠点へ</button>'); }
+async function cyRun(api) { const Y = api.d.cy;
+  if (!Y.firstOp) { const a = await waitAct('<h2>🛡 最初の 作戦</h2>' + cyTerm('> NEXUS社 認証サーバー: 異常な ログオン\n> 第3班 出動。新人オペレーターの 担当を 決めよ') + '<p>はじめの 一手を えらぶ(あとで 変えられません。どれを えらんでも 最後まで 進めます)。</p><div class="list">' + Object.keys(CY_FIRST).map(k => '<button class="btn" data-act="f:' + k + '"><b>' + esc(CY_FIRST[k].t) + '</b><small>' + esc(CY_ALLY[CY_FIRST[k].ally].r) + ' と 組む ・ ' + CY_BR[CY_FIRST[k].br] + ' の スキル +1</small></button>').join('') + '</div><button class="btn" data-act="back">まだ 決めない</button>');
+    if (a === 'back') return; const k = a.slice(2); Y.firstOp = k; const F = CY_FIRST[k], s1 = F.br + '1'; if (!Y.sk[s1]) Y.sk[s1] = 1; api.save();
+    await cyTalk([...CY_CH[1].intro, F.line]); }
+  for (;;) { const st = cyNext(Y); if (!st) { if (!Y.ended) await cyEnding(api); return; }
+    const ch = st.k === 'op' ? st.o.ch : st.b.ch; if (ch > Y.ch) { Y.ch = ch; Y.chName = CY_CH[ch].name; api.save(); await waitAct('<h2>第' + ch + '章「' + esc(CY_CH[ch].name) + '」</h2><p class="note">EPISODE 01 ・ ' + esc(Y.epName) + '</p><button class="btn primary" data-act="n">つづける</button>'); await cyTalk(CY_CH[ch].intro); }
+    const r = st.k === 'op' ? await cyMission(api, st.o) : await cyBattle(api, st.b); if (!r) return;
+    const nx = cyNext(Y); if (!nx) continue; const a = await waitAct('<h2>つぎの 任務へ?</h2><div class="list"><button class="btn primary" data-act="go">▶ つづける ・ ' + esc(nx.k === 'op' ? nx.o.t : '⚔ ' + nx.b.t) + '</button><button class="btn" data-act="back">拠点へ もどる</button></div>'); if (a !== 'go') return; } }
+async function cySkill(api) { const Y = api.d.cy; for (;;) {
+    const a = await waitAct('<h2>🌳 スキルツリー</h2><p class="note">スキルポイント: ' + (Y.sp || 0) + '(レベルが 上がると +1)</p>' + Object.keys(CY_BR).map(br => '<h3 style="margin:8px 0 2px">' + CY_BR[br] + '</h3><div class="list">' + Object.keys(CY_SK).filter(k => CY_SK[k].br === br).map(k => { const s = CY_SK[k], have = Y.sk[k], can = !have && (Y.sp || 0) > 0 && (!s.need || Y.sk[s.need]); return '<div class="lt ' + (have ? 'on' : '') + '"><b>' + (have ? '✅ ' : '') + esc(s.t) + '</b><small>' + esc(s.d) + (s.need && !Y.sk[s.need] ? ' ・ 先に「' + esc(CY_SK[s.need].t) + '」' : '') + '</small>' + (can ? '<button class="btn primary" data-act="k:' + k + '" style="margin-top:4px">おぼえる(1ポイント)</button>' : '') + '</div>'; }).join('') + '</div>').join('') + '<button class="btn primary" data-act="back">もどる</button>');
+    if (a === 'back') return; const k = a.slice(2), s = CY_SK[k]; if (s && !Y.sk[k] && Y.sp > 0 && (!s.need || Y.sk[s.need])) { Y.sk[k] = 1; Y.sp--; api.save(); sfx('ok'); } } }
+async function cyEquip(api) { const Y = api.d.cy; for (;;) {
+    const a = await waitAct('<h2>🧰 装備(2つまで)</h2><div class="list">' + (Y.tools.length ? Y.tools.map(k => { const on = Y.eq.includes(k); return '<button class="btn ' + (on ? 'primary' : '') + '" data-act="e:' + k + '"><b>' + (on ? '✅ ' : '') + esc(CY_TOOLS[k].t) + '</b><small>' + esc(CY_TOOLS[k].d) + '</small></button>'; }).join('') : '<div class="lt"><b>まだ ない</b><small>任務を 完了すると 手に 入る</small></div>') + '</div><button class="btn primary" data-act="back">もどる</button>');
+    if (a === 'back') return; const k = a.slice(2); if (Y.eq.includes(k)) Y.eq = Y.eq.filter(x => x !== k); else if (Y.eq.length < 2) Y.eq.push(k); else { Y.eq.shift(); Y.eq.push(k); } api.save(); } }
+const CY_TALK = {
+  rei: ['「初日で 逃げ出す 新人も いる。きみは 残った。それで 十分だ」', '「Webの 扉は 小さな すきまから 開く。1文字の \' を あなどるな」', '「ささやきは 止めれば 終わりじゃ ない。どこへ 話して いたか を 追え」', '「証拠は クロエに まかせろ。あいつの 鎖は 切れない」', '「手順は 退屈だ。だが 手順が 人を 守る」'],
+  chloe: ['「原本には さわらない。これだけは 約束して」', '「ハッシュは 指紋みたいな もの。1ビット ちがえば 別人」', '「暗号で 中身が 見えなくても、時間と 大きさは うそを つかない」', '「記録票の 空欄は、裁判で 穴に なる」', '「ふりかえりの 会、新人の 意見も ちゃんと 書くからね」'],
+  kai: ['「回線は 道。道には かならず 足あとが のこる」', '「500エラーは 扉の きしむ 音。攻撃者は それを 聞いて いる」', '「60秒 きっかり。機械は 正直だよ」', '「ルールの 順番 1つで 壁は 穴に なる」', '「GHOST の 回線、海の 向こうで 切れてた。…また 会うな」'],
+  oracle: ['「解析支援を 開始。わたしは 判断しません。判断するのは あなたです」', '「入力は 値として あつかう。これは 人間にも 言える 原則です」', '「規則的な 通信を 検出。ビーコンの 可能性 87%」', '「静的解析を 推奨。実行は 隔離環境のみ」', '「EPISODE 01 の 記録を 保存。あなたの 成長曲線は 良好です」']
+};
+async function cyHQ(api) { const Y = api.d.cy; for (;;) {
+    const a = await waitAct('<h2>🏢 拠点 ― A.E.G.I.S. 第3班</h2><p class="note">仲間と 話す(章ごとに 話が 変わる)</p><div class="list">' + Object.keys(CY_ALLY).map(k => '<button class="btn" data-act="t:' + k + '"><b>' + CY_ALLY[k].i + ' ' + esc(CY_ALLY[k].n) + '</b><small>' + esc(CY_ALLY[k].r) + (Y.firstOp && CY_FIRST[Y.firstOp].ally === k ? ' ・ 最初の 相棒' : '') + '</small></button>').join('') + '</div><h3 style="margin:8px 0 2px">NULL ファイル</h3><div class="list">' + Object.keys(CY_FOE).map(k => { const seen = k === 'cerberus' ? Y.ended && Y.secrets.length >= 4 : CY_BOSS.some(b => b.foe === k && Y.done[b.id]) || (k === 'ghost' && Y.done.c2a); return '<div class="lt ' + (seen ? 'on' : '') + '"><b>' + (seen ? CY_FOE[k].i + ' ' + esc(CY_FOE[k].n) : '??? ') + '</b><small>' + (seen ? esc(CY_FOE[k].r) : 'まだ わからない') + '</small></div>'; }).join('') + '</div><button class="btn primary" data-act="back">もどる</button>');
+    if (a === 'back') return; const k = a.slice(2), L = CY_TALK[k]; Y.talk[k] = (Y.talk[k] || 0) + 1; api.save(); await cyTalk([CY_ALLY[k].n + L[Math.min(L.length - 1, Math.max(0, (Y.ended ? 5 : Y.ch) - 1))]]); } }
+async function cyRankScr(api) { const Y = api.d.cy, pt = r => ({ S: 100, A: 80, B: 60, C: 40 }[r] || 0), ids = [...CY_OPS.map(o => o.id), ...CY_BOSS.map(b => b.id)], mine = ids.reduce((s, id) => s + pt(Y.best[id]), 0);
+  const npc = [['ナイトオウル', 1020], ['ミント', 940], ['ブラックソルト', 860], ['ルーキー・ジン', 520], ['ポテト', 300]], all = [...npc, [Y.op + '(あなた)', mine]].sort((x, y) => y[1] - x[1]);
+  await waitAct('<h2>🏆 作戦ランキング</h2><p class="note">任務ごとの 自己ベスト(S 100 / A 80 / B 60 / C 40)の 合計。A.E.G.I.S. の 同期(架空)と くらべる。</p><div class="list">' + all.map((r, i) => '<div class="lt ' + (/あなた/.test(r[0]) ? 'on' : '') + '"><b>' + (i + 1) + '位 ' + esc(r[0]) + '</b><small>' + r[1] + ' 点</small></div>').join('') + '</div><h3 style="margin:8px 0 2px">任務の 記録</h3><div class="list">' + CY_STEPS.map(s => { const id = s.k === 'op' ? s.o.id : s.b.id; return '<div class="lt ' + (Y.best[id] ? 'on' : '') + '"><b>' + (Y.best[id] || '―') + ' ・ ' + esc(s.k === 'op' ? s.o.t : '⚔ ' + s.b.t) + '</b><small>第' + (s.k === 'op' ? s.o.ch : s.b.ch) + '章</small></div>'; }).join('') + '</div><button class="btn primary" data-act="back">もどる</button>'); }
+async function cyArchive(api) { const Y = api.d.cy;
+  await waitAct('<h2>🗄 アーカイブ</h2><h3 style="margin:6px 0 2px">おぼえた ことば(' + Y.terms.length + ')</h3><div class="list">' + (Y.terms.map(t => '<div class="lt on"><b>' + esc(t) + '</b></div>').join('') || '<div class="lt"><b>まだ ない</b></div>') + '</div><h3 style="margin:6px 0 2px">🗝 秘密ファイル(' + Y.secrets.length + ' / ' + CY_OPS.filter(o => o.secret).length + ')</h3><div class="list">' + CY_OPS.filter(o => o.secret).map(o => '<div class="lt ' + (Y.secrets.includes(o.id) ? 'on' : '') + '"><b>' + (Y.secrets.includes(o.id) ? esc(o.secret.file) : '??? (第' + o.ch + '章の どこか)') + '</b></div>').join('') + '</div><h3 style="margin:6px 0 2px">安全の 約束</h3><p class="note">この 物語の ログ・パケット・ファイルは すべて 作りものです。本物の マルウェアを 調べる ときは、ネットに つながらない 隔離環境で、許可を 受けた 人が 行います。他人の システムを 勝手に 調べたり 攻撃したり するのは 法律で 禁止されて います。</p><button class="btn primary" data-act="back">もどる</button>'); }
+async function cyTrain(api) { const Y = api.d.cy; for (;;) { const L = CY_STEPS.filter(s => Y.done[s.k === 'op' ? s.o.id : s.b.id]);
+    const a = await waitAct('<h2>🎯 訓練室</h2><p class="note">クリアした 任務を もう一度(XP は 4分の1・自己ベストは 更新できる)</p><div class="list">' + (L.map((s, i) => '<button class="btn" data-act="r:' + i + '"><b>' + esc(s.k === 'op' ? s.o.t : '⚔ ' + s.b.t) + '</b><small>自己ベスト ' + (Y.best[s.k === 'op' ? s.o.id : s.b.id] || '―') + '</small></button>').join('') || '<div class="lt"><b>まだ ない</b></div>') + '</div><button class="btn primary" data-act="back">もどる</button>');
+    if (a === 'back') return; const s = L[+a.slice(2)]; if (s) { if (s.k === 'op') await cyMission(api, s.o, true); else await cyBattle(api, s.b, true); } } }
+cyHub = async function (api) { const Y = api.d.cy;
+  for (;;) { const row = (k, v) => '<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(0,255,170,.15);padding:3px 0"><span style="opacity:.7">' + k + '</span><b>' + esc(String(v)) + '</b></div>', nx = cyNext(Y);
+    const a = await waitAct('<h2>🛡 CYBER DEFENDER: BLACK PROTOCOL</h2><div style="background:#050b10;border:1px solid #0fa;border-radius:8px;padding:10px;font:13px/1.6 ui-monospace,Menlo,monospace;color:#9fffe0"><div style="color:#0fa">&gt; A.E.G.I.S. TERMINAL ― NEO-CITY 2031</div>' + row('EPISODE 0' + Y.ep, Y.epName) + row('第' + Y.ch + '章', '「' + Y.chName + '」') + row('OPERATOR', Y.op) + row('LEVEL', 'Lv' + Y.lv + ' ' + Y.rank) + row('XP', Y.xp + ' / ' + Y.next) + row('CASE', Y.case) + row('最初の 作戦', Y.firstOp ? CY_FIRST[Y.firstOp] ? CY_FIRST[Y.firstOp].t : Y.firstOp : '未決定') + row('任務', Object.keys(Y.done).length + ' / ' + CY_STEPS.length) + '</div>' +
+      '<div class="list"><button class="btn primary" data-act="op"><b>' + (Y.firstOp ? nx ? '▶ 任務へ ・ ' + esc(nx.k === 'op' ? nx.o.t : '⚔ ' + nx.b.t) : '📼 エンディングを 見る' : '▶ 最初の 作戦を 決める') + '</b></button><button class="btn" data-act="hq">🏢 拠点(仲間・NULL ファイル)</button><button class="btn" data-act="sk">🌳 スキル' + (Y.sp ? '(ポイント ' + Y.sp + ')' : '') + '</button><button class="btn" data-act="eq">🧰 装備</button><button class="btn" data-act="tr">🎯 訓練室</button><button class="btn" data-act="rk">🏆 ランキング</button><button class="btn" data-act="ar">🗄 アーカイブ(ことば・秘密ファイル・安全の 約束)</button><button class="btn" data-act="book">📖 依頼帳(本編・ほかの 番外編へ)</button></div><button class="btn" data-act="back">番外編の 一覧へ</button>');
+    if (a === 'back') return; if (a === 'book') { if (await sideBook(api)) return; continue; }
+    if (a === 'op') { if (!nx && Y.firstOp) { await cyEnding(api); continue; } await cyRun(api); }
+    if (a === 'hq') await cyHQ(api); if (a === 'sk') await cySkill(api); if (a === 'eq') await cyEquip(api); if (a === 'rk') await cyRankScr(api); if (a === 'ar') await cyArchive(api); if (a === 'tr') await cyTrain(api); } };
+sideRegister('cyber', cyHub);
+{ const L = SIDE_LIST.find(x => x.id === 'cyber'); if (L) delete L.wip; }
+try { window.__cy = { OPS: CY_OPS, BOSS: CY_BOSS, STEPS: CY_STEPS, next: cyNext, xp: cyGainXP, rank: cyRankOf, ACT: CY_ACT, SK: CY_SK }; } catch (e) { }
 try { window.__py = { run: pyRun, norm: pyNorm, M: CV_M, build: cvBuild, slots: cvSlots, envOf: cvEnv }; } catch (e) { }
 /* テスト用(tests/smoke.cjs): セーブの 確認・状態の 参照 */
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
@@ -26536,8 +27362,8 @@ async function supdBook() { for (;;) { const U = (SUPD.d && SUPD.d.updates) || [
   if (a === 'back') return; const u = U.find(x => 'u:' + x.id === a); if (u) await supdPlay(u); } }
 window.__supd = { book: () => supdBook(), d: () => SUPD.d };
 { const _qb = questBook; questBook = async function () { for (;;) { const nNew = Object.keys(CQ).filter(cqHave).filter(id => { const st = cqState(id), s = CQ[id].steps[st.s]; return s && (!st.on || st.n >= s[2].n); }).length;
-  const a = await waitAct('<h2>依頼帳</h2><div class="list">' + (SUPD.d && SUPD.d.updates && SUPD.d.updates.length ? '<button class="btn primary" data-act="upd">📰 アップデートの 物語(' + SUPD.d.updates.length + ')</button>' : '') + '<button class="btn primary" data-act="town">町の 人の 依頼</button>' + (window.__travelLeft ? '<button class="btn primary" data-act="resume">▶ 前回の つづき: ' + esc((SIDE_LIST.find(L => L.id === window.__travelLeft.id) || {}).t || '') + (window.__travelLeft.slot != null ? ' スロット ' + (window.__travelLeft.slot + 1) : '') + '<small>前回は 番外編の とちゅうで 終わりました。データは 保存されて います</small></button>' : '') + '<button class="btn primary" data-act="side">📚 番外編<small>AIクリエーターズ・クエスト(再起動)・CYBER DEFENDER ― 本編と べつの 物語・セーブも べつ</small></button><button class="btn" data-act="act">📊 きょうの きろく</button><button class="btn primary" data-act="cq">なかまの 物語(サブクエスト)' + (nNew ? ' <small>' + nNew + '件 すすめられる</small>' : '') + '</button>' + ((S.allies || []).length ? '<button class="btn" data-act="al">🤝 ともだちに なった ボス(' + S.allies.length + ')</button>' : '') + ((S.branches || []).length ? '<button class="btn" data-act="br">📜 あなたが 選んだ 物語(分岐 ' + S.branches.length + ')</button>' : '') + '</div><button class="btn" data-act="back">もどる</button>');
-  if (a === 'back') return; if (a === 'act') await actScreen(); if (a === 'resume') { const t = window.__travelLeft; window.__travelLeft = null; if (t) { const nx = t.slot != null && sideLoad(t.id, t.slot) ? await sideRun(t.id, t.slot) : t.id; if (nx) await sideSlots(nx); } } if (a === 'side') await sideMenu(); if (a === 'upd') await supdBook(); if (a === 'town') await _qb(); if (a === 'cq') await cqBook(); if (a === 'br') await waitAct('<h2>📜 あなたが 選んだ 物語</h2><div class="list">' + S.branches.slice().reverse().map(x => '<div class="lt on"><b>第' + x.ch + '章 ・ ' + x.s.replace(/[<>&]/g, '') + '</b><small>' + x.sit.replace(/[<>&]/g, '') + ' → 「' + x.t.replace(/[<>&]/g, '') + '」</small></div>').join('') + '</div><button class="btn primary" data-act="n">もどる</button>'); if (a === 'al') await waitAct('<h2>🤝 ともだちに なった ボス</h2><div class="list">' + S.allies.map(x => '<div class="lt on"><b>' + x.n + '</b><small>第' + x.ch + '章 ・ 「' + x.t + '」</small></div>').join('') + '</div><button class="btn primary" data-act="n">もどる</button>'); } }; }
+  const a = await waitAct('<h2>依頼帳</h2><div class="list">' + (SUPD.d && SUPD.d.updates && SUPD.d.updates.length ? '<button class="btn primary" data-act="upd">📰 アップデートの 物語(' + SUPD.d.updates.length + ')</button>' : '') + '<button class="btn primary" data-act="town">町の 人の 依頼</button>' + (window.__travelLeft ? '<button class="btn primary" data-act="resume">▶ 前回の つづき: ' + esc((SIDE_LIST.find(L => L.id === window.__travelLeft.id) || {}).t || '') + (window.__travelLeft.slot != null ? ' スロット ' + (window.__travelLeft.slot + 1) : '') + '<small>前回は 番外編の とちゅうで 終わりました。データは 保存されて います</small></button>' : '') + '<button class="btn primary" data-act="side">📚 番外編<small>AIクリエーターズ・クエスト(再起動)・CYBER DEFENDER ― 本編と べつの 物語・セーブも べつ</small></button><button class="btn primary" data-act="daily">📅 デイリーミッション<small>' + dmSummary() + '</small></button><button class="btn" data-act="act">📊 きょうの きろく</button><button class="btn primary" data-act="cq">なかまの 物語(サブクエスト)' + (nNew ? ' <small>' + nNew + '件 すすめられる</small>' : '') + '</button>' + ((S.allies || []).length ? '<button class="btn" data-act="al">🤝 ともだちに なった ボス(' + S.allies.length + ')</button>' : '') + ((S.branches || []).length ? '<button class="btn" data-act="br">📜 あなたが 選んだ 物語(分岐 ' + S.branches.length + ')</button>' : '') + '</div><button class="btn" data-act="back">もどる</button>');
+  if (a === 'back') return; if (a === 'act') await actScreen(); if (a === 'daily') await dmScreen(false); if (a === 'resume') { const t = window.__travelLeft; window.__travelLeft = null; if (t) { const nx = t.slot != null && sideLoad(t.id, t.slot) ? await sideRun(t.id, t.slot) : t.id; if (nx) await sideSlots(nx); } } if (a === 'side') await sideMenu(); if (a === 'upd') await supdBook(); if (a === 'town') await _qb(); if (a === 'cq') await cqBook(); if (a === 'br') await waitAct('<h2>📜 あなたが 選んだ 物語</h2><div class="list">' + S.branches.slice().reverse().map(x => '<div class="lt on"><b>第' + x.ch + '章 ・ ' + x.s.replace(/[<>&]/g, '') + '</b><small>' + x.sit.replace(/[<>&]/g, '') + ' → 「' + x.t.replace(/[<>&]/g, '') + '」</small></div>').join('') + '</div><button class="btn primary" data-act="n">もどる</button>'); if (a === 'al') await waitAct('<h2>🤝 ともだちに なった ボス</h2><div class="list">' + S.allies.map(x => '<div class="lt on"><b>' + x.n + '</b><small>第' + x.ch + '章 ・ 「' + x.t + '」</small></div>').join('') + '</div><button class="btn primary" data-act="n">もどる</button>'); } }; }
 /* ---- V120: 優勝デッキの デッキレシピ(全カード)/ 自分の 場を 見やすく ---- */
 function cgRecipeHTML(g, x, esc) {
   const cnt = {}; (x.main || []).forEach(id => { cnt[id] = (cnt[id] || 0) + 1; }); const ex = {}; (x.extra || []).forEach(id => { ex[id] = (ex[id] || 0) + 1; });
