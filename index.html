@@ -25393,78 +25393,101 @@ function pyRun(src, opt) {
   try { block(0, lines.length, lines.length ? lines[0].ind : 0); if (lines.length && lines[0].ind) throw new PyErr('IndentationError', '1行目は 字下げ しない', lines[0].k); return { out: outOf(), err: null, env }; }
   catch (e) { if (e === sig.brk || e === sig.cont) e = new PyErr('SyntaxError', 'break / continue は ループの 中だけ', 0); return { out: outOf(), err: e instanceof PyErr ? { kind: e.kind, msg: e.message, line: e.line } : { kind: 'Error', msg: String(e && e.message), line: 0 }, env }; }
 }
-/* ---- コードを 書く 画面(スマホ用の 記号ボタンつき) ---- */
-function rbEditor(code, outHTML) { const K = [['print(', 'print('], ['"', '"'], ['(', '('], [')', ')'], [':', ':'], ['=', ' = '], ['+', ' + '], ['for', 'for i in range('], ['␣4', '    '], ['↵', '\n']];
-  return '<textarea id="pyed" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" style="width:100%;box-sizing:border-box;min-height:120px;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#0b1020;color:#e8f0ff;border:1px solid #6a7bd8;border-radius:8px;padding:8px">' + esc(code) + '</textarea>' + (outHTML || '') + '<div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">' + K.map(([a, b]) => '<button class="btn" data-ins="' + esc(b) + '" style="flex:none;min-width:44px;min-height:40px;padding:4px 8px;font:14px ui-monospace,monospace">' + esc(a) + '</button>').join('') + '</div>'; }
-function rbEdWire() { const ta = document.getElementById('pyed'); if (!ta) return; document.querySelectorAll('[data-ins]').forEach(b => { b.onclick = e => { e.stopPropagation(); const v = b.dataset.ins, s = ta.selectionStart, en = ta.selectionEnd; ta.value = ta.value.slice(0, s) + v + ta.value.slice(en); ta.selectionStart = ta.selectionEnd = s + v.length; ta.focus(); }; }); }
+/* ---- 出力の 表示・行の 比較 ---- */
 function rbOut(r) { if (!r) return ''; return '<div style="margin:6px 0;padding:8px;border-radius:8px;background:#000a;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + (r.out.length ? esc(r.out.join('\n')) : '<span style="opacity:.5">(何も 出ない)</span>') + (r.err ? '\n<span style="color:#ff8a8a">⚠ ' + esc(r.err.kind) + (r.err.line ? '(' + r.err.line + '行目)' : '') + ': ' + esc(r.err.msg) + '</span>' : '') + '</div>'; }
 const rbSame = (a, b) => a.length === b.length && a.every((x, i) => x.trim() === b[i]);
-async function rbSandbox() { let code = 'name = "ルル"\nprint("こんにちは", name)', last = null;
-  for (;;) { const pr = waitAct('<h2>🐍 端末(自由に 書く)</h2><p class="note">好きな プログラムを 書いて 動かせる(print・変数・計算・文字列・for / range・if / elif / else・while・len・str・int)。</p>' + rbEditor(code, rbOut(last)) + '<div class="list"><button class="btn primary" data-act="run">▶ 実行</button><button class="btn" data-act="back">もどる</button></div>'); rbEdWire(); const a = await pr; const ta = document.getElementById('pyed'); if (ta) code = ta.value; if (a === 'back') return; last = pyRun(code); } }
-/* ==== PHASE 5: 番外編「再起動 ― ゼロからの 文明再建」第1話「目覚め」(D16 改)====
-   文明が 止まった 世界で、放棄された 基地を 1つずつ 復旧して いく。プログラミングは 復旧の 手段そのもの。
-   探偵(ログを コードで しらべて 犯人を 推理)・諜報(傍受した 無線を コードで 解読)も 再建に むすびつける。
-   ミッション = 目的 + 条件 → 自分で コードを 書く(空の エディタ)→ 条件ごとに 判定 → 施設が 復旧 */
+/* ==== PHASE 5: 番外編「再起動 ― ゼロからの 文明再建」第1話「目覚め」(D16・D17)====
+   文明が 止まった 世界で、放棄された 基地を 1つずつ 復旧する。プログラミングは 復旧の 手段そのもの。
+   探偵(ログを コードで しらべて 推理)・諜報(傍受した 無線を コードで 解読)も 再建に むすびつける。
+   コードは **すべての 欄を 選択肢から えらんで** 組み立てる(D17。キーボード入力なし)。まちがいの 選択肢は よく ある まちがい(大文字・" " わすれ・文字の 数字・range の はじまり など)
+   絵: 場面(side_bg)・人物(side_ch)は data/asset_specs.json → fal.ai(Game art ワークフロー)。絵が なくても 動く */
 const CV_FAC = { term: '🖥 端末', power: '⚡ 電力', water: '💧 浄水', sec: '🛡 警備', comms: '📡 通信' };
 const CV_LOGS = ['01:40 ID-03 DOOR OPEN', '02:05 ID-05 WATER CHECK', '02:31 ID-07 GEN OFF', '02:32 ID-07 DOOR OPEN', '03:10 ID-03 LIGHT OFF', '04:55 ID-07 GEN ON', '05:20 ID-05 DOOR CLOSE'];
 const CV_ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ ', CV_RADIO = 'DRONES AT NORTH GATE', CV_CODE = [...CV_RADIO].map(c => CV_ABC.indexOf(c));
+const CV_WHO = { 'ノア': 'noa', 'リン': 'rin', 'ゴウ': 'gou', '整備ロボ': 'robo' }, CV_NAME = { noa: '基地AI ノア', rin: '偵察係 リン', gou: '浄水係 ゴウ', robo: '整備ロボ ID-03' };
 const CV_M = [
-  { id: 'term', fac: 'term', t: '端末の 復旧', intro: ['…ピ。非常用 電源で 最小限 起動。', 'わたしは 基地の 管理 AI、ノア。この 端末は 画面に 文字を 出す ところから 直す 必要が ある。'],
+  { id: 'term', fac: 'term', bg: 'term', t: '端末の 復旧', intro: [['noa', '…ピ。非常用 電源で 最小限 起動。'], ['noa', 'わたしは 基地の 管理 AI、ノア。この 端末は 画面に 文字を 出す ところから 直す 必要が ある。']],
     task: '次の 3つの メッセージを、Python で 表示する プログラムを 考えて みよう。', show: ['SURVIVOR IDENTIFIED', 'BASE SYSTEM ACTIVATED', 'NEW MISSION AVAILABLE'],
-    cond: [['print() を 使用する こと。', (c) => /\bprint\s*\(/.test(c)], ['3つの メッセージを 別々の 行に 表示する こと。', (c, r) => rbSame(r.out, ['SURVIVOR IDENTIFIED', 'BASE SYSTEM ACTIVATED', 'NEW MISSION AVAILABLE'])], ['自分で コードを 書いて みる こと。', (c) => c.replace(/#.*$/gm, '').trim().length > 0]],
-    hint: ['print("SURVIVOR IDENTIFIED") の ように、1行に 1つずつ print を 書く。', '英語の 大文字・スペースも そのまま 同じに する。3行 書けば OK。'], done: '端末が 起動した。画面に 文字が 出る ように なった。' },
-  { id: 'power', fac: 'power', t: '電力の 復旧', intro: ['電力が 足りない。バッテリーに 40、ソーラーパネルに 35 の 電力が のこって いる。', '2つを 合わせて 基地に 送ろう。'],
-    task: 'バッテリーと ソーラーの 電力を 変数に 入れ、合計を 表示する プログラムを 書こう。', show: ['POWER: 75'],
-    cond: [['変数 battery に 40、solar に 35 を 入れる こと。', (c, r) => r.env.battery === 40 && r.env.solar === 35], ['合計は 計算で 出す こと(75 を そのまま 書かない)。', (c) => /battery\s*\+\s*solar|solar\s*\+\s*battery/.test(c) && !/\b75\b/.test(c)], ['POWER: 75 と 表示する こと。', (c, r) => rbSame(r.out, ['POWER: 75'])]],
-    hint: ['battery = 40 と 書くと、battery と いう 名前の はこに 40 が 入る。', 'print("POWER:", battery + solar) の ように カンマで つなぐと、間に スペースが 1つ 入る。'], done: '発電機に 電力が もどった。基地の 照明が つく。' },
-  { id: 'water', fac: 'water', t: '浄水装置の 起動', intro: ['浄水装置は フィルターを 1番から 5番まで 順に 点検しないと 動かない。', '同じ 命令を 5回 書くのは たいへん。くりかえしを 使おう。'],
-    task: 'FILTER 1 OK から FILTER 5 OK まで、5行 表示する プログラムを 書こう。', show: ['FILTER 1 OK', 'FILTER 2 OK', 'FILTER 3 OK', 'FILTER 4 OK', 'FILTER 5 OK'],
-    cond: [['for 文を 使う こと。', (c) => /^\s*for\s+\w+\s+in\b/m.test(c)], ['print は 1つだけ 書く こと(くりかえしで 5回 出す)。', (c) => (c.match(/\bprint\s*\(/g) || []).length === 1], ['FILTER 1 OK 〜 FILTER 5 OK を 順に 表示する こと。', (c, r) => rbSame(r.out, ['FILTER 1 OK', 'FILTER 2 OK', 'FILTER 3 OK', 'FILTER 4 OK', 'FILTER 5 OK'])]],
-    hint: ['for i in range(1, 6): で i が 1, 2, 3, 4, 5 に なる(6 の 手前で 止まる)。', 'for i in range(1, 6):\n    print("FILTER", i, "OK")  ← 2行目は スペース 4つ'], done: 'きれいな 水が 出た。生きのびる ための 水が 手に 入った。' },
-  { id: 'sec', fac: 'sec', t: '事件 ― 夜中に 止まった 発電機', env: { logs: CV_LOGS }, intro: ['警告。昨夜 発電機が 一時 停止した。故障では ない。だれかが 止めた。', '入退室の きろくは リスト logs に 入って いる。発電機(GEN)に 関わる 行だけを 取り出そう。'],
-    task: 'リスト logs から "GEN" を ふくむ 行だけを 表示する プログラムを 書こう(logs は もう 用意して ある)。', show: CV_LOGS.filter(x => x.includes('GEN')), pre: 'logs = [\n' + CV_LOGS.map(x => '  "' + x + '"').join(',\n') + '\n]  ← 用意ずみ',
-    cond: [['for 文で logs を 1行ずつ 見る こと。', (c) => /for\s+\w+\s+in\s+logs/.test(c)], ['if と in で "GEN" を さがす こと。', (c) => /if\s+["']GEN["']\s+in\s+\w+/.test(c)], ['GEN の 行だけ を 表示する こと。', (c, r) => rbSame(r.out, CV_LOGS.filter(x => x.includes('GEN')))]],
-    hint: ['for line in logs: で 1行ずつ line に 入る。', 'if "GEN" in line: で line に GEN が ふくまれるか しらべられる。その 下で print(line)(字下げ 8つ)。'], done: '発電機の きろくが しぼりこめた。' },
-  { id: 'comms', fac: 'comms', t: '傍受した 無線の 解読', env: { abc: CV_ABC, code: CV_CODE }, intro: ['外から 無線が 入って いる。数字だけが ならんだ 暗号だ。', 'リン いわく、数字は 文字表 abc の 番号(0 が A、26 が スペース)。'],
-    task: 'リスト code の 番号を 文字表 abc で 文字に もどし、1行で 表示しよう(abc と code は 用意ずみ)。', show: ['(解読すると わかる)'], pre: 'abc = "' + CV_ABC + '"\ncode = [' + CV_CODE.join(', ') + ']  ← 用意ずみ',
-    cond: [['for 文で code を 1つずつ 見る こと。', (c) => /for\s+\w+\s+in\s+code/.test(c)], ['abc[番号] で 文字に もどす こと。', (c) => /abc\s*\[\s*\w+\s*\]/.test(c)], ['1行に つなげて 表示する こと(print の end="" を 使う)。', (c, r) => rbSame(r.out, [CV_RADIO])]],
-    hint: ['abc[3] は "D"。番号で 文字表の 何番目かを 取り出せる。', 'for n in code:\n    print(abc[n], end="")  ← end="" で 改行しないで つづける'], done: '無線が 読めた。' }
+    tpl: ['{p1}({m1})', '{p2}({m2})', '{p3}({m3})'], opt: { p: ['print', 'Print', 'show'], m: ['"SURVIVOR IDENTIFIED"', '"BASE SYSTEM ACTIVATED"', '"NEW MISSION AVAILABLE"', 'SURVIVOR IDENTIFIED'] },
+    ans: { p1: 'print', p2: 'print', p3: 'print', m1: '"SURVIVOR IDENTIFIED"', m2: '"BASE SYSTEM ACTIVATED"', m3: '"NEW MISSION AVAILABLE"' },
+    cond: [['print() を 使用する こと。', (c) => /\bprint\s*\(/.test(c)], ['3つの メッセージを 別々の 行に 表示する こと。', (c, r) => rbSame(r.out, ['SURVIVOR IDENTIFIED', 'BASE SYSTEM ACTIVATED', 'NEW MISSION AVAILABLE'])], ['すべての 欄を 自分で えらぶ こと。', (c, r, f) => f]],
+    hint: ['命令は ぜんぶ 小文字の print。Print では 動かない。', '文字は " " で かこむ。かこまないと 名前(変数)だと 思われて しまう。'], done: '端末が 起動した。画面に 文字が 出る ように なった。' },
+  { id: 'power', fac: 'power', bg: 'power', t: '電力の 復旧', intro: [['noa', '電力が 足りない。バッテリーに 40、ソーラーパネルに 35 の 電力が のこって いる。'], ['noa', '2つを 合わせて 基地に 送ろう。']],
+    task: 'バッテリーと ソーラーの 電力を 変数に 入れ、合計を 表示する プログラムを 組み立てよう。', show: ['POWER: 75'],
+    tpl: ['battery = {a}', 'solar = {b}', 'total = {c}', 'print({d}, {e})'], opt: { a: ['40', '35', '"40"', '75'], b: ['35', '40', '"35"', '75'], c: ['battery + solar', 'battery - solar', '75', '"battery + solar"'], d: ['"POWER:"', 'POWER:', '"total"'], e: ['total', '"total"', 'battery'] },
+    ans: { a: '40', b: '35', c: 'battery + solar', d: '"POWER:"', e: 'total' },
+    cond: [['変数 battery に 40、solar に 35 を 入れる こと。', (c, r) => r.env.battery === 40 && r.env.solar === 35], ['合計は 計算で 出す こと(75 を そのまま 書かない)。', (c) => /total = (battery \+ solar|solar \+ battery)$/m.test(c)], ['POWER: 75 と 表示する こと。', (c, r) => rbSame(r.out, ['POWER: 75'])]],
+    hint: ['"40" の ように " " で かこむと 数では なく 文字に なる。文字と 数は 足せない。', 'print("POWER:", total) の ように カンマで つなぐと 間に スペースが 1つ 入る。'], done: '発電機に 電力が もどった。基地の 照明が つく。' },
+  { id: 'water', fac: 'water', bg: 'water', t: '浄水装置の 起動', intro: [['gou', 'おお、明かりが ついたか。わしは 浄水係の ゴウ。'], ['gou', '浄水装置は フィルターを 1番から 5番まで 順に 点検せんと 動かん。同じ 命令を 5回 書くのは たいへんじゃ。']],
+    task: 'くりかえしを 使って、FILTER 1 OK から FILTER 5 OK まで 表示する プログラムを 組み立てよう。', show: ['FILTER 1 OK', 'FILTER 2 OK', 'FILTER 3 OK', 'FILTER 4 OK', 'FILTER 5 OK'],
+    tpl: ['{a} i in {b}:', '    print({c}, {d}, {e})'], opt: { a: ['for', 'if', 'while'], b: ['range(1, 6)', 'range(5)', 'range(1, 5)'], c: ['"FILTER"', 'FILTER', '"i"'], d: ['i', '"i"', '1'], e: ['"OK"', 'OK', '"NG"'] },
+    ans: { a: 'for', b: 'range(1, 6)', c: '"FILTER"', d: 'i', e: '"OK"' },
+    cond: [['for 文で くりかえす こと。', (c) => /^for i in /m.test(c)], ['番号は 変数 i で 変える こと。', (c) => /print\("FILTER", i,/.test(c)], ['FILTER 1 OK 〜 FILTER 5 OK を 順に 表示する こと。', (c, r) => rbSame(r.out, ['FILTER 1 OK', 'FILTER 2 OK', 'FILTER 3 OK', 'FILTER 4 OK', 'FILTER 5 OK'])]],
+    hint: ['range(5) は 0, 1, 2, 3, 4。range(1, 5) は 1〜4(5 の 手前で 止まる)。', '"i" と かこむと 文字の i が 出る。かこまない i は 1, 2, 3… と 変わる 変数。'], done: 'きれいな 水が 出た。生きのびる ための 水が 手に 入った。' },
+  { id: 'sec', fac: 'sec', bg: 'night', t: '事件 ― 夜中に 止まった 発電機', env: { logs: CV_LOGS }, intro: [['noa', '警告。昨夜 発電機が 一時 停止した。故障では ない。だれかが 止めた。'], ['noa', '入退室の きろくは リスト logs に 入って いる。発電機(GEN)に 関わる 行だけを 取り出そう。']],
+    task: 'リスト logs から "GEN" を ふくむ 行だけを 表示する プログラムを 組み立てよう(logs は 用意ずみ)。', show: CV_LOGS.filter(x => x.includes('GEN')), pre: 'logs = [\n' + CV_LOGS.map(x => '  "' + x + '"').join(',\n') + '\n]',
+    tpl: ['for {a} in {b}:', '    if {c} in {d}:', '        print({e})'], opt: { a: ['line', 'logs', '"GEN"'], b: ['logs', 'line', '"GEN"'], c: ['"GEN"', 'GEN', '"DOOR"'], d: ['line', 'logs', '"GEN"'], e: ['line', 'logs', '"GEN"'] },
+    ans: { a: 'line', b: 'logs', c: '"GEN"', d: 'line', e: 'line' },
+    cond: [['for 文で logs を 1行ずつ 見る こと。', (c) => /^for line in logs:/m.test(c)], ['if と in で "GEN" を さがす こと。', (c) => /if "GEN" in line:/.test(c)], ['GEN の 行だけ を 表示する こと。', (c, r) => rbSame(r.out, CV_LOGS.filter(x => x.includes('GEN')))]],
+    hint: ['for line in logs: で logs の 行が 1つずつ line に 入る。', 'if "GEN" in line: で line に GEN が ふくまれるか しらべられる。print(line) で その 行を 出す。'], done: '発電機の きろくが しぼりこめた。' },
+  { id: 'comms', fac: 'comms', bg: 'radio', t: '傍受した 無線の 解読', env: { abc: CV_ABC, code: CV_CODE }, intro: [['noa', '外から 無線が 入って いる。数字だけが ならんだ 暗号だ。'], ['rin', '数字は 文字表 abc の 番号だと 思う。0 が A、1 が B… 26 が スペース。']],
+    task: 'リスト code の 番号を 文字表 abc で 文字に もどし、1行で 表示する プログラムを 組み立てよう(abc と code は 用意ずみ)。', show: ['(解読すると わかる)'], pre: 'abc = "' + CV_ABC + '"\ncode = [' + CV_CODE.join(', ') + ']',
+    tpl: ['for n in {a}:', '    print({b}, end={c})'], opt: { a: ['code', 'abc', 'range(5)'], b: ['abc[n]', 'code[n]', 'n'], c: ['""', '"\\n"', '" "'] },
+    ans: { a: 'code', b: 'abc[n]', c: '""' },
+    cond: [['for 文で code を 1つずつ 見る こと。', (c) => /^for n in code:/m.test(c)], ['abc[番号] で 文字に もどす こと。', (c) => /print\(abc\[n\]/.test(c)], ['1行に つなげて 表示する こと。', (c, r) => rbSame(r.out, [CV_RADIO])]],
+    hint: ['abc[3] は "D"。abc[番号] で 文字表の その 番号の 文字が 取り出せる。', 'end="" に すると print の あとで 改行しない。" " に すると 文字の 間に スペースが 入って しまう。'], done: '無線が 読めた。' }
 ];
+const cvSlotOpts = (M, k) => M.opt[k] || M.opt[k.replace(/\d+$/, '')] || [];
+const cvSlots = M => M.tpl.join('\n').match(/\{(\w+)\}/g).map(x => x.slice(1, -1));
+function cvBuild(M, pick) { return M.tpl.map(l => l.replace(/\{(\w+)\}/g, (_, k) => pick[k] || '')).join('\n'); }
+function cvShuf(L, seed) { let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0; return L.map((x, i) => [x, ((h + i * 2654435761) >>> 0) % 997]).sort((a, b) => a[1] - b[1]).map(x => x[0]); }
+function cvImg(g, k, st) { try { const u = typeof artUrl === 'function' && artUrl(g, k); return u ? '<img src="' + u + '" alt="" style="' + (st || 'width:100%;max-height:190px;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px') + '">' : ''; } catch (e) { return ''; } }
+/* 絵つきの 会話(場面の 絵 + 話す 人の 顔) */
+async function cvTalk(lines, bg) { for (const [w, t] of lines) { const pt = w ? cvImg('side_ch', w, 'width:64px;height:64px;border-radius:50%;background:#fff2;flex:none;object-fit:cover') : '';
+  await waitAct((bg ? cvImg('side_bg', bg) : '') + '<div class="dlg"><div style="display:flex;gap:8px;align-items:center">' + pt + (w ? '<b>' + esc(CV_NAME[w] || w) + '</b>' : '') + '</div><p>' + esc(t) + '</p><button class="btn primary" data-act="n">つぎ</button></div>'); } }
 function cvState(d) { d.cv = d.cv || { st: 0, m: 0, stars: {}, fac: [], det: {}, spy: {} }; return d.cv; }
+function cvHubBg(C) { const n = C.fac.length; return n >= 5 ? 'hub2' : n >= 2 ? 'hub1' : 'hub0'; }
 function cvBase(C) { const all = Object.keys(CV_FAC), n = C.fac.length; return '<div class="dlg" style="font-size:14px"><b>🏗 基地の 再建 ' + Math.round(n / all.length * 100) + '%</b><div style="height:8px;border-radius:4px;background:#0006;margin:4px 0"><div style="height:8px;border-radius:4px;background:#5bd28a;width:' + Math.round(n / all.length * 100) + '%"></div></div>' + all.map(k => (C.fac.includes(k) ? '' : '<span style="opacity:.35">') + CV_FAC[k] + (C.fac.includes(k) ? ' ✓' : '</span>')).join(' ・ ') + '</div>'; }
-async function cvMission(api, C, M) {
-  const who = '基地AI ノア'; let code = '# ここに コードを 書こう\n', last = null, res = null, miss = 0, hint = 0;
-  if (M.intro && !C['i' + M.id]) { await talk(M.intro.map(t => ({ who: M.id === 'comms' ? (t.startsWith('リン') ? '偵察係 リン' : who) : who, text: t }))); C['i' + M.id] = 1; api.save(); }
+/* ミッション: コードの 欄を 1つずつ タップ → 選択肢から えらぶ → ▶ 実行して 判定 */
+async function cvMission(api, C, M, replay) {
+  let pick = {}, cur = null, last = null, res = null, miss = 0, hint = 0; const S = cvSlots(M);
+  if (!replay && M.intro && !C['i' + M.id]) { await cvTalk(M.intro, M.bg); C['i' + M.id] = 1; api.save(); }
+  cur = S[0];
   for (;;) {
+    const filled = S.every(k => pick[k]);
     const condHTML = '<div class="dlg" style="font-size:14px"><b>条件</b><ul style="margin:4px 0;padding-left:20px">' + M.cond.map(([t], i) => '<li>' + esc(t) + (res ? (res[i] ? ' <b style="color:#5bd28a">✓</b>' : ' <b style="color:#ff8a8a">✗</b>') : '') + '</li>').join('') + '</ul></div>';
-    const pr = waitAct('<h2>📟 ミッション: ' + esc(M.t) + '</h2><p>' + esc(M.task) + '</p><pre style="padding:8px;border-radius:8px;background:#0b1020;color:#9fe8b0;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(M.show.join('\n')) + '</pre>' + (M.pre ? '<details><summary style="cursor:pointer">用意ずみの データ</summary><pre style="padding:6px;border-radius:8px;background:#0b1020;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap">' + esc(M.pre) + '</pre></details>' : '') + condHTML + rbEditor(code, rbOut(last)) + '<div class="list"><button class="btn primary" data-act="run">▶ 実行して 判定</button><button class="btn" data-act="hint">💡 ヒント(' + (hint + 1) + ')</button><button class="btn" data-act="out">いったん 基地へ もどる</button></div>');
-    rbEdWire(); const a = await pr; const ta = document.getElementById('pyed'); if (ta) code = ta.value;
+    const codeHTML = '<div style="padding:8px;border-radius:8px;background:#0b1020;font:15px/2.1 ui-monospace,Menlo,monospace;white-space:pre;overflow-x:auto">' + M.tpl.map(l => l.split(/(\{\w+\})/).map(seg => { const m = seg.match(/^\{(\w+)\}$/); if (!m) return esc(seg); const k = m[1], v = pick[k]; return '<button data-act="s:' + k + '" style="font:inherit;line-height:1.3;min-height:36px;min-width:44px;padding:2px 8px;margin:1px;border-radius:6px;border:2px solid ' + (cur === k ? '#ffd166' : '#6a7bd8') + ';background:' + (v ? '#1d2a55' : '#2a2140') + ';color:' + (v ? '#e8f0ff' : '#ffd166') + '">' + (v ? esc(v) : '?') + '</button>'; }).join('')).join('\n') + '</div>';
+    const optHTML = cur ? '<p class="note" style="margin:6px 0 2px">' + (S.indexOf(cur) + 1) + 'つめの 欄に 入れる ものを えらぶ:</p><div style="display:flex;flex-wrap:wrap;gap:6px">' + cvShuf(cvSlotOpts(M, cur), M.id + cur).map(o => '<button class="btn" data-act="o:' + esc(o) + '" style="flex:none;min-height:44px;font:15px ui-monospace,Menlo,monospace">' + esc(o) + '</button>').join('') + '</div>' : '';
+    const a = await waitAct(cvImg('side_bg', M.bg, 'width:100%;max-height:150px;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px') + '<h2>📟 ミッション: ' + esc(M.t) + '</h2><p>' + esc(M.task) + '</p><pre style="padding:8px;border-radius:8px;background:#0b1020;color:#9fe8b0;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(M.show.join('\n')) + '</pre>' + (M.pre ? '<details><summary style="cursor:pointer">用意ずみの データ</summary><pre style="padding:6px;border-radius:8px;background:#0b1020;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap">' + esc(M.pre) + '</pre></details>' : '') + condHTML + codeHTML + optHTML + rbOut(last) + '<div class="list"><button class="btn primary" data-act="run"' + (filled ? '' : ' disabled') + '>▶ 実行して 判定' + (filled ? '' : '(欄を ぜんぶ うめる)') + '</button><button class="btn" data-act="hint">💡 ヒント(' + (hint + 1) + ')</button><button class="btn" data-act="out">いったん 基地へ もどる</button></div>');
     if (a === 'out') return false;
-    if (a === 'hint') { await talk([{ who, text: M.hint[Math.min(hint, M.hint.length - 1)] }]); hint++; continue; }
-    last = pyRun(code, { env: M.env }); res = M.cond.map(([, f]) => { try { return !last.err && !!f(code, last); } catch (e) { return false; } });
-    if (res.every(Boolean)) break; miss++;
+    if (a.startsWith('s:')) { cur = a.slice(2); continue; }
+    if (a.startsWith('o:')) { pick[cur] = a.slice(2); last = null; res = null; const nx = S.slice(S.indexOf(cur) + 1).concat(S).find(k => !pick[k]); cur = nx || null; continue; }
+    if (a === 'hint') { await cvTalk([[M.id === 'water' ? 'gou' : 'noa', M.hint[Math.min(hint, M.hint.length - 1)]]]); hint++; continue; }
+    const code = cvBuild(M, pick); last = pyRun(code, { env: M.env }); res = M.cond.map(([, f]) => { try { return !last.err && !!f(code, last, filled); } catch (e) { return false; } });
+    if (res.every(Boolean)) break; miss++; cur = null;
   }
-  const star = !miss && !hint; C.stars[M.id] = Math.max(C.stars[M.id] || 0, star ? 1 : 0); if (M.fac && !C.fac.includes(M.fac) && M.id !== 'sec' && M.id !== 'comms') C.fac.push(M.fac); C.m++; api.save();
-  await waitAct('<h2>✅ ミッション 完了: ' + esc(M.t) + '</h2>' + rbOut(last) + '<p>' + esc(M.done) + (star ? ' ★(ヒントなし・1回で 成功)' : '') + '</p><button class="btn primary" data-act="n">つぎへ</button>');
+  const star = !miss && !hint; C.stars[M.id] = Math.max(C.stars[M.id] || 0, star ? 1 : 0);
+  if (!replay) { if (M.fac && !C.fac.includes(M.fac) && M.id !== 'sec' && M.id !== 'comms') C.fac.push(M.fac); C.m++; } api.save();
+  await waitAct(cvImg('side_bg', M.bg) + '<h2>✅ ミッション 完了: ' + esc(M.t) + '</h2>' + rbOut(last) + '<p>' + esc(M.done) + (star ? ' ★(ヒントなし・1回で 成功)' : '') + '</p><button class="btn primary" data-act="n">つぎへ</button>');
   return true;
 }
 async function cvStep(api, C) {
-  const d = api.d, T = (who, L) => talk(L.map(t => ({ who, text: t }))), N = '基地AI ノア';
-  if (C.st === 0) { await T('', ['…目を さますと、つめたい 床の 上だった。', 'ここは 文明が 止まって から 何年も たった 世界。電気も 水も 通信も 止まった まま。', '目の 前に、ほこりを かぶった 古い 端末が ある。']); C.st = 1; d.prog = 1; d.log.push('目覚め: 放棄された 基地で 目を さました'); api.save(); return true; }
+  const d = api.d;
+  if (C.st === 0) { await cvTalk([['', '…目を さますと、つめたい 床の 上だった。'], ['', 'ここは 文明が 止まって から 何年も たった 世界。電気も 水も 通信も 止まった まま。'], ['', '目の 前に、ほこりを かぶった 古い 端末が ある。']], 'wake'); C.st = 1; d.prog = 1; d.log.push('目覚め: 放棄された 基地で 目を さました'); api.save(); return true; }
   if (C.st === 1) { while (C.m < 3) { if (!(await cvMission(api, C, CV_M[C.m]))) return false; }
-    await T(N, ['端末・電力・浄水が 復旧。この 基地で 生きのびられる。', '…生存者 反応 あり。']); await T('偵察係 リン', ['あなたも 生きのこり? わたしは リン。となりの 区画で かくれて いた。', 'ここを 直して くれたの? …ありがとう。']); C.st = 2; api.save(); return true; }
+    await cvTalk([['noa', '端末・電力・浄水が 復旧。この 基地で 生きのびられる。'], ['noa', '…生存者 反応 あり。'], ['rin', 'あなたも 生きのこり? わたしは リン。となりの 区画で かくれて いた。'], ['rin', 'ここを 直して くれたの? …ありがとう。']], cvHubBg(C)); C.st = 2; api.save(); return true; }
   if (C.st === 2) { if (C.m < 4 && !(await cvMission(api, C, CV_M[3]))) return false;
-    for (;;) { const a = await waitAct('<h2>🔍 推理 ― 発電機を 止めたのは?</h2>' + rbOut({ out: CV_LOGS.filter(x => x.includes('GEN')), err: null }) + '<p class="note">ID-03 は ノアの 整備ロボ、ID-05 は 浄水係の 老人 ゴウ、ID-07 は 偵察係の リン。</p><div class="list"><button class="btn" data-act="w3">ID-03 整備ロボ</button><button class="btn" data-act="w5">ID-05 ゴウ</button><button class="btn" data-act="w7">ID-07 リン</button></div>');
-      if (a === 'w7') break; await T(N, ['GEN の 行を もう一度 見て。OFF と ON を した ID は どれ?']); }
-    const why = await waitAct('<h2>🔍 リンに 話を 聞く</h2><div class="dlg"><p>「…わたしが 止めた。でも こわしたかった わけじゃ ない。」</p></div><p class="note">リンが 発電機を 止めた 理由は?(ログも 思い出して)</p><div class="list"><button class="btn" data-act="hide">明かりを 消して、外から 基地を 見えなく したかった</button><button class="btn" data-act="steal">電気を ひとりじめ したかった</button></div>');
+    const card = (k, id) => '<button class="btn" data-act="w' + k + '" style="display:flex;align-items:center;gap:8px">' + cvImg('side_ch', id, 'width:52px;height:52px;border-radius:50%;background:#fff2;flex:none') + '<span>' + esc(CV_NAME[id]) + '</span></button>';
+    for (;;) { const a = await waitAct(cvImg('side_bg', 'night') + '<h2>🔍 推理 ― 発電機を 止めたのは?</h2>' + rbOut({ out: CV_LOGS.filter(x => x.includes('GEN')), err: null }) + '<p class="note">ID-03 は 整備ロボ、ID-05 は 浄水係の ゴウ、ID-07 は 偵察係の リン。</p><div class="list">' + card(3, 'robo') + card(5, 'gou') + card(7, 'rin') + '</div>');
+      if (a === 'w7') break; await cvTalk([['noa', 'GEN の 行を もう一度 見て。OFF と ON を した ID は どれ?']]); }
+    const why = await waitAct(cvImg('side_ch', 'rin', 'width:96px;height:96px;border-radius:50%;background:#fff2;display:block;margin:0 auto 6px') + '<h2>🔍 リンに 話を 聞く</h2><div class="dlg"><p>「…わたしが 止めた。でも こわしたかった わけじゃ ない。」</p></div><p class="note">リンが 発電機を 止めた 理由は?</p><div class="list"><button class="btn" data-act="hide">明かりを 消して、外から 基地を 見えなく したかった</button><button class="btn" data-act="steal">電気を ひとりじめ したかった</button></div>');
     C.det = { who: 'ID-07', why }; C.fac.push('sec');
-    await T('偵察係 リン', [why === 'hide' ? 'そう。夜に 外で 光る ものが 飛んでいた。基地の 明かりを 見られたく なかったの。' : 'ちがう…。夜に 外で 光る ものが 飛んで いたの。明かりを 見られたく なかった。', '次からは 相談する。ごめんなさい。']);
-    await T(N, ['警備システムを 更新。夜間の 照明は 外から 見えない ように 制御する。']); C.st = 3; d.log.push('事件: 発電機を 止めたのは リン(外の 光る 飛行物から 基地を かくす ため)'); api.save(); return true; }
+    await cvTalk([['rin', why === 'hide' ? 'そう。夜に 外で 光る ものが 飛んでいた。基地の 明かりを 見られたく なかったの。' : 'ちがう…。夜に 外で 光る ものが 飛んで いたの。明かりを 見られたく なかった。'], ['rin', '次からは 相談する。ごめんなさい。'], ['noa', '警備システムを 更新。夜間の 照明は 外から 見えない ように 制御する。']], 'night'); C.st = 3; d.log.push('事件: 発電機を 止めたのは リン(外の 光る 飛行物から 基地を かくす ため)'); api.save(); return true; }
   if (C.st === 3) { if (C.m < 5 && !(await cvMission(api, C, CV_M[4]))) return false;
-    await T('偵察係 リン', ['DRONES AT NORTH GATE… 北の ゲートに ドローン?', 'この 無線、だれかが ドローンを 動かして いる 合図だ。昨夜 飛んで いたのは これだ。']); C.fac.push('comms');
-    const c = await waitAct('<h2>🕶 そなえる</h2>' + cvBase(C) + '<p class="note">相手は まだ この 基地に 人が いる ことを 知らない。1つ えらぶ(第2話に つながる)。</p><div class="list"><button class="btn" data-act="watch">🛡 北ゲートの 警備を かため、ドローンを 見はる</button><button class="btn" data-act="fake">📡 ニセの 無線を 送って 相手を まどわせる</button><button class="btn" data-act="trace">🔍 無線の 発信元を さかのぼって 相手を しらべる</button></div>');
+    await cvTalk([['rin', 'DRONES AT NORTH GATE… 北の ゲートに ドローン?'], ['rin', 'この 無線、だれかが ドローンを 動かして いる 合図だ。昨夜 飛んで いたのは これだ。']], 'gate'); C.fac.push('comms');
+    const c = await waitAct(cvImg('side_bg', 'gate') + '<h2>🕶 そなえる</h2>' + cvBase(C) + '<p class="note">相手は まだ この 基地に 人が いる ことを 知らない。1つ えらぶ(第2話に つながる)。</p><div class="list"><button class="btn" data-act="watch">🛡 北ゲートの 警備を かため、ドローンを 見はる</button><button class="btn" data-act="fake">📡 ニセの 無線を 送って 相手を まどわせる</button><button class="btn" data-act="trace">🔍 無線の 発信元を さかのぼって 相手を しらべる</button></div>');
     C.spy.plan = c; C.st = 4; d.prog = Math.max(d.prog || 0, 2); d.log.push('第1話 完了(作戦: ' + c + ')'); api.save();
-    await waitAct('<h2>🎉 第1話「目覚め」 クリア</h2>' + cvBase(C) + '<p>ミッションの ★ ' + Object.values(C.stars).filter(Boolean).length + ' / ' + CV_M.length + '</p><p class="note">第2話は じゅんび中。えらんだ 作戦は この スロットに きろく された。</p><button class="btn primary" data-act="n">基地へ</button>');
+    await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🎉 第1話「目覚め」 クリア</h2>' + cvBase(C) + '<p>ミッションの ★ ' + Object.values(C.stars).filter(Boolean).length + ' / ' + CV_M.length + '</p><p class="note">第2話は じゅんび中。えらんだ 作戦は この スロットに きろく された。</p><button class="btn primary" data-act="n">基地へ</button>');
     return true; }
   return false;
 }
@@ -25472,14 +25495,15 @@ async function cvMain(api) {
   const C = cvState(api.d);
   for (;;) {
     const done = C.st >= 4, now = ['目覚め', '基地の 復旧(端末・電力・浄水)', '事件 ― 止まった 発電機', '傍受した 無線'][C.st] || '';
-    const a = await waitAct('<h2>🛰 再起動 ― ゼロからの 文明再建</h2><p class="note">第1話「目覚め」' + (done ? ' ― クリア' : ' ― いま: ' + now) + '</p>' + cvBase(C) + '<div class="list">' + (done ? '' : '<button class="btn primary" data-act="go">▶ 物語を すすめる</button>') + (C.m > 0 ? '<button class="btn" data-act="sand">🖥 端末で 自由に プログラムを 書く</button>' : '') + '<button class="btn" data-act="log">📒 きろく</button><button class="btn primary" data-act="back">本編へ もどる</button></div>');
-    if (a === 'back') return; if (a === 'sand') { await rbSandbox(); continue; }
+    const a = await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🛰 再起動 ― ゼロからの 文明再建</h2><p class="note">第1話「目覚め」' + (done ? ' ― クリア' : ' ― いま: ' + now) + '</p>' + cvBase(C) + '<div class="list">' + (done ? '' : '<button class="btn primary" data-act="go">▶ 物語を すすめる</button>') + (C.m > 0 ? '<button class="btn" data-act="rep">🔁 クリアした ミッションに もう一度 挑戦(★を ねらう)</button>' : '') + '<button class="btn" data-act="log">📒 きろく</button><button class="btn primary" data-act="back">本編へ もどる</button></div>');
+    if (a === 'back') return;
+    if (a === 'rep') { const r = await waitAct('<h2>🔁 ミッションに もう一度 挑戦</h2><div class="list">' + CV_M.slice(0, C.m).map((M, i) => '<button class="btn" data-act="m' + i + '">' + esc(M.t) + (C.stars[M.id] ? ' ★' : '') + '</button>').join('') + '<button class="btn primary" data-act="back">もどる</button></div>'); if (r !== 'back') await cvMission(api, C, CV_M[+r.slice(1)], true); continue; }
     if (a === 'log') { await waitAct('<h2>📒 きろく</h2><div class="list">' + (api.d.log.length ? api.d.log.map(x => '<div class="lt on">' + esc(x) + '</div>').join('') : '<p>まだ ない</p>') + '<div class="lt on">ミッション ★ ' + Object.values(C.stars).filter(Boolean).length + ' / ' + CV_M.length + '</div></div><button class="btn primary" data-act="n">もどる</button>'); continue; }
     if (a === 'go') { while (await cvStep(api, C)) { if (C.st >= 4) break; } }
   }
 }
 sideRegister('civ', cvMain);
-try { window.__py = { run: pyRun, norm: pyNorm, M: CV_M }; } catch (e) { }
+try { window.__py = { run: pyRun, norm: pyNorm, M: CV_M, build: cvBuild, slots: cvSlots }; } catch (e) { }
 /* テスト用(tests/smoke.cjs): セーブの 確認・状態の 参照 */
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
 /* =====================================================================

@@ -1347,10 +1347,28 @@
   "2_307": "public/art/rpack/2_307.webp",
   "2_308": "public/art/rpack/2_308.webp"
  },
+ "side_bg": {
+  "gate": "public/art/side_bg/gate.webp",
+  "hub0": "public/art/side_bg/hub0.webp",
+  "hub1": "public/art/side_bg/hub1.webp",
+  "hub2": "public/art/side_bg/hub2.webp",
+  "night": "public/art/side_bg/night.webp",
+  "power": "public/art/side_bg/power.webp",
+  "radio": "public/art/side_bg/radio.webp",
+  "term": "public/art/side_bg/term.webp",
+  "wake": "public/art/side_bg/wake.webp",
+  "water": "public/art/side_bg/water.webp"
+ },
+ "side_ch": {
+  "gou": "public/art/side_ch/gou.webp",
+  "noa": "public/art/side_ch/noa.webp",
+  "rin": "public/art/side_ch/rin.webp",
+  "robo": "public/art/side_ch/robo.webp"
+ },
  "stage": {
   "contest": "public/art/stage/contest.webp"
  },
- "updated_at": "2026-12-02T02:23:54Z",
+ "updated_at": "2026-12-06T13:45:22Z",
  "vehicles": {
   "plane_base": "public/art/vehicles/plane_base.webp",
   "plane_lamp": "public/art/vehicles/plane_lamp.webp",
