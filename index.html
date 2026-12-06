@@ -1511,6 +1511,17 @@ const EQ = {
   stone: { name: 'ことばの石', atk: 2, mag: 2, hp: 10, who: 'all' }
 };
 
+/* ---------- エラーの きろく(PHASE 1)— 画面に 出ない エラーも ためて「💾 バックアップ」画面で 見られる。'kotoba~' の キーは バックアップ対象外 ---------- */
+const ERRLOG_KEY = 'kotoba~errlog';
+function errLog(kind, msg, stack) {
+  try { const L = JSON.parse(localStorage.getItem(ERRLOG_KEY) || '[]'), m = String(msg || '').slice(0, 400), last = L[L.length - 1], now = Date.now();
+    if (last && last.m === m && now - last.t < 3000) { last.n = (last.n || 1) + 1; } else L.push({ t: now, k: kind, m, s: String(stack || '').split('\n').slice(0, 4).join(' / ').slice(0, 400) });
+    localStorage.setItem(ERRLOG_KEY, JSON.stringify(L.slice(-60))); } catch (e) { }
+}
+try { window.addEventListener('error', e => errLog('error', (e.message || 'error') + (e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''), e.error && e.error.stack));
+  window.addEventListener('unhandledrejection', e => errLog('promise', (e.reason && (e.reason.message || e.reason)) || 'rejection', e.reason && e.reason.stack));
+  const _ce = console.error.bind(console); console.error = function () { try { errLog('console', Array.from(arguments).map(x => x && x.message ? x.message : String(x)).join(' '), arguments[0] && arguments[0].stack); } catch (e) { } return _ce.apply(console, arguments); }; } catch (e) { }
+
 /* ---------- save state ---------- */
 const KEY = 'kotoba-forest-v1';
 function newChar(id, name, hp, atk, mag, def, pts) {
@@ -1537,7 +1548,9 @@ function spMig(c) {
   Object.keys(CATS).forEach(k => { c.pts[k] = c.pts[k] || 0; c.base[k] = c.base[k] || 0; });
   if (!c.sp3) { const my = catsOf(c); Object.keys(CATS).forEach(k => { if (!my.includes(k) && c.pts[k] > 0) { c.sp += c.pts[k]; c.pts[k] = 0; c.base[k] = 0; } }); c.sp3 = 1; }
 }
-function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.v === 1) { v.chests = v.chests || {}; v.pos = v.pos || null; v.seen = v.seen || {}; v.flags = v.flags || {}; const BASE = { hero: { sword: 1, spell: 1 }, bardo: { axe: 1, fist: 1 }, poko: { whip: 1, spell: 1 } }; Object.keys(v.chars).forEach(id => { const c = v.chars[id]; c.base = c.base || Object.assign({ sword: 0, axe: 0, sickle: 0, whip: 0, fist: 0, spell: 0 }, BASE[id]); c.hp = c.hp || 1; spMig(c); if (c.equip && EQ[c.equip] && EQ[c.equip].who && EQ[c.equip].who !== 'all' && EQ[c.equip].who !== id) c.equip = null; }); return v; } return null; } catch (e) { return null; } }
+function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.v === 1) { v.chests = v.chests || {}; v.pos = v.pos || null; v.seen = v.seen || {}; v.flags = v.flags || {}; const BASE = { hero: { sword: 1, spell: 1 }, bardo: { axe: 1, fist: 1 }, poko: { whip: 1, spell: 1 } }; Object.keys(v.chars).forEach(id => { const c = v.chars[id]; c.base = c.base || Object.assign({ sword: 0, axe: 0, sickle: 0, whip: 0, fist: 0, spell: 0 }, BASE[id]); c.hp = c.hp || 1; spMig(c); if (c.equip && EQ[c.equip] && EQ[c.equip].who && EQ[c.equip].who !== 'all' && EQ[c.equip].who !== id) c.equip = null; }); return v; } return null; } catch (e) { saveCorrupt(KEY, e); return null; } }
+/* セーブが 読めない とき: 新しい ゲームで 上書きされる 前に こわれた データを とっておき、起動後に 自動バックアップから もどすか 聞く */
+function saveCorrupt(k, e) { try { const raw = localStorage.getItem(k); if (raw && !localStorage.getItem('kotoba~corrupt~' + k)) localStorage.setItem('kotoba~corrupt~' + k, raw); window.__saveCorrupt = (window.__saveCorrupt || []).concat(k); errLog('save', 'セーブデータが 読めない: ' + k + ' (' + (e && e.message) + ')'); } catch (e2) { } }
 function save() { try { S.cst = S.cst || {}; S.cst[CHN] = S.stage; S.at = CHN; S.pos = { x: Math.round(P.x), y: Math.round(P.y) }; localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
 let S = load() || fresh();
 const hasSave = () => !!load();
@@ -24917,6 +24930,61 @@ function drawGearOn(key, k, scale, t, o, layer) {
   try { if (r && !o.down) { g.save(); g.translate(x, y - b); if (o.alpha != null) g.globalAlpha *= o.alpha; if (o.face < 0) g.scale(-1, 1); drawGearOn(key, k, scale, t, o, 'front'); g.restore(); } } catch (e) { }
   return r;
 }; }
+/* =====================================================================
+   V153: セーブデータの 版番号・移行・点検(PHASE 1)
+   ・'kotoba~meta' に セーブの 版(SAVE_VER)を 記録。版が 古ければ、移行の 前に 端末の 自動バックアップ(IndexedDB)へ 保存してから MIG を 順に 実行。
+     失敗したら 移行前の データに もどして エラーの きろくに 残す
+   ・起動時に 全キーを 点検(JSON が こわれて いないか)。こわれて いたら 自動バックアップから もどすか 聞く(もどすまで 自動バックアップは 止める)
+   ・移行を 足す ときは MIG に { to: 版, name, run() } を 追加し、SAVE_VER を 上げる(development/DECISIONS.md にも 記録)
+   ===================================================================== */
+const SAVE_VER = 2, SAVE_META = 'kotoba~meta';
+const MIG = [
+  { to: 2, name: '版番号の 導入(データの 形は そのまま)', run() { } },
+];
+function saveMeta() { try { return JSON.parse(localStorage.getItem(SAVE_META) || 'null') || { ver: 1, hist: [] }; } catch (e) { return { ver: 1, hist: [] }; } }
+function saveScan() { const bad = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith('kotoba') || k.startsWith('kotoba~')) continue; const v = localStorage.getItem(k) || ''; if (/^\s*[\[{]/.test(v)) { try { JSON.parse(v); } catch (e) { bad.push(k); } } } return bad; }
+async function saveMigrate() {
+  const M = saveMeta(); if (M.ver >= SAVE_VER) return M;
+  const before = bkAll();
+  try { await abkLocalSave(before); } catch (e) { errLog('save', '移行前の バックアップに 失敗: ' + e.message); }
+  for (const m of MIG.filter(x => x.to > M.ver).sort((a, b) => a.to - b.to)) {
+    try { m.run(); M.ver = m.to; M.hist = (M.hist || []).concat({ to: m.to, t: Date.now(), name: m.name }).slice(-20); }
+    catch (e) { errLog('save', '移行 ' + m.to + ' に 失敗 → 移行前に もどす: ' + e.message, e.stack); Object.keys(before).forEach(k => { try { localStorage.setItem(k, before[k]); } catch (e2) { } }); break; }
+  }
+  try { localStorage.setItem(SAVE_META, JSON.stringify(M)); } catch (e) { }
+  return M;
+}
+async function saveRestorePrompt(keys) {
+  try { ABK.busy = true; /* もどすか 決めるまで 自動バックアップで 上書きしない */
+    const snaps = await abkLocalList(), ok = k => s => { try { return s.data && s.data[k] && JSON.parse(s.data[k]) && true; } catch (e) { return false; } };
+    const plan = keys.map(k => ({ k, s: snaps.find(ok(k)) })).filter(x => x.s);
+    if (!plan.length) { await talk([{ who: '', text: '⚠ セーブデータの 一部(' + keys.length + '件)が こわれて いて、自動バックアップにも よい データが なかった。こわれた データは 別の 場所に とってある(💾 バックアップ画面の エラーの きろく)。' }]); return; }
+    const d = new Date(plan[0].s.t), a = await waitAct('<h2>⚠ セーブデータが こわれて います</h2><p>' + plan.length + '件の データが 読めません。自動バックアップ(' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') + ' ごろ)から もどしますか?</p><div class="list"><button class="btn primary" data-act="y">もどす(おすすめ)</button><button class="btn" data-act="n">もどさない(新しく はじめる)</button></div>');
+    if (a === 'y') { plan.forEach(x => localStorage.setItem(x.k, x.s.data[x.k])); errLog('save', '自動バックアップから もどした: ' + plan.map(x => x.k).join(', ')); location.reload(); }
+    else errLog('save', 'もどさずに つづけた: ' + keys.join(', '));
+  } finally { ABK.busy = false; }
+}
+(async () => { try {
+  await saveMigrate();
+  const bad = Array.from(new Set(saveScan().concat(window.__saveCorrupt || [])));
+  bad.forEach(k => { try { const raw = localStorage.getItem(k); if (raw && !localStorage.getItem('kotoba~corrupt~' + k)) localStorage.setItem('kotoba~corrupt~' + k, raw); } catch (e) { } });
+  if (bad.length) { errLog('save', 'こわれた データ: ' + bad.join(', ')); setTimeout(() => saveRestorePrompt(bad), 1500); }
+} catch (e) { errLog('save', 'セーブ点検に 失敗: ' + e.message, e.stack); } })();
+/* エラーの きろく 画面(💾 バックアップ画面から) */
+async function errLogScreen() {
+  for (;;) { let L = []; try { L = JSON.parse(localStorage.getItem(ERRLOG_KEY) || '[]'); } catch (e) { }
+    const esc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])), M = saveMeta(), cor = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('kotoba~corrupt~')) cor.push(k.slice(15)); }
+    const a = await waitAct('<h2>🐞 エラーの きろく</h2><p class="note">セーブの 版: ' + M.ver + ' ・ 記録 ' + L.length + '件(新しい 順)' + (cor.length ? '<br>とってある こわれた データ: ' + esc(cor.join(', ')) : '') + '</p><div style="max-height:50vh;overflow:auto;font-size:11px;line-height:1.5">' + (L.length ? L.slice().reverse().map(e => { const d = new Date(e.t); return '<div style="border-bottom:1px solid rgba(255,255,255,.1);padding:3px 0"><b>' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') + '</b> [' + esc(e.k) + ']' + (e.n > 1 ? ' ×' + e.n : '') + '<br>' + esc(e.m) + '</div>'; }).join('') : '<p>エラーは ありません。</p>') + '</div><div class="list"><button class="btn primary" data-act="cp">テキストで コピー(報告用)</button><button class="btn" data-act="clr">きろくを 消す</button><button class="btn" data-act="back">もどる</button></div>');
+    if (a === 'back') return;
+    if (a === 'cp') { try { await navigator.clipboard.writeText(JSON.stringify({ ver: M.ver, ua: navigator.userAgent, log: L }, null, 1)); await talk([{ who: '', text: 'コピーした。' }]); } catch (e) { } }
+    if (a === 'clr') { localStorage.removeItem(ERRLOG_KEY); }
+  }
+}
+{ const _bks = backupScreen; backupScreen = async function () {
+  for (;;) { const a = await waitAct('<h2>💾 データ</h2><div class="list"><button class="btn primary" data-act="bk">💾 バックアップ・もどす</button><button class="btn" data-act="err">🐞 エラーの きろく</button><button class="btn" data-act="back">もどる</button></div>');
+    if (a === 'back') return; if (a === 'bk') await _bks.apply(this, arguments); if (a === 'err') await errLogScreen(); }
+}; }
+try { window.__save = { meta: saveMeta, scan: saveScan, migrate: saveMigrate, errLog, SAVE_VER, log: () => JSON.parse(localStorage.getItem(ERRLOG_KEY) || '[]') }; } catch (e) { }
 /* テスト用(tests/smoke.cjs): セーブの 確認・状態の 参照 */
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3) }; } catch (e) { }
 /* =====================================================================
