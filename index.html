@@ -25240,7 +25240,7 @@ try { window.__cg2b = { cgHist, cgHistAdd, cgStyBias, cgExplain, cgWatchUI, cgRe
    ・中身は PHASE 5 で sideRegister(id, async api => { ... }) で 入れる。いまは 各作の プロローグだけ */
 const SIDE_VER = 1, SIDE_SLOTS = 3;
 const SIDE_LIST = [
-  { id: 'civ', t: '🏗 ゼロからの 村づくり', g: '文明再建 × プログラミング × 探偵 × 諜報', d: '嵐で なくなった 村を 作りなおす。古い 機械は プログラムで 動かし、村の 事件は 推理で 解き、村を ねらう 者の 暗号を 読みとく。' }
+  { id: 'civ', t: '🛰 再起動 ― ゼロからの 文明再建', g: '文明再建 × プログラミング × 探偵 × 諜報', d: '文明が 止まった 世界で、放棄された 基地を プログラムで 1つずつ 復旧する。ログを コードで しらべて 事件を 解き、傍受した 無線を コードで 解読する。' }
 ];
 const SIDE_MIG = [];  /* 例: { to: 2, id: 'civ', f: d => { d.items = d.items || []; } } */
 const SIDE_REG = {};
@@ -25327,7 +25327,10 @@ function pyExpr(T, env, ln) {
   function or() { let a = and(); while (is('or')) { i++; const b = and(); a = a || b; } return a; }
   function and() { let a = not(); while (is('and')) { i++; const b = not(); a = a && b; } return a; }
   function not() { if (is('not')) { i++; return !not(); } return cmp(); }
-  function cmp() { let a = add(); while (T[i] && ['==', '!=', '<', '>', '<=', '>='].includes(T[i].v)) { const o = T[i++].v, b = add(); const x = pyIsNum(a) ? pyNum(a) : a, y = pyIsNum(b) ? pyNum(b) : b; if (['<', '>', '<=', '>='].includes(o) && typeof x !== typeof y) throw new PyErr('TypeError', pyTy(a) + ' と ' + pyTy(b) + ' は 大きさを くらべられない', ln); a = o === '==' ? x === y : o === '!=' ? x !== y : o === '<' ? x < y : o === '>' ? x > y : o === '<=' ? x <= y : x >= y; } return a; }
+  function cmp() { let a = add();
+    const inop = () => is('in') ? 1 : (is('not') && T[i + 1] && T[i + 1].v === 'in') ? 2 : 0;
+    for (let k; (k = inop());) { i += k; const b = add(); if (!(typeof b === 'string' || Array.isArray(b))) throw new PyErr('TypeError', pyTy(b) + ' の 中は さがせない(in の 右は 文字や リスト)', ln); if (typeof b === 'string' && typeof a !== 'string') throw new PyErr('TypeError', '文字の 中を さがす ときは 左も 文字に する', ln); const r = typeof b === 'string' ? b.includes(a) : b.some(x => (pyIsNum(x) ? pyNum(x) : x) === (pyIsNum(a) ? pyNum(a) : a)); a = k === 1 ? r : !r; }
+    while (T[i] && ['==', '!=', '<', '>', '<=', '>='].includes(T[i].v)) { const o = T[i++].v, b = add(); const x = pyIsNum(a) ? pyNum(a) : a, y = pyIsNum(b) ? pyNum(b) : b; if (['<', '>', '<=', '>='].includes(o) && typeof x !== typeof y) throw new PyErr('TypeError', pyTy(a) + ' と ' + pyTy(b) + ' は 大きさを くらべられない', ln); a = o === '==' ? x === y : o === '!=' ? x !== y : o === '<' ? x < y : o === '>' ? x > y : o === '<=' ? x <= y : x >= y; } return a; }
   function add() { let a = mul(); while (is('+') || is('-')) { const o = T[i++].v, b = mul(); if (o === '+') { if (typeof a === 'string' && typeof b === 'string') a = a + b; else if (Array.isArray(a) && Array.isArray(b)) a = a.concat(b); else if (pyIsNum(a) && pyIsNum(b)) a = fl([a, b], pyNum(a) + pyNum(b)); else throw new PyErr('TypeError', pyTy(a) + ' と ' + pyTy(b) + ' は + で つなげない(文字と 数を つなぐ ときは str() で 文字に する)', ln); } else { if (!pyIsNum(a) || !pyIsNum(b)) throw new PyErr('TypeError', '文字は ひけない', ln); a = fl([a, b], pyNum(a) - pyNum(b)); } } return a; }
   function mul() { let a = un(); while (is('*') || is('/') || is('//') || is('%')) { const o = T[i++].v, b = un();
       if (o === '*' && typeof a === 'string' && typeof b === 'number') { a = a.repeat(Math.max(0, b)); continue; } if (o === '*' && typeof b === 'string' && typeof a === 'number') { a = b.repeat(Math.max(0, a)); continue; }
@@ -25390,103 +25393,93 @@ function pyRun(src, opt) {
   try { block(0, lines.length, lines.length ? lines[0].ind : 0); if (lines.length && lines[0].ind) throw new PyErr('IndentationError', '1行目は 字下げ しない', lines[0].k); return { out: outOf(), err: null, env }; }
   catch (e) { if (e === sig.brk || e === sig.cont) e = new PyErr('SyntaxError', 'break / continue は ループの 中だけ', 0); return { out: outOf(), err: e instanceof PyErr ? { kind: e.kind, msg: e.message, line: e.line } : { kind: 'Error', msg: String(e && e.message), line: 0 }, env }; }
 }
-/* ==== PHASE 5: 番外編「ゼロからの 村づくり」第1話(D16)====
-   1つの 作品の 中で 文明再建・プログラミング・探偵・諜報を つなげる。
-   村づくり(資源・建物)→ 古い 機械室(コードを 書いて 機械を 動かす)→ 事件(手がかり・聞きこみ・推理)→ 見知らぬ 手紙(コードで 書かれた 暗号を 読む・対応を えらぶ) */
-const RB_BLD = { fire: ['🔥 たき火', { wood: 2 }], hut: ['🛖 雨よけ小屋', { wood: 3, stone: 2 }], wheel: ['⚙ 水車', null], pump: ['🚰 井戸ポンプ', null], lamp: ['💡 広場の 明かり', null] };
-const RB_PY = [
-  { k: 'write', t: '機械に あいさつ', pow: null, l: ['この 機械は ことばでは なく プログラムで 動く。', 'print( ) は かっこの 中を 画面に 出す 命令。文字は " " で かこむ。', 'print("おきて") と 書いて ▶ 実行 して みて。'], start: 'print("")', goal: ['おきて'], hint: 'print("おきて") ― かっこも " " も 半角でも 全角でも だいじょうぶ。' },
-  { k: 'pick', t: '水の タンク(変数)', pow: null, l: ['変数は 名前の ついた はこ。mizu = 10 で mizu と いう はこに 10 が 入る。', 'mizu = mizu + 5 は「いまの mizu に 5 を 足して、また mizu に 入れる」。', 'この プログラムを 動かすと 何が 出る?'], code: 'mizu = 10\nmizu = mizu + 5\nprint(mizu)', ch: ['15', '10', '105'], hint: 'mizu は 数の 10。数の 10 + 5 は 15。"10" の ような 文字なら つながって 105 に なる。' },
-  { k: 'order', t: '水車を 回す(くりかえし)', pow: 'wheel', l: ['for i in range(3): は 下の 字下げした 行を 3回 くりかえす。', '「:」の 次の 行は スペース 4つ 下げて 書く。', '行を 正しい 順に タップして、水車を 3回 回そう。'], lines: ['kaisu = 3', 'for i in range(kaisu):', '    print("ギィ")'], goal: ['ギィ', 'ギィ', 'ギィ'], hint: 'まず 回数を はこに 入れて、次に くりかえしの 行、さいごに 字下げした print。' },
-  { k: 'fill', t: '明かりに 番号を つける', pow: 'lamp', l: ['range(1, 5) は 1, 2, 3, 4(5 の 手前で 止まる)。', '明かりに 1 から 4 まで 番号を つけたい。', 'あなに 入る ものを えらんで。'], code: 'for i in range(____):\n    print(i)', ch: ['1, 5', '4', '1, 4'], goal: ['1', '2', '3', '4'], hint: 'range(4) は 0 から。range(1, 4) は 3 で 止まる。' },
-  { k: 'write', t: '井戸ポンプ(自分で 書く)', pow: 'pump', l: ['さいごは 自分で ぜんぶ 書こう。', 'ポンプを 動かすには「トン」を 3回 出す プログラムが いる。', 'for と print を 使って 書いて みて。'], start: 'for i in range(3):\n    ', goal: ['トン', 'トン', 'トン'], hint: 'for i in range(3):\n    print("トン")\n(2行目は スペース 4つ)' }
-];
-const RB_CLUE = { foot: ['👣 小さな はだしの 足あと', 'ポンプの まわりに 子どもくらいの 小さな 足あと。くつは はいて いない。'], flour: ['🌾 白い 粉', '取っ手の 台に 白い 粉。パン屋の 小麦粉に にている… が、さわると 木の においが する。木を けずった 粉だ。'], chip: ['🪵 木くず', '道に 木くずが 点々と つづき、ポポの 家の 前で 止まって いる。'] };
-const RB_SUS = { mina: ['パン屋の ミナ', '「朝から ずっと パンを 焼いてたよ。粉? うちのは 小麦粉だけど…」'], popo: ['子どもの ポポ', '「し、しらないよ! …でも あの 取っ手、かっこいい 形だった なあ」'], zai: ['旅人の ザイ', '「わたしは 通りすがりだ。それより、あの 機械は だれが 動かして いるんだ?」'] };
-function rbState(d) { d.rb = d.rb || { st: 0, res: { wood: 0, stone: 0, food: 0 }, bld: [], py: { i: 0, stars: {} }, det: { clue: [], ask: [] }, spy: {} }; return d.rb; }
-function rbVillage(R) { const all = Object.keys(RB_BLD); return '<div class="dlg" style="font-size:14px"><b>🏘 村の ようす</b><br>' + all.map(k => (R.bld.includes(k) ? '' : '<span style="opacity:.35">') + RB_BLD[k][0] + (R.bld.includes(k) ? '' : '</span>')).join(' ・ ') + '<br><small>木 ' + R.res.wood + ' ・ 石 ' + R.res.stone + ' ・ 食べ物 ' + R.res.food + '</small></div>'; }
 /* ---- コードを 書く 画面(スマホ用の 記号ボタンつき) ---- */
 function rbEditor(code, outHTML) { const K = [['print(', 'print('], ['"', '"'], ['(', '('], [')', ')'], [':', ':'], ['=', ' = '], ['+', ' + '], ['for', 'for i in range('], ['␣4', '    '], ['↵', '\n']];
   return '<textarea id="pyed" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" style="width:100%;box-sizing:border-box;min-height:120px;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#0b1020;color:#e8f0ff;border:1px solid #6a7bd8;border-radius:8px;padding:8px">' + esc(code) + '</textarea>' + (outHTML || '') + '<div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">' + K.map(([a, b]) => '<button class="btn" data-ins="' + esc(b) + '" style="flex:none;min-width:44px;min-height:40px;padding:4px 8px;font:14px ui-monospace,monospace">' + esc(a) + '</button>').join('') + '</div>'; }
 function rbEdWire() { const ta = document.getElementById('pyed'); if (!ta) return; document.querySelectorAll('[data-ins]').forEach(b => { b.onclick = e => { e.stopPropagation(); const v = b.dataset.ins, s = ta.selectionStart, en = ta.selectionEnd; ta.value = ta.value.slice(0, s) + v + ta.value.slice(en); ta.selectionStart = ta.selectionEnd = s + v.length; ta.focus(); }; }); }
 function rbOut(r) { if (!r) return ''; return '<div style="margin:6px 0;padding:8px;border-radius:8px;background:#000a;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + (r.out.length ? esc(r.out.join('\n')) : '<span style="opacity:.5">(何も 出ない)</span>') + (r.err ? '\n<span style="color:#ff8a8a">⚠ ' + esc(r.err.kind) + (r.err.line ? '(' + r.err.line + '行目)' : '') + ': ' + esc(r.err.msg) + '</span>' : '') + '</div>'; }
 const rbSame = (a, b) => a.length === b.length && a.every((x, i) => x.trim() === b[i]);
-async function rbPyFloor(api, R, f, n) {
-  const P = RB_PY[f], who = 'からくり人形 ルル'; let miss = 0, hinted = false, last = null, code = P.start || '', picked = [];
-  await talk(P.l.slice(0, -1).map(t => ({ who, text: t })));
+async function rbSandbox() { let code = 'name = "ルル"\nprint("こんにちは", name)', last = null;
+  for (;;) { const pr = waitAct('<h2>🐍 端末(自由に 書く)</h2><p class="note">好きな プログラムを 書いて 動かせる(print・変数・計算・文字列・for / range・if / elif / else・while・len・str・int)。</p>' + rbEditor(code, rbOut(last)) + '<div class="list"><button class="btn primary" data-act="run">▶ 実行</button><button class="btn" data-act="back">もどる</button></div>'); rbEdWire(); const a = await pr; const ta = document.getElementById('pyed'); if (ta) code = ta.value; if (a === 'back') return; last = pyRun(code); } }
+/* ==== PHASE 5: 番外編「再起動 ― ゼロからの 文明再建」第1話「目覚め」(D16 改)====
+   文明が 止まった 世界で、放棄された 基地を 1つずつ 復旧して いく。プログラミングは 復旧の 手段そのもの。
+   探偵(ログを コードで しらべて 犯人を 推理)・諜報(傍受した 無線を コードで 解読)も 再建に むすびつける。
+   ミッション = 目的 + 条件 → 自分で コードを 書く(空の エディタ)→ 条件ごとに 判定 → 施設が 復旧 */
+const CV_FAC = { term: '🖥 端末', power: '⚡ 電力', water: '💧 浄水', sec: '🛡 警備', comms: '📡 通信' };
+const CV_LOGS = ['01:40 ID-03 DOOR OPEN', '02:05 ID-05 WATER CHECK', '02:31 ID-07 GEN OFF', '02:32 ID-07 DOOR OPEN', '03:10 ID-03 LIGHT OFF', '04:55 ID-07 GEN ON', '05:20 ID-05 DOOR CLOSE'];
+const CV_ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ ', CV_RADIO = 'DRONES AT NORTH GATE', CV_CODE = [...CV_RADIO].map(c => CV_ABC.indexOf(c));
+const CV_M = [
+  { id: 'term', fac: 'term', t: '端末の 復旧', intro: ['…ピ。非常用 電源で 最小限 起動。', 'わたしは 基地の 管理 AI、ノア。この 端末は 画面に 文字を 出す ところから 直す 必要が ある。'],
+    task: '次の 3つの メッセージを、Python で 表示する プログラムを 考えて みよう。', show: ['SURVIVOR IDENTIFIED', 'BASE SYSTEM ACTIVATED', 'NEW MISSION AVAILABLE'],
+    cond: [['print() を 使用する こと。', (c) => /\bprint\s*\(/.test(c)], ['3つの メッセージを 別々の 行に 表示する こと。', (c, r) => rbSame(r.out, ['SURVIVOR IDENTIFIED', 'BASE SYSTEM ACTIVATED', 'NEW MISSION AVAILABLE'])], ['自分で コードを 書いて みる こと。', (c) => c.replace(/#.*$/gm, '').trim().length > 0]],
+    hint: ['print("SURVIVOR IDENTIFIED") の ように、1行に 1つずつ print を 書く。', '英語の 大文字・スペースも そのまま 同じに する。3行 書けば OK。'], done: '端末が 起動した。画面に 文字が 出る ように なった。' },
+  { id: 'power', fac: 'power', t: '電力の 復旧', intro: ['電力が 足りない。バッテリーに 40、ソーラーパネルに 35 の 電力が のこって いる。', '2つを 合わせて 基地に 送ろう。'],
+    task: 'バッテリーと ソーラーの 電力を 変数に 入れ、合計を 表示する プログラムを 書こう。', show: ['POWER: 75'],
+    cond: [['変数 battery に 40、solar に 35 を 入れる こと。', (c, r) => r.env.battery === 40 && r.env.solar === 35], ['合計は 計算で 出す こと(75 を そのまま 書かない)。', (c) => /battery\s*\+\s*solar|solar\s*\+\s*battery/.test(c) && !/\b75\b/.test(c)], ['POWER: 75 と 表示する こと。', (c, r) => rbSame(r.out, ['POWER: 75'])]],
+    hint: ['battery = 40 と 書くと、battery と いう 名前の はこに 40 が 入る。', 'print("POWER:", battery + solar) の ように カンマで つなぐと、間に スペースが 1つ 入る。'], done: '発電機に 電力が もどった。基地の 照明が つく。' },
+  { id: 'water', fac: 'water', t: '浄水装置の 起動', intro: ['浄水装置は フィルターを 1番から 5番まで 順に 点検しないと 動かない。', '同じ 命令を 5回 書くのは たいへん。くりかえしを 使おう。'],
+    task: 'FILTER 1 OK から FILTER 5 OK まで、5行 表示する プログラムを 書こう。', show: ['FILTER 1 OK', 'FILTER 2 OK', 'FILTER 3 OK', 'FILTER 4 OK', 'FILTER 5 OK'],
+    cond: [['for 文を 使う こと。', (c) => /^\s*for\s+\w+\s+in\b/m.test(c)], ['print は 1つだけ 書く こと(くりかえしで 5回 出す)。', (c) => (c.match(/\bprint\s*\(/g) || []).length === 1], ['FILTER 1 OK 〜 FILTER 5 OK を 順に 表示する こと。', (c, r) => rbSame(r.out, ['FILTER 1 OK', 'FILTER 2 OK', 'FILTER 3 OK', 'FILTER 4 OK', 'FILTER 5 OK'])]],
+    hint: ['for i in range(1, 6): で i が 1, 2, 3, 4, 5 に なる(6 の 手前で 止まる)。', 'for i in range(1, 6):\n    print("FILTER", i, "OK")  ← 2行目は スペース 4つ'], done: 'きれいな 水が 出た。生きのびる ための 水が 手に 入った。' },
+  { id: 'sec', fac: 'sec', t: '事件 ― 夜中に 止まった 発電機', env: { logs: CV_LOGS }, intro: ['警告。昨夜 発電機が 一時 停止した。故障では ない。だれかが 止めた。', '入退室の きろくは リスト logs に 入って いる。発電機(GEN)に 関わる 行だけを 取り出そう。'],
+    task: 'リスト logs から "GEN" を ふくむ 行だけを 表示する プログラムを 書こう(logs は もう 用意して ある)。', show: CV_LOGS.filter(x => x.includes('GEN')), pre: 'logs = [\n' + CV_LOGS.map(x => '  "' + x + '"').join(',\n') + '\n]  ← 用意ずみ',
+    cond: [['for 文で logs を 1行ずつ 見る こと。', (c) => /for\s+\w+\s+in\s+logs/.test(c)], ['if と in で "GEN" を さがす こと。', (c) => /if\s+["']GEN["']\s+in\s+\w+/.test(c)], ['GEN の 行だけ を 表示する こと。', (c, r) => rbSame(r.out, CV_LOGS.filter(x => x.includes('GEN')))]],
+    hint: ['for line in logs: で 1行ずつ line に 入る。', 'if "GEN" in line: で line に GEN が ふくまれるか しらべられる。その 下で print(line)(字下げ 8つ)。'], done: '発電機の きろくが しぼりこめた。' },
+  { id: 'comms', fac: 'comms', t: '傍受した 無線の 解読', env: { abc: CV_ABC, code: CV_CODE }, intro: ['外から 無線が 入って いる。数字だけが ならんだ 暗号だ。', 'リン いわく、数字は 文字表 abc の 番号(0 が A、26 が スペース)。'],
+    task: 'リスト code の 番号を 文字表 abc で 文字に もどし、1行で 表示しよう(abc と code は 用意ずみ)。', show: ['(解読すると わかる)'], pre: 'abc = "' + CV_ABC + '"\ncode = [' + CV_CODE.join(', ') + ']  ← 用意ずみ',
+    cond: [['for 文で code を 1つずつ 見る こと。', (c) => /for\s+\w+\s+in\s+code/.test(c)], ['abc[番号] で 文字に もどす こと。', (c) => /abc\s*\[\s*\w+\s*\]/.test(c)], ['1行に つなげて 表示する こと(print の end="" を 使う)。', (c, r) => rbSame(r.out, [CV_RADIO])]],
+    hint: ['abc[3] は "D"。番号で 文字表の 何番目かを 取り出せる。', 'for n in code:\n    print(abc[n], end="")  ← end="" で 改行しないで つづける'], done: '無線が 読めた。' }
+];
+function cvState(d) { d.cv = d.cv || { st: 0, m: 0, stars: {}, fac: [], det: {}, spy: {} }; return d.cv; }
+function cvBase(C) { const all = Object.keys(CV_FAC), n = C.fac.length; return '<div class="dlg" style="font-size:14px"><b>🏗 基地の 再建 ' + Math.round(n / all.length * 100) + '%</b><div style="height:8px;border-radius:4px;background:#0006;margin:4px 0"><div style="height:8px;border-radius:4px;background:#5bd28a;width:' + Math.round(n / all.length * 100) + '%"></div></div>' + all.map(k => (C.fac.includes(k) ? '' : '<span style="opacity:.35">') + CV_FAC[k] + (C.fac.includes(k) ? ' ✓' : '</span>')).join(' ・ ') + '</div>'; }
+async function cvMission(api, C, M) {
+  const who = '基地AI ノア'; let code = '# ここに コードを 書こう\n', last = null, res = null, miss = 0, hint = 0;
+  if (M.intro && !C['i' + M.id]) { await talk(M.intro.map(t => ({ who: M.id === 'comms' ? (t.startsWith('リン') ? '偵察係 リン' : who) : who, text: t }))); C['i' + M.id] = 1; api.save(); }
   for (;;) {
-    let body = '';
-    if (P.k === 'write') body = rbEditor(code, rbOut(last)) + '<div class="list"><button class="btn primary" data-act="run">▶ 実行</button>';
-    if (P.k === 'pick' || P.k === 'fill') body = '<pre style="padding:8px;border-radius:8px;background:#0b1020;font:15px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(P.code) + '</pre>' + rbOut(last) + '<div class="list">' + P.ch.map((c, i) => '<button class="btn" data-act="c' + i + '" style="font-family:ui-monospace,monospace">' + esc(c) + '</button>').join('');
-    if (P.k === 'order') { const rest = P.lines.map((x, i) => i).filter(i => !picked.includes(i)), sh = rest.slice().sort((a, b) => ((a * 7 + n * 3) % 5) - ((b * 7 + n * 3) % 5));
-      body = '<pre style="min-height:70px;padding:8px;border-radius:8px;background:#0b1020;font:15px/1.5 ui-monospace,monospace;white-space:pre">' + (picked.length ? esc(picked.map(i => P.lines[i]).join('\n')) : '<span style="opacity:.5">(ここに ならぶ)</span>') + '</pre>' + rbOut(last) + '<div class="list">' + sh.map(i => '<button class="btn" data-act="o' + i + '" style="font-family:ui-monospace,monospace;white-space:pre;text-align:left">' + esc(P.lines[i]) + '</button>').join('') + (picked.length ? '<button class="btn" data-act="undo">↩ 1つ もどす</button>' : '') + (picked.length === P.lines.length ? '<button class="btn primary" data-act="run">▶ 実行</button>' : ''); }
-    const pr = waitAct('<h2>🐍 機械室 ' + (f + 1) + ' / ' + RB_PY.length + ' ・ ' + esc(P.t) + '</h2><p class="note">' + esc(P.l[P.l.length - 1]) + '</p>' + body + '<button class="btn" data-act="hint">💡 ヒント</button><button class="btn" data-act="out">いったん 村へ もどる</button></div>');
-    rbEdWire(); const a = await pr; if (P.k === 'write') { const ta = document.getElementById('pyed'); if (ta) code = ta.value; }
+    const condHTML = '<div class="dlg" style="font-size:14px"><b>条件</b><ul style="margin:4px 0;padding-left:20px">' + M.cond.map(([t], i) => '<li>' + esc(t) + (res ? (res[i] ? ' <b style="color:#5bd28a">✓</b>' : ' <b style="color:#ff8a8a">✗</b>') : '') + '</li>').join('') + '</ul></div>';
+    const pr = waitAct('<h2>📟 ミッション: ' + esc(M.t) + '</h2><p>' + esc(M.task) + '</p><pre style="padding:8px;border-radius:8px;background:#0b1020;color:#9fe8b0;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(M.show.join('\n')) + '</pre>' + (M.pre ? '<details><summary style="cursor:pointer">用意ずみの データ</summary><pre style="padding:6px;border-radius:8px;background:#0b1020;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap">' + esc(M.pre) + '</pre></details>' : '') + condHTML + rbEditor(code, rbOut(last)) + '<div class="list"><button class="btn primary" data-act="run">▶ 実行して 判定</button><button class="btn" data-act="hint">💡 ヒント(' + (hint + 1) + ')</button><button class="btn" data-act="out">いったん 基地へ もどる</button></div>');
+    rbEdWire(); const a = await pr; const ta = document.getElementById('pyed'); if (ta) code = ta.value;
     if (a === 'out') return false;
-    if (a === 'hint') { hinted = true; await talk([{ who, text: P.hint }]); continue; }
-    if (P.k === 'write' && a === 'run') { last = pyRun(code); if (!last.err && rbSame(last.out, P.goal)) break; miss++; if (miss >= 2 && !hinted) { hinted = true; await talk([{ who, text: 'おしい! ' + P.hint }]); } continue; }
-    if (P.k === 'order') { if (a === 'undo') { picked.pop(); last = null; continue; } if (a[0] === 'o') { picked.push(+a.slice(1)); continue; } if (a === 'run') { last = pyRun(picked.map(i => P.lines[i]).join('\n')); if (!last.err && rbSame(last.out, P.goal)) break; miss++; picked = []; continue; } }
-    if (P.k === 'pick') { const c = P.ch[+a.slice(1)], r = pyRun(P.code); if (r.out.join('\n') === c) { last = r; break; } miss++; last = null; await talk([{ who, text: '「' + c + '」じゃ なかった。' + P.hint }]); hinted = true; continue; }
-    if (P.k === 'fill') { const c = P.ch[+a.slice(1)], r = pyRun(P.code.replace('____', c)); last = r; if (!r.err && rbSame(r.out, P.goal)) break; miss++; continue; }
+    if (a === 'hint') { await talk([{ who, text: M.hint[Math.min(hint, M.hint.length - 1)] }]); hint++; continue; }
+    last = pyRun(code, { env: M.env }); res = M.cond.map(([, f]) => { try { return !last.err && !!f(code, last); } catch (e) { return false; } });
+    if (res.every(Boolean)) break; miss++;
   }
-  const star = !miss && !hinted; R.py.stars[f] = Math.max(R.py.stars[f] || 0, star ? 1 : 0); R.py.i = f + 1; if (P.pow && !R.bld.includes(P.pow)) R.bld.push(P.pow); api.save();
-  await waitAct('<h2>✨ 動いた!</h2>' + rbOut(last) + '<p>' + (P.pow ? RB_BLD[P.pow][0] + ' が 動きだした!' : '機械の ランプが 1つ ともった。') + (star ? ' ★(ヒントなし・1回で 正解)' : '') + '</p><button class="btn primary" data-act="n">つぎへ</button>');
+  const star = !miss && !hint; C.stars[M.id] = Math.max(C.stars[M.id] || 0, star ? 1 : 0); if (M.fac && !C.fac.includes(M.fac) && M.id !== 'sec' && M.id !== 'comms') C.fac.push(M.fac); C.m++; api.save();
+  await waitAct('<h2>✅ ミッション 完了: ' + esc(M.t) + '</h2>' + rbOut(last) + '<p>' + esc(M.done) + (star ? ' ★(ヒントなし・1回で 成功)' : '') + '</p><button class="btn primary" data-act="n">つぎへ</button>');
   return true;
 }
-async function rbSandbox() { let code = 'name = "ルル"\nprint("こんにちは", name)', last = null;
-  for (;;) { const pr = waitAct('<h2>🐍 機械室の 練習台</h2><p class="note">好きな プログラムを 書いて 動かせる(print・変数・計算・文字列・for / range・if / elif / else・while・len・str・int)。</p>' + rbEditor(code, rbOut(last)) + '<div class="list"><button class="btn primary" data-act="run">▶ 実行</button><button class="btn" data-act="back">もどる</button></div>'); rbEdWire(); const a = await pr; const ta = document.getElementById('pyed'); if (ta) code = ta.value; if (a === 'back') return; last = pyRun(code); } }
-async function rbStep(api, R) {
-  const d = api.d, T = (who, L) => talk(L.map(t => ({ who, text: t })));
-  if (R.st === 0) { if (!d.flags.start) await sidePrologue(api, true); R.res.wood += d.flags.start === 'fire' ? 2 : 0; R.res.food += d.flags.start === 'water' ? 2 : 0; R.st = 1; api.save(); return true; }
-  if (R.st === 1) { /* 🏗 村づくり: 資源を あつめて たき火と 雨よけ小屋 */
-    for (;;) { const need = ['fire', 'hut'].filter(k => !R.bld.includes(k)); if (!need.length) break;
-      const can = k => Object.entries(RB_BLD[k][1]).every(([r, n]) => R.res[r] >= n);
-      const a = await waitAct('<h2>🏗 村づくり ― まずは 寝る 場所</h2>' + rbVillage(R) + '<p class="note">たき火(木 2)と 雨よけ小屋(木 3・石 2)を 作ろう。</p><div class="list"><button class="btn" data-act="g:wood">🌲 森で 木を あつめる(木 +2)</button><button class="btn" data-act="g:stone">🪨 川原で 石を ひろう(石 +2)</button><button class="btn" data-act="g:food">🍎 食べ物を さがす(食べ物 +2)</button>' + need.map(k => '<button class="btn primary" data-act="b:' + k + '"' + (can(k) ? '' : ' disabled') + '>' + RB_BLD[k][0] + ' を 作る</button>').join('') + '<button class="btn" data-act="out">いったん やめる</button></div>');
-      if (a === 'out') return false; if (a.startsWith('g:')) { R.res[a.slice(2)] += 2; continue; }
-      if (a.startsWith('b:')) { const k = a.slice(2); Object.entries(RB_BLD[k][1]).forEach(([r, n]) => { R.res[r] -= n; }); R.bld.push(k); api.save(); await T('村長の 孫 テオ', [k === 'fire' ? 'あたたかい…。火が あると 夜も こわくない。' : 'これで 雨が ふっても だいじょうぶ。']); } }
-    await T('村長の 孫 テオ', ['小屋の 土台を ほったら、地面の 下に 扉が あった!', '中は 古い 機械で いっぱいだ。じいちゃんが 言ってた「むかしの 機械室」かも。']);
-    await T('からくり人形 ルル', ['…ピピ。だれか きた。わたしは ルル。この 機械室の 番人。', '機械は ことばでは 動かない。プログラムで 動く。教えて あげる。']);
-    R.st = 2; api.save(); return true; }
-  if (R.st === 2) { while (R.py.i < RB_PY.length) { if (!(await rbPyFloor(api, R, R.py.i, d.slot))) return false; }
-    await T('からくり人形 ルル', ['水車・ポンプ・明かり、ぜんぶ 動いた。この 村は 生きかえる。']); R.st = 3; api.save(); return true; }
-  if (R.st === 3) { /* 🔍 探偵: ポンプの 取っ手が ない */
-    if (!R.det.intro) { await T('村長の 孫 テオ', ['たいへんだ! 朝 起きたら 井戸ポンプの 取っ手が なくなってた!', 'これじゃ 水が くめない。だれが 持って いったんだろう。']); R.det.intro = 1; api.save(); }
-    for (;;) { const a = await waitAct('<h2>🔍 事件 ― 消えた 取っ手</h2><p class="note">手がかりを しらべ、話を 聞いて、だれが 持って いったか 考えよう。</p><div class="list">' + Object.keys(RB_CLUE).map(k => '<button class="btn" data-act="c:' + k + '">' + RB_CLUE[k][0] + (R.det.clue.includes(k) ? ' ✓' : '') + '</button>').join('') + Object.keys(RB_SUS).map(k => '<button class="btn" data-act="a:' + k + '">🗣 ' + RB_SUS[k][0] + ' に 聞く' + (R.det.ask.includes(k) ? ' ✓' : '') + '</button>').join('') + '<button class="btn primary" data-act="solve"' + (R.det.clue.length >= 2 ? '' : ' disabled') + '>🧠 推理する(手がかり 2つ 以上)</button><button class="btn" data-act="out">いったん やめる</button></div>');
-      if (a === 'out') return false;
-      if (a.startsWith('c:')) { const k = a.slice(2); await T('', [RB_CLUE[k][1]]); if (!R.det.clue.includes(k)) R.det.clue.push(k); api.save(); continue; }
-      if (a.startsWith('a:')) { const k = a.slice(2); await T(RB_SUS[k][0], [RB_SUS[k][1]]); if (!R.det.ask.includes(k)) R.det.ask.push(k); api.save(); continue; }
-      if (a === 'solve') { const w = await waitAct('<h2>🧠 推理 ― 取っ手を 持って いったのは?</h2><div class="list">' + Object.keys(RB_SUS).map(k => '<button class="btn" data-act="w:' + k + '">' + RB_SUS[k][0] + '</button>').join('') + '<button class="btn" data-act="back">もう少し しらべる</button></div>');
-        if (w === 'back') continue; const who = w.slice(2);
-        const why = who === 'popo' ? null : await waitAct('<h2>🧠 その 理由は?</h2><div class="list"><button class="btn" data-act="r">白い 粉が あったから</button><button class="btn" data-act="r2">話が あやしかったから</button></div>');
-        if (who === 'popo') { const r = await waitAct('<h2>🧠 決め手は?</h2><p class="note">ポポだと 言える 手がかりを えらぼう。</p><div class="list"><button class="btn" data-act="ok">👣 小さな はだしの 足あと と 🪵 ポポの 家まで つづく 木くず</button><button class="btn" data-act="ng">🌾 白い 粉(小麦粉)</button></div>');
-          if (r === 'ok') break; await T('村長の 孫 テオ', ['白い 粉は 小麦粉じゃ なくて 木を けずった 粉 だったよね。それだと ポポと むすびつかない かも。']); continue; }
-        await T('村長の 孫 テオ', [RB_SUS[who][0] + '…? でも ' + (who === 'mina' ? '白い 粉は 小麦粉じゃ なくて 木の 粉 だった。' : 'ザイさんの 足は 大人の 大きさ だ。足あとは 小さかった。') + ' もう一度 考えて みよう。']); continue; } }
-    R.det.solved = 1; await T('子どもの ポポ', ['…ごめんなさい。あの 取っ手の 形が かっこよくて、木で まねして 作りたかったんだ。', 'でも 返すよ。それと… 夜に あの 旅人さんが 機械室を のぞいてた。紙に 何か 書いてたよ。']);
-    await T('村長の 孫 テオ', ['取っ手は もどった! ポポ、あとで いっしょに 木の おもちゃ 作ろう。', '…それより、旅人の ザイさんが 気に なるね。']); R.st = 4; api.save(); return true; }
-  if (R.st === 4) { /* 🕶 諜報: コードで 書かれた 手紙 */
-    if (!R.spy.got) { await T('伝令 カゲ', ['わたしは となり町への 伝令、カゲ。村の 外れで この 紙を ひろった。', '旅人が 鳥に つけて とばそうと した もの だ。でも ふつうの 文では ない。']); R.spy.got = 1; api.save(); }
-    const code = 'mato = "水車"\nhi = 2 + 1\nprint(mato, "を", hi, "日後に いただく")\nprint("合図は 明かりを", hi * 2, "回")';
-    for (;;) { const a = await waitAct('<h2>🕶 見知らぬ 手紙</h2><p class="note">手紙は プログラムで 書かれて いる。動かすと 何が 出る?(機械室で 学んだ ことを 思い出して)</p><pre style="padding:8px;border-radius:8px;background:#0b1020;font:15px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(code) + '</pre><div class="list"><button class="btn" data-act="x0">水車 を 3 日後に いただく / 合図は 明かりを 6 回</button><button class="btn" data-act="x1">水車 を 2 + 1 日後に いただく / 合図は 明かりを 2 回</button><button class="btn" data-act="x2">mato を hi 日後に いただく / 合図は 明かりを hi * 2 回</button><button class="btn" data-act="out">いったん やめる</button></div>');
-      if (a === 'out') return false; if (a === 'x0') break; await T('からくり人形 ルル', ['ピピ。" " で かこんで いない mato や hi は 変数。中身に おきかわる。hi = 2 + 1 は 3、hi * 2 は 6。']); }
-    await T('伝令 カゲ', ['3日後に 水車を ねらう…。合図は 明かりを 6回 点滅。', '旅人の 後ろには「鉄の 一団」が いる らしい。機械を ほしがって いる 連中だ。']);
-    const c = await waitAct('<h2>🕶 3日後に そなえる</h2><p class="note">いまは 1つ えらぶ。第2話に つながる。</p><div class="list"><button class="btn" data-act="watch">🗼 見張りを 立てて 待ちぶせ する</button><button class="btn" data-act="fake">✉ ニセの 合図を 送って 相手を まどわせる</button><button class="btn" data-act="talk">🤝 旅人 ザイと 話を して 本当の ねらいを 聞く</button></div>');
-    R.spy.plan = c; R.st = 5; d.prog = Math.max(d.prog || 0, 2); d.log.push('第1話 完了(作戦: ' + c + ')'); api.save();
-    await waitAct('<h2>🎉 第1話「嵐の あとで」 クリア</h2>' + rbVillage(R) + '<p>機械室の ★ ' + Object.values(R.py.stars).filter(Boolean).length + ' / ' + RB_PY.length + '</p><p class="note">第2話「鉄の 一団」は じゅんび中。えらんだ 作戦は この スロットに きろく された。</p><button class="btn primary" data-act="n">村へ</button>');
+async function cvStep(api, C) {
+  const d = api.d, T = (who, L) => talk(L.map(t => ({ who, text: t }))), N = '基地AI ノア';
+  if (C.st === 0) { await T('', ['…目を さますと、つめたい 床の 上だった。', 'ここは 文明が 止まって から 何年も たった 世界。電気も 水も 通信も 止まった まま。', '目の 前に、ほこりを かぶった 古い 端末が ある。']); C.st = 1; d.prog = 1; d.log.push('目覚め: 放棄された 基地で 目を さました'); api.save(); return true; }
+  if (C.st === 1) { while (C.m < 3) { if (!(await cvMission(api, C, CV_M[C.m]))) return false; }
+    await T(N, ['端末・電力・浄水が 復旧。この 基地で 生きのびられる。', '…生存者 反応 あり。']); await T('偵察係 リン', ['あなたも 生きのこり? わたしは リン。となりの 区画で かくれて いた。', 'ここを 直して くれたの? …ありがとう。']); C.st = 2; api.save(); return true; }
+  if (C.st === 2) { if (C.m < 4 && !(await cvMission(api, C, CV_M[3]))) return false;
+    for (;;) { const a = await waitAct('<h2>🔍 推理 ― 発電機を 止めたのは?</h2>' + rbOut({ out: CV_LOGS.filter(x => x.includes('GEN')), err: null }) + '<p class="note">ID-03 は ノアの 整備ロボ、ID-05 は 浄水係の 老人 ゴウ、ID-07 は 偵察係の リン。</p><div class="list"><button class="btn" data-act="w3">ID-03 整備ロボ</button><button class="btn" data-act="w5">ID-05 ゴウ</button><button class="btn" data-act="w7">ID-07 リン</button></div>');
+      if (a === 'w7') break; await T(N, ['GEN の 行を もう一度 見て。OFF と ON を した ID は どれ?']); }
+    const why = await waitAct('<h2>🔍 リンに 話を 聞く</h2><div class="dlg"><p>「…わたしが 止めた。でも こわしたかった わけじゃ ない。」</p></div><p class="note">リンが 発電機を 止めた 理由は?(ログも 思い出して)</p><div class="list"><button class="btn" data-act="hide">明かりを 消して、外から 基地を 見えなく したかった</button><button class="btn" data-act="steal">電気を ひとりじめ したかった</button></div>');
+    C.det = { who: 'ID-07', why }; C.fac.push('sec');
+    await T('偵察係 リン', [why === 'hide' ? 'そう。夜に 外で 光る ものが 飛んでいた。基地の 明かりを 見られたく なかったの。' : 'ちがう…。夜に 外で 光る ものが 飛んで いたの。明かりを 見られたく なかった。', '次からは 相談する。ごめんなさい。']);
+    await T(N, ['警備システムを 更新。夜間の 照明は 外から 見えない ように 制御する。']); C.st = 3; d.log.push('事件: 発電機を 止めたのは リン(外の 光る 飛行物から 基地を かくす ため)'); api.save(); return true; }
+  if (C.st === 3) { if (C.m < 5 && !(await cvMission(api, C, CV_M[4]))) return false;
+    await T('偵察係 リン', ['DRONES AT NORTH GATE… 北の ゲートに ドローン?', 'この 無線、だれかが ドローンを 動かして いる 合図だ。昨夜 飛んで いたのは これだ。']); C.fac.push('comms');
+    const c = await waitAct('<h2>🕶 そなえる</h2>' + cvBase(C) + '<p class="note">相手は まだ この 基地に 人が いる ことを 知らない。1つ えらぶ(第2話に つながる)。</p><div class="list"><button class="btn" data-act="watch">🛡 北ゲートの 警備を かため、ドローンを 見はる</button><button class="btn" data-act="fake">📡 ニセの 無線を 送って 相手を まどわせる</button><button class="btn" data-act="trace">🔍 無線の 発信元を さかのぼって 相手を しらべる</button></div>');
+    C.spy.plan = c; C.st = 4; d.prog = Math.max(d.prog || 0, 2); d.log.push('第1話 完了(作戦: ' + c + ')'); api.save();
+    await waitAct('<h2>🎉 第1話「目覚め」 クリア</h2>' + cvBase(C) + '<p>ミッションの ★ ' + Object.values(C.stars).filter(Boolean).length + ' / ' + CV_M.length + '</p><p class="note">第2話は じゅんび中。えらんだ 作戦は この スロットに きろく された。</p><button class="btn primary" data-act="n">基地へ</button>');
     return true; }
   return false;
 }
-async function rbMain(api) {
-  const R = rbState(api.d);
+async function cvMain(api) {
+  const C = cvState(api.d);
   for (;;) {
-    const ep = R.st >= 5, label = ['プロローグ', '🏗 村づくり', '🐍 古い 機械室', '🔍 消えた 取っ手', '🕶 見知らぬ 手紙'][R.st] || '';
-    const a = await waitAct('<h2>🏗 ゼロからの 村づくり</h2><p class="note">第1話「嵐の あとで」' + (ep ? ' ― クリア' : ' ― いま: ' + label) + '</p>' + rbVillage(R) + '<div class="list">' + (ep ? '' : '<button class="btn primary" data-act="go">▶ 物語を すすめる</button>') + (R.py.i > 0 ? '<button class="btn" data-act="sand">🐍 機械室の 練習台(好きに コードを 書く)</button>' : '') + '<button class="btn" data-act="log">📒 きろく</button><button class="btn primary" data-act="back">本編へ もどる</button></div>');
+    const done = C.st >= 4, now = ['目覚め', '基地の 復旧(端末・電力・浄水)', '事件 ― 止まった 発電機', '傍受した 無線'][C.st] || '';
+    const a = await waitAct('<h2>🛰 再起動 ― ゼロからの 文明再建</h2><p class="note">第1話「目覚め」' + (done ? ' ― クリア' : ' ― いま: ' + now) + '</p>' + cvBase(C) + '<div class="list">' + (done ? '' : '<button class="btn primary" data-act="go">▶ 物語を すすめる</button>') + (C.m > 0 ? '<button class="btn" data-act="sand">🖥 端末で 自由に プログラムを 書く</button>' : '') + '<button class="btn" data-act="log">📒 きろく</button><button class="btn primary" data-act="back">本編へ もどる</button></div>');
     if (a === 'back') return; if (a === 'sand') { await rbSandbox(); continue; }
-    if (a === 'log') { await waitAct('<h2>📒 きろく</h2><div class="list">' + (api.d.log.length ? api.d.log.map(x => '<div class="lt on">' + esc(x) + '</div>').join('') : '<p>まだ ない</p>') + '<div class="lt on">機械室 ★ ' + Object.values(R.py.stars).filter(Boolean).length + ' / ' + RB_PY.length + ' ・ 手がかり ' + R.det.clue.length + ' / 3</div></div><button class="btn primary" data-act="n">もどる</button>'); continue; }
-    if (a === 'go') { while (await rbStep(api, R)) { if (R.st >= 5) break; } }
+    if (a === 'log') { await waitAct('<h2>📒 きろく</h2><div class="list">' + (api.d.log.length ? api.d.log.map(x => '<div class="lt on">' + esc(x) + '</div>').join('') : '<p>まだ ない</p>') + '<div class="lt on">ミッション ★ ' + Object.values(C.stars).filter(Boolean).length + ' / ' + CV_M.length + '</div></div><button class="btn primary" data-act="n">もどる</button>'); continue; }
+    if (a === 'go') { while (await cvStep(api, C)) { if (C.st >= 4) break; } }
   }
 }
-sideRegister('civ', rbMain);
-try { window.__py = { run: pyRun, norm: pyNorm, PY: RB_PY }; } catch (e) { }
+sideRegister('civ', cvMain);
+try { window.__py = { run: pyRun, norm: pyNorm, M: CV_M }; } catch (e) { }
 /* テスト用(tests/smoke.cjs): セーブの 確認・状態の 参照 */
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
 /* =====================================================================
@@ -25896,7 +25889,7 @@ async function supdBook() { for (;;) { const U = (SUPD.d && SUPD.d.updates) || [
   if (a === 'back') return; const u = U.find(x => 'u:' + x.id === a); if (u) await supdPlay(u); } }
 window.__supd = { book: () => supdBook(), d: () => SUPD.d };
 { const _qb = questBook; questBook = async function () { for (;;) { const nNew = Object.keys(CQ).filter(cqHave).filter(id => { const st = cqState(id), s = CQ[id].steps[st.s]; return s && (!st.on || st.n >= s[2].n); }).length;
-  const a = await waitAct('<h2>依頼帳</h2><div class="list">' + (SUPD.d && SUPD.d.updates && SUPD.d.updates.length ? '<button class="btn primary" data-act="upd">📰 アップデートの 物語(' + SUPD.d.updates.length + ')</button>' : '') + '<button class="btn primary" data-act="town">町の 人の 依頼</button><button class="btn primary" data-act="side">📚 番外編<small>ゼロからの 村づくり ― 文明再建の 中で プログラミング・探偵・諜報(本編と べつの 物語・セーブも べつ)</small></button><button class="btn primary" data-act="cq">なかまの 物語(サブクエスト)' + (nNew ? ' <small>' + nNew + '件 すすめられる</small>' : '') + '</button>' + ((S.allies || []).length ? '<button class="btn" data-act="al">🤝 ともだちに なった ボス(' + S.allies.length + ')</button>' : '') + ((S.branches || []).length ? '<button class="btn" data-act="br">📜 あなたが 選んだ 物語(分岐 ' + S.branches.length + ')</button>' : '') + '</div><button class="btn" data-act="back">もどる</button>');
+  const a = await waitAct('<h2>依頼帳</h2><div class="list">' + (SUPD.d && SUPD.d.updates && SUPD.d.updates.length ? '<button class="btn primary" data-act="upd">📰 アップデートの 物語(' + SUPD.d.updates.length + ')</button>' : '') + '<button class="btn primary" data-act="town">町の 人の 依頼</button><button class="btn primary" data-act="side">📚 番外編<small>再起動 ― ゼロからの 文明再建(プログラムで 基地を 復旧・探偵・諜報。本編と べつの 物語・セーブも べつ)</small></button><button class="btn primary" data-act="cq">なかまの 物語(サブクエスト)' + (nNew ? ' <small>' + nNew + '件 すすめられる</small>' : '') + '</button>' + ((S.allies || []).length ? '<button class="btn" data-act="al">🤝 ともだちに なった ボス(' + S.allies.length + ')</button>' : '') + ((S.branches || []).length ? '<button class="btn" data-act="br">📜 あなたが 選んだ 物語(分岐 ' + S.branches.length + ')</button>' : '') + '</div><button class="btn" data-act="back">もどる</button>');
   if (a === 'back') return; if (a === 'side') await sideMenu(); if (a === 'upd') await supdBook(); if (a === 'town') await _qb(); if (a === 'cq') await cqBook(); if (a === 'br') await waitAct('<h2>📜 あなたが 選んだ 物語</h2><div class="list">' + S.branches.slice().reverse().map(x => '<div class="lt on"><b>第' + x.ch + '章 ・ ' + x.s.replace(/[<>&]/g, '') + '</b><small>' + x.sit.replace(/[<>&]/g, '') + ' → 「' + x.t.replace(/[<>&]/g, '') + '」</small></div>').join('') + '</div><button class="btn primary" data-act="n">もどる</button>'); if (a === 'al') await waitAct('<h2>🤝 ともだちに なった ボス</h2><div class="list">' + S.allies.map(x => '<div class="lt on"><b>' + x.n + '</b><small>第' + x.ch + '章 ・ 「' + x.t + '」</small></div>').join('') + '</div><button class="btn primary" data-act="n">もどる</button>'); } }; }
 /* ---- V120: 優勝デッキの デッキレシピ(全カード)/ 自分の 場を 見やすく ---- */
 function cgRecipeHTML(g, x, esc) {
