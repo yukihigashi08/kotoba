@@ -19845,6 +19845,19 @@ function fkView(bld, m) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; bld.forE
   y0 -= 40; const sc = Math.min(2.4, FK_CW / (x1 - x0), FK_CH / (y1 - y0)); return { s: sc, x: x0 - (FK_CW / sc - (x1 - x0)) / 2, y: y0 - (FK_CH / sc - (y1 - y0)) / 2 }; }
 const fkCam = (c, V) => c.setTransform(2 * V.s, 0, 0, 2 * V.s, -V.x * 2 * V.s, -V.y * 2 * V.s);
 const fkTap = (V, cv, e) => { const r = cv.getBoundingClientRect(); return fkUnIso(V.x + (e.clientX - r.left) / r.width * FK_CW / V.s, V.y + (e.clientY - r.top) / r.height * FK_CH / V.s); };
+/* V157(PHASE 2-D): タップ位置(カメラを もどした 画面座標)と、見えている 絵で 建物を えらぶ */
+const fkTapXY = (V, cv, e) => { const r = cv.getBoundingClientRect(); return [V.x + (e.clientX - r.left) / r.width * FK_CW / V.s, V.y + (e.clientY - r.top) / r.height * FK_CH / V.s]; };
+/* 建物の 見えている 範囲(敷地の ひし形 + 上に のびた 絵の 四角)。手前(x + y + 大きさ が 大きい)ほど 上に 描かれるので、手前から 当たりを 見る */
+function fkBldBox(b) { const s = FK_B[b.k].sz, C = fkIso(b.x + s / 2, b.y + s / 2), hasIm = b.k !== 'wall' && b.k !== 'trap' && !!fkPic('fort_b', b.k + '_' + fkTier(b.k, Math.max(1, b.lv || 1)));
+  const top = hasIm ? C[1] - s * FK_IW * 1.18 * .66 + s * 3 : C[1] - (b.k === 'wall' ? 11 : s * (b.k === 'th' ? 12 : 9)) - 4, hw = s * FK_IW * (hasIm ? .42 : .48);
+  return { x0: C[0] - hw, x1: C[0] + hw, y0: top, y1: C[1] + s * FK_IH / 2, C }; }
+function fkInDia(b, sx, sy) { const q = fkUnIso(sx, sy), s = FK_B[b.k].sz; return q[0] >= b.x && q[0] < b.x + s && q[1] >= b.y && q[1] < b.y + s; }
+function fkPickAt(bld, sx, sy) { const L = bld.filter(b => !b.dead).slice().sort((a, b) => (b.x + b.y + FK_B[b.k].sz) - (a.x + a.y + FK_B[a.k].sz));
+  for (const b of L) { if (fkInDia(b, sx, sy)) { /* 敷地に 当たった。ただし もっと 手前の 建物の 絵が かぶっていれば そちら */ const front = L.find(o => o !== b && (o.x + o.y + FK_B[o.k].sz) > (b.x + b.y + FK_B[b.k].sz) && (() => { const B = fkBldBox(o); return sx >= B.x0 && sx <= B.x1 && sy >= B.y0 && sy <= B.y1 && sy < B.C[1]; })()); return front || b; }
+    const B = fkBldBox(b); if (sx >= B.x0 && sx <= B.x1 && sy >= B.y0 && sy <= B.y1) return b; }
+  return null; }
+/* 置く 位置(タップした マスを 中心に) */
+function fkPlacePos(k, x, y) { const sz = FK_B[k].sz; return [Math.min(FK_N - sz, Math.max(0, x - Math.floor(sz / 2))), Math.min(FK_N - sz, Math.max(0, y - Math.floor(sz / 2)))]; }
 const fkTier = (k, lv) => k === 'trap' ? 1 : Math.min(6, Math.ceil(Math.max(1, lv) / 6));
 function fkIsoGround(c) { c.fillStyle = '#2e5a24'; c.fillRect(0, 0, FK_CW, FK_CH); const um = FK_USE; for (let y = 0; y < FK_N; y++) for (let x = 0; x < FK_N; x++) { const p = [fkIso(x, y), fkIso(x + 1, y), fkIso(x + 1, y + 1), fkIso(x, y + 1)], out = um != null && (x < um || y < um || x >= FK_N - um || y >= FK_N - um); c.fillStyle = out ? ((x + y) % 2 ? '#3a6a32' : '#40703a') : (x + y) % 2 ? '#5aa84a' : '#62b052'; c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); } }
 function fkDia(c, x, y, s, up) { const P = [fkIso(x, y), fkIso(x + s, y), fkIso(x + s, y + s), fkIso(x, y + s)]; c.beginPath(); P.forEach((q, i) => i ? c.lineTo(q[0], q[1] - (up || 0)) : c.moveTo(q[0], q[1] - (up || 0))); c.closePath(); return P; }
@@ -20009,9 +20022,9 @@ function fkRun() {
       ov.innerHTML = top() + '<div class="bd">' + b + '</div><div class="nav">' + NAV.map(n => `<button class="${view === n[0] ? 'on' : ''}" data-a="v_${n[0]}">${n[1]}</button>`).join('') + '<button data-a="quit" style="background:#7a2a2a">✖ やめる</button></div>';
       const cv = ov.querySelector('canvas.vil'); if (cv) { drawVillage(cv); cv.onpointerdown = e => tapVillage(cv, e); }
     }
-    function drawVillage(cv) { const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#2e5a24'; c.fillRect(0, 0, cv.width, cv.height); const um = fkMargin(F); VV = fkView(F.bld.concat([{ k: 'wall', x: um, y: um }, { k: 'wall', x: FK_N - um - 1, y: FK_N - um - 1 }]), place ? 2 : 1); fkCam(c, VV); FK_USE = um; try { fkIsoGround(c); } finally { FK_USE = null; } F.bld.slice().sort((a, b2) => (a.x + a.y + FK_B[a.k].sz) - (b2.x + b2.y + FK_B[b2.k].sz)).forEach(b => fkIsoBld(c, Object.assign({}, b, { lv: b.lv || 0 }), { own: 1, sel: sel === b.id })); if (place) { c.fillStyle = 'rgba(255,230,100,.12)'; c.fillRect(0, 0, FK_CW, FK_CH); } }
+    function drawVillage(cv) { const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#2e5a24'; c.fillRect(0, 0, cv.width, cv.height); const um = fkMargin(F); if (place) { if (!place.V) place.V = fkView([{ k: 'wall', x: um, y: um }, { k: 'wall', x: FK_N - um - 1, y: FK_N - um - 1 }].concat(F.bld), 1); VV = place.V; /* 置いている あいだは カメラを 動かさない(続けて 置いても ずれない) */ } else VV = fkView(F.bld.concat([{ k: 'wall', x: um, y: um }, { k: 'wall', x: FK_N - um - 1, y: FK_N - um - 1 }]), 1); window.__fkVV = { V: VV, F, place, sel, msg }; fkCam(c, VV); FK_USE = um; try { fkIsoGround(c); } finally { FK_USE = null; } F.bld.slice().sort((a, b2) => (a.x + a.y + FK_B[a.k].sz) - (b2.x + b2.y + FK_B[b2.k].sz)).forEach(b => fkIsoBld(c, Object.assign({}, b, { lv: b.lv || 0 }), { own: 1, sel: sel === b.id })); if (place) { c.fillStyle = 'rgba(255,230,100,.12)'; c.fillRect(0, 0, FK_CW, FK_CH); if (place.gx != null) { const sz = FK_B[place.k].sz, mv = place.mv ? F.bld.find(q => q.id === place.mv) : null, ok = fkCanPlace(F, place.k, place.gx, place.gy, mv); c.globalAlpha = .55; fkIsoBld(c, { k: place.k, x: place.gx, y: place.gy, lv: mv ? mv.lv : 1 }, { lv: false }); c.globalAlpha = 1; c.fillStyle = ok ? 'rgba(80,255,120,.35)' : 'rgba(255,70,70,.45)'; fkDia(c, place.gx, place.gy, sz); c.fill(); c.strokeStyle = ok ? '#7aff9a' : '#ff6a6a'; c.lineWidth = 1.5; fkDia(c, place.gx, place.gy, sz); c.stroke(); } } }
     function villageHTML() {
-      let h = (msg ? `<div class="card lg">${esc(msg)}</div>` : '') + (place ? `<div class="card" style="border-color:#ffd166"><b>📍 ${place.mv ? FK_B[place.k].n + 'の 移動先' : FK_B[place.k].n + 'を 置く 場所'}を タップ</b> <button data-a="pcancel">やめる</button></div>` : '');
+      let h = (msg ? `<div class="card lg">${esc(msg)}</div>` : '') + (place ? `<div class="card" style="border-color:#ffd166"><b>📍 ${place.mv ? FK_B[place.k].n + 'の 移動先' : FK_B[place.k].n + 'を 置く 場所'}を タップ</b><div class="lg">タップで 置く 場所を 見せる(緑 = 置ける / 赤 = 置けない)。同じ 場所を もう1回 タップ か「ここに 置く」で 決定。</div><div class="row"><button data-a="pok" ${place.gx != null && fkCanPlace(F, place.k, place.gx, place.gy, place.mv ? F.bld.find(q => q.id === place.mv) : null) ? '' : 'disabled'}>✔ ここに 置く</button><button data-a="pcancel">やめる</button></div></div>` : '');
       h += `<canvas class="vil" width="${FK_CW * 2}" height="${FK_CH * 2}"></canvas>`;
       const b = F.bld.find(x => x.id === sel); if (b) { const D = FK_B[b.k], th = fkTh(F), cap = fkCap(b.k, th), nl = b.lv + 1, cost = fkCost(b.k, nl), tm = Math.round(fkTime(b.k, nl) * (fkEv()[2].build || 1)), cur = D.cur === 'g' ? '🪙' : '💎';
         let info = ''; if (b.k === 'gold' || b.k === 'mana') info = '生産 ' + Math.round(fkProd(b.lv)) + '/時'; else if (b.k === 'gst' || b.k === 'mst') info = '容量 ' + fkStoreCap(b.lv); else if (b.k === 'camp') info = 'ユニット容量 ' + (20 + 6 * (b.lv - 1)); else if (b.k === 'bar') info = 'ユニットを 訓練する(新しい ユニットは 本丸の レベルで 解放)'; else if (b.k === 'lab') info = 'ユニットを Lv' + Math.min(FK_ULV, b.lv) + 'まで 強化'; else if (D.def) info = '射程 ' + D.def.r + ' ・ 攻撃力 ' + Math.round(D.def.dps * fkDmul(b.lv)) + (D.def.air && D.def.gnd ? ' ・ 地上・空' : D.def.air ? ' ・ 空のみ' : ' ・ 地上のみ');
@@ -20023,12 +20036,16 @@ function fkRun() {
     }
     function tapVillage(cv, e) {
       const q = fkTap(VV, cv, e), x = Math.floor(q[0]), y = Math.floor(q[1]);
-      if (place) { const k = place.k, sz = FK_B[k].sz, px = Math.min(FK_N - sz, Math.max(0, x - Math.floor(sz / 2))), py = Math.min(FK_N - sz, Math.max(0, y - Math.floor(sz / 2)));
+      if (place) { const k = place.k, [gx, gy] = fkPlacePos(k, x, y); if (place.gx !== gx || place.gy !== gy) { place.gx = gx; place.gy = gy; msg = ''; return render(); } return placeConfirm(); }
+      const sp = fkTapXY(VV, cv, e), b = fkPickAt(F.bld, sp[0], sp[1]); sel = b ? b.id : null; msg = ''; render();
+    }
+    function placeConfirm() {
+      if (place && place.gx != null) { const k = place.k, px = place.gx, py = place.gy;
         if (place.mv) { const b = F.bld.find(q => q.id === place.mv); if (b && fkCanPlace(F, k, px, py, b)) { b.x = px; b.y = py; place = null; } else msg = 'そこには 置けない'; }
         else if (fkCanPlace(F, k, px, py)) { const cost = fkCost(k, 1), cur = FK_B[k].cur === 'g' ? 'gold' : 'mana'; if (F[cur] < cost) msg = '資源が たりない'; else if (FK_B[k].t && k !== 'wall' && fkBusy(F) >= F.builders) msg = '建築士が 足りない(全員 作業中)';
-          else { F[cur] -= cost; const tm = Math.round(fkTime(k, 1) * (fkEv()[2].build || 1)); F.bld.push({ id: ++F.nid, k, lv: tm ? 0 : 1, x: px, y: py, up: tm ? fkNow() + tm : 0 }); msg = FK_B[k].n + 'を 建てた' + (tm ? '(完成まで ' + tfmt(tm) + ')' : ''); if (k === 'wall' && F.bld.filter(q => q.k === 'wall').length < fkCount('wall', fkTh(F)) && F.gold >= fkCost('wall', 1)) { place = { k }; fkSave(F); return render(); } place = null; } }
+          else { F[cur] -= cost; const tm = Math.round(fkTime(k, 1) * (fkEv()[2].build || 1)); F.bld.push({ id: ++F.nid, k, lv: tm ? 0 : 1, x: px, y: py, up: tm ? fkNow() + tm : 0 }); msg = FK_B[k].n + 'を 建てた' + (tm ? '(完成まで ' + tfmt(tm) + ')' : ''); if (k === 'wall' && F.bld.filter(q => q.k === 'wall').length < fkCount('wall', fkTh(F)) && F.gold >= fkCost('wall', 1)) { place = { k, V: place.V }; fkSave(F); return render(); } place = null; } }
         else msg = 'そこには 置けない'; fkSave(F); return render(); }
-      const b = F.bld.slice().reverse().find(q => x >= q.x && x < q.x + FK_B[q.k].sz && y >= q.y && y < q.y + FK_B[q.k].sz); sel = b ? b.id : null; msg = ''; render();
+      return render();
     }
     function buildHTML() { const th = fkTh(F); let h = '<h3>🛠 建てる</h3><div class="card lg">建物を えらんで、村の 空いた 場所を タップ。数の 上限は 本丸の レベルで ふえる。建築士 ' + F.builders + '人' + (F.builders < 5 ? ` <button data-a="hire">建築士を やとう(ことばコイン ${[0, 0, 0, 500, 1500, 3000][F.builders + 1]})</button>` : '') + '</div>';
       ['gold', 'mana', 'gst', 'mst', 'bar', 'camp', 'lab', 'arch', 'can', 'mag', 'mort', 'trap', 'wall', 'ally'].forEach(k => { const D = FK_B[k], have = F.bld.filter(b => b.k === k).length, mx = fkCount(k, th); h += `<div class="card row"><span style="flex:1"><b>${D.n}</b> <span class="lg">${have}/${mx}${mx === 0 ? '(本丸を 上げると 解放)' : ''} ・ ${D.cur === 'g' ? '🪙' : '💎'}${fkCost(k, 1)}${D.t ? ' ・ ' + tfmt(D.t) : ''}</span></span><button data-a="buy_${k}" ${have >= mx ? 'disabled' : ''}>建てる</button></div>`; });
@@ -20090,7 +20107,7 @@ function fkRun() {
       const el = e.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a;
       if (a === 'quit') { alive = false; clearInterval(iv); fkSave(F); ov.remove(); return res(); }
       if (a.startsWith('v_')) { view = a.slice(2); place = null; msg = ''; if (view !== 'v') sel = null; return render(); }
-      if (a === 'desel') { sel = null; return render(); } if (a === 'pcancel') { place = null; return render(); }
+      if (a === 'desel') { sel = null; return render(); } if (a === 'pcancel') { place = null; return render(); } if (a === 'pok') return placeConfirm();
       if (a === 'up') { const b = F.bld.find(x => x.id === sel); if (!b) return; const nl = b.lv + 1, cost = fkCost(b.k, nl), cur = FK_B[b.k].cur === 'g' ? 'gold' : 'mana', tm = Math.round(fkTime(b.k, nl) * (fkEv()[2].build || 1));
         if (F[cur] < cost) msg = '資源が たりない'; else if (tm && b.k !== 'wall' && fkBusy(F) >= F.builders) msg = '建築士が 足りない'; else { F[cur] -= cost; if (tm) b.up = fkNow() + tm; else b.lv++; msg = FK_B[b.k].n + 'の 強化を 始めた'; } fkSave(F); return render(); }
       if (a === 'rush') { const b = F.bld.find(x => x.id === sel); if (b && b.up) { const n = Math.max(1, Math.ceil((b.up - fkNow()) / 120)); if (payCoins(n)) { b.up = fkNow() - 1; fkTick(F); fkSave(F); } else msg = 'ことばコインが たりない'; } return render(); }
@@ -20138,7 +20155,7 @@ TITLES2.push(
   ['fk_war', '同盟の 英雄', 'とりで キングダムで 同盟戦に 勝利', () => { const F = fkLoad(); return !!(F && F.ally && F.ally.wins); }, { items: { mpwater: 3 }, coins: 300 }]
 );
 
-window.__fort = { run: () => fkRun(), battle: (h, b, u, o) => fkBattle(h, b, u, o), gen: (L, s) => fkGenBase(L, s), newF: () => fkNew(), tick: F => fkTick(F), def: F => fkDefense(F) };
+window.__fort = { canPlace: (F, k, x, y) => fkCanPlace(F, k, x, y), pick: (bld, sx, sy) => fkPickAt(bld, sx, sy), box: b => fkBldBox(b), iso: (x, y) => fkIso(x, y), placePos: (k, x, y) => fkPlacePos(k, x, y), B: FK_B, run: () => fkRun(), battle: (h, b, u, o) => fkBattle(h, b, u, o), gen: (L, s) => fkGenBase(L, s), newF: () => fkNew(), tick: F => fkTick(F), def: F => fkDefense(F) };
 window.__soccer = { fbEnsureMe, fbSkB, fbLearn, fbEnsureSk, fbTeachSk, fbSitsT, FB_SKL, FB_TYPE, fbTacQ: F => fbTacQ(F), fbTacMods: (F, m) => fbTacMods(F, m), fbPreset: (F, i) => fbPreset(F, i), fbAdvice: (F, m) => fbAdvice(F, m), fbTargets: F => fbTargets(F), fbNew, fbBuildSched, fbAdvance, fbAct, fbAfter, fbRole, fbRunMatch, fbOvr, fbValue, fbOffers, fbJoin, fbSeasonEnd, fbRetire, fbCoachOffers, fbCoachJoin, fbCoachTrain, fbCoachAfter, fbCoachSeasonEnd, fbTeach, fbJobStr, fbLegacy, fbMarket, fbNewSeasonWorld, fbSave, fbLoad, fbRun, FB_CLUBS, fbClub, fbRank };
 
 /* =====================================================================
