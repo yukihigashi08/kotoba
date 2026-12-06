@@ -63,13 +63,18 @@ const R = (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } 
 R.models = R.models || {};
 const keep = () => { try { localStorage.setItem(LS, JSON.stringify(R)); } catch (e) { } $('#res').textContent = JSON.stringify(R, null, 1); };
 let F16 = null, lib = null, engine = null;
+const CACHE = 'kotoba-v1', PAGE = location.href.split(/[?#]/)[0];
 try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => { }); } catch (e) { }
+/* オフラインの 準備: この ページと web-llm を 自分で 保存(サービスワーカーが 動く 前に 開いた ときも 機内モードで 開ける ように) */
+async function prepOffline() { if (!navigator.onLine || typeof caches === 'undefined') return; try { const c = await caches.open(CACHE); await c.add(new Request(PAGE, { cache: 'reload' })); await c.add(new Request(LIB, { mode: 'cors' })); } catch (e) { R.prepErr = String(e.message || e).slice(0, 120); } }
+async function offState() { const o = { sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller), page: false, lib: false }; try { const c = await caches.open(CACHE); o.page = !!(await c.match(PAGE, { ignoreSearch: true })); o.lib = !!(await c.match(LIB)); } catch (e) { } return o; }
 
 async function envCheck() {
   const E = R.env = { t: new Date().toISOString(), ua: navigator.userAgent, webgpu: !!navigator.gpu, mem: navigator.deviceMemory || null, cores: navigator.hardwareConcurrency || null };
   if (navigator.gpu) { try { const ad = await navigator.gpu.requestAdapter(); if (ad) { const i = ad.info || {}; E.gpu = [i.vendor, i.architecture, i.device, i.description].filter(Boolean).join(' / ') || '(名前 不明)'; E.f16 = ad.features.has('shader-f16'); E.maxBuffer = Math.round(ad.limits.maxBufferSize / 2 ** 20); E.maxStorage = Math.round(ad.limits.maxStorageBufferBindingSize / 2 ** 20); F16 = E.f16; } else E.gpu = null; } catch (e) { E.gpuErr = String(e.message || e); } }
   try { const s = await navigator.storage.estimate(); E.quotaGB = +(s.quota / 2 ** 30).toFixed(1); E.usedMB = Math.round(s.usage / 2 ** 20); E.persisted = navigator.storage.persisted ? await navigator.storage.persisted() : null; } catch (e) { }
   const yn = (v, a, b) => v ? '<span class="ok">' + a + '</span>' : '<span class="ng">' + b + '</span>';
+  const off = E.off = await offState();
   $('#env').innerHTML = [
     ['WebGPU', yn(E.webgpu && E.gpu !== null, 'つかえる ✓', 'つかえない ✗')],
     ['GPU', esc(E.gpu || E.gpuErr || '―')],
@@ -77,6 +82,7 @@ async function envCheck() {
     ['1回に 取れる 大きさ', E.maxBuffer ? E.maxBuffer + ' MB' : '―'],
     ['保存できる 容量', E.quotaGB ? E.quotaGB + ' GB(使用 ' + E.usedMB + ' MB)' : '―'],
     ['消されにくい 保存', E.persisted == null ? '―' : yn(E.persisted, 'ON', 'OFF(下の ボタンで ON)')],
+    ['オフラインの 準備', yn(off.page && off.lib, 'OK(機内モードで 開ける)', 'まだ(Wi‑Fi で この ページを 開きなおしてね)') + ' <small class="note">ページ ' + (off.page ? '✓' : '✗') + ' ・ 部品 ' + (off.lib ? '✓' : '✗') + ' ・ 見はり役 ' + (off.sw ? '✓' : '✗') + '</small>'],
     ['GPU メモリの 上限(実測)', R.memMB ? R.memMB + ' MB' + (R.memDone ? '' : '<span class="warn">(とちゅうで 止まった)</span>') : 'まだ']].map(([k, v]) => '<b>' + k + '</b><span>' + v + '</span>').join('');
   if (!E.webgpu) $('#env').insertAdjacentHTML('afterend', '<p class="ng">この ブラウザでは WebGPU が 使えない。iPhone は iOS 26 以降の Safari で 使える。設定 → アプリ → Safari → 詳細 → 機能フラグ で WebGPU が OFF に なって いないか 見てね。</p>');
   keep();
@@ -135,8 +141,9 @@ $('#models').onclick = async e => { const b = e.target.closest('button'); if (!b
   else if (b.dataset.del) { const m = MODELS[+b.dataset.del]; try { const L = await getLib(); await L.deleteModelAllInfoInCache(mid(m)); } catch (x) { } delete R.models[m.id]; keep(); drawModels(); envCheck(); } };
 $('#offline').onclick = async () => {
   const o = $('#offres'); o.hidden = false; o.textContent = '保存ずみの モデルを さがして いる…'; R.offline = { t: new Date().toISOString(), online: navigator.onLine };
-  try { const L = await getLib(); let hit = -1; for (let i = 0; i < MODELS.length; i++) if (await L.hasModelInCache(mid(MODELS[i]))) { hit = i; break; }
-    if (hit < 0) throw new Error('保存ずみの モデルが ない(先に ② で 1つ ためしてね)');
+  let L; try { L = await getLib(); } catch (e) { R.offline.ok = false; R.offline.err = 'web-llm の 部品が 読めない: ' + String(e.message || e).slice(0, 120); o.textContent = '✗ ' + R.offline.err + '\n→ Wi‑Fi で この ページを 開きなおし、①の「オフラインの 準備」が OK に なってから もう一度。'; keep(); return; }
+  try { let hit = -1; for (let i = 0; i < MODELS.length; i++) if (await L.hasModelInCache(mid(MODELS[i]))) { hit = i; break; }
+    if (hit < 0) throw new Error('保存ずみの モデルが ない(先に ② で 1つ ためしてね。iPhone の 空きが 少ないと 消される ことも)');
     o.textContent = MODELS[hit].id + ' を 読みこみ中…'; const ld = await load(hit, null, true); const a = await ask(engine, PROMPTS[0], ld.id);
     R.offline.ok = true; R.offline.model = ld.id; R.offline.text = a.text; o.textContent = '✓ 動いた(' + (navigator.onLine ? 'オンライン' : 'オフライン') + ')\n' + a.text;
   } catch (e) { R.offline.ok = false; R.offline.err = String(e.message || e).slice(0, 200); o.textContent = '✗ ' + R.offline.err + (/import|fetch|load/i.test(R.offline.err) ? '\n(ページか 部品が 保存されて いない かも。一度 オンラインで この ページを 開いてから もう一度)' : ''); }
@@ -145,7 +152,7 @@ $('#offline').onclick = async () => {
 $('#copy').onclick = async () => { const t = JSON.stringify(R, null, 1); try { await navigator.clipboard.writeText(t); $('#copy').textContent = '✓ コピーした'; } catch (e) { const r = document.createRange(); r.selectNodeContents($('#res')); getSelection().removeAllRanges(); getSelection().addRange(r); $('#copy').textContent = '選択したので「コピー」して'; } };
 $('#clearres').onclick = () => { if (!confirm('結果を リセットする?(ダウンロードした モデルは 消えない)')) return; Object.keys(R).forEach(k => delete R[k]); R.models = {}; keep(); drawModels(); envCheck(); };
 window.__ailab = { R, MODELS, PROMPTS, mid };
-drawModels(); keep(); envCheck();
+drawModels(); keep(); prepOffline().then(envCheck); envCheck();
 </script>
 </body>
 </html>
