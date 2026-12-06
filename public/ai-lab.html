@@ -34,7 +34,7 @@ pre { white-space: pre-wrap; word-break: break-word; background: var(--bg); bord
 <p class="note" id="memnote">メモリの 上限は 少しずつ 大きな 場所を 取って ためす。画面が 落ちたら もう一度 この ページを 開くと、落ちる 前の 値が 出る。</p></div>
 
 <h2>② モデルを くらべる</h2>
-<p class="note">上から 小さい 順。1つずつ「ダウンロードして ためす」→ 3つの 質問(町の 人の セリフ・ことばの 説明・自由行動の 結果)に 答えさせて、速さと 日本語を 見る。2回目からは 端末に 保存した ものを 使う。</p>
+<p class="note">上から 小さい 順。1つずつ「ダウンロードして ためす」→ ゲームで 使う 3つ(町の 人の セリフ・うわさ・自由行動の 結果)を 2回ずつ 書かせて、速さと「ゲームで 使えるか(✓/✗)」を 見る。2回目からは 端末に 保存した ものを 使う。容量が 小さい ときは、前の モデルを「🗑 けす」してから 次へ。</p>
 <div id="models"></div>
 
 <h2>③ 機内モードで 動くか</h2>
@@ -53,10 +53,14 @@ const MODELS = [
   { id: 'Qwen2.5-1.5B-Instruct', mb: 1630, why: '日本語の 質と 速さの バランス' },
   { id: 'gemma-2-2b-jpn-it', mb: 1895, why: '日本語むけに 調整' },
   { id: 'Qwen3.5-2B', mb: 2245, why: 'いちばん 賢い(重い)' }];
+/* v2: ゲームで 使う 形(短い セリフ・うわさ・自由行動の 結果)に しぼり、お手本(few-shot)を つける。ことばの 説明は まちがいが こわいので AI に させない(問題の 解説データを 使う) */
+const PV = 2;
 const PROMPTS = [
-  { k: 'NPC', sys: 'あなたは ファンタジーRPGの 宿屋の 主人です。子ども向けの やさしい 日本語で、1〜2文だけ 話します。', user: '記憶: 旅人ソラは やくそうを 9回 買って くれた。ソラは 3日 来なかった。いまの 気分: さびしい。ひさしぶりに 来た ソラに 声を かけて。' },
-  { k: '説明', sys: 'あなたは 小学生に ことばを 教える やさしい 先生です。日本語で 2文以内で 答えます。', user: '英語の "Where is the station?" の 意味と、文の つくりを 教えて。' },
-  { k: '自由行動', sys: 'あなたは RPGの 語り手です。日本語で 2文以内、こわすぎない 楽しい 結果を 書きます。', user: 'プレイヤーの 行動:「宿の 主人に 歌を うたって あげる」。どう なった?' }];
+  { k: 'NPC', sys: 'あなたは ファンタジーRPGの 宿屋の 主人「マルタ」。主人公「ソラ」に かける セリフだけを、やさしい 日本語で 1〜2文 書く。前置き・説明・かっこは 書かない。', shots: [['記憶: ソラは パンを 3回 買った。気分: ごきげん。', 'やあ ソラ! また パンを 買いに 来て くれたのかい? 今日のは 焼きたてだよ。'], ['記憶: ソラは 前に 手紙を 読んで くれた。気分: 感謝。', 'ソラ、この前は 手紙を 読んで くれて ありがとう。おかげで 友だちに 返事が 書けたよ。']], user: '記憶: ソラは やくそうを 9回 買った。ソラは 3日 来なかった。気分: さびしい。' },
+  { k: 'うわさ', sys: 'あなたは ファンタジーRPGの 町の 道具屋。ほかの 人から 聞いた うわさを、主人公「ソラ」に やさしい 日本語で 1〜2文で 話す。前置きは 書かない。', shots: [['うわさ: ソラが 港で まいごの 子を 家まで 送った。', 'ソラ、港で まいごの 子を 送って あげたんだって? 町じゅう その 話で もちきりだよ。']], user: 'うわさ: ソラが スペイン語で 旅の 商人を 助けた。' },
+  { k: '自由行動', sys: 'あなたは ファンタジーRPGの 語り手。プレイヤーの 行動の 結果を、やさしい 日本語で 2文で 書く。楽しく、こわすぎない。メタな 話(ゲーム・プレイヤー・AI)は 書かない。', shots: [['行動: 宿の 犬に パンを あげる', '犬は しっぽを ふって パンを たいらげた。宿の 主人が「その子が なつくなんて めずらしい」と 笑った。']], user: '行動: 宿の 主人に 歌を うたって あげる' }];
+/* ゲームで 使えるか の 自動チェック(だめなら ゲームでは 決まった セリフに もどす) */
+function usable(t) { const s = String(t || '').trim(); if (s.length < 8 || s.length > 140) return '長さ'; const ja = (s.match(/[ぁ-んァ-ヶ一-龠ー]/g) || []).length; if (ja / s.length < .5) return '日本語が 少ない'; if (/[A-Za-z]{4,}/.test(s)) return '英語まじり'; if (/プレイヤー|AI|ゲーム|可能性|忘れないで|記憶:|気分:|うわさ:|行動:|わかりません|分かりません/.test(s)) return 'メタ・もとの 文の くりかえし'; return ''; }
 const $ = s => document.querySelector(s), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const LS = 'kotoba-ailab';
 const R = (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } })();
@@ -84,6 +88,7 @@ async function envCheck() {
     ['消されにくい 保存', E.persisted == null ? '―' : yn(E.persisted, 'ON', 'OFF(下の ボタンで ON)')],
     ['オフラインの 準備', yn(off.page && off.lib, 'OK(機内モードで 開ける)', 'まだ(Wi‑Fi で この ページを 開きなおしてね)') + ' <small class="note">ページ ' + (off.page ? '✓' : '✗') + ' ・ 部品 ' + (off.lib ? '✓' : '✗') + ' ・ 見はり役 ' + (off.sw ? '✓' : '✗') + '</small>'],
     ['GPU メモリの 上限(実測)', R.memMB ? R.memMB + ' MB' + (R.memDone ? '' : '<span class="warn">(とちゅうで 止まった)</span>') : 'まだ']].map(([k, v]) => '<b>' + k + '</b><span>' + v + '</span>').join('');
+  if (E.quotaGB && E.quotaGB < 2) $('#env').insertAdjacentHTML('afterend', '<p class="warn" id="qwarn">保存できる 容量が 約 ' + E.quotaGB + ' GB。大きい モデル(約1.5GB 以上)は 入らない ことが ある。ためす 前に ほかの モデルを「🗑 けす」。Safari の 共有 → 「ホーム画面に 追加」して そこから 開くと、容量が ふえたり 消されにくく なる ことが ある。</p>');
   if (!E.webgpu) $('#env').insertAdjacentHTML('afterend', '<p class="ng">この ブラウザでは WebGPU が 使えない。iPhone は iOS 26 以降の Safari で 使える。設定 → アプリ → Safari → 詳細 → 機能フラグ で WebGPU が OFF に なって いないか 見てね。</p>');
   keep();
 }
@@ -102,14 +107,14 @@ async function getLib() { if (!lib) lib = await import(LIB); return lib; }
 function drawModels() {
   $('#models').innerHTML = MODELS.map((m, i) => { const r = R.models[m.id];
     return '<div class="card" id="m' + i + '"><div class="m-head"><b>' + esc(m.id) + '</b><small>約 ' + (m.mb / 1024).toFixed(1) + ' GB ・ ' + esc(m.why) + '</small></div>' +
-      (r ? '<div class="note">' + (r.err ? '<span class="ng">✗ ' + esc(r.err) + '</span>' : '読みこみ ' + r.loadS + '秒 ・ 書く 速さ ' + (r.tps || '―') + ' 文字/秒' + (r.decode ? '(' + r.decode + ' token/秒)' : '') + (r.heat ? ' ・ 1分後 ' + r.heat + ' token/秒' : '')) + '</div>' + (r.out || []).map(o => '<pre>【' + esc(o.k) + '】' + esc(o.text) + '</pre>').join('') : '') +
+      (r ? '<div class="note">' + (r.err ? '<span class="ng">✗ ' + esc(r.err) + '</span>' : '読みこみ ' + r.loadS + '秒 ・ 書く 速さ ' + (r.tps || '―') + ' 文字/秒' + (r.decode ? '(' + r.decode + ' token/秒)' : '') + (r.heat ? ' ・ 1分後 ' + r.heat + ' token/秒' : '') + (r.okRate != null ? ' ・ <b>ゲームで 使える ' + r.okRate + '%</b>' : '')) + '</div>' + (r.out || []).map(o => '<pre>【' + esc(o.k) + '】' + (o.ng ? '✗(' + esc(o.ng) + ')' : '✓') + ' ' + esc(o.text) + '</pre>').join('') : '') +
       '<div class="bar"><i></i></div><div class="note st"></div><div class="row"><button class="primary" data-run="' + i + '">⬇ ダウンロードして ためす</button><button data-heat="' + i + '">🔥 1分 つづけて 書かせる</button><button data-del="' + i + '">🗑 けす</button></div></div>'; }).join('');
 }
 const strip = t => String(t || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
 async function ask(eng, p, id) {
-  const t0 = performance.now(); const r = await eng.chat.completions.create({ messages: [{ role: 'system', content: p.sys }, { role: 'user', content: p.user }], max_tokens: 160, temperature: 0.7, seed: 7, extra_body: /qwen3/i.test(id) ? { enable_thinking: false } : undefined });
+  const t0 = performance.now(); const r = await eng.chat.completions.create({ messages: [{ role: 'system', content: p.sys }].concat(...(p.shots || []).map(([u, a]) => [{ role: 'user', content: u }, { role: 'assistant', content: a }])).concat([{ role: 'user', content: p.user }]), max_tokens: 120, temperature: 0.7, seed: p.seed || 7, extra_body: /qwen3/i.test(id) ? { enable_thinking: false } : undefined });
   const s = (performance.now() - t0) / 1000, text = strip(r.choices[0].message.content), ex = (r.usage && r.usage.extra) || {};
-  return { k: p.k, text, s: +s.toFixed(1), chars: text.length, decode: ex.decode_tokens_per_s ? +ex.decode_tokens_per_s.toFixed(1) : null };
+  return { k: p.k, text, ng: usable(text), s: +s.toFixed(1), chars: text.length, decode: ex.decode_tokens_per_s ? +ex.decode_tokens_per_s.toFixed(1) : null };
 }
 async function load(i, el, cacheOnly) {
   const m = MODELS[i], id = mid(m), L = await getLib();
@@ -123,7 +128,8 @@ async function run(i) {
   const m = MODELS[i], el = $('#m' + i), btns = [...document.querySelectorAll('#models button')]; btns.forEach(b => b.disabled = true);
   const r = R.models[m.id] = { id: mid(m), t: new Date().toISOString() }; keep();
   try { const ld = await load(i, el); r.loadS = ld.loadS; el.querySelector('.st').textContent = '答えを 書いて いる…'; r.out = [];
-    for (const p of PROMPTS) { r.out.push(await ask(engine, p, r.id)); keep(); }
+    r.pv = PV; for (const sd of [7, 21]) for (const p of PROMPTS) { r.out.push(await ask(engine, Object.assign({ seed: sd }, p), r.id)); keep(); }
+    r.okRate = Math.round(r.out.filter(o => !o.ng).length / r.out.length * 100);
     const tc = r.out.reduce((a, o) => a + o.chars, 0), ts = r.out.reduce((a, o) => a + o.s, 0); r.tps = +(tc / ts).toFixed(1); const d = r.out.map(o => o.decode).filter(Boolean); r.decode = d.length ? +(d.reduce((a, b) => a + b, 0) / d.length).toFixed(1) : null;
   } catch (e) { r.err = String(e.message || e).slice(0, 200); }
   keep(); drawModels();
