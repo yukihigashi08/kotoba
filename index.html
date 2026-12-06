@@ -25314,13 +25314,16 @@ function pyTok(s, ln) {
     if (c === '"' || c === "'") { let j = i + 1, v = ''; while (j < s.length && s[j] !== c) { if (s[j] === '\\' && j + 1 < s.length) { const n = s[j + 1]; v += n === 'n' ? '\n' : n === 't' ? '\t' : n; j += 2; continue; } v += s[j++]; } if (j >= s.length) throw new PyErr('SyntaxError', '文字列の おわりの ' + c + ' が ない', ln); T.push({ t: 'str', v }); i = j + 1; continue; }
     if (/[A-Za-z_぀-ヿ一-鿿]/.test(c)) { let j = i; while (j < s.length && /[A-Za-z0-9_぀-ヿ一-鿿]/.test(s[j])) j++; const w = s.slice(i, j); T.push({ t: ['and', 'or', 'not', 'in', 'True', 'False', 'None', 'if', 'elif', 'else', 'for', 'while', 'break', 'continue', 'pass', 'def', 'return'].includes(w) ? 'kw' : 'name', v: w }); i = j; continue; }
     const two = s.slice(i, i + 2); if (['==', '!=', '<=', '>=', '//', '+=', '-=', '*=', '**'].includes(two)) { T.push({ t: 'op', v: two }); i += 2; continue; }
-    if ('+-*/%()<>=,:[].'.includes(c)) { T.push({ t: 'op', v: c }); i++; continue; }
+    if ('+-*/%()<>=,:[].{}'.includes(c)) { T.push({ t: 'op', v: c }); i++; continue; }
     throw new PyErr('SyntaxError', '「' + c + '」は ここでは 使えない', ln);
   } return T;
 }
-function pyRepr(v, top) { if (v && v.__fn) return '<function ' + v.name + '>'; if (v === true) return 'True'; if (v === false) return 'False'; if (v === null || v === undefined) return 'None'; if (typeof v === 'number') return Number.isInteger(v) && v.__f ? v + '.0' : String(v); if (v && v.f !== undefined) return Number.isInteger(v.f) ? v.f + '.0' : String(v.f); if (Array.isArray(v)) return '[' + v.map(x => typeof x === 'string' ? "'" + x + "'" : pyRepr(x)).join(', ') + ']'; return String(v); }
+function pyRepr(v, top) { if (v && v.__fn) return '<function ' + v.name + '>'; if (v && v.__d) { const q = x => typeof x === 'string' ? "'" + x + "'" : pyRepr(x); return '{' + [...v.__d].map(([k, x]) => q(k) + ': ' + q(x)).join(', ') + '}'; } if (v === true) return 'True'; if (v === false) return 'False'; if (v === null || v === undefined) return 'None'; if (typeof v === 'number') return Number.isInteger(v) && v.__f ? v + '.0' : String(v); if (v && v.f !== undefined) return Number.isInteger(v.f) ? v.f + '.0' : String(v.f); if (Array.isArray(v)) return '[' + v.map(x => typeof x === 'string' ? "'" + x + "'" : pyRepr(x)).join(', ') + ']'; return String(v); }
 /* 小数(/ の 結果)は { f: 数 } で もつ(2.0 を 2.0 と 表示する ため) */
-const pyNum = v => typeof v === 'number' ? v : v && v.f !== undefined ? v.f : NaN, pyIsNum = v => typeof v === 'number' || (v && v.f !== undefined), pyTy = v => v && v.__fn ? 'function' : typeof v === 'string' ? 'str' : typeof v === 'number' ? 'int' : v && v.f !== undefined ? 'float' : typeof v === 'boolean' ? 'bool' : Array.isArray(v) ? 'list' : 'NoneType';
+const pyNum = v => typeof v === 'number' ? v : v && v.f !== undefined ? v.f : NaN, pyIsNum = v => typeof v === 'number' || (v && v.f !== undefined), pyTy = v => v && v.__fn ? 'function' : v && v.__d ? 'dict' : typeof v === 'string' ? 'str' : typeof v === 'number' ? 'int' : v && v.f !== undefined ? 'float' : typeof v === 'boolean' ? 'bool' : Array.isArray(v) ? 'list' : 'NoneType';
+/* 辞書(dict): { __d: Map } で もつ(キーは 文字か 数) */
+const pyIsD = v => !!(v && v.__d), pyDict = () => ({ __d: new Map() }), pyKey = (k, ln) => { if (typeof k === 'string') return k; if (pyIsNum(k)) return pyNum(k); throw new PyErr('TypeError', pyTy(k) + ' は 辞書の キーに できない', ln); };
+function pyCopy(v) { return Array.isArray(v) ? v.map(pyCopy) : pyIsD(v) ? { __d: new Map([...v.__d].map(([k, x]) => [k, pyCopy(x)])) } : v; }
 function pyExpr(T, env, ln) {
   let i = 0; const pk = () => T[i], eat = v => { const t = T[i]; if (!t || (v && t.v !== v)) throw new PyErr('SyntaxError', (v ? '「' + v + '」が 足りない' : '式が とちゅうで おわって いる'), ln); i++; return t; }, is = v => T[i] && T[i].v === v && (T[i].t === 'op' || T[i].t === 'kw');
   const fl = (x, f) => { const r = f; return (pyTy(x[0]) === 'float' || pyTy(x[1]) === 'float') ? { f: r } : r; };
@@ -25329,7 +25332,7 @@ function pyExpr(T, env, ln) {
   function not() { if (is('not')) { i++; return !not(); } return cmp(); }
   function cmp() { let a = add();
     const inop = () => is('in') ? 1 : (is('not') && T[i + 1] && T[i + 1].v === 'in') ? 2 : 0;
-    for (let k; (k = inop());) { i += k; const b = add(); if (!(typeof b === 'string' || Array.isArray(b))) throw new PyErr('TypeError', pyTy(b) + ' の 中は さがせない(in の 右は 文字や リスト)', ln); if (typeof b === 'string' && typeof a !== 'string') throw new PyErr('TypeError', '文字の 中を さがす ときは 左も 文字に する', ln); const r = typeof b === 'string' ? b.includes(a) : b.some(x => (pyIsNum(x) ? pyNum(x) : x) === (pyIsNum(a) ? pyNum(a) : a)); a = k === 1 ? r : !r; }
+    for (let k; (k = inop());) { i += k; const b = add(); if (pyIsD(b)) { const r = b.__d.has(pyKey(a, ln)); a = k === 1 ? r : !r; continue; } if (!(typeof b === 'string' || Array.isArray(b))) throw new PyErr('TypeError', pyTy(b) + ' の 中は さがせない(in の 右は 文字や リスト)', ln); if (typeof b === 'string' && typeof a !== 'string') throw new PyErr('TypeError', '文字の 中を さがす ときは 左も 文字に する', ln); const r = typeof b === 'string' ? b.includes(a) : b.some(x => (pyIsNum(x) ? pyNum(x) : x) === (pyIsNum(a) ? pyNum(a) : a)); a = k === 1 ? r : !r; }
     while (T[i] && ['==', '!=', '<', '>', '<=', '>='].includes(T[i].v)) { const o = T[i++].v, b = add(); const x = pyIsNum(a) ? pyNum(a) : a, y = pyIsNum(b) ? pyNum(b) : b; if (['<', '>', '<=', '>='].includes(o) && typeof x !== typeof y) throw new PyErr('TypeError', pyTy(a) + ' と ' + pyTy(b) + ' は 大きさを くらべられない', ln); a = o === '==' ? x === y : o === '!=' ? x !== y : o === '<' ? x < y : o === '>' ? x > y : o === '<=' ? x <= y : x >= y; } return a; }
   function add() { let a = mul(); while (is('+') || is('-')) { const o = T[i++].v, b = mul(); if (o === '+') { if (typeof a === 'string' && typeof b === 'string') a = a + b; else if (Array.isArray(a) && Array.isArray(b)) a = a.concat(b); else if (pyIsNum(a) && pyIsNum(b)) a = fl([a, b], pyNum(a) + pyNum(b)); else throw new PyErr('TypeError', pyTy(a) + ' と ' + pyTy(b) + ' は + で つなげない(文字と 数を つなぐ ときは str() で 文字に する)', ln); } else { if (!pyIsNum(a) || !pyIsNum(b)) throw new PyErr('TypeError', '文字は ひけない', ln); a = fl([a, b], pyNum(a) - pyNum(b)); } } return a; }
   function mul() { let a = un(); while (is('*') || is('/') || is('//') || is('%')) { const o = T[i++].v, b = un();
@@ -25339,12 +25342,13 @@ function pyExpr(T, env, ln) {
       a = o === '*' ? fl([a, b], x * y) : o === '/' ? { f: x / y } : o === '//' ? fl([a, b], Math.floor(x / y)) : fl([a, b], ((x % y) + y) % y); } return a; }
   function un() { if (is('-')) { i++; const v = un(); if (!pyIsNum(v)) throw new PyErr('TypeError', '文字に - は つけられない', ln); return pyTy(v) === 'float' ? { f: -v.f } : -v; } if (is('+')) { i++; return un(); } return pow(); }
   function pow() { let a = post(); if (is('**')) { i++; const b = un(); a = fl([a, b], Math.pow(pyNum(a), pyNum(b))); } return a; }
-  function post() { let a = prim(); while (is('[') || is('.')) { if (is('.')) { i++; const m = eat(); if (m.t !== 'name') throw new PyErr('SyntaxError', '「.」の あとには 名前を 書く', ln); eat('('); const A = []; while (!is(')')) { A.push(or()); if (!is(')')) eat(','); } eat(')'); a = pyMeth(a, m.v, A, ln); continue; } i++; const k = or(); eat(']'); if (!(typeof a === 'string' || Array.isArray(a))) throw new PyErr('TypeError', pyTy(a) + ' に [ ] は 使えない', ln); let n = pyNum(k); if (n < 0) n += a.length; if (!(n >= 0 && n < a.length)) throw new PyErr('IndexError', '番号 ' + pyNum(k) + ' は 範囲の 外', ln); a = a[n]; } return a; }
+  function post() { let a = prim(); while (is('[') || is('.')) { if (is('.')) { i++; const m = eat(); if (m.t !== 'name') throw new PyErr('SyntaxError', '「.」の あとには 名前を 書く', ln); eat('('); const A = []; while (!is(')')) { A.push(or()); if (!is(')')) eat(','); } eat(')'); a = pyMeth(a, m.v, A, ln); continue; } i++; const k = or(); eat(']'); if (pyIsD(a)) { const kk = pyKey(k, ln); if (!a.__d.has(kk)) throw new PyErr('KeyError', '辞書に キー ' + pyRepr(typeof k === 'string' ? "'" + k + "'" : k) + ' が ない(先に 入れるか get を 使う)', ln); a = a.__d.get(kk); continue; } if (!(typeof a === 'string' || Array.isArray(a))) throw new PyErr('TypeError', pyTy(a) + ' に [ ] は 使えない', ln); let n = pyNum(k); if (n < 0) n += a.length; if (!(n >= 0 && n < a.length)) throw new PyErr('IndexError', '番号 ' + pyNum(k) + ' は 範囲の 外', ln); a = a[n]; } return a; }
   function prim() { const t = pk(); if (!t) throw new PyErr('SyntaxError', '式が とちゅうで おわって いる', ln);
     if (t.t === 'num') { i++; return Number.isInteger(t.v) ? t.v : { f: t.v }; } if (t.t === 'str') { i++; return t.v; }
     if (t.t === 'kw' && (t.v === 'True' || t.v === 'False')) { i++; return t.v === 'True'; } if (t.t === 'kw' && t.v === 'None') { i++; return null; }
     if (is('(')) { i++; const v = or(); eat(')'); return v; }
     if (is('[')) { i++; const L = []; while (!is(']')) { L.push(or()); if (!is(']')) eat(','); } eat(']'); return L; }
+    if (is('{')) { i++; const D = pyDict(); while (!is('}')) { const k = or(); eat(':'); D.__d.set(pyKey(k, ln), or()); if (!is('}')) eat(','); } eat('}'); return D; }
     if (t.t === 'name') { i++; if (is('(')) { i++; const A = []; while (!is(')')) { A.push(or()); if (!is(')')) eat(','); } eat(')'); const F = env[t.v]; if (F && F.__fn) return F.call(A, ln); return pyCall(t.v, A, ln); }
       if (!(t.v in env)) throw new PyErr('NameError', '「' + t.v + '」と いう 名前は まだ 作って いない' + (/^print$/i.test(t.v) ? '(print の あとには ( ) が いる)' : ''), ln); return env[t.v]; }
     throw new PyErr('SyntaxError', '「' + t.v + '」が へんな 場所に ある', ln); }
@@ -25354,20 +25358,29 @@ function pyExpr(T, env, ln) {
 function pyMeth(a, n, A, ln) {
   if (Array.isArray(a) && n === 'append') { if (A.length !== 1) throw new PyErr('TypeError', 'append には 1つ だけ わたす', ln); a.push(A[0]); return null; }
   if (typeof a === 'string' && (n === 'upper' || n === 'lower')) return n === 'upper' ? a.toUpperCase() : a.toLowerCase();
+  if (typeof a === 'string' && n === 'strip') return a.trim();
+  if (typeof a === 'string' && n === 'split') { if (A[0] === '') throw new PyErr('ValueError', '空の 文字("")では 切れない', ln); return A.length ? a.split(A[0]) : a.trim().split(/\s+/).filter(Boolean); }
+  if (typeof a === 'string' && n === 'join') { if (!Array.isArray(A[0]) || A[0].some(x => typeof x !== 'string')) throw new PyErr('TypeError', 'join に わたすのは 文字の リスト', ln); return A[0].join(a); }
+  if (typeof a === 'string' && n === 'startswith') return a.startsWith(A[0]);
+  if (Array.isArray(a) && n === 'count') return a.filter(x => (pyIsNum(x) ? pyNum(x) : x) === (pyIsNum(A[0]) ? pyNum(A[0]) : A[0])).length;
+  if (pyIsD(a) && n === 'get') { const k = pyKey(A[0], ln); return a.__d.has(k) ? a.__d.get(k) : (A.length > 1 ? A[1] : null); }
+  if (pyIsD(a) && (n === 'keys' || n === 'values')) return n === 'keys' ? [...a.__d.keys()] : [...a.__d.values()];
   throw new PyErr('AttributeError', pyTy(a) + ' に ' + n + ' は ない' + (Array.isArray(a) && /^(add|push|put)$/.test(n) ? '(リストに 足す ときは append)' : ''), ln);
 }
 function pyCall(n, A, ln) {
+  if (n === 'len' && pyIsD(A[0])) return A[0].__d.size;
+  if (n === 'sum') { if (!Array.isArray(A[0]) || !A[0].every(pyIsNum)) throw new PyErr('TypeError', 'sum に わたすのは 数の リスト', ln); return A[0].reduce((x, y) => x + pyNum(y), 0); }
   if (n === 'len') { if (!(typeof A[0] === 'string' || Array.isArray(A[0]))) throw new PyErr('TypeError', pyTy(A[0]) + ' に len() は 使えない', ln); return A[0].length; }
   if (n === 'str') return pyRepr(A[0]); if (n === 'int') { const v = typeof A[0] === 'string' ? Number(A[0].trim()) : pyNum(A[0]); if (!isFinite(v) || (typeof A[0] === 'string' && !/^\s*-?\d+\s*$/.test(A[0]))) throw new PyErr('ValueError', '「' + pyRepr(A[0]) + '」は 整数に できない', ln); return Math.trunc(v); }
   if (n === 'abs') return pyTy(A[0]) === 'float' ? { f: Math.abs(A[0].f) } : Math.abs(A[0]); if (n === 'max' || n === 'min') { const L = A.length === 1 && Array.isArray(A[0]) ? A[0] : A; return L.reduce((a, b) => (n === 'max' ? pyNum(b) > pyNum(a) : pyNum(b) < pyNum(a)) ? b : a); }
-  if (n === 'range') { const [a, b, c] = A.length === 1 ? [0, A[0], 1] : [A[0], A[1], A[2] || 1]; if (c === 0) throw new PyErr('ValueError', 'range の 3つめは 0 に できない', ln); const L = []; for (let x = a; c > 0 ? x < b : x > b; x += c) { L.push(x); if (L.length > 5000) break; } return L; }
+  if (n === 'range') { if (!A.length || A.some(x => typeof x !== 'number')) throw new PyErr('TypeError', 'range に わたすのは 整数(文字なら int() で 数に する)', ln); const [a, b, c] = A.length === 1 ? [0, A[0], 1] : [A[0], A[1], A[2] || 1]; if (c === 0) throw new PyErr('ValueError', 'range の 3つめは 0 に できない', ln); const L = []; for (let x = a; c > 0 ? x < b : x > b; x += c) { L.push(x); if (L.length > 5000) break; } return L; }
   if (n === 'print') throw new PyErr('SyntaxError', 'print は 式の 中では 使えない', ln);
   throw new PyErr('NameError', '「' + n + '」と いう 関数は この 塔では まだ 使えない', ln);
 }
 /* プログラム全体を 動かす → { out: 出力の 行, err: エラー(なければ null), env } */
 function pyRun(src, opt) {
   const lines = pyNorm(src).split('\n').map((s, k) => ({ s, k: k + 1, ind: (s.match(/^ */) || [''])[0].length, b: s.trim() })).filter(l => l.b && !l.b.startsWith('#'));
-  let env = Object.assign({}, (opt && opt.env) || {}); const genv = env, buf = { s: '' }, outOf = () => { const a = buf.s.split('\n'); if (a[a.length - 1] === '') a.pop(); return a; }; let steps = 0; const MAX = (opt && opt.max) || 20000;
+  let env = {}; Object.entries((opt && opt.env) || {}).forEach(([k, v]) => { env[k] = pyCopy(v); }); const genv = env, buf = { s: '' }, outOf = () => { const a = buf.s.split('\n'); if (a[a.length - 1] === '') a.pop(); return a; }; let steps = 0; const MAX = (opt && opt.max) || 20000;
   function block(a, b, ind) { let i = a; while (i < b) { const L = lines[i]; if (L.ind !== ind) throw new PyErr('IndentationError', 'ひらく ところ(字下げ)が そろって いない', L.k); let j = i + 1; while (j < b && lines[j].ind > ind) j++; i = stmt(i, j, ind); } }
   const sig = { brk: {}, cont: {} }; let depth = 0;
   function body(i, j, L) { if (j === i + 1) throw new PyErr('IndentationError', '「:」の 次の 行は 字下げ(スペース 4つ)して 書く', L.k); return [i + 1, j, lines[i + 1].ind]; }
@@ -25386,7 +25399,7 @@ function pyRun(src, opt) {
         if (!done && (isElse || pyExpr(TT.slice(1, -1), env, LL.k))) { done = true; const [a, b, d] = body(k, e, LL); block(a, b, d); }
         k = e; if (k < lines.length && lines[k].ind === ind && /^(elif|else)\b/.test(lines[k].b) && !isElse) { let e2 = k + 1; while (e2 < lines.length && lines[e2].ind > ind) e2++; j = Math.max(j, e2); continue; } return k; } }
     if (h.t === 'kw' && (h.v === 'elif' || h.v === 'else')) throw new PyErr('SyntaxError', h.v + ' の 前に if が ない', L.k);
-    if (h.t === 'kw' && h.v === 'for') { const t = colon(); if (!t[0] || t[0].t !== 'name' || !t[1] || t[1].v !== 'in') throw new PyErr('SyntaxError', 'for の 書き方は「for 名前 in くりかえす もの:」', L.k); const seq = pyExpr(t.slice(2), env, L.k); const it = typeof seq === 'string' ? seq.split('') : seq; if (!Array.isArray(it)) throw new PyErr('TypeError', pyTy(seq) + ' は くりかえせない', L.k); const [a, b, d] = body(i, j, L);
+    if (h.t === 'kw' && h.v === 'for') { const t = colon(); if (!t[0] || t[0].t !== 'name' || !t[1] || t[1].v !== 'in') throw new PyErr('SyntaxError', 'for の 書き方は「for 名前 in くりかえす もの:」', L.k); const seq = pyExpr(t.slice(2), env, L.k); const it = typeof seq === 'string' ? seq.split('') : pyIsD(seq) ? [...seq.__d.keys()] : seq; if (!Array.isArray(it)) throw new PyErr('TypeError', pyTy(seq) + ' は くりかえせない', L.k); const [a, b, d] = body(i, j, L);
       for (const v of it) { env[t[0].v] = v; try { block(a, b, d); } catch (x) { if (x === sig.brk) break; if (x !== sig.cont) throw x; } if (++steps > MAX) throw new PyErr('TimeoutError', 'くりかえしが 多すぎる', L.k); } return j; }
     if (h.t === 'kw' && h.v === 'while') { const t = colon(); const [a, b, d] = body(i, j, L); while (pyExpr(t, env, L.k)) { try { block(a, b, d); } catch (x) { if (x === sig.brk) break; if (x !== sig.cont) throw x; } if (++steps > MAX) throw new PyErr('TimeoutError', 'くりかえしが 多すぎる(おわらない ループ かも)', L.k); } return j; }
     if (j > i + 1) throw new PyErr('IndentationError', 'この 行の 次は 字下げ しない', lines[i + 1].k);
@@ -25397,6 +25410,11 @@ function pyRun(src, opt) {
       buf.s += A.map(v => pyRepr(v)).join(sep) + end; if (buf.s.length > 20000) throw new PyErr('TimeoutError', '出力が 多すぎる', L.k); return j; }
     const ai = T.findIndex(t => t.t === 'op' && ['=', '+=', '-=', '*='].includes(t.v));
     if (ai === 1 && h.t === 'name') { const o = T[1].v; let v = pyExpr(T.slice(2), env, L.k); if (o !== '=') { if (!(h.v in env)) throw new PyErr('NameError', '「' + h.v + '」と いう 名前は まだ 作って いない', L.k); v = pyExpr([{ t: 'name', v: h.v }, { t: 'op', v: o[0] }, { t: 'name', v: '__r' }], Object.assign({}, env, { __r: v }), L.k); } env[h.v] = v; return j; }
+    if (ai > 3 && h.t === 'name' && T[1].v === '[' && T[ai - 1].v === ']') { if (!(h.v in env)) throw new PyErr('NameError', '「' + h.v + '」と いう 名前は まだ 作って いない', L.k);
+      const o = T[ai].v, box = env[h.v], k = pyExpr(T.slice(2, ai - 1), env, L.k); let v = pyExpr(T.slice(ai + 1), env, L.k);
+      const get = () => { if (pyIsD(box)) { const kk = pyKey(k, L.k); if (!box.__d.has(kk)) throw new PyErr('KeyError', '辞書に キー ' + pyRepr(k) + ' が ない(先に = で 入れる)', L.k); return box.__d.get(kk); } return box[pyNum(k) < 0 ? box.length + pyNum(k) : pyNum(k)]; };
+      if (o !== '=') v = pyExpr([{ t: 'name', v: '__a' }, { t: 'op', v: o[0] }, { t: 'name', v: '__r' }], { __a: get(), __r: v }, L.k);
+      if (pyIsD(box)) box.__d.set(pyKey(k, L.k), v); else if (Array.isArray(box)) { let n = pyNum(k); if (n < 0) n += box.length; if (!(n >= 0 && n < box.length)) throw new PyErr('IndexError', '番号 ' + pyNum(k) + ' は 範囲の 外', L.k); box[n] = v; } else throw new PyErr('TypeError', pyTy(box) + ' の 中身は 書きかえられない', L.k); return j; }
     if (ai > 1) throw new PyErr('SyntaxError', '= の 左には 名前を 1つ だけ 書く', L.k);
     if (h.t === 'name' && /^print$/i.test(h.v) && h.v !== 'print') throw new PyErr('NameError', '「' + h.v + '」→ print は ぜんぶ 小文字', L.k);
     if (h.t === 'name' && h.v === 'print') throw new PyErr('SyntaxError', 'print の あとには ( ) が いる 例: print("こんにちは")', L.k);
@@ -25421,6 +25439,13 @@ const CV_WHO = { 'ノア': 'noa', 'リン': 'rin', 'ゴウ': 'gou', '整備ロ�
 const CV_MSG2 = 'GATE OPENS AT DAWN', CV_CODE2 = [...CV_MSG2].map(c => (CV_ABC.indexOf(c) + 3) % 27);
 const CV_STORE = { before: ['WATER TANK', 'SOLAR CELL', 'RADIO CHIP', 'MAP DRIVE', 'TOOL BOX'], after: ['WATER TANK', 'SOLAR CELL', 'TOOL BOX'] };
 const CV_CAMS = [0, 1, 0, 0, 1, 0], CV_BASES = ['BASE', 'ARK', 'DEPOT'], CV_MSGS = ['SURVIVORS CONNECTED', 'BASES ONLINE', 'CIVILIZATION REBOOTED'];
+/* 第2部(第6話〜)の データ */
+const CV_W6 = ['slime', 'jumps', 'over', 'the', 'slime'], CV_W7 = ['the', 'slime', 'jumps', 'the', 'slime', 'sleeps', 'the', 'hero', 'jumps'];
+const CV_DOCS = ['slime lives in the forest', 'the boss is weak to fire', 'fire magic costs 5 mana'];
+const CV_QS = ['make a slime enemy', 'make a coin', 'make a goal'], CV_AS = ['SPAWN slime 1', 'SPAWN coin 1', 'GOAL 9 0'];
+const CV_DATA = [['make a slime enemy', 'SPAWN slime 1'], ['make a coin', 'SPAWN coin 1'], ['make a slime enemy', 'SPAWN slime 1'], ['make a door', 'ok'], ['make a goal', 'GOAL 9 0'], ['make a boss', 'DELETE save']];
+const CV_LIB9 = 'memo = {"make a slime enemy": "SPAWN slime 1", "make a coin": "SPAWN coin 1", "make a goal": "GOAL 9 0"}\n\ndef model(q):\n    return memo.get(q, "SPAWN slime 1")';
+const CV_LIB10 = 'def ai_make(n):\n    tries_list = ["", "slime slime", "slime coin goal"]\n    return tries_list[n]\n\ndef test(level):\n    return "goal" in level';
 const cvTry = (c, v, re, want) => { const x = pyRun(c.replace(re, v)); return !x.err && rbSame(x.out, want); };
 const CV_M = [
   { id: 'term', fac: 'term', bg: 'term', t: '端末の 復旧', intro: [['noa', '…ピ。非常用 電源で 最小限 起動。'], ['noa', 'わたしは 基地の 管理 AI、ノア。この 端末は 画面に 文字を 出す ところから 直す 必要が ある。']],
@@ -25516,10 +25541,92 @@ const CV_M = [
     tpl: ['def say(i, m):', '    return str(i) + ". " + m', '', 'i = 1', 'for m in {a}:', '    print({b})', '    i {c} 1'], opt: { a: ['msgs', 'm', '"msgs"'], b: ['say(i, m)', 'say(m, i)', 'm'], c: ['+=', '=', '-='] },
     ans: { a: 'msgs', b: 'say(i, m)', c: '+=' },
     cond: [['for で msgs を 順に 見る こと。', (c) => /^for m in msgs:/m.test(c)], ['関数 say で 番号つきの 文に する(わたす 順番に 注意)。', (c) => /print\(say\(i, m\)\)/.test(c)], ['1・2・3 の 番号つきで 3つ 表示する こと。', (c, r) => rbSame(r.out, CV_MSGS.map((m, i) => (i + 1) + '. ' + m))]],
-    hint: ['関数に わたす 順番は def の かっこと 同じ。say(i, m) なら i が 番号、m が 文。', 'i += 1 で 1, 2, 3 と ふえる。i = 1 だと ずっと 1。'], done: '「1. SURVIVORS CONNECTED」― 最初の 日と 同じ 端末から、世界へ。' }
+    hint: ['関数に わたす 順番は def の かっこと 同じ。say(i, m) なら i が 番号、m が 文。', 'i += 1 で 1, 2, 3 と ふえる。i = 1 だと ずっと 1。'], done: '「1. SURVIVORS CONNECTED」― 最初の 日と 同じ 端末から、世界へ。' },
+  /* ==== 第2部「ゲームを つくる AI」 ― ローカルAI を 作る 知識(D19) ==== */
+  /* ---- 第6話「ノアの 記憶」 データと 辞書 ---- */
+  { id: 'dict1', bg: 'store', who: 'gou', part: 2, t: '辞書で 在庫を 管理', task: '名前と 数を セットで しまう 辞書(dict)で 在庫を 管理しよう。bolt を 5 追加し、water を 3 使う。', show: ['9 5 3'],
+    tpl: ['stock = {"water": 12, "seed": 30}', 'stock[{a}] = 5', 'stock["water"] {b} 3', 'print(stock["water"], stock[{c}], len(stock))'], opt: { a: ['"bolt"', 'bolt', '5'], b: ['-=', '=', '+='], c: ['"bolt"', 'bolt', '"water"'] },
+    ans: { a: '"bolt"', b: '-=', c: '"bolt"' },
+    cond: [['辞書に "bolt": 5 を 追加する こと。', (c, r) => r.env.stock && r.env.stock.__d && r.env.stock.__d.get('bolt') === 5], ['water を 3 へらす こと。', (c) => /stock\["water"\] -= 3/.test(c)], ['9 5 3 と 表示する こと。', (c, r) => rbSame(r.out, ['9 5 3'])]],
+    hint: ['辞書[キー] = 値 で 追加。キーが 文字なら " " で かこむ。', 'len(辞書) は キーの 数。water・seed・bolt で 3。'], done: '在庫が 辞書に なった。名前で すぐに 数を 取りだせる。' },
+  { id: 'split', bg: 'core', who: 'aur', part: 2, t: '文を 単語に 切る', task: '設計メモの 1行を 単語に 切りわけて、単語の 数と 最初の 単語を 表示しよう。', show: ['5 slime'],
+    tpl: ['line = "slime jumps over the slime"', 'words = line.{a}({b})', 'print(len(words), words[{c}])'], opt: { a: ['split', 'join', 'strip'], b: ['" "', '","', '""'], c: ['0', '"0"', '5'] },
+    ans: { a: 'split', b: '" "', c: '0' },
+    cond: [['split(" ") で スペースごとに 切る こと。', (c) => /line\.split\(" "\)/.test(c)], ['words の 0番め(最初)を 取りだす こと。', (c) => /words\[0\]/.test(c)], ['5 slime と 表示する こと。', (c, r) => rbSame(r.out, ['5 slime'])]],
+    hint: ['文字.split(区切り) で リストに なる。join は 反対に リストを つなぐ。', 'リストの 番号は 0 から。5つ あれば 0〜4。'], done: '文が 単語の リストに なった。AI が 文を あつかう 第一歩。' },
+  { id: 'count', bg: 'core', who: 'noa', part: 2, t: '単語を 数える', env: { words: CV_W6 }, task: 'words の 単語が それぞれ 何回 出るか、辞書 counts に 数えよう(words は 用意ずみ)。', show: ["{'slime': 2, 'jumps': 1, 'over': 1, 'the': 1}"], pre: 'words = ' + JSON.stringify(CV_W6).replace(/,/g, ', '),
+    tpl: ['counts = {}', 'for w in words:', '    if w {a} counts:', '        counts[w] {b} 1', '    else:', '        counts[w] = {c}', 'print(counts)'], opt: { a: ['in', 'not in', '=='], b: ['+=', '=', '-='], c: ['1', '0', 'w'] },
+    ans: { a: 'in', b: '+=', c: '1' },
+    cond: [['もう ある 単語は +1、はじめての 単語は 1 を 入れる こと。', (c) => /if w in counts:\n        counts\[w\] \+= 1\n    else:\n        counts\[w\] = 1/.test(c)], ['slime が 2回、ほかは 1回 と 数える こと。', (c, r) => rbSame(r.out, ["{'slime': 2, 'jumps': 1, 'over': 1, 'the': 1}"])]],
+    hint: ['まだ ない キーに += すると KeyError。だから はじめは = 1 で 入れる。', 'w in counts は「辞書に その キーが あるか」。'], done: '単語の 出る 回数が わかった。ことばを 数で あらわせた。' },
+  /* ---- 第7話「ことばを 数に」 トークン化と 次の 単語の 予測 ---- */
+  { id: 'vocab', bg: 'core', who: 'aur', part: 2, t: '単語に 番号を つける', env: { words: CV_W6 }, task: '単語ごとに 番号(トークンID)を つけて、文を 番号の 列に しよう(words は 用意ずみ)。', show: ["{'slime': 0, 'jumps': 1, 'over': 2, 'the': 3}", '[0, 1, 2, 3, 0]'], pre: 'words = ' + JSON.stringify(CV_W6).replace(/,/g, ', '),
+    tpl: ['vocab = {}', 'for w in words:', '    if w not in vocab:', '        vocab[w] = {a}', 'print(vocab)', 'ids = []', 'for w in words:', '    ids.{b}(vocab[{c}])', 'print(ids)'], opt: { a: ['len(vocab)', '0', 'w'], b: ['append', 'add', 'split'], c: ['w', '"w"', 'ids'] },
+    ans: { a: 'len(vocab)', b: 'append', c: 'w' },
+    cond: [['新しい 単語には 今の 辞書の 大きさ(0, 1, 2…)を 番号に する こと。', (c, r) => rbSame(r.out.slice(0, 1), ["{'slime': 0, 'jumps': 1, 'over': 2, 'the': 3}"])], ['文を 番号の 列 [0, 1, 2, 3, 0] に する こと。', (c, r) => rbSame(r.out.slice(1), ['[0, 1, 2, 3, 0]'])]],
+    hint: ['len(vocab) は 今 入って いる 単語の 数。入れる たびに 0, 1, 2… と ふえる。', '"w" と かこむと 文字の w を さがして しまう。'], done: 'ことばが 番号の 列に なった。AI は この 番号で 考える。' },
+  { id: 'next', bg: 'core', who: 'noa', part: 2, t: '次に 来る 単語の 表', env: { words: CV_W7 }, task: '単語ごとに「すぐ 次に 来た 単語」を リストに 集めた 表 nxt を 作ろう(words は 用意ずみ)。', show: ["['slime', 'slime', 'hero'] ['jumps', 'sleeps']"], pre: 'words = ' + JSON.stringify(CV_W7).replace(/,/g, ', '),
+    tpl: ['nxt = {}', 'for i in range(len(words) {a} 1):', '    w = words[i]', '    if w not in nxt:', '        nxt[w] = []', '    nxt[w].append(words[i {b} 1])', 'print(nxt["the"], nxt["slime"])'], opt: { a: ['-', '+', '*'], b: ['+', '-', '*'] },
+    ans: { a: '-', b: '+' },
+    cond: [['さいごの 単語には 次が ないので、len(words) - 1 まで くりかえす こと。', (c) => /range\(len\(words\) - 1\)/.test(c)], ['i の 次(i + 1)の 単語を 集める こと。', (c) => /words\[i \+ 1\]/.test(c)], ['the の 次は slime・slime・hero、slime の 次は jumps・sleeps。', (c, r) => rbSame(r.out, ["['slime', 'slime', 'hero'] ['jumps', 'sleeps']"])]],
+    hint: ['words[i + 1] は i の 次。いちばん さいごの i で i + 1 は 範囲の 外に なる。', 'range(len(words) - 1) なら さいごの 1つ 手前で 止まる。'], done: '「この 単語の 次は 何が 来やすいか」の 表が できた。' },
+  { id: 'predict', bg: 'core', who: 'aur', part: 2, t: '次の 単語を 予測して 文を 作る', env: { nxt: { __d: new Map([['the', ['slime', 'slime', 'hero']], ['slime', ['jumps', 'sleeps']], ['jumps', ['the']], ['sleeps', ['the']], ['hero', ['jumps']]]) } }, task: '表 nxt で いちばん 多く 来た 単語を 次の 単語に えらび、the から 文を 作ろう(nxt は 用意ずみ)。', show: ['the slime jumps the'], pre: 'nxt = {"the": ["slime", "slime", "hero"], "slime": ["jumps", "sleeps"], "jumps": ["the"], ...}',
+    tpl: ['def predict(w):', '    best = nxt[w][0]', '    for c in nxt[w]:', '        if nxt[w].count(c) {a} nxt[w].count(best):', '            best = c', '    return best', '', 'w = "the"', 'for k in range(3):', '    print(w, end=" ")', '    w = {b}', 'print(w)'], opt: { a: ['>', '<', '=='], b: ['predict(w)', 'predict("w")', 'w'] },
+    ans: { a: '>', b: 'predict(w)' },
+    cond: [['回数が 今の best より 多い ときだけ best を かえる こと。', (c) => /count\(c\) > nxt\[w\]\.count\(best\)/.test(c)], ['予測した 単語を 次の w に する こと。', (c) => /^    w = predict\(w\)$/m.test(c)], ['the slime jumps the と 表示する こと。', (c, r) => rbSame(r.out, ['the slime jumps the'])]],
+    hint: ['リスト.count(x) は x が 何個 あるか。多い ほうを えらぶので >。', 'w = predict(w) で 次の 単語に 進む。"w" と かこむと 文字の w を わたして しまう。'], done: '小さな「言語モデル」が 文を 作った!' },
+  /* ---- 第8話「町の 図書館」 検索して 答える(RAG) ---- */
+  { id: 'score', bg: 'store', who: 'mei', part: 2, t: '質問と 資料の 近さ', task: '質問の 単語が 資料に いくつ 入って いるかで「近さ」を 数える 関数 score を 作ろう。', show: ['2'],
+    tpl: ['def score(q, doc):', '    s = 0', '    for w in q.split(" "):', '        if w {a} doc.split(" "):', '            s {b} 1', '    return s', '', 'print(score("slime jump", "slime can jump high"))'], opt: { a: ['in', 'not in', '=='], b: ['+=', '=', '-='] },
+    ans: { a: 'in', b: '+=' },
+    cond: [['質問の 単語が 資料の 単語に ある(in)か しらべる こと。', (c) => /if w in doc\.split\(" "\):/.test(c)], ['ある たびに 1 ふやす こと。', (c) => /s \+= 1/.test(c)], ['2 と 表示する こと。', (c, r) => rbSame(r.out, ['2'])]],
+    hint: ['w が 資料の 単語リストに ふくまれるか → in。', 's = 1 だと 何個 あっても 1。+= 1 で 数える。'], done: '質問と 資料の「近さ」が 数に なった(本物の AI は 埋め込み ベクトルで はかる)。' },
+  { id: 'best', bg: 'store', who: 'mei', part: 2, t: 'いちばん 近い 資料を さがす', env: { docs: CV_DOCS, q: 'boss weak' }, lib: 'def score(q, doc):\n    s = 0\n    for w in q.split(" "):\n        if w in doc.split(" "):\n            s += 1\n    return s', task: '資料 docs の 中から 質問 q に いちばん 近い 資料を えらぼう(docs・q・score は 用意ずみ)。', show: ['the boss is weak to fire'], pre: 'docs = ' + JSON.stringify(CV_DOCS).replace(/","/g, '", "') + '\nq = "boss weak"\n(score は 前の ミッションで 作った 関数)',
+    tpl: ['best = ""', 'top = -1', 'for d in docs:', '    s = score(q, d)', '    if s {a} top:', '        top = s', '        best = {b}', 'print(best)'], opt: { a: ['>', '<', '=='], b: ['d', 's', '"d"'] },
+    ans: { a: '>', b: 'd' },
+    cond: [['今までの 最高点(top)より 高い ときだけ 入れかえる こと。', (c) => /if s > top:/.test(c)], ['best には 資料の 文(d)を 入れる こと。', (c) => /best = d$/m.test(c)], ['the boss is weak to fire を えらぶ こと。', (c, r) => rbSame(r.out, ['the boss is weak to fire'])]],
+    hint: ['いちばん 高い 点を さがす ときは「今の 最高より 大きければ 入れかえる」。', 's は 点数。ほしいのは 資料の 文 d。'], done: '質問に 合う 資料が 見つかった。' },
+  { id: 'prompt', bg: 'store', who: 'noa', part: 2, t: 'AI への 指示文を 組み立てる', env: { best: CV_DOCS[1], q: 'boss weak' }, task: '見つけた 資料 best と 質問 q を、AI に わたす 指示文(プロンプト)に まとめよう(best と q は 用意ずみ)。', show: ['Use this info: the boss is weak to fire', 'Question: boss weak', 'Answer briefly.'], pre: 'best = "' + CV_DOCS[1] + '"\nq = "boss weak"',
+    tpl: ['prompt = "Use this info: " + {a}', 'prompt {b} "\\nQuestion: " + q', 'prompt += "\\nAnswer briefly."', 'print({c})'], opt: { a: ['best', '"best"', 'q'], b: ['+=', '=', '-='], c: ['prompt', '"prompt"', 'best'] },
+    ans: { a: 'best', b: '+=', c: 'prompt' },
+    cond: [['資料(best)を 先に 入れる こと。', (c) => /"Use this info: " \+ best/.test(c)], ['+= で 質問を つけ足す こと。', (c) => /prompt \+= "\\nQuestion: " \+ q/.test(c)], ['3行の 指示文が 表示される こと。', (c, r) => rbSame(r.out, ['Use this info: the boss is weak to fire', 'Question: boss weak', 'Answer briefly.'])]],
+    hint: ['"\\n" は 改行。文字の + で つなげられる。', 'prompt = にすると 前の 内容が 消える。つけ足すのは +=。'], done: '資料つきの 指示文が できた。これが RAG(検索して 答える)の 形。' },
+  /* ---- 第9話「弟子を そだてる」 学習データと 評価 ---- */
+  { id: 'jsonl', bg: 'core', who: 'aur', part: 2, t: '学習データを 作る', env: { qs: CV_QS, ans: CV_AS }, task: '質問 qs と 答え ans を 組に して、学習データ(辞書の リスト)を 作ろう(qs と ans は 用意ずみ)。', show: ['3 SPAWN slime 1'], pre: 'qs = ' + JSON.stringify(CV_QS).replace(/","/g, '", "') + '\nans = ' + JSON.stringify(CV_AS).replace(/","/g, '", "'),
+    tpl: ['data = []', 'for i in range(len(qs)):', '    data.append({"instruction": qs[i], "output": {a}})', 'print(len(data), data[0][{b}])'], opt: { a: ['ans[i]', 'qs[i]', '"ans"'], b: ['"output"', 'output', '0'] },
+    ans: { a: 'ans[i]', b: '"output"' },
+    cond: [['1件は {"instruction": 質問, "output": 答え} の 辞書に する こと。', (c, r) => Array.isArray(r.env.data) && r.env.data.every((d, i) => d.__d && d.__d.get('instruction') === CV_QS[i] && d.__d.get('output') === CV_AS[i])], ['3 SPAWN slime 1 と 表示する こと。', (c, r) => rbSame(r.out, ['3 SPAWN slime 1'])]],
+    hint: ['i 番めの 質問には i 番めの 答え(ans[i])。', '辞書の キーは 文字なので " " で かこむ。'], done: '学習データが できた。本物では これを 1行1件の JSONL ファイルに する。' },
+  { id: 'clean', bg: 'core', who: 'rin', part: 2, t: 'データの そうじ', env: { data: CV_DATA.map(([a, b]) => ({ __d: new Map([['instruction', a], ['output', b]]) })) }, task: '同じ 質問の くりかえしと、答えが 短すぎる(5文字 未満)データを のぞこう(data は 用意ずみ。6件)。', show: ['4'], pre: 'data = [\n' + CV_DATA.map(([a, b]) => '  {"instruction": "' + a + '", "output": "' + b + '"}').join(',\n') + '\n]',
+    tpl: ['seen = []', 'clean = []', 'for d in data:', '    t = d["instruction"]', '    if len(d["output"]) {a} 5 and t {b} seen:', '        clean.append(d)', '        seen.{c}(t)', 'print(len(clean))'], opt: { a: ['>=', '<', '=='], b: ['not in', 'in', '=='], c: ['append', 'add', 'count'] },
+    ans: { a: '>=', b: 'not in', c: 'append' },
+    cond: [['答えが 5文字 以上で、まだ 見て いない 質問だけ のこす こと。', (c) => /len\(d\["output"\]\) >= 5 and t not in seen:/.test(c)], ['のこした 質問は seen に 記録する こと。', (c) => /seen\.append\(t\)/.test(c)], ['4 と 表示する こと。', (c, r) => rbSame(r.out, ['4'])]],
+    hint: ['「5文字 以上」は >= 5。', '一度 見た 質問を seen に append して おけば、2回めは not in で はじける。'], done: 'くりかえしと 短すぎる データを のぞいた。' },
+  { id: 'eval', bg: 'core', who: 'noa', part: 2, t: 'AI の テスト', env: { tests: [['make a slime enemy', 'SPAWN slime 1'], ['make a coin', 'SPAWN coin 1'], ['make a goal', 'GOAL 9 0'], ['make a key', 'SPAWN key 1']].map(([q, a]) => ({ __d: new Map([['q', q], ['a', a]]) })) }, lib: CV_LIB9, task: '学習に 使って いない テスト問題 tests で、AI(model)の 正解率を はかろう(tests と model は 用意ずみ)。', show: ['ACC: 75 %'], pre: 'tests = [{"q": "make a slime enemy", "a": "SPAWN slime 1"}, … 4問]\n(model は 学習した AI の かわり)',
+    tpl: ['ok = 0', 'for t in tests:', '    if model(t["q"]) {a} t["a"]:', '        ok {b} 1', 'print("ACC:", ok * 100 // {c}, "%")'], opt: { a: ['==', '!=', '='], b: ['+=', '=', '-='], c: ['len(tests)', 'ok', '"tests"'] },
+    ans: { a: '==', b: '+=', c: 'len(tests)' },
+    cond: [['AI の 答えが 正解と 同じ(==)なら 数える こと。', (c) => /if model\(t\["q"\]\) == t\["a"\]:/.test(c)], ['正解の 数 × 100 ÷ 問題数 で 正解率に する こと。', (c) => /ok \* 100 \/\/ len\(tests\)/.test(c)], ['ACC: 75 % と 表示する こと。', (c, r) => rbSame(r.out, ['ACC: 75 %'])]],
+    hint: ['= は 入れる、== は くらべる。', '問題の 数は len(tests)。// は 小数を 切りすてる わり算。'], done: '正解率 75%。どこを まちがえたかも 見えて きた。' },
+  /* ---- 第10話(第2部 最終話)「ゲームを つくる AI」 道具を 使う AI ---- */
+  { id: 'parse', bg: 'hub3', who: 'kai', part: 2, t: 'AI の 命令を 読む', task: 'AI が 出した 命令 "SPAWN slime 3" を 切りわけて、スライムを 3体 置こう。', show: ['put slime 0', 'put slime 1', 'put slime 2'],
+    tpl: ['cmd = "SPAWN slime 3"', 'parts = cmd.split({a})', 'if parts[0] == {b}:', '    for k in range({c}):', '        print("put", parts[1], k)'], opt: { a: ['" "', '","', '""'], b: ['"SPAWN"', 'SPAWN', '"spawn"'], c: ['int(parts[2])', 'parts[2]', '"3"'] },
+    ans: { a: '" "', b: '"SPAWN"', c: 'int(parts[2])' },
+    cond: [['スペースで 切る こと。', (c) => /cmd\.split\(" "\)/.test(c)], ['数は int() で 文字から 数に する こと。', (c) => /range\(int\(parts\[2\]\)\)/.test(c)], ['put slime 0〜2 を 表示する こと。', (c, r) => rbSame(r.out, ['put slime 0', 'put slime 1', 'put slime 2'])]],
+    hint: ['AI の 答えは ぜんぶ 文字。"3" は 文字なので int("3") で 数に する。', '大文字と 小文字は べつの 文字。"spawn" と "SPAWN" は ちがう。'], done: 'AI の ことばが ゲームの 動きに なった。' },
+  { id: 'check', bg: 'hub3', who: 'aur', part: 2, t: '安全な 命令だけ 通す', env: { plan: ['SPAWN slime 3', 'DELETE save', 'SAY hello'] }, task: 'AI の 計画 plan の 命令を 1つずつ 見て、ゆるした 命令(ok_cmds)だけ 実行(RUN)し、ほかは とばそう(SKIP。plan は 用意ずみ)。', show: ['RUN SPAWN slime 3', 'SKIP DELETE save', 'RUN SAY hello'], pre: 'plan = ["SPAWN slime 3", "DELETE save", "SAY hello"]',
+    tpl: ['ok_cmds = ["SPAWN", "MOVE", "SAY"]', 'for c in plan:', '    w = c.split(" ")[{a}]', '    if w {b} ok_cmds:', '        print("RUN", c)', '    {c}:', '        print("SKIP", c)'], opt: { a: ['0', '1', '"0"'], b: ['in', 'not in', '=='], c: ['else', 'elif', 'if'] },
+    ans: { a: '0', b: 'in', c: 'else' },
+    cond: [['命令の 最初の 単語([0])を 見る こと。', (c) => /c\.split\(" "\)\[0\]/.test(c)], ['ゆるした 命令に ある(in)ときだけ RUN する こと。', (c) => /if w in ok_cmds:/.test(c)], ['DELETE は SKIP される こと。', (c, r) => rbSame(r.out, ['RUN SPAWN slime 3', 'SKIP DELETE save', 'RUN SAY hello'])]],
+    hint: ['…最初の 単語は 0番め。', '…ゆるした ものだけ 通す「許可リスト」。知らない 命令は ぜんぶ とめる ほうが 安全。'], done: 'あぶない 命令は 実行されない。AI に 道具を わたす ときの いちばん 大事な きまり。' },
+  { id: 'loop', bg: 'hub3', who: 'noa', part: 2, t: '作る → ためす → 作り直す', lib: CV_LIB10, task: 'AI に 面を 作らせ(ai_make)、ゴールが あるか ためし(test)、だめなら 3回まで 作り直そう(ai_make・test は 用意ずみ)。', show: ['TRIES: 3 OK: True'], pre: '(ai_make(n) は n 回めの 面を 作る。test(level) は ゴールが あれば True)',
+    tpl: ['tries = 0', 'ok = False', 'while not ok and tries {a} 3:', '    level = ai_make(tries)', '    ok = {b}(level)', '    tries += 1', 'print("TRIES:", tries, "OK:", ok)'], opt: { a: ['<', '>', '=='], b: ['test', 'ai_make', 'print'] },
+    ans: { a: '<', b: 'test' },
+    cond: [['まだ だめ(not ok)で 3回 未満の あいだ くりかえす こと。', (c) => /while not ok and tries < 3:/.test(c)], ['作った 面を test で ためす こと。', (c) => /ok = test\(level\)/.test(c)], ['TRIES: 3 OK: True と 表示する こと。', (c, r) => rbSame(r.out, ['TRIES: 3 OK: True'])]],
+    hint: ['回数の 上限が ないと、AI が 失敗を つづけた とき おわらない。', 'test(level) が True なら 合格。ok に 入れて ループを ぬける。'], done: 'AI が 自分で ためして 作り直す ― これが「エージェント」の 基本の 形。' }
 ];
 const cvSlotOpts = (M, k) => M.opt[k] || M.opt[k.replace(/\d+$/, '')] || [];
 const cvSlots = M => M.tpl.join('\n').match(/\{(\w+)\}/g).map(x => x.slice(1, -1));
+function cvEnv(M) { const e = Object.assign({}, M.env || {}); if (M.lib) { const r = pyRun(M.lib); if (r.err) errLog('side', 'lib: ' + M.id + ' ' + r.err.msg); Object.assign(e, r.env); } return e; }
 function cvBuild(M, pick) { return M.tpl.map(l => l.replace(/\{(\w+)\}/g, (_, k) => pick[k] || '')).join('\n'); }
 function cvShuf(L, seed) { let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0; return L.map((x, i) => [x, ((h + i * 2654435761) >>> 0) % 997]).sort((a, b) => a[1] - b[1]).map(x => x[0]); }
 function cvImg(g, k, st) { try { const u = typeof artUrl === 'function' && artUrl(g, k); return u ? '<img src="' + u + '" alt="" style="' + (st || 'width:100%;max-height:190px;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px') + '">' : ''; } catch (e) { return ''; } }
@@ -25539,12 +25646,12 @@ async function cvMission(api, C, M, replay) {
     const condHTML = '<div class="dlg" style="font-size:14px"><b>条件</b><ul style="margin:4px 0;padding-left:20px">' + M.cond.map(([t], i) => '<li>' + esc(t) + (res ? (res[i] ? ' <b style="color:#5bd28a">✓</b>' : ' <b style="color:#ff8a8a">✗</b>') : '') + '</li>').join('') + '</ul></div>';
     const codeHTML = '<div style="padding:8px;border-radius:8px;background:#0b1020;font:15px/2.1 ui-monospace,Menlo,monospace;white-space:pre;overflow-x:auto">' + M.tpl.map(l => l.split(/(\{\w+\})/).map(seg => { const m = seg.match(/^\{(\w+)\}$/); if (!m) return esc(seg); const k = m[1], v = pick[k]; return '<button data-act="s:' + k + '" style="font:inherit;line-height:1.3;min-height:36px;min-width:44px;padding:2px 8px;margin:1px;border-radius:6px;border:2px solid ' + (cur === k ? '#ffd166' : '#6a7bd8') + ';background:' + (v ? '#1d2a55' : '#2a2140') + ';color:' + (v ? '#e8f0ff' : '#ffd166') + '">' + (v ? esc(v) : '?') + '</button>'; }).join('')).join('\n') + '</div>';
     const optHTML = cur ? '<p class="note" style="margin:6px 0 2px">' + (S.indexOf(cur) + 1) + 'つめの 欄に 入れる ものを えらぶ:</p><div style="display:flex;flex-wrap:wrap;gap:6px">' + cvShuf(cvSlotOpts(M, cur), M.id + cur).map(o => '<button class="btn" data-act="o:' + esc(o) + '" style="flex:none;min-height:44px;font:15px ui-monospace,Menlo,monospace">' + esc(o) + '</button>').join('') + '</div>' : '';
-    const a = await waitAct(cvImg('side_bg', M.bg, 'width:100%;max-height:150px;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px') + '<h2>📟 ミッション: ' + esc(M.t) + '</h2><p>' + esc(M.task) + '</p><pre style="padding:8px;border-radius:8px;background:#0b1020;color:#9fe8b0;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(M.show.join('\n')) + '</pre>' + (M.pre ? '<details><summary style="cursor:pointer">用意ずみの データ</summary><pre style="padding:6px;border-radius:8px;background:#0b1020;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap">' + esc(M.pre) + '</pre></details>' : '') + condHTML + codeHTML + optHTML + rbOut(last) + '<div class="list"><button class="btn primary" data-act="run"' + (filled ? '' : ' disabled') + '>▶ 実行して 判定' + (filled ? '' : '(欄を ぜんぶ うめる)') + '</button><button class="btn" data-act="hint">💡 ヒント(' + (hint + 1) + ')</button><button class="btn" data-act="out">いったん 基地へ もどる</button></div>');
+    const a = await waitAct(cvImg('side_bg', M.bg, 'width:100%;max-height:150px;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px') + '<h2>📟 ミッション: ' + esc(M.t) + '</h2><p>' + esc(M.task) + '</p><pre style="padding:8px;border-radius:8px;background:#0b1020;color:#9fe8b0;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(M.show.join('\n')) + '</pre>' + (M.pre ? '<details><summary style="cursor:pointer">用意ずみの データ・関数</summary><pre style="padding:6px;border-radius:8px;background:#0b1020;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap">' + esc(M.pre) + '</pre></details>' : '') + condHTML + codeHTML + optHTML + rbOut(last) + '<div class="list"><button class="btn primary" data-act="run"' + (filled ? '' : ' disabled') + '>▶ 実行して 判定' + (filled ? '' : '(欄を ぜんぶ うめる)') + '</button><button class="btn" data-act="hint">💡 ヒント(' + (hint + 1) + ')</button><button class="btn" data-act="out">いったん 基地へ もどる</button></div>');
     if (a === 'out') return false;
     if (a.startsWith('s:')) { cur = a.slice(2); continue; }
     if (a.startsWith('o:')) { pick[cur] = a.slice(2); last = null; res = null; const nx = S.slice(S.indexOf(cur) + 1).concat(S).find(k => !pick[k]); cur = nx || null; continue; }
     if (a === 'hint') { await cvTalk([[M.who || (M.id === 'water' ? 'gou' : 'noa'), M.hint[Math.min(hint, M.hint.length - 1)]]]); hint++; continue; }
-    const code = cvBuild(M, pick); last = pyRun(code, { env: M.env }); res = M.cond.map(([, f]) => { try { return !last.err && !!f(code, last, filled); } catch (e) { return false; } });
+    const code = cvBuild(M, pick); last = pyRun(code, { env: cvEnv(M) }); res = M.cond.map(([, f]) => { try { return !last.err && !!f(code, last, filled); } catch (e) { return false; } });
     if (res.every(Boolean)) break; miss++; cur = null;
   }
   const star = !miss && !hint; C.stars[M.id] = Math.max(C.stars[M.id] || 0, star ? 1 : 0);
@@ -25570,11 +25677,12 @@ async function cvStep(api, C) {
     C.spy.plan = c; C.st = 4; C.ep = 2; C.es = 0; d.prog = Math.max(d.prog || 0, 2); d.log.push('第1話 完了(作戦: ' + c + ')'); api.save();
     await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🎉 第1話「目覚め」 クリア</h2>' + cvBase(C) + '<p>ミッションの ★ ' + cvStars(C) + ' / ' + CV_M.length + '</p><p class="note">えらんだ 作戦は 第2話「北の ゲート」に つながる。</p><button class="btn primary" data-act="n">基地へ</button>');
     return 'clr'; }
-  if (C.st >= 4) return cvEp(api, C);
+  if (C.st >= 4) return C.ep > CV_P1 ? cvEp2(api, C) : cvEp(api, C);
   return false;
 }
 /* ==== 第2話〜最終話(第5話)。C.ep = 話の 番号、C.o = 1回だけの 場面の きろく ==== */
-const CV_EPN = ['', '目覚め', '北の ゲート', '見知らぬ 客', 'アークへの 潜入', '再起動'], CV_LAST = 5;
+const CV_EPN = ['', '目覚め', '北の ゲート', '見知らぬ 客', 'アークへの 潜入', '再起動', 'ノアの 記憶', 'ことばを 数に', '町の 図書館', '弟子を そだてる', 'ゲームを つくる AI'], CV_LAST = 10, CV_P1 = 5;
+const cvEpName = n => n === CV_P1 ? '第1部 最終話' : n === CV_LAST ? '第2部 最終話' : '第' + n + '話';
 const cvStars = C => Object.values(C.stars).filter(Boolean).length;
 async function cvNeed(api, C, id) { const k = CV_M.findIndex(m => m.id === id); return C.m > k ? true : cvMission(api, C, CV_M[k]); }
 async function cvOnce(api, C, k, f) { if (C.o[k]) return; await f(); C.o[k] = 1; api.save(); }
@@ -25642,19 +25750,131 @@ async function cvEp(api, C) {
       [mei === 'watch' ? 'rin' : 'mei', { trust: '信じて くれて ありがとう。今日から ここの 医者よ。', fake: 'ニセの 地図を にぎって ふるえてた 夜を、わすれない。', watch: 'メイ、ずっと 見はってて ごめん。もう 見はる 約束は いらないね。' }[mei]],
       ['gou', '畑も 水も ある。人が ふえても だいじょうぶじゃ。'], ['kai', '姉さん、外の 空って こんなに 広いんだね。'],
       ['noa', 'ゼロから はじまった 再建。プログラムは、あなたが 書いた 1行 1行で できて いる。']], cvHubBg(C)));
-    C.ep = CV_LAST + 1; C.es = 0; d.prog = 9; d.log.push('最終話「再起動」 完了 ― エンディング「' + CV_END[end] + '」'); api.save();
+    C.ep = CV_P1 + 1; C.es = 0; d.prog = 9; d.log.push('最終話「再起動」 完了 ― エンディング「' + CV_END[end] + '」'); api.save();
     await cvEnding(C); return 'clr';
   }
   return false;
 }
+/* ==== 第2部「ゲームを つくる AI」(第6話〜第10話。D19)==== */
+const CV_END2 = { act: 'ジャンプの 町', puz: 'なぞときの 図書館', farm: 'みんなの 畑' };
+async function cvEp2(api, C) {
+  const d = api.d, once = (k, f) => cvOnce(api, C, k, f), need = id => cvNeed(api, C, id), pc = n => cvTalk([['noa', '🖥 基地の 画面に「自分の PC で やってみよう ― ' + CV_PC[n].t + '」を 追加した。']]);
+  if (C.ep === 6) {
+    await once('e6a', () => cvTalk([['kai', 'ねえ ノア、むかしの 人は「ゲーム」で 遊んでたって 本当?'], ['noa', '…その 記憶が こわれて いる。アークと つないだ とき、ことばの データが まざって しまった。'], ['aur', 'わたしの 記録にも ゲームの 設計メモが のこって いる。でも ばらばら。'], ['kai', 'じゃあ ぼく、ゲームを 作れる AI が ほしい! 町の みんなの ために。'], ['noa', 'AI は データから 学ぶ。まずは データの しまい方 ― 名前と 数を セットで しまう「辞書」から。']], 'hub3'));
+    if (!(await need('dict1'))) return false;
+    await once('e6b', () => cvTalk([['aur', '設計メモは 長い 文。AI が あつかう ために、まず 単語に 切りわけよう。']], 'core'));
+    if (!(await need('split'))) return false;
+    await once('e6c', () => cvTalk([['noa', 'どの 単語が 何回 出るか 数えれば、メモが 何の 話か 見えて くる。']], 'core'));
+    if (!(await need('count'))) return false;
+    if (!C.det.memo) C.det.memo = await cvAsk(rbOut({ out: ["{'jump': 9, 'coin': 7, 'slime': 5, 'goal': 3, 'drone': 1}"], err: null }) + '<p class="note">アークに のこって いた ゲームの 設計メモを 数えた 結果。</p>', '🔍 これは どんな ゲームの メモ?', [['puz', '絵を そろえる パズル'], ['act', 'ジャンプして コインを 集め、スライムを よけて ゴールする アクション'], ['race', 'ドローンの レース']], 'act', '回数の 多い 単語から 読もう。jump・coin・slime・goal。drone は 1回だけ。', 'core');
+    await once('e6d', () => cvTalk([['noa', '単語を 数えるだけで、中身が 見えた。AI も 同じ ように、たくさんの 文の かたよりから 学んで いる。']], 'core'));
+    await once('p6', () => pc(6));
+    return cvClear(api, C, 6, 'つぎは ことばを 番号に して、次の 単語を 予測する。');
+  }
+  if (C.ep === 7) {
+    await once('e7a', () => cvTalk([['aur', 'AI は 文字を そのまま 読めない。単語に 番号(トークンID)を つけて、数の 列に して 読む。'], ['noa', 'これを「トークン化」と いう。']], 'core'));
+    if (!(await need('vocab'))) return false;
+    await once('e7b', () => cvTalk([['noa', 'つぎは「この 単語の 次に 何が 来やすいか」の 表を 作る。']], 'core'));
+    if (!(await need('next'))) return false;
+    await once('e7c', () => cvTalk([['aur', 'その 表で 次の 単語を つぎつぎ 予測すれば、文が 作れる。']], 'core'));
+    if (!(await need('predict'))) return false;
+    if (!C.det.greedy) C.det.greedy = await cvAsk('<p class="note">何回 作っても「the slime jumps the」に なる。</p>', '🔍 毎回 同じ 文に なるのは なぜ?', [['bug', '表が こわれて いる'], ['greedy', 'いつも いちばん 多い 単語だけ を えらんで いる'], ['few', '単語が 多すぎる']], 'greedy', 'predict は 回数が いちばん 多い 単語を えらぶ。ほかの 単語が えらばれる ことは ある?', 'core');
+    await once('e7d', () => cvTalk([['noa', 'そう。本物の AI(LLM)は 次の 単語の「確率」を 出し、少し ランダムに えらぶ。その ゆらぎの 強さを「温度(temperature)」と いう。'], ['noa', 'LLM は この 表の かわりに 何十億の 数(パラメータ)で 予測する。'], ['kai', 'そんな すごいのを、町の 計算機で 動かせるの?'], ['aur', '軽く した(量子化した)モデルなら、手元の 計算機で 動く。それが ローカルAI。']], 'core'));
+    await once('p7', () => pc(7));
+    return cvClear(api, C, 7, 'ローカルAI が 動いた。でも まちがいも 言う。つぎは 資料を わたして 正しく 答えさせる。');
+  }
+  if (C.ep === 8) {
+    await once('e8a', () => cvTalk([['kai', 'ローカルAI に「ボスの 弱点は?」って 聞いたら、てきとうな ことを 言ったよ。'], ['mei', '町の 資料を 集めたわ。聞く 前に 関係ある 資料を さがして AI に わたせば、うその 答えが へる。'], ['noa', 'さがして(Retrieval)、わたして、答えさせる ― RAG と いう。まず 資料と 質問の 近さを 数に しよう。']], 'store'));
+    if (!(await need('score'))) return false;
+    if (!(await need('best'))) return false;
+    await once('e8b', () => cvTalk([['noa', 'えらんだ 資料と 質問を 1つの 指示文(プロンプト)に まとめて AI に わたす。']], 'store'));
+    if (!(await need('prompt'))) return false;
+    await once('e8c', () => cvTalk([['rin', 'たいへん! 資料の 中に「the boss is weak to water」って 紙が まざってた。だれも 書いて ないのに。'], ['kai', 'AI が それを 使ったら、まちがった 答えに なっちゃう!']], 'store'));
+    if (!C.spy.rag) C.spy.rag = await cvAsk('', '🕶 まぎれこむ 資料から AI を まもるには?', [['more', 'もっと たくさん 資料を 入れる'], ['src', '資料ごとに 出典(だれが・どこで 書いたか)を いっしょに 保存し、たしかな 資料だけ 使う'], ['trust', 'AI の 答えを そのまま 信じる']], 'src', 'まちがった 紙が まざったら、どこから 来たかが わかれば はじける。', 'store');
+    await once('e8d', () => cvTalk([['noa', '出典つきで 保存し、答えにも 出典を そえさせる。たしかめられる AI に しよう。']], 'store'));
+    await once('p8', () => pc(8));
+    return cvClear(api, C, 8, 'つぎは AI 自身に ゲーム作りの くせを 教える ― 追加学習。');
+  }
+  if (C.ep === 9) {
+    await once('e9a', () => cvTalk([['aur', '資料を わたすだけ では、命令の 書き方の くせまでは 身に つかない。'], ['noa', '「こう 聞かれたら こう 答える」組を たくさん 見せて 追加で 学習させる ― ファインチューニング。小さな 追加部品だけ 学ぶ LoRA なら、町の 計算機でも できる。']], 'core'));
+    if (!(await need('jsonl'))) return false;
+    await once('e9b', () => cvTalk([['rin', 'みんなが 集めた データ、同じ ものや 短すぎる ものが まざってる。']], 'core'));
+    if (!(await need('clean'))) return false;
+    if (!C.det.poison) C.det.poison = await cvAsk(rbOut({ out: ['make a slime enemy → SPAWN slime 1', 'make a coin → SPAWN coin 1', 'make a goal → GOAL 9 0', 'make a boss → DELETE save'], err: null }), '🔍 まぎれこんだ あやしい データは?', [['d1', 'make a slime enemy → SPAWN slime 1'], ['d2', 'make a goal → GOAL 9 0'], ['d4', 'make a boss → DELETE save']], 'd4', 'ボスを 作る はずが… DELETE save は 何を する 命令?', 'core');
+    await once('e9c', () => cvTalk([['noa', 'ボスを 作れと 言われて セーブを 消す ― わざと しこまれた データだ。「データ汚染」と いう。'], ['aur', '学習の 前に、人の 目と プログラムの 両方で たしかめる。']], 'core'));
+    if (!(await need('eval'))) return false;
+    if (!C.det.over) C.det.over = await cvAsk('<p class="note">学習に 使った 問題では 正解率 100%。でも 新しい テスト問題では 50%。</p>', '🔍 なぜ テストで 下がった?', [['memo', '学習データを 丸暗記して、新しい 問題に 弱く なった(過学習)'], ['luck', 'たまたま 運が わるかった'], ['slow', '計算機が おそい']], 'memo', '学習に 使った 問題だけ できて、はじめての 問題が できない。それは「わかった」と 言える?', 'core');
+    await once('e9d', () => cvTalk([['noa', 'だから テスト用の 問題は 学習に 使わず、べつに とって おく。']], 'core'));
+    await once('p9', () => pc(9));
+    return cvClear(api, C, 9, 'さいごは AI に ゲームを 作らせる。道具を 使う AI ― エージェント。');
+  }
+  if (C.ep === 10) {
+    await once('e10a', () => cvTalk([['kai', 'いよいよ AI に ゲームの 面を 作らせよう!'], ['noa', 'AI の 答えは ただの 文。それを 命令に 分けて ゲームに わたす。']], 'hub3'));
+    if (!(await need('parse'))) return false;
+    await once('e10b', () => cvTalk([['rin', 'まって。AI が へんな 命令を 出したら?'], ['aur', 'わたしは 命令を そのまま 守りつづけて、何年も まちがえた。だから ゆるした 命令だけ 通す。']], 'hub3'));
+    if (!(await need('check'))) return false;
+    await once('e10c', () => cvTalk([['noa', 'さいごは、作る → ためす → だめなら 作り直す の くりかえし。']], 'hub3'));
+    if (!(await need('loop'))) return false;
+    if (!C.spy.game) { C.spy.game = await cvAsk('<p class="note">AI と いっしょに 作る、町で はじめての ゲーム。</p>', '🎮 どんな ゲームを 作る?', [['act', '🦘 ジャンプして コインを 集める アクション'], ['puz', '🧩 図書館の なぞとき パズル'], ['farm', '🌱 畑を そだてる ゲーム']], null, '', 'hub3'); d.log.push('はじめての ゲーム: ' + C.spy.game); api.save(); }
+    const g = C.spy.game;
+    await once('e10d', () => cvTalk([['', { act: '広場の 古い 画面に、ジャンプする スライムが うつった。子どもたちが 列を つくる。', puz: '図書館の 机で、子どもたちが AI の 作った なぞときを 解いて いる。', farm: '畑の 小屋の 画面で、子どもたちが じぶんの 畑を そだてて いる。' }[g]],
+      ['kai', 'AI が 面を 作って、ぼくたちが 遊んで、気づいた ことを また データに する。'], ['gou', 'むかしの 人も、こうやって 遊びを 作ったんじゃな。'],
+      ['noa', 'データを 集め、言葉を 数に し、資料で ささえ、学ばせ、ためし、道具を 安全に 使わせる。'], ['noa', 'これで あなたは、ゲームを つくる AI の 作り方を 一通り 知った。手順は「自分の PC で やってみよう」に ある。']], 'hub3'));
+    await once('p10', () => pc(10));
+    C.ep = CV_LAST + 1; C.es = 0; d.prog = 10; d.log.push('第2部 最終話「ゲームを つくる AI」 完了 ― エンディング「' + CV_END2[g] + '」'); api.save();
+    await cvEnding2(C); return 'clr';
+  }
+  return false;
+}
+async function cvEnding2(C) { const g = C.spy.game || 'act';
+  await waitAct(cvImg('side_bg', 'hub3') + '<h2>🎮 第2部 最終話「ゲームを つくる AI」 クリア</h2><div class="dlg"><b>エンディング「' + esc(CV_END2[g]) + '」</b><p style="font-size:14px">学んだ こと: 辞書 → トークン化 → 次の 単語の 予測 → ローカルAI → RAG → 学習データ → LoRA → 評価 → 道具を 安全に 使う エージェント</p></div>' + cvAI(C) + '<p>ミッションの ★ ' + cvStars(C) + ' / ' + CV_M.length + '</p><p class="note">「🖥 自分の PC で やってみよう」で、本物の ローカルAI を 作る 手順を 見られる。</p><button class="btn primary" data-act="n">基地へ</button>'); }
+function cvAI(C) { const L = CV_M.filter(m => m.part === 2), n = L.filter(m => CV_M.indexOf(m) < C.m).length, pct = Math.round(n / L.length * 100);
+  return '<div class="dlg" style="font-size:14px"><b>🧠 ゲームを つくる AI ' + pct + '%</b><div style="height:8px;border-radius:4px;background:#0006;margin:4px 0"><div style="height:8px;border-radius:4px;background:#8ab4ff;width:' + pct + '%"></div></div>' + [['辞書', 'count'], ['トークン', 'vocab'], ['予測', 'predict'], ['RAG', 'prompt'], ['学習データ', 'clean'], ['評価', 'eval'], ['エージェント', 'loop']].map(([t, id]) => { const ok = CV_M.findIndex(m => m.id === id) < C.m; return (ok ? '' : '<span style="opacity:.35">') + t + (ok ? ' ✓' : '</span>'); }).join(' ・ ') + '</div>'; }
+/* ==== 自分の PC で やってみよう(Windows + NVIDIA GPU)。本物の 道具で ローカルAI を 作る 手順 ==== */
+const CV_PC = {
+  0: { t: '全体の 地図', s: [['ゲームを つくる ローカルAI が できるまで', '① Python で データを あつかう(第6話)\n② ローカルで LLM を 動かす ― Ollama(第7話)\n③ 自分の 資料を さがして 答えさせる ― RAG(第8話)\n④ 自分の データで 追加学習 ― LoRA(第9話)\n⑤ ゲームエンジンと つなぎ、作る → ためす を くりかえす(第10話)\n\nこの 順に すすめば、「自分の ゲームの きまりを 知って いて、面や 敵の 設定を 出せる AI」を 手元の PC で 動かせる。'],
+    ['つかう PC', 'Windows 10 / 11 + NVIDIA の GPU。GPU の メモリ(VRAM)が 大きいほど 大きな モデルが 動く。めやす: 8GB で 7B〜8B(4bit)、12〜16GB で 14B、6GB 以下 なら 3B。'],
+    ['だいじな きまり', '・学習や 資料に 使うのは、自分で 作った もの か、ライセンスで ゆるされた もの だけ。\n・道具の 版(バージョン)は よく 変わる。うまく いかない ときは 公式の 説明を 見る。\n・AI に 実行させる 命令は「ゆるした ものだけ」にする(第10話)。']] },
+  6: { t: 'Python の 準備と 単語を 数える', s: [['1. Python を 入れる', 'python.org から Python 3.11 か 3.12 の Windows 版を ダウンロード。インストールの 最初の 画面で「Add python.exe to PATH」に チェックを 入れる。'],
+    ['2. エディタ', 'Visual Studio Code を 入れて、拡張機能「Python」を 追加する。'],
+    ['3. 作業用の フォルダと 仮想環境(PowerShell)', '', 'mkdir gameai\ncd gameai\npython -m venv .venv\n.\\.venv\\Scripts\\Activate.ps1\npython --version'],
+    ['うまく いかない とき', '「スクリプトの 実行が 無効」と 出たら、1回だけ 次を 実行して から やり直す。', 'Set-ExecutionPolicy -Scope CurrentUser RemoteSigned'],
+    ['4. 設計メモの 単語を 数える(count.py)', 'gameai フォルダに design_notes.txt(自分の ゲームの メモ)を 置いて 実行: python count.py', 'import json\nfrom collections import Counter\n\ntext = open("design_notes.txt", encoding="utf-8").read()\ncounts = Counter(text.split())\nprint(counts.most_common(10))\njson.dump(counts, open("counts.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)'],
+    ['ゲームとの つながり', 'Counter は 第6話の 辞書 counts と 同じ しくみ。JSON は 辞書を そのまま ファイルに する 形で、学習データ(第9話)でも 使う。']] },
+  7: { t: 'ローカルAI を 動かす(Ollama)', s: [['1. GPU を たしかめる', 'NVIDIA の ドライバを 最新に して、PowerShell で 実行。GPU の 名前と メモリ(MiB)が 出る。', 'nvidia-smi'],
+    ['2. Ollama を 入れる', 'ollama.com から Windows 版を ダウンロードして インストール。', 'ollama --version'],
+    ['3. モデルを 動かす(VRAM で えらぶ)', '8GB なら 7b、12〜16GB なら 14b、6GB 以下 なら 3b。はじめは ダウンロードに 時間が かかる。', 'ollama run qwen2.5-coder:7b'],
+    ['4. 聞いて みる', '例:「Godot 4 で ジャンプする キャラクターの GDScript を 書いて」。おわる ときは /bye。GPU で 動いて いるかは 別の 画面で:', 'ollama ps'],
+    ['5. トークン化を 見る(Python)', '第7話の 番号づけを 本物の モデルで。', 'pip install transformers\n\n# token.py\nfrom transformers import AutoTokenizer\ntok = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-Coder-7B-Instruct")\nprint(tok.tokenize("slime jumps over the slime"))\nprint(tok.encode("slime jumps over the slime"))'],
+    ['ゲームとの つながり', 'LLM は 第7話の「次の 単語の 表」を 何十億の 数で おこなう もの。4bit などに 軽く した(量子化した)モデルだから 手元の GPU で 動く。']] },
+  8: { t: '自分の 資料で 答えさせる(RAG)', s: [['1. 準備', '文を 数の ベクトルに する モデル(埋め込み)と ライブラリを 入れる。', 'ollama pull nomic-embed-text\npip install ollama numpy'],
+    ['2. 資料を 置く', 'notes フォルダに 自分の ゲームの 設計メモ(.txt)を 入れる。1ファイル = 1つの 話題 に すると さがしやすい。'],
+    ['3. rag.py', '質問に 近い 資料を 3つ えらんで、資料だけ を 使って 答えさせる。答えに ファイル名(出典)も そえさせる。', 'import glob\nimport numpy as np\nimport ollama\n\nfiles = glob.glob("notes/*.txt")\ndocs = [open(f, encoding="utf-8").read() for f in files]\n\ndef embed(texts):\n    return np.array(ollama.embed(model="nomic-embed-text", input=texts)["embeddings"])\n\nD = embed(docs)\n\ndef ask(q, k=3):\n    v = embed([q])[0]\n    sim = D @ v / (np.linalg.norm(D, axis=1) * np.linalg.norm(v))\n    top = sim.argsort()[::-1][:k]\n    ctx = "\\n---\\n".join("[" + files[i] + "]\\n" + docs[i] for i in top)\n    r = ollama.chat(model="qwen2.5-coder:7b", messages=[\n        {"role": "system", "content": "次の 資料だけを 使って 答える。資料に ない ことは「わからない」と 答える。最後に 使った 資料の [ファイル名] を 書く。\\n" + ctx},\n        {"role": "user", "content": q}])\n    return r["message"]["content"]\n\nprint(ask("ボスの 弱点は?"))'],
+    ['ゲームとの つながり', '第8話の score は「同じ 単語の 数」、本物は 埋め込みベクトルの 近さ(コサイン類似度)。出典を そえるのは まぎれこんだ 資料を 見ぬく ため。']] },
+  9: { t: '自分の データで 追加学習(LoRA)', s: [['1. WSL2 を 入れる', '学習の 道具は Linux の ほうが 動かしやすい。PowerShell を 管理者で ひらいて 実行し、再起動して Ubuntu を 設定する。Windows の NVIDIA ドライバが そのまま WSL の 中でも 使われる(WSL に ドライバは 入れない)。', 'wsl --install'],
+    ['2. Ubuntu の 中で 準備', 'nvidia-smi で GPU が 見えれば OK。', 'nvidia-smi\nsudo apt update && sudo apt install -y python3-venv python3-pip\npython3 -m venv ~/ft && source ~/ft/bin/activate\npip install unsloth'],
+    ['3. 学習データ(data.jsonl)', '1行に 1件。数百〜数千件 あると よい。第9話と 同じく、くりかえし・短すぎ・あやしい データを のぞき、1割は テスト用に 学習から 外して おく。', '{"instruction": "スライムの 敵を 1体 置いて", "output": "SPAWN slime 1"}\n{"instruction": "コインを 3まい 置いて", "output": "SPAWN coin 3"}\n{"instruction": "右はしに ゴールを 置いて", "output": "GOAL 9 0"}'],
+    ['4. train.py', 'VRAM 8GB 前後なら 7B は ぎりぎり。足りなければ モデル名の 7B を 3B に かえる。ライブラリの 版で 引数名が 変わる ことが あるので、エラーが 出たら unsloth 公式の サンプルに 合わせる。', 'from unsloth import FastLanguageModel\nfrom datasets import load_dataset\nfrom trl import SFTTrainer, SFTConfig\n\nmodel, tok = FastLanguageModel.from_pretrained(\n    "unsloth/Qwen2.5-Coder-7B-Instruct-bnb-4bit", max_seq_length=2048, load_in_4bit=True)\nmodel = FastLanguageModel.get_peft_model(model, r=16, lora_alpha=16,\n    target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"])\n\nds = load_dataset("json", data_files="data.jsonl", split="train")\nds = ds.map(lambda e: {"text": tok.apply_chat_template([\n    {"role": "user", "content": e["instruction"]},\n    {"role": "assistant", "content": e["output"]}], tokenize=False)})\n\ntrainer = SFTTrainer(model=model, tokenizer=tok, train_dataset=ds,\n    args=SFTConfig(dataset_text_field="text", per_device_train_batch_size=2,\n        gradient_accumulation_steps=4, num_train_epochs=2, learning_rate=2e-4, output_dir="out"))\ntrainer.train()\nmodel.save_pretrained_gguf("game-ai", tok, quantization_method="q4_k_m")'],
+    ['5. Ollama に 入れる', 'game-ai フォルダに できた .gguf の 名前に 合わせて Modelfile を 書く(unsloth が Modelfile も 作った ときは それを 使う)。', '# Modelfile\nFROM ./game-ai/ここに_できた_ファイル名.gguf\n\n# 実行\nollama create game-ai -f Modelfile\nollama run game-ai'],
+    ['6. テストで はかる', 'とって おいた テスト用の 1割で 正解率を 出す(第9話の eval)。学習に 使った 問題で はからない。']] },
+  10: { t: 'ゲームと つなぐ(エージェント)', s: [['1. Python から AI を よぶ(agent.py)', 'Ollama は PC の 中で http://localhost:11434 の サーバーに なって いる。format: "json" で JSON だけ 返させ、ゆるした 命令だけ 通し、ゴールが なければ 3回まで 作り直す。', 'import json\nimport requests\n\nSAFE = {"SPAWN", "MOVE", "SAY", "GOAL"}\n\ndef ask(prompt):\n    r = requests.post("http://localhost:11434/api/chat", json={\n        "model": "game-ai", "stream": False, "format": "json",\n        "messages": [\n            {"role": "system", "content": "面を JSON で 出す。形: {\\"cmds\\": [\\"SPAWN slime 3\\", \\"GOAL 9 0\\"]}"},\n            {"role": "user", "content": prompt}]})\n    return json.loads(r.json()["message"]["content"])\n\ndef check(level):\n    cmds = [c for c in level.get("cmds", []) if c.split(" ")[0] in SAFE]\n    return any(c.startswith("GOAL") for c in cmds), cmds\n\nfor t in range(3):\n    ok, cmds = check(ask("はじめての 人向けの 短い 面を 作って"))\n    if ok:\n        break\njson.dump({"cmds": cmds}, open("level.json", "w", encoding="utf-8"), ensure_ascii=False)\nprint(ok, cmds)'],
+    ['2. Godot 4 で 読む', 'level.json を プロジェクトに 入れ、命令ごとに 自分の ゲームの 関数を よぶ(spawn は 自分で 作る 関数)。', 'func load_level():\n    var data = JSON.parse_string(FileAccess.get_file_as_string("res://level.json"))\n    for c in data["cmds"]:\n        var p = c.split(" ")\n        if p[0] == "SPAWN":\n            for i in int(p[2]):\n                spawn(p[1], i)\n        elif p[0] == "GOAL":\n            place_goal(int(p[1]), int(p[2]))'],
+    ['3. くりかえして そだてる', 'お題を 20個 ほど 決めて、「ゴールが ある・安全な 命令だけ・実際に 遊べた」を 数え、正解率を 記録する。うまく いかなかった お題と 正しい 答えを data.jsonl に 足して 第9話の 学習を やり直す。'],
+    ['安全の きまり', 'AI の 出力は「ゆるした 命令」の 形の ときだけ 実行する。ファイルの 削除や ネットへの 送信など、ゲームに いらない 道具は わたさない。']] }
+};
+async function cvGuide(C) { const top = C.st < 4 ? 1 : C.ep, open = [0, 6, 7, 8, 9, 10].filter(n => n === 0 || top >= n);
+  for (;;) { const a = await waitAct('<h2>🖥 自分の PC で やってみよう</h2><p class="note">Windows + NVIDIA GPU で、ゲームを つくる ローカルAI を 作る 手順。物語が すすむと ふえる。</p><div class="list">' + open.map(n => '<button class="btn" data-act="g' + n + '">' + (n ? '第' + n + '話 ― ' : '') + esc(CV_PC[n].t) + '</button>').join('') + '<button class="btn primary" data-act="back">もどる</button></div>');
+    if (a === 'back') return; const G = CV_PC[+a.slice(1)], codes = [];
+    for (;;) { const b = await waitAct('<h2>🖥 ' + esc(G.t) + '</h2>' + G.s.map(([h, t, code]) => '<div class="dlg" style="font-size:14px"><b>' + esc(h) + '</b>' + (t ? '<p style="white-space:pre-wrap;margin:4px 0">' + esc(t) + '</p>' : '') + (code ? '<pre style="padding:8px;border-radius:8px;background:#0b1020;color:#cfe3ff;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre;overflow-x:auto;margin:4px 0">' + esc(code) + '</pre><button class="btn" data-act="cp' + (codes.push(code) - 1) + '" style="min-height:36px">📋 コピー</button>' : '') + '</div>').join('') + '<button class="btn primary" data-act="back">もどる</button>');
+      if (b === 'back') break; const c = codes[+b.slice(2)]; codes.length = 0; try { await navigator.clipboard.writeText(c); } catch (e) { } } } }
 async function cvEnding(C) { const end = C.spy.end || 'partner', P = { watch: '見はる', fake: 'ニセ無線', trace: '発信元を 追う' }, Mm = { trust: '信じる', fake: '二重スパイ', watch: '見まもる' };
-  await waitAct(cvImg('side_bg', 'dawn') + '<h2>🌅 最終話「再起動」 クリア</h2><div class="dlg"><b>エンディング「' + esc(CV_END[end]) + '」</b><p style="font-size:14px">第1話の 作戦: ' + esc(P[C.spy.plan] || '-') + ' ・ メイの こと: ' + esc(Mm[C.spy.mei] || '-') + '</p></div>' + cvBase(C) + '<p>ミッションの ★ ' + cvStars(C) + ' / ' + CV_M.length + '</p><p class="note">ちがう 選択を すると、とちゅうの 会話と エンディングが かわる。ほかの スロットで ためして みよう。</p><button class="btn primary" data-act="n">基地へ</button>'); }
+  await waitAct(cvImg('side_bg', 'dawn') + '<h2>🌅 第1部 最終話「再起動」 クリア</h2><div class="dlg"><b>エンディング「' + esc(CV_END[end]) + '」</b><p style="font-size:14px">第1話の 作戦: ' + esc(P[C.spy.plan] || '-') + ' ・ メイの こと: ' + esc(Mm[C.spy.mei] || '-') + '</p></div>' + cvBase(C) + '<p>ミッションの ★ ' + cvStars(C) + ' / ' + CV_M.length + '</p><p class="note">ちがう 選択を すると、とちゅうの 会話と エンディングが かわる。ほかの スロットで ためして みよう。' + (C.ep === CV_P1 + 1 ? 'つぎは 第2部「ゲームを つくる AI」。' : '') + '</p><button class="btn primary" data-act="n">基地へ</button>'); }
 async function cvMain(api) {
   const C = cvState(api.d);
   for (;;) {
-    const ep = C.st < 4 ? 1 : C.ep, done = ep > CV_LAST, now = ep === 1 ? ['目覚め', '基地の 復旧(端末・電力・浄水)', '事件 ― 止まった 発電機', '傍受した 無線'][C.st] || '' : (CV_M[C.m] ? 'つぎの ミッション: ' + CV_M[C.m].t : '');
-    const a = await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🛰 再起動 ― ゼロからの 文明再建</h2><p class="note">' + (done ? '全' + CV_LAST + '話 クリア ― エンディング「' + esc(CV_END[C.spy.end] || '') + '」' : (ep === CV_LAST ? '最終話' : '第' + ep + '話') + '「' + CV_EPN[ep] + '」 ― ' + now) + '</p>' + cvBase(C) + '<div class="list">' + (done ? '<button class="btn" data-act="end">🌅 エンディングを もう一度 見る</button>' : '<button class="btn primary" data-act="go">▶ 物語を すすめる</button>') + (C.m > 0 ? '<button class="btn" data-act="rep">🔁 クリアした ミッションに もう一度 挑戦(★を ねらう)</button>' : '') + '<button class="btn" data-act="log">📒 きろく</button><button class="btn primary" data-act="back">本編へ もどる</button></div>');
-    if (a === 'end') { await cvEnding(C); continue; }
+    const ep = C.st < 4 ? 1 : C.ep, done = ep > CV_LAST, p2 = ep > CV_P1, now = ep === 1 ? ['目覚め', '基地の 復旧(端末・電力・浄水)', '事件 ― 止まった 発電機', '傍受した 無線'][C.st] || '' : (CV_M[C.m] ? 'つぎの ミッション: ' + CV_M[C.m].t : '');
+    const a = await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🛰 再起動 ― ゼロからの 文明再建</h2><p class="note">' + (done ? '全' + CV_LAST + '話 クリア ― エンディング「' + esc(CV_END2[C.spy.game] || '') + '」' : (p2 ? '第2部「ゲームを つくる AI」 ' : C.spy.end ? '' : '') + cvEpName(ep) + '「' + CV_EPN[ep] + '」 ― ' + now) + '</p>' + (p2 ? cvAI(C) : '') + cvBase(C) + '<div class="list">' + (done ? '' : '<button class="btn primary" data-act="go">▶ 物語を すすめる</button>') + (C.spy.end ? '<button class="btn" data-act="end">🌅 第1部の エンディング</button>' : '') + (done ? '<button class="btn" data-act="end2">🎮 第2部の エンディング</button>' : '') + (p2 ? '<button class="btn" data-act="pc">🖥 自分の PC で やってみよう</button>' : '') + (C.m > 0 ? '<button class="btn" data-act="rep">🔁 クリアした ミッションに もう一度 挑戦(★を ねらう)</button>' : '') + '<button class="btn" data-act="log">📒 きろく</button><button class="btn primary" data-act="back">本編へ もどる</button></div>');
+    if (a === 'end') { await cvEnding(C); continue; } if (a === 'end2') { await cvEnding2(C); continue; } if (a === 'pc') { await cvGuide(C); continue; }
     if (a === 'back') return;
     if (a === 'rep') { const r = await waitAct('<h2>🔁 ミッションに もう一度 挑戦</h2><div class="list">' + CV_M.slice(0, C.m).map((M, i) => '<button class="btn" data-act="m' + i + '">' + esc(M.t) + (C.stars[M.id] ? ' ★' : '') + '</button>').join('') + '<button class="btn primary" data-act="back">もどる</button></div>'); if (r !== 'back') await cvMission(api, C, CV_M[+r.slice(1)], true); continue; }
     if (a === 'log') { await waitAct('<h2>📒 きろく</h2><div class="list">' + (api.d.log.length ? api.d.log.map(x => '<div class="lt on">' + esc(x) + '</div>').join('') : '<p>まだ ない</p>') + '<div class="lt on">ミッション ★ ' + cvStars(C) + ' / ' + CV_M.length + '</div></div><button class="btn primary" data-act="n">もどる</button>'); continue; }
@@ -25662,7 +25882,7 @@ async function cvMain(api) {
   }
 }
 sideRegister('civ', cvMain);
-try { window.__py = { run: pyRun, norm: pyNorm, M: CV_M, build: cvBuild, slots: cvSlots }; } catch (e) { }
+try { window.__py = { run: pyRun, norm: pyNorm, M: CV_M, build: cvBuild, slots: cvSlots, envOf: cvEnv }; } catch (e) { }
 /* テスト用(tests/smoke.cjs): セーブの 確認・状態の 参照 */
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
 /* =====================================================================
