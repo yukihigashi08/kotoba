@@ -2937,6 +2937,8 @@ async function menuScreen(atFire) {
       '<button class="btn" data-act="living">なかまの うごき と 因果<small>仲間どうしの 関係 ・ うわさ帳 ・ 因果の 記録</small></button>' +
       '<button class="btn" data-act="people">👥 人物帳<small>町の 人・常連の 記憶 ・ なかよし度 ・ 気分</small></button>' +
       '<button class="btn" data-act="life">🏠 くらし<small>お金の 管理 ・ 商店街 ・ 自宅 ・ 服 ・ 趣味 ・ 推し活 ・ 家族 ・ 友だち ・ 結婚 ・ 旅行</small></button>' +
+      '<button class="btn" data-act="jig">🧩 ジグソーパズル<small>冒険で 見た 景色を パズルに ・ 完成 ' + Object.keys(((S.jig || {}).done) || {}).length + '</small></button>' +
+      '<button class="btn" data-act="wh">📜 世界史 100話<small>' + (vPostgame() ? '博物館・図書館・遺跡で ページを 集める ・ ' + Object.keys((S.wh || {}).got || {}).length + ' / 100' : '第12章 クリアで 解放') + '</small></button>' +
       '<button class="btn" data-act="dojo">ききとり道場<small>戦闘なしで 聞き取りの 練習</small></button>' +
       '<button class="btn" data-act="review">📗 ことば帳・復習<small>' + srsMenuTxt() + ' / 出題プール ' + (Q.length + GENW.total()) + '問</small></button>' +
       '<button class="btn" data-act="diary">ミレーナの 日記<small>章を クリアすると 1ページずつ 見つかる</small></button>' +
@@ -2974,6 +2976,8 @@ async function menuScreen(atFire) {
     else if (a === 'review') await notebook();
     else if (a === 'people') await nmScreen();
     else if (a === 'life') await lvHub();
+    else if (a === 'wh') await whHub();
+    else if (a === 'jig') await jgHub();
   }
 }
 
@@ -25535,14 +25539,17 @@ function pyExpr(T, env, ln) {
       a = o === '*' ? fl([a, b], x * y) : o === '/' ? { f: x / y } : o === '//' ? fl([a, b], Math.floor(x / y)) : fl([a, b], ((x % y) + y) % y); } return a; }
   function un() { if (is('-')) { i++; const v = un(); if (!pyIsNum(v)) throw new PyErr('TypeError', '文字に - は つけられない', ln); return pyTy(v) === 'float' ? { f: -v.f } : -v; } if (is('+')) { i++; return un(); } return pow(); }
   function pow() { let a = post(); if (is('**')) { i++; const b = un(); a = fl([a, b], Math.pow(pyNum(a), pyNum(b))); } return a; }
-  function post() { let a = prim(); while (is('[') || is('.')) { if (is('.')) { i++; const m = eat(); if (m.t !== 'name') throw new PyErr('SyntaxError', '「.」の あとには 名前を 書く', ln); eat('('); const A = []; while (!is(')')) { A.push(or()); if (!is(')')) eat(','); } eat(')'); a = pyMeth(a, m.v, A, ln); continue; } i++; const k = or(); eat(']'); if (pyIsD(a)) { const kk = pyKey(k, ln); if (!a.__d.has(kk)) throw new PyErr('KeyError', '辞書に キー ' + pyRepr(typeof k === 'string' ? "'" + k + "'" : k) + ' が ない(先に 入れるか get を 使う)', ln); a = a.__d.get(kk); continue; } if (!(typeof a === 'string' || Array.isArray(a))) throw new PyErr('TypeError', pyTy(a) + ' に [ ] は 使えない', ln); let n = pyNum(k); if (n < 0) n += a.length; if (!(n >= 0 && n < a.length)) throw new PyErr('IndexError', '番号 ' + pyNum(k) + ' は 範囲の 外', ln); a = a[n]; } return a; }
+  function args() { const A = []; while (!is(')')) { if (T[i] && T[i].t === 'name' && T[i + 1] && T[i + 1].t === 'op' && T[i + 1].v === '=') { const k = T[i].v; i += 2; (A.kw = A.kw || {})[k] = or(); } else { if (A.kw) throw new PyErr('SyntaxError', '名前つきの ひきすう(key= など)は さいごに 書く', ln); A.push(or()); } if (!is(')')) eat(','); } eat(')'); return A; }
+  function post() { let a = prim(); while (is('[') || is('.')) { if (is('.')) { i++; const m = eat(); if (m.t !== 'name') throw new PyErr('SyntaxError', '「.」の あとには 名前を 書く', ln); eat('('); a = pyMeth(a, m.v, args(), ln); continue; } i++;
+      if (is(':') || (T.slice(i).findIndex(t => t.v === ']') > 0 && (() => { let d = 0; for (let j = i; j < T.length; j++) { const v = T[j].v; if (v === '[' || v === '(') d++; else if (v === ']' || v === ')') { if (!d) return false; d--; } else if (v === ':' && !d) return true; } return false; })())) { const k0 = is(':') ? null : or(); eat(':'); const k1 = is(']') ? null : or(); eat(']'); if (!(typeof a === 'string' || Array.isArray(a))) throw new PyErr('TypeError', pyTy(a) + ' は [ : ] で 切りだせない', ln); const n = a.length, nm = (x, dft) => { if (x === null) return dft; let v = pyNum(x); if (!Number.isInteger(v)) throw new PyErr('TypeError', '[ : ] の 番号は 整数', ln); if (v < 0) v += n; return Math.max(0, Math.min(n, v)); }; a = a.slice(nm(k0, 0), nm(k1, n)); continue; }
+      const k = or(); eat(']'); if (pyIsD(a)) { const kk = pyKey(k, ln); if (!a.__d.has(kk)) throw new PyErr('KeyError', '辞書に キー ' + pyRepr(typeof k === 'string' ? "'" + k + "'" : k) + ' が ない(先に 入れるか get を 使う)', ln); a = a.__d.get(kk); continue; } if (!(typeof a === 'string' || Array.isArray(a))) throw new PyErr('TypeError', pyTy(a) + ' に [ ] は 使えない', ln); let n = pyNum(k); if (n < 0) n += a.length; if (!(n >= 0 && n < a.length)) throw new PyErr('IndexError', '番号 ' + pyNum(k) + ' は 範囲の 外', ln); a = a[n]; } return a; }
   function prim() { const t = pk(); if (!t) throw new PyErr('SyntaxError', '式が とちゅうで おわって いる', ln);
     if (t.t === 'num') { i++; return Number.isInteger(t.v) ? t.v : { f: t.v }; } if (t.t === 'str') { i++; return t.v; }
     if (t.t === 'kw' && (t.v === 'True' || t.v === 'False')) { i++; return t.v === 'True'; } if (t.t === 'kw' && t.v === 'None') { i++; return null; }
     if (is('(')) { i++; const v = or(); eat(')'); return v; }
     if (is('[')) { i++; const L = []; while (!is(']')) { L.push(or()); if (!is(']')) eat(','); } eat(']'); return L; }
     if (is('{')) { i++; const D = pyDict(); while (!is('}')) { const k = or(); eat(':'); D.__d.set(pyKey(k, ln), or()); if (!is('}')) eat(','); } eat('}'); return D; }
-    if (t.t === 'name') { i++; if (is('(')) { i++; const A = []; while (!is(')')) { A.push(or()); if (!is(')')) eat(','); } eat(')'); const F = env[t.v]; if (F && F.__fn) return F.call(A, ln); return pyCall(t.v, A, ln); }
+    if (t.t === 'name') { i++; if (is('(')) { i++; const A = args(); const F = env[t.v]; if (F && F.__fn) { if (A.kw) throw new PyErr('TypeError', t.v + '() には 名前つきの ひきすうを わたせない', ln); return F.call(A, ln); } return pyCall(t.v, A, ln); }
       if (!(t.v in env)) throw new PyErr('NameError', '「' + t.v + '」と いう 名前は まだ 作って いない' + (/^print$/i.test(t.v) ? '(print の あとには ( ) が いる)' : ''), ln); return env[t.v]; }
     throw new PyErr('SyntaxError', '「' + t.v + '」が へんな 場所に ある', ln); }
   const v = or(); if (i < T.length) throw new PyErr('SyntaxError', '「' + T[i].v + '」が 余っている', ln); return v;
@@ -25558,9 +25565,31 @@ function pyMeth(a, n, A, ln) {
   if (Array.isArray(a) && n === 'count') return a.filter(x => (pyIsNum(x) ? pyNum(x) : x) === (pyIsNum(A[0]) ? pyNum(A[0]) : A[0])).length;
   if (pyIsD(a) && n === 'get') { const k = pyKey(A[0], ln); return a.__d.has(k) ? a.__d.get(k) : (A.length > 1 ? A[1] : null); }
   if (pyIsD(a) && (n === 'keys' || n === 'values')) return n === 'keys' ? [...a.__d.keys()] : [...a.__d.values()];
+  if (pyIsD(a) && n === 'items') return [...a.__d].map(([k, v]) => [k, v]);
+  if (Array.isArray(a) && n === 'pop') { if (!a.length) throw new PyErr('IndexError', '空の リストからは pop できない', ln); let k = A.length ? pyNum(A[0]) : a.length - 1; if (k < 0) k += a.length; if (!(k >= 0 && k < a.length)) throw new PyErr('IndexError', '番号 ' + pyNum(A[0]) + ' は 範囲の 外', ln); return a.splice(k, 1)[0]; }
+  if (Array.isArray(a) && n === 'index') { const k = a.findIndex(x => pyEq(x, A[0])); if (k < 0) throw new PyErr('ValueError', pyRepr(A[0]) + ' は リストに ない', ln); return k; }
+  if (Array.isArray(a) && n === 'remove') { const k = a.findIndex(x => pyEq(x, A[0])); if (k < 0) throw new PyErr('ValueError', pyRepr(A[0]) + ' は リストに ない', ln); a.splice(k, 1); return null; }
+  if (Array.isArray(a) && n === 'sort') { const r = pySort(a, A.kw, ln); a.splice(0, a.length, ...r); return null; }
+  if (typeof a === 'string' && n === 'replace') return a.split(A[0]).join(A[1]);
+  if (typeof a === 'string' && n === 'count') return A[0] === '' ? a.length + 1 : a.split(A[0]).length - 1;
+  if (typeof a === 'string' && n === 'find') return a.indexOf(A[0]);
+  if (typeof a === 'string' && n === 'endswith') return a.endsWith(A[0]);
+  if (typeof a === 'string' && n === 'isdigit') return /^[0-9]+$/.test(a);
   throw new PyErr('AttributeError', pyTy(a) + ' に ' + n + ' は ない' + (Array.isArray(a) && /^(add|push|put)$/.test(n) ? '(リストに 足す ときは append)' : ''), ln);
 }
+/* 比べる・並べる(sorted / sort / max / min の key=・reverse=) */
+function pyEq(x, y) { return (pyIsNum(x) ? pyNum(x) : x) === (pyIsNum(y) ? pyNum(y) : y); }
+function pyCmp(x, y, ln) { if (Array.isArray(x) && Array.isArray(y)) { for (let k = 0; k < Math.min(x.length, y.length); k++) { const c = pyCmp(x[k], y[k], ln); if (c) return c; } return x.length - y.length; }
+  const a = pyIsNum(x) ? pyNum(x) : typeof x === 'boolean' ? +x : x, b = pyIsNum(y) ? pyNum(y) : typeof y === 'boolean' ? +y : y; if (typeof a !== typeof b) throw new PyErr('TypeError', pyTy(x) + ' と ' + pyTy(y) + ' は くらべられない', ln); return a < b ? -1 : a > b ? 1 : 0; }
+function pySort(L, kw, ln) { const kf = kw && kw.key, rv = !!(kw && kw.reverse); if (kf && !kf.__fn) throw new PyErr('TypeError', 'key= には 関数の 名前を わたす', ln); const K = L.map(x => [kf ? kf.call([x], ln) : x, x]); K.sort((p, q) => { const c = pyCmp(p[0], q[0], ln); return rv ? -c : c; }); return K.map(p => p[1]); }
 function pyCall(n, A, ln) {
+  if (n === 'sorted') { const L = typeof A[0] === 'string' ? A[0].split('') : pyIsD(A[0]) ? [...A[0].__d.keys()] : A[0]; if (!Array.isArray(L)) throw new PyErr('TypeError', 'sorted に わたすのは リストなど', ln); return pySort(L.slice(), A.kw, ln); }
+  if ((n === 'max' || n === 'min') && A.kw && A.kw.key) { const L = A.length === 1 && Array.isArray(A[0]) ? A[0] : A, kf = A.kw.key; if (!kf.__fn) throw new PyErr('TypeError', 'key= には 関数の 名前を わたす', ln); if (!L.length) throw new PyErr('ValueError', '空の リストには ' + n + ' が 使えない', ln); let b = L[0], bk = kf.call([b], ln); for (const x of L.slice(1)) { const k = kf.call([x], ln), c = pyCmp(k, bk, ln); if (n === 'max' ? c > 0 : c < 0) { b = x; bk = k; } } return b; }
+  if (n === 'ord') { if (typeof A[0] !== 'string' || [...A[0]].length !== 1) throw new PyErr('TypeError', 'ord に わたすのは 1文字', ln); return A[0].codePointAt(0); }
+  if (n === 'chr') { if (typeof A[0] !== 'number') throw new PyErr('TypeError', 'chr に わたすのは 整数', ln); return String.fromCodePoint(A[0]); }
+  if (n === 'enumerate') { const L = typeof A[0] === 'string' ? A[0].split('') : A[0]; if (!Array.isArray(L)) throw new PyErr('TypeError', 'enumerate に わたすのは リストなど', ln); const s0 = A.length > 1 ? A[1] : 0; return L.map((x, k) => [k + s0, x]); }
+  if (n === 'list') { if (!A.length) return []; const v = A[0]; return typeof v === 'string' ? v.split('') : pyIsD(v) ? [...v.__d.keys()] : Array.isArray(v) ? v.slice() : (() => { throw new PyErr('TypeError', pyTy(v) + ' は リストに できない', ln); })(); }
+  if (n === 'round') { const x = pyNum(A[0]); if (A.length > 1) return { f: Number(x.toFixed(A[1])) }; const f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1); }
   if (n === 'len' && pyIsD(A[0])) return A[0].__d.size;
   if (n === 'sum') { if (!Array.isArray(A[0]) || !A[0].every(pyIsNum)) throw new PyErr('TypeError', 'sum に わたすのは 数の リスト', ln); return A[0].reduce((x, y) => x + pyNum(y), 0); }
   if (n === 'len') { if (!(typeof A[0] === 'string' || Array.isArray(A[0]))) throw new PyErr('TypeError', pyTy(A[0]) + ' に len() は 使えない', ln); return A[0].length; }
@@ -25592,8 +25621,8 @@ function pyRun(src, opt) {
         if (!done && (isElse || pyExpr(TT.slice(1, -1), env, LL.k))) { done = true; const [a, b, d] = body(k, e, LL); block(a, b, d); }
         k = e; if (k < lines.length && lines[k].ind === ind && /^(elif|else)\b/.test(lines[k].b) && !isElse) { let e2 = k + 1; while (e2 < lines.length && lines[e2].ind > ind) e2++; j = Math.max(j, e2); continue; } return k; } }
     if (h.t === 'kw' && (h.v === 'elif' || h.v === 'else')) throw new PyErr('SyntaxError', h.v + ' の 前に if が ない', L.k);
-    if (h.t === 'kw' && h.v === 'for') { const t = colon(); if (!t[0] || t[0].t !== 'name' || !t[1] || t[1].v !== 'in') throw new PyErr('SyntaxError', 'for の 書き方は「for 名前 in くりかえす もの:」', L.k); const seq = pyExpr(t.slice(2), env, L.k); const it = typeof seq === 'string' ? seq.split('') : pyIsD(seq) ? [...seq.__d.keys()] : seq; if (!Array.isArray(it)) throw new PyErr('TypeError', pyTy(seq) + ' は くりかえせない', L.k); const [a, b, d] = body(i, j, L);
-      for (const v of it) { env[t[0].v] = v; try { block(a, b, d); } catch (x) { if (x === sig.brk) break; if (x !== sig.cont) throw x; } if (++steps > MAX) throw new PyErr('TimeoutError', 'くりかえしが 多すぎる', L.k); } return j; }
+    if (h.t === 'kw' && h.v === 'for') { const t = colon(), ii = t.findIndex(x => x.t === 'kw' && x.v === 'in'), NV = ii > 0 ? t.slice(0, ii).filter((x, q) => q % 2 === 0) : []; if (ii < 1 || NV.some(x => x.t !== 'name') || t.slice(0, ii).some((x, q) => q % 2 === 1 && x.v !== ',')) throw new PyErr('SyntaxError', 'for の 書き方は「for 名前 in くりかえす もの:」', L.k); const seq = pyExpr(t.slice(ii + 1), env, L.k); const it = typeof seq === 'string' ? seq.split('') : pyIsD(seq) ? [...seq.__d.keys()] : seq; if (!Array.isArray(it)) throw new PyErr('TypeError', pyTy(seq) + ' は くりかえせない', L.k); const [a, b, d] = body(i, j, L);
+      for (const v of it) { if (NV.length > 1) { if (!Array.isArray(v) || v.length !== NV.length) throw new PyErr('ValueError', NV.length + 'つに 分けられない(' + pyRepr(v) + ')', L.k); NV.forEach((x, q) => { env[x.v] = v[q]; }); } else env[NV[0].v] = v; try { block(a, b, d); } catch (x) { if (x === sig.brk) break; if (x !== sig.cont) throw x; } if (++steps > MAX) throw new PyErr('TimeoutError', 'くりかえしが 多すぎる', L.k); } return j; }
     if (h.t === 'kw' && h.v === 'while') { const t = colon(); const [a, b, d] = body(i, j, L); while (pyExpr(t, env, L.k)) { try { block(a, b, d); } catch (x) { if (x === sig.brk) break; if (x !== sig.cont) throw x; } if (++steps > MAX) throw new PyErr('TimeoutError', 'くりかえしが 多すぎる(おわらない ループ かも)', L.k); } return j; }
     if (j > i + 1) throw new PyErr('IndentationError', 'この 行の 次は 字下げ しない', lines[i + 1].k);
     if (h.t === 'name' && h.v === 'print' && T[1] && T[1].v === '(') { if (T[T.length - 1].v !== ')') throw new PyErr('SyntaxError', 'print の おわりの「)」が ない', L.k);
@@ -26066,9 +26095,9 @@ async function cvMain(api) {
   const C = cvState(api.d);
   for (;;) {
     const ep = C.st < 4 ? 1 : C.ep, done = ep > CV_LAST, p2 = ep > CV_P1, now = ep === 1 ? ['目覚め', '基地の 復旧(端末・電力・浄水)', '事件 ― 止まった 発電機', '傍受した 無線'][C.st] || '' : (CV_M[C.m] ? 'つぎの ミッション: ' + CV_M[C.m].t : '');
-    const a = await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🛰 再起動 ― ゼロからの 文明再建</h2><p class="note">' + (done ? '全' + CV_LAST + '話 クリア ― エンディング「' + esc(CV_END2[C.spy.game] || '') + '」' : (p2 ? '第2部「ゲームを つくる AI」 ' : C.spy.end ? '' : '') + cvEpName(ep) + '「' + CV_EPN[ep] + '」 ― ' + now) + '</p>' + (p2 ? cvAI(C) : '') + cvBase(C) + '<div class="list">' + (done ? '' : '<button class="btn primary" data-act="go">▶ 物語を すすめる</button>') + (C.spy.end ? '<button class="btn" data-act="end">🌅 第1部の エンディング</button>' : '') + (done ? '<button class="btn" data-act="end2">🎮 第2部の エンディング</button>' : '') + (p2 ? '<button class="btn" data-act="pc">🖥 自分の PC で やってみよう</button>' : '') + (C.m > 0 ? '<button class="btn" data-act="rep">🔁 クリアした ミッションに もう一度 挑戦(★を ねらう)</button>' : '') + '<button class="btn" data-act="log">📒 きろく</button><button class="btn" data-act="book">📖 依頼帳(本編・ほかの 番外編へ)</button><button class="btn primary" data-act="back">本編へ もどる</button></div>');
+    const a = await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🛰 再起動 ― ゼロからの 文明再建</h2><p class="note">' + (done ? '全' + CV_LAST + '話 クリア ― エンディング「' + esc(CV_END2[C.spy.game] || '') + '」' : (p2 ? '第2部「ゲームを つくる AI」 ' : C.spy.end ? '' : '') + cvEpName(ep) + '「' + CV_EPN[ep] + '」 ― ' + now) + '</p>' + (p2 ? cvAI(C) : '') + cvBase(C) + '<div class="list">' + (done ? '' : '<button class="btn primary" data-act="go">▶ 物語を すすめる</button>') + (C.spy.end ? '<button class="btn" data-act="end">🌅 第1部の エンディング</button>' : '') + (done ? '<button class="btn primary" data-act="rk">🏗 再建モード ― 夜明けの 町</button>' : '') + (done ? '<button class="btn" data-act="end2">🎮 第2部の エンディング</button>' : '') + (p2 ? '<button class="btn" data-act="pc">🖥 自分の PC で やってみよう</button>' : '') + (C.m > 0 ? '<button class="btn" data-act="rep">🔁 クリアした ミッションに もう一度 挑戦(★を ねらう)</button>' : '') + '<button class="btn" data-act="log">📒 きろく</button><button class="btn" data-act="book">📖 依頼帳(本編・ほかの 番外編へ)</button><button class="btn primary" data-act="back">本編へ もどる</button></div>');
     if (a === 'book') { if (await sideBook(api)) return; continue; }
-    if (a === 'end') { await cvEnding(C); continue; } if (a === 'end2') { await cvEnding2(C); continue; } if (a === 'pc') { await cvGuide(C); continue; }
+    if (a === 'rk' && typeof rkMain === 'function') { await rkMain(api, C); continue; } if (a === 'end') { await cvEnding(C); continue; } if (a === 'end2') { await cvEnding2(C); continue; } if (a === 'pc') { await cvGuide(C); continue; }
     if (a === 'back') return;
     if (a === 'rep') { const r = await waitAct('<h2>🔁 ミッションに もう一度 挑戦</h2><div class="list">' + CV_M.slice(0, C.m).map((M, i) => '<button class="btn" data-act="m' + i + '">' + esc(M.t) + (C.stars[M.id] ? ' ★' : '') + '</button>').join('') + '<button class="btn primary" data-act="back">もどる</button></div>'); if (r !== 'back') await cvMission(api, C, CV_M[+r.slice(1)], true); continue; }
     if (a === 'log') { await waitAct('<h2>📒 きろく</h2><div class="list">' + (api.d.log.length ? api.d.log.map(x => '<div class="lt on">' + esc(x) + '</div>').join('') : '<p>まだ ない</p>') + '<div class="lt on">ミッション ★ ' + cvStars(C) + ' / ' + CV_M.length + '</div></div><button class="btn primary" data-act="n">もどる</button>'); continue; }
@@ -26870,11 +26899,12 @@ async function cyTalk(lines) { for (const t of lines) { const m = /^([^「]{1,10
 async function cyMission(api, o, practice) { const Y = api.d.cy; let miss = 0, hints = cyHints(Y, o), used = 0;
   await waitAct('<h2>🛡 任務 ・ ' + esc(o.t) + '</h2><p class="note">第' + o.ch + '章「' + esc(CY_CH[o.ch].name) + '」 ・ 担当 ' + esc(cyWho(o.who)) + (practice ? ' ・ 訓練' : '') + '</p><p>' + esc(o.brief) + '</p>' + cyTerm(o.art) + '<p class="note">⚠ ここの ログ・ファイルは すべて 作りもの。本物の 攻撃コードや マルウェアは あつかいません。</p><button class="btn primary" data-act="n">解析を はじめる</button>');
   for (let qi = 0; qi < o.q.length; qi++) { const Q = o.q[qi], ord = cyMix(Q.c.length, qi * 7 + o.id.charCodeAt(1) * 31 + miss), cut = new Set();
+    { const ta = await waitAct('<h2>📘 解説 ' + (qi + 1) + ' / ' + o.q.length + '</h2><p class="note">問題の 前に、ここで 使う 知識を 読もう。</p><div class="lt on"><b>' + esc(Q.q.replace(/[?？]$/, '')) + ' ― の ポイント</b></div><p>' + esc(Q.ex) + '</p>' + (Q.pre ? '<p class="note">' + esc(Q.pre) + '</p>' : '') + cyTerm(o.art) + '<button class="btn primary" data-act="n">わかった → 問題へ</button><button class="btn" data-act="quit">任務を 中断</button>'); if (ta === 'quit') return null; }
     for (;;) { const a = await waitAct('<h2>🛡 ' + esc(o.t) + ' ― ' + (qi + 1) + ' / ' + o.q.length + '</h2>' + cyTerm(o.art) + '<p><b>' + esc(Q.q) + '</b></p><div class="list">' + ord.filter(i => !cut.has(i)).map(i => '<button class="btn" data-act="c:' + i + '">' + esc(Q.c[i]) + '</button>').join('') + '</div>' + (hints - used > 0 && cut.size < Q.c.length - 2 ? '<button class="btn" data-act="hint">💡 ヒント(ちがう 答えを 1つ 消す)のこり ' + (hints - used) + '</button>' : '') + '<button class="btn" data-act="quit">任務を 中断(あとで やりなおせる)</button>');
       if (a === 'quit') return null;
       if (a === 'hint') { const w = ord.filter(i => i !== 0 && !cut.has(i)); if (w.length) { cut.add(w[0]); used++; } continue; }
-      const i = +a.slice(2); if (i === 0) { actLog('cyber', 'q'); Y.cnt.q++; sfx('ok'); await waitAct('<h2>✅ 正解</h2><p>' + esc(Q.ex) + '</p><button class="btn primary" data-act="n">つぎへ</button>'); break; }
-      miss++; Y.cnt.miss++; cut.add(i); sfx('ng'); await waitAct('<h2>❌ ちがう</h2><p class="note">「' + esc(Q.c[i]) + '」では ない。もう一度 ログを 見よう。</p><button class="btn primary" data-act="n">もう一度</button>'); } }
+      const i = +a.slice(2); if (i === 0) { actLog('cyber', 'q'); Y.cnt.q++; sfx('ok'); await waitAct('<h2>✅ 正解</h2><p class="note">「' + esc(Q.c[0]) + '」― 解説の とおり。</p><button class="btn primary" data-act="n">つぎへ</button>'); break; }
+      miss++; Y.cnt.miss++; cut.add(i); sfx('ng'); await waitAct('<h2>❌ ちがう</h2><p class="note">「' + esc(Q.c[i]) + '」では ない。解説を もう一度:</p><p>' + esc(Q.ex) + '</p><button class="btn primary" data-act="n">もう一度</button>'); } }
   let sec = null; if (o.secret && !Y.secrets.includes(o.id)) { const S2 = o.secret, ord = cyMix(S2.c.length, o.id.length * 13 + 5);
     const a = await waitAct('<h2>🗝 気に なる ところが ある…</h2>' + (Y.sk.f3 ? '<p class="note">メモリの 声: 「答えは ログの 中に ある」</p>' : '') + cyTerm(o.art) + '<p><b>' + esc(S2.q) + '</b></p><div class="list">' + ord.map(i => '<button class="btn" data-act="s:' + i + '">' + esc(S2.c[i]) + '</button>').join('') + '</div><button class="btn" data-act="skip">気に しない</button>');
     if (a === 's:0') { Y.secrets.push(o.id); sec = S2.file; actLog('cyber', 'q'); Y.cnt.q++; } }
@@ -26952,6 +26982,630 @@ cyHub = async function (api) { const Y = api.d.cy;
 sideRegister('cyber', cyHub);
 { const L = SIDE_LIST.find(x => x.id === 'cyber'); if (L) delete L.wip; }
 try { window.__cy = { OPS: CY_OPS, BOSS: CY_BOSS, STEPS: CY_STEPS, next: cyNext, xp: cyGainXP, rank: cyRankOf, ACT: CY_ACT, SK: CY_SK }; } catch (e) { }
+/* ==== 第2弾: 問題の 前に 解説(再起動・CYBER DEFENDER)。ユーザーの 指示(2026-12-06)・DECISIONS E7 ====
+   再起動: ミッションの 前に「📘 解説」(考え方 + 小さな 例 + 実行結果)。答えそのものは 見せない
+   CYBER: 各問題の 前に 解説を 読んでから 答える */
+const CV_LESSON = {
+  term: ['print() ― 画面に 文字を 出す', 'Python で 画面に 文字を 出す 命令は print(ぜんぶ 小文字)。出したい 文字は " " で かこむ。かこまない 文字は「名前(変数)」だと 思われる。1回の print で 1行。', 'print("HELLO")\nprint("BASE")', 'HELLO\nBASE'],
+  power: ['変数と 足し算', '変数は 名前つきの 箱。a = 10 で 箱 a に 10 を 入れる。数どうしは + で 足せる。"10" と かこむと 文字に なり、数とは 足せない。print に カンマで 2つ わたすと 間に スペースが 入る。', 'a = 10\nb = 5\ns = a + b\nprint("SUM:", s)', 'SUM: 15'],
+  water: ['for と range ― くりかえし', 'for i in range(1, 4): と 書くと、i に 1・2・3 が 順に 入って 下の 行が くりかえされる。range(はじめ, おわり) の おわりは ふくまない。くりかえす 行は 字下げ(スペース 4つ)する。', 'for i in range(1, 4):\n    print("STEP", i)', 'STEP 1\nSTEP 2\nSTEP 3'],
+  sec: ['リストを 1つずつ 見て、条件で えらぶ', 'for line in リスト: で 中身が 1つずつ line に 入る。if "語" in line: で「その 語を ふくむか」を しらべられる。条件に 合う ときだけ print する。', 'notes = ["APPLE 3", "PEN 1", "APPLE 9"]\nfor n in notes:\n    if "PEN" in n:\n        print(n)', 'PEN 1'],
+  comms: ['番号で リストから 取り出す', 'リスト[番号] で その 番号の ものを 取り出す。番号は 0 から 数える。文字を 1行に つなぐ ときは 文字 + 文字、または print(…, end="") で 改行しない。', 'abc = ["A", "B", "C"]\nprint(abc[0] + abc[2])', 'AC'],
+  tower: ['if / elif / else ― 分かれ道', 'if 条件: で 1つめの 道。elif 条件: は「そうでなく、もし〜なら」。else: は「どれでも ない とき」で 条件は 書かない。上から 順に しらべ、最初に 合った 1つだけ 実行される。', 'score = 70\nif score >= 80:\n    print("A")\nelif score >= 60:\n    print("B")\nelse:\n    print("C")', 'B'],
+  farm: ['リストに 足す・合計する', 'リスト.append(x) で うしろに x を 足す。合計は 0 から 始めて、total += x で 1つずつ 足しこむ(total = x だと 上書きに なる)。', 'box = [2, 3]\nbox.append(4)\ntotal = 0\nfor x in box:\n    total += x\nprint(total)', '9'],
+  drone: ['while ― 条件が なりたつ あいだ くりかえす', 'while 条件: は 条件が なりたつ あいだ ずっと くりかえす。中で 値を 変えないと 終わらない(無限ループ)。回数を 数える ときは 数える 変数も 用意する。', 'water = 10\nn = 0\nwhile water >= 4:\n    water -= 4\n    n += 1\nprint(n)', '2'],
+  med: ['関数 def と return', 'def 名前(ひきすう): で 自分の 命令(関数)を 作る。よぶ ときに わたした 値が ひきすうに 入る。return で 答えを 返して 関数は 終わる。', 'def big(n):\n    if n >= 10:\n        return "BIG"\n    return "SMALL"\nprint(big(12))', 'BIG'],
+  shop: ['関数で 計算する・かけ算', 'かけ算は *(** は「〜じょう」で べつ物)。関数の ひきすうの 名前は 関数の 中だけで 使える。同じ 関数を 何度も よべる。', 'def legs(dogs):\n    return dogs * 4\nprint(legs(2), legs(3))', '8 12'],
+  stock: ['in と not in ― ふくまれるか', 'x in リスト は「x が リストに ある」、x not in リスト は「ない」。2つの リストを くらべる ときは、片方を 1つずつ 見て、もう片方に あるかを しらべる。', 'a = ["pen", "cup"]\nb = ["cup"]\nfor x in a:\n    if x not in b:\n        print(x)', 'pen'],
+  cipher: ['ずらす 暗号と あまり %', '暗号で +3 ずらした なら、もどす ときは -3。% は わり算の あまり。番号が マイナスに なっても % 文字数 で 表の おわりへ ぐるっと もどせる。', 'print((1 - 3) % 26)\nprint(7 % 5)', '24\n2'],
+  pass: ['== で くらべる・break で ぬける', '= は「入れる」、== は「同じか くらべる」。ループの 中で break を 使うと ループ ごと ぬける(continue は 次の 回へ 進むだけ)。', 'for n in [3, 8, 5]:\n    if n == 8:\n        print("FOUND")\n        break\n    print("NO", n)', 'NO 3\nFOUND'],
+  route: ['len と 番号で ならべて 見る', 'len(リスト) は 長さ。for i in range(len(リスト)): で 番号 i を 0 から 順に 使える。リスト[i] で その 番号の 中身を 見て 分かれ道に できる。', 'lamp = [0, 1]\nfor i in range(len(lamp)):\n    if lamp[i] == 1:\n        print(i, "ON")\n    else:\n        print(i, "OFF")', '0 OFF\n1 ON'],
+  unlock: ['へらしながら くりかえす', 'while x > 0: で x が 0 より 大きい あいだ くりかえす。中で x -= 1 と へらせば、いつか 0 に なって 終わる。ループの あとに 書いた 行は 終わってから 1回だけ 動く。', 'x = 2\nwhile x > 0:\n    print("LEFT", x)\n    x -= 1\nprint("DONE")', 'LEFT 2\nLEFT 1\nDONE'],
+  link: ['関数は return で 文字を 返す', '関数の 中で print すると 外には 何も 返らない(None)。外で 使いたい 値は return で 返す。f"〜{名前}〜" の 形を 使うと 文字の 中に 変数を うめこめる。', 'def hi(name):\n    return "HI " + name\nfor n in ["A", "B"]:\n    print(hi(n))', 'HI A\nHI B'],
+  reboot: ['ひきすうが 2つの 関数・番号を ふやす', 'def f(a, b): の ように ひきすうを 2つ 持てる。よぶ ときも 同じ 順番で わたす。番号を つけるなら、i = 1 から 始め、1回ごとに i += 1。', 'def tag(n, w):\n    return str(n) + ":" + w\ni = 1\nfor w in ["X", "Y"]:\n    print(tag(i, w))\n    i += 1', '1:X\n2:Y'],
+  dict1: ['辞書(dict)― 名前で 値を しまう', '辞書は { キー: 値 } の 組。辞書[キー] で 値を 見る・変える。+= や -= で ふやす・へらす。', 'bag = {"apple": 2}\nbag["apple"] += 3\nprint(bag["apple"])', '5'],
+  split: ['split ― 文を 切りわける', '文字.split(" ") で スペースごとに 切って リストに する。len で 数、[0] で 最初の 単語。', 'w = "red blue green".split(" ")\nprint(len(w), w[0])', '3 red'],
+  count: ['辞書で 回数を 数える', '辞書に まだ ない キーに += すると エラー(KeyError)。「もし キーが あれば +1、なければ = 1」と 分ける。キー in 辞書 で あるか しらべられる。', 'c = {}\nfor x in ["a", "b", "a"]:\n    if x in c:\n        c[x] += 1\n    else:\n        c[x] = 1\nprint(c)', "{'a': 2, 'b': 1}"],
+  vocab: ['番号を つける(トークンID)', 'はじめて 出た ものに 番号を つける とき、len(辞書) が「今の 数」= 次の 番号に なる。AI は 言葉を この 番号の 列に して あつかう。', 'ids = {}\nfor w in ["cat", "dog", "cat"]:\n    if w not in ids:\n        ids[w] = len(ids)\nprint(ids)', "{'cat': 0, 'dog': 1}"],
+  next: ['となりの ものを 見る(i と i + 1)', 'リスト[i] の すぐ 次は リスト[i + 1]。最後の 1つには 次が ないので、range(len(リスト) - 1) までに する。', 'w = ["a", "b", "c"]\nfor i in range(len(w) - 1):\n    print(w[i], "->", w[i + 1])', 'a -> b\nb -> c'],
+  predict: ['いちばん 多い ものを えらぶ', 'リスト.count(x) で x が 何個 あるか。「今の 最高より 大きければ 入れかえる」で いちばん 多い ものを 見つける。これが 次の 単語予測の 考え方。', 'v = ["b", "c", "b"]\nbest = ""\nfor x in v:\n    if v.count(x) > v.count(best):\n        best = x\nprint(best)', 'b'],
+  score: ['近さを 数で 表す', '質問の 単語が 資料に いくつ 入って いるか を 数えれば「近さ」に なる。数える ときは s += 1。', 'doc = ["sun", "solar", "panel"]\ns = 0\nfor w in ["solar", "moon"]:\n    if w in doc:\n        s += 1\nprint(s)', '1'],
+  best: ['いちばん 点の 高い ものを さがす', '最高点と その 中身を 2つの 変数で 覚えておき、より 高い 点が 出たら 両方 入れかえる。最後に のこった 中身が 答え。', 'top, name = -1, ""\nfor n, p in [("A", 3), ("B", 7)]:\n    if p > top:\n        top, name = p, n\nprint(name)', 'B'],
+  prompt: ['文字を つなげて 指示文を 作る', '文字は + で つなげる。"\\n" は 改行。つけ足す ときは +=(= だと 前の 内容が 消える)。資料と 質問を いっしょに わたすと AI は 資料に もとづいて 答えやすい。', 'p = "資料: 水は 100度で ふっとう"\np += "\\n質問: 何度で ふっとう?"\nprint(p)', '資料: 水は 100度で ふっとう\n質問: 何度で ふっとう?'],
+  jsonl: ['組に して 辞書の リストに', '同じ 番号どうしを 組に する ときは range(len(…)) で i を 回し、{"q": qs[i], "a": ans[i]} の ような 辞書を リストに append する。', 'a = ["x", "y"]\nb = [1, 2]\nrows = []\nfor i in range(len(a)):\n    rows.append({"k": a[i], "v": b[i]})\nprint(rows[1])', "{'k': 'y', 'v': 2}"],
+  clean: ['データの そうじ(重複・短すぎ)', '一度 見た ものは seen に 入れて おき、not in seen の ときだけ 使う。長さは len(文字)、「5 以上」は >= 5。', 'seen = []\nfor w in ["hi", "hello", "hello"]:\n    if w not in seen and len(w) >= 5:\n        seen.append(w)\nprint(seen)', "['hello']"],
+  eval: ['テストで 正解率を はかる', '学習に 使って いない 問題で ためす。正解の 数 ÷ 問題の 数 × 100 が 正解率。// は 小数を 切りすてる わり算。', 'ok = 0\nfor q, a in [(1, 1), (2, 3)]:\n    if q == a:\n        ok += 1\nprint(ok * 100 // 2)', '50'],
+  parse: ['文字の 命令を 読む(split と int)', 'AI の 答えは ぜんぶ 文字。split で 切って、数の ところは int("3") で 数に する。大文字・小文字は べつの 文字。', 'cmd = "MOVE left 2".split(" ")\nprint(cmd[0], cmd[1], int(cmd[2]) * 10)', 'MOVE left 20'],
+  check: ['許可リスト ― ゆるした ものだけ 通す', '知らない 命令は ぜんぶ 止める ほうが 安全。命令の 最初の 単語([0])を 見て、許可リストに ある(in)ときだけ 実行する。', 'ok = ["LOOK"]\nfor c in ["LOOK a", "BURN b"]:\n    if c.split(" ")[0] in ok:\n        print("RUN", c)\n    else:\n        print("SKIP", c)', 'RUN LOOK a\nSKIP BURN b'],
+  loop: ['作る → ためす → 作り直す(回数の 上限)', '失敗したら 作り直す。でも 上限を 決めないと 終わらない ことが ある。for で 回数を しばり、合格したら break で ぬける。', 'for t in range(1, 4):\n    ok = (t == 2)\n    print("TRY", t, ok)\n    if ok:\n        break', 'TRY 1 False\nTRY 2 True']
+};
+function cvLessonHTML(M) { const L = CV_LESSON[M.id]; if (!L) return '';
+  return '<h2>📘 解説 ・ ' + esc(L[0]) + '</h2><p class="note">ミッション「' + esc(M.t) + '」の 前に、使う 考え方を おさえよう。</p><p>' + esc(L[1]) + '</p><p class="note" style="margin:6px 0 2px">例:</p><pre style="padding:8px;border-radius:8px;background:#0b1020;color:#cfe;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(L[2]) + '</pre><p class="note" style="margin:6px 0 2px">実行すると:</p><pre style="padding:8px;border-radius:8px;background:#06140c;color:#9fe8b0;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(L[3]) + '</pre>'; }
+async function cvLesson(M, replay) { if (!CV_LESSON[M.id]) return; await waitAct(cvLessonHTML(M) + '<button class="btn primary" data-act="n">わかった → ミッションへ</button>'); }
+{ const _m = cvMission; cvMission = async function (api, C, M, replay) { try { if (M && (!replay || !(C.les || {})[M.id])) { await cvLesson(M, replay); C.les = C.les || {}; C.les[M.id] = 1; } } catch (e) { } return _m.apply(this, arguments); }; }
+try { window.__lesson = { CV: CV_LESSON, html: cvLessonHTML, ids: CV_M.map(m => m.id) }; } catch (e) { }
+/* ==== 第2弾 PHASE 6: 世界史 100話(DECISIONS E9) ====
+   ・本文は public/data/world_history.json(開いた ときに 読む。起動を 重く しない)
+   ・解放は 本編 第12章 クリア後。ページは 博物館・図書館・遺跡・町の 人から 集める(1日の 回数 制限つき)
+   ・4コマの 会話は「演出」。事実・諸説・伝承は 分けて 表示。新しい 絵は 作らない(今ある 顔 + CSS の コマ) */
+const WHD = { d: null, p: null };
+function whLoad() { if (WHD.d) return Promise.resolve(WHD.d); if (!WHD.p) WHD.p = fetch('public/data/world_history.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => { if (d && Array.isArray(d.eps)) WHD.d = d; else WHD.p = null; return WHD.d; }).catch(() => { WHD.p = null; return null; }); return WHD.p; }
+const WH_LIM = { mu: 3, li: 3, ru: 2, np: 1 };
+const WH_ERA_C = ['#6b4a2b', '#8a6a2a', '#2a5a8a', '#7a2a2a', '#3a5a3a', '#4a3a6a', '#1f5f6a', '#5a4a4a', '#3a3a3a', '#1a3a5a'];
+const WH_GUIDE = { sora: ['ソラ', 'hero'], bardo: ['バルド', 'bardo'], poko: ['ポコ', 'poko'] };
+function whS() { const W = S.wh && typeof S.wh === 'object' ? S.wh : (S.wh = {}); W.got = W.got || {}; W.read = W.read || {}; W.words = W.words || {}; W.cnt = W.cnt || {}; W.quiz = W.quiz || { ok: 0, n: 0 }; const t = actDay(); if (W.day !== t) { W.day = t; W.cnt = {}; } return W; }
+function whOpen() { return vPostgame() || !!(S.wh && S.wh.force); }
+function whLeft(k) { const W = whS(); return Math.max(0, WH_LIM[k] - (W.cnt[k] || 0)); }
+function whFind(pool) { const W = whS(), L = pool.filter(e => !W.got[e.id]); return L.length ? L[Math.floor(Math.random() * L.length)] : null; }
+function whGive(e, src) { const W = whS(); if (!e || W.got[e.id]) return false; W.got[e.id] = { t: Date.now(), s: src }; try { actLog('main', 'wh'); } catch (er) { } save(); return true; }
+function whPortrait(g) { try { const G = WH_GUIDE[g]; const src = G && portrait(G[1]); return src ? '<img src="' + src + '" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;border:2px solid #fff6">' : ''; } catch (e) { return ''; } }
+/* 4コマ(縦に ならぶ WEBTOON ふう) */
+function whComic(e, D) { const c = WH_ERA_C[e.era] || '#333', G = WH_GUIDE[e.guide] || ['', ''];
+  return '<div style="display:flex;flex-direction:column;gap:8px;margin:8px 0">' + e.panels.map((p, i) => { const guide = p.who === G[0];
+    return '<div style="position:relative;border:3px solid #111;border-radius:6px;padding:10px 10px 12px;min-height:96px;background:linear-gradient(160deg,' + c + ' 0%,' + c + 'cc 55%,#0008 100%);color:#fff;box-shadow:3px 3px 0 #0006">' +
+      '<div style="font-size:11px;background:#fffd;color:#222;display:inline-block;padding:1px 6px;border-radius:3px;margin-bottom:6px">' + (i + 1) + ' ・ ' + esc(p.s) + '</div>' +
+      '<div style="display:flex;gap:8px;align-items:flex-start">' + (guide ? whPortrait(e.guide) : '<div style="width:44px;height:44px;border-radius:50%;background:#fff3;display:flex;align-items:center;justify-content:center;flex:none;font-size:20px">' + (/(演出)/.test(p.who) ? '🎭' : '👥') + '</div>') +
+      '<div style="flex:1;min-width:0"><b style="font-size:12px;opacity:.85">' + esc(p.who) + '</b><div style="background:#fff;color:#111;border-radius:12px;padding:6px 10px;margin-top:2px;font-size:14px;line-height:1.5">' + esc(p.t) + '</div></div></div></div>'; }).join('') +
+    '<p class="note" style="margin:0">「(演出)」の せりふは、わかりやすく する ための 作りものです。</p></div>'; }
+function whPage(e, D) { const W = whS(), saved = !!W.words[e.id];
+  const li = (a, ic) => a.map(x => '<li>' + ic + ' ' + esc(x) + '</li>').join('');
+  return '<h2>📜 第' + e.no + '話 ' + esc(e.title) + '</h2><p class="note">' + esc(e.yl) + ' ・ ' + esc(D.eras[e.era]) + ' ・ ' + esc(D.regions[e.reg]) + '</p>' + whComic(e, D) +
+    '<div class="lt on" style="border:2px solid #ffd86a"><b>⏱ 3秒で 復習: ' + esc(e.recap3s) + '</b></div>' +
+    '<h3 style="margin:8px 0 2px">なにが 起きた?</h3><p>' + esc(e.explain) + '</p><h3 style="margin:8px 0 2px">人びとの くらし</h3><p>' + esc(e.society) + '</p><h3 style="margin:8px 0 2px">その後への 影響</h3><p>' + esc(e.impact) + '</p>' +
+    '<h3 style="margin:8px 0 2px">✅ 事実と して わかって いる こと</h3><ul style="margin:2px 0;padding-left:20px">' + li(e.facts, '') + '</ul>' +
+    (e.disputed.length ? '<h3 style="margin:8px 0 2px">⚖ 諸説 ある こと</h3><ul style="margin:2px 0;padding-left:20px">' + li(e.disputed, '') + '</ul>' : '') +
+    (e.legend.length ? '<h3 style="margin:8px 0 2px">📜 伝承・言い伝え(事実とは かぎらない)</h3><ul style="margin:2px 0;padding-left:20px">' + li(e.legend, '') + '</ul>' : '') +
+    '<h3 style="margin:8px 0 2px">🌐 キーワード</h3><div class="lt"><b>English: ' + esc(e.words.en) + ' ・ Español: ' + esc(e.words.es) + ' ・ 한국어: ' + esc(e.words.ko) + '</b>' + (saved ? '<small>ことば帳に 入って います</small>' : '<button class="btn" data-act="w" style="margin-top:4px">📒 ことば帳に 入れる</button>') + '</div>' +
+    '<p class="note">出典・参考: ' + esc(e.sources.join(' / ')) + '</p>'; }
+async function whRead(e, D) { const W = whS(); if (!W.read[e.id]) { W.read[e.id] = Date.now(); save(); }
+  for (;;) { const a = await waitAct(whPage(e, D) + '<button class="btn primary" data-act="back">もどる</button>'); if (a === 'w') { W.words[e.id] = Date.now(); save(); sfx('ok'); continue; } return; } }
+function whBar(n, t) { return '<div style="height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin:2px 0 6px"><div style="width:' + Math.round(100 * n / Math.max(1, t)) + '%;height:100%;background:#ffd86a"></div></div>'; }
+async function whProgress(D) { const W = whS(), E = D.eps, cnt = f => [E.filter(f).filter(e => W.got[e.id]).length, E.filter(f).length];
+  await waitAct('<h2>📊 世界史の 進み具合</h2><p>あつめた ページ: ' + Object.keys(W.got).length + ' / ' + E.length + ' ・ 読んだ: ' + Object.keys(W.read).length + '</p>' + whBar(Object.keys(W.got).length, E.length) +
+    '<h3 style="margin:8px 0 2px">時代べつ</h3>' + D.eras.map((n, i) => { const [a, b] = cnt(e => e.era === i); return '<small>' + esc(n) + ' ' + a + ' / ' + b + '</small>' + whBar(a, b); }).join('') +
+    '<h3 style="margin:8px 0 2px">地域べつ</h3>' + D.regions.map((n, i) => { const [a, b] = cnt(e => e.reg === i); return '<small>' + esc(n) + ' ' + a + ' / ' + b + '</small>' + whBar(a, b); }).join('') + '<button class="btn primary" data-act="back">もどる</button>'); }
+async function whTimeline(D) { const W = whS(); let f = -1;
+  for (;;) { const L = D.eps.slice().sort((a, b) => a.year - b.year).filter(e => f < 0 || e.reg === f);
+    const a = await waitAct('<h2>🗓 年表</h2><div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px"><button class="btn' + (f < 0 ? ' primary' : '') + '" data-act="f:-1" style="flex:none;font-size:12px">ぜんぶ</button>' + D.regions.map((r, i) => '<button class="btn' + (f === i ? ' primary' : '') + '" data-act="f:' + i + '" style="flex:none;font-size:12px">' + esc(r) + '</button>').join('') + '</div><div class="list">' +
+      L.map(e => W.got[e.id] ? '<button class="btn" data-act="r:' + e.id + '"><b>' + esc(e.yl) + ' ' + esc(e.title) + (W.read[e.id] ? '' : ' 🆕') + '</b><small>' + esc(D.regions[e.reg]) + ' ・ ' + esc(e.recap3s) + '</small></button>' : '<div class="lt"><b>' + esc(e.yl) + ' ???</b><small>' + esc(D.regions[e.reg]) + ' ・ まだ 見つけて いない</small></div>').join('') + '</div><button class="btn primary" data-act="back">もどる</button>');
+    if (a === 'back') return; if (a.startsWith('f:')) { f = +a.slice(2); continue; } const e = D.eps.find(x => x.id === a.slice(2)); if (e) await whRead(e, D); } }
+async function whFound(e, D, how) { sfx('ok'); const a = await waitAct('<h2>📜 ページを 見つけた!</h2><p class="note">' + esc(how) + '</p><div class="lt on"><b>第' + e.no + '話 ' + esc(e.title) + '</b><small>' + esc(e.yl) + ' ・ ' + esc(D.regions[e.reg]) + '</small></div><button class="btn primary" data-act="r">読む</button><button class="btn" data-act="back">あとで</button>'); if (a === 'r') await whRead(e, D); }
+/* 図書館: 読んだ 話の「3秒で 復習」から 出題。正解で 新しい ページ */
+async function whLibrary(D) { const W = whS(), R = D.eps.filter(e => W.read[e.id]); if (R.length < 1) { await waitAct('<h2>📚 図書館</h2><p>まず 1話 読んでから 来よう。読んだ 話の 復習問題に 答えると、司書が 新しい ページを 出して くれる。</p><button class="btn primary" data-act="back">もどる</button>'); return; }
+  const e = R[Math.floor(Math.random() * R.length)], others = D.eps.filter(x => x.id !== e.id).sort(() => Math.random() - .5).slice(0, 3), ch = [e, ...others].sort(() => Math.random() - .5);
+  const a = await waitAct('<h2>📚 図書館の 復習問題</h2><p>「<b>' + esc(e.recap3s) + '</b>」は どの 話?</p><div class="list">' + ch.map(x => '<button class="btn" data-act="q:' + x.id + '">' + esc(x.title) + '</button>').join('') + '</div><button class="btn" data-act="back">やめる</button>');
+  if (a === 'back') return; W.quiz.n++; W.cnt.li = (W.cnt.li || 0) + 1;
+  if (a === 'q:' + e.id) { W.quiz.ok++; const nx = whFind(D.eps); if (nx) { whGive(nx, 'li'); await whFound(nx, D, '正解! 司書が 奥の 棚から 1枚 出して くれた。'); } else { save(); await waitAct('<h2>✅ 正解!</h2><button class="btn primary" data-act="n">もどる</button>'); } }
+  else { save(); sfx('ng'); await waitAct('<h2>❌ ざんねん</h2><p>答えは「' + esc(e.title) + '」。読み返して みよう。</p><button class="btn primary" data-act="n">もどる</button>'); } }
+async function whWords(D) { const W = whS(), L = D.eps.filter(e => W.words[e.id]);
+  for (;;) { const a = await waitAct('<h2>📒 世界史の ことば帳(' + L.length + ')</h2><p class="note">各話の キーワードを 英語・スペイン語・韓国語で。</p><div class="list">' + (L.map(e => '<div class="lt on"><b>' + esc(e.words.en) + ' / ' + esc(e.words.es) + ' / ' + esc(e.words.ko) + '</b><small>第' + e.no + '話 ' + esc(e.title) + '</small></div>').join('') || '<div class="lt"><b>まだ ない</b><small>話を 読んで「ことば帳に 入れる」</small></div>') + '</div>' + (L.length >= 2 ? '<button class="btn primary" data-act="quiz">🔁 ことばの 復習(4択)</button>' : '') + '<button class="btn" data-act="back">もどる</button>');
+    if (a === 'back') return;
+    if (a === 'quiz') { const e = L[Math.floor(Math.random() * L.length)], lg = ['en', 'es', 'ko'][Math.floor(Math.random() * 3)], nm = { en: '英語', es: 'スペイン語', ko: '韓国語' }[lg];
+      const ch = [e, ...D.eps.filter(x => x.id !== e.id && x.words[lg] !== e.words[lg]).sort(() => Math.random() - .5).slice(0, 3)].sort(() => Math.random() - .5);
+      const b = await waitAct('<h2>🔁 ことばの 復習</h2><p>「' + esc(e.title) + '」の キーワードを ' + nm + 'で 言うと?</p><div class="list">' + ch.map(x => '<button class="btn" data-act="k:' + x.id + '">' + esc(x.words[lg]) + '</button>').join('') + '</div>');
+      const ok = b === 'k:' + e.id; sfx(ok ? 'ok' : 'ng'); await waitAct('<h2>' + (ok ? '✅ 正解' : '❌ ちがう') + '</h2><p>' + esc(e.words[lg]) + '(' + nm + ')</p><button class="btn primary" data-act="n">もどる</button>'); } } }
+async function whComplete(D) { const W = whS(); if (W.done || Object.keys(W.got).length < D.eps.length) return; W.done = Date.now(); save(); sfx('lv');
+  await talk([{ who: 'ソラ', text: '100話 ぜんぶ そろった…! 先史から 現代まで、世界中の 人たちの 物語だ。' }, { who: 'バルド', text: '事実と、わからない ことと、伝説。それを 分けて 考えられるように なったな。' }, { who: 'ポコ', text: '「歴史の 書」が 完成したよ! これからも 読み返そうね。' }]);
+  try { lvMem('世界史 100話を ぜんぶ 集めて「歴史の 書」を 完成させた'); } catch (e) { } }
+async function whHub() {
+  if (!whOpen()) { await waitAct('<h2>📜 世界史 100話</h2><p>第12章を クリアすると、世界の 博物館・図書館・遺跡を めぐって 歴史の ページを 集められる ように なる。</p><button class="btn primary" data-act="back">もどる</button>'); return; }
+  try { panel.onclick = null; panel.innerHTML = '<h2>📜 世界史 100話</h2><p class="note">読みこみ中…</p>'; } catch (e) { }
+  const D = await whLoad(); if (!D) { await waitAct('<h2>📜 世界史 100話</h2><p>データを 読めませんでした。通信を たしかめて もう一度。</p><button class="btn primary" data-act="back">もどる</button>'); return; }
+  for (;;) { const W = whS(), n = Object.keys(W.got).length; await whComplete(D);
+    const a = await waitAct('<h2>📜 世界史 100話' + (W.done ? ' ― 📕 歴史の 書' : '') + '</h2><p>あつめた ページ ' + n + ' / ' + D.eps.length + ' ・ 読んだ ' + Object.keys(W.read).length + '</p>' + whBar(n, D.eps.length) + '<div class="list">' +
+      '<button class="btn primary" data-act="tl">🗓 年表から 読む</button>' +
+      '<button class="btn" data-act="mu"' + (whLeft('mu') ? '' : ' disabled') + '>🏛 博物館で 調べる<small>きょう あと ' + whLeft('mu') + '回 ・ どの 時代・地域かは お楽しみ</small></button>' +
+      '<button class="btn" data-act="ru"' + (whLeft('ru') ? '' : ' disabled') + '>🗺 遺跡を 歩く<small>きょう あと ' + whLeft('ru') + '回 ・ 地域を えらんで さがす</small></button>' +
+      '<button class="btn" data-act="li"' + (whLeft('li') ? '' : ' disabled') + '>📚 図書館で 復習<small>きょう あと ' + whLeft('li') + '回 ・ 読んだ 話の 問題に 正解すると 1ページ</small></button>' +
+      '<button class="btn" data-act="np"' + (whLeft('np') ? '' : ' disabled') + '>💬 町の 人に 昔話を 聞く<small>きょう あと ' + whLeft('np') + '回</small></button>' +
+      '<button class="btn" data-act="pg">📊 進み具合(時代・地域)</button><button class="btn" data-act="wd">📒 ことば帳(英・西・韓)</button></div><button class="btn" data-act="back">もどる</button>');
+    if (a === 'back') return; if (a === 'tl') await whTimeline(D); if (a === 'pg') await whProgress(D); if (a === 'wd') await whWords(D); if (a === 'li' && whLeft('li')) await whLibrary(D);
+    if (a === 'mu' && whLeft('mu')) { W.cnt.mu = (W.cnt.mu || 0) + 1; const e = whFind(D.eps); if (e) { whGive(e, 'mu'); await whFound(e, D, '展示室の 引き出しに、古い 資料が しまわれて いた。'); } else save(); }
+    if (a === 'np' && whLeft('np')) { W.cnt.np = (W.cnt.np || 0) + 1; const e = whFind(D.eps); if (e) { whGive(e, 'np'); await whFound(e, D, '町の お年寄りが、遠い 国の 昔話を 聞かせて くれた。'); } else save(); }
+    if (a === 'ru' && whLeft('ru')) { const b = await waitAct('<h2>🗺 どの 地域の 遺跡へ?</h2><div class="list">' + D.regions.map((r, i) => { const L = D.eps.filter(e => e.reg === i), g = L.filter(e => W.got[e.id]).length; return '<button class="btn" data-act="g:' + i + '"' + (g >= L.length ? ' disabled' : '') + '>' + esc(r) + '<small>' + g + ' / ' + L.length + '</small></button>'; }).join('') + '</div><button class="btn" data-act="back">やめる</button>');
+      if (b.startsWith('g:')) { W.cnt.ru = (W.cnt.ru || 0) + 1; const e = whFind(D.eps.filter(x => x.reg === +b.slice(2))); if (e) { whGive(e, 'ru'); await whFound(e, D, D.regions[e.reg] + 'の 遺跡で、石に 刻まれた 記録を 見つけた。'); } else save(); } }
+  }
+}
+try { window.__wh = { hub: whHub, load: whLoad, S: whS, give: id => { const e = WHD.d && WHD.d.eps.find(x => x.id === id); return whGive(e, 'test'); }, page: (id) => WHD.d && whPage(WHD.d.eps.find(x => x.id === id), WHD.d), open: whOpen }; } catch (e) { }
+/* ==== 第2弾 PHASE 7: ジグソーパズル(DECISIONS E10) ====
+   ・絵は 今ある ものだけ(戦闘の 背景・闘技場・再起動の 場面・会社の オフィス)。新しい 絵は 作らない
+   ・canvas。ピースの 形は 種(seed)から 再現できる ベジェ曲線。吸着・グループ・前面へ・拡大/移動・回転(超上級)・ヒント・途中保存・時間・履歴
+   ・セーブは 本編 S.jig = { cur(途中), done{絵|級: 最短秒}, hist[], n } */
+const JG_LV = [{ n: 12, c: 4, r: 3, t: '初級', rw: 10 }, { n: 24, c: 6, r: 4, t: '中級', rw: 20 }, { n: 48, c: 8, r: 6, t: '上級', rw: 40 }, { n: 70, c: 10, r: 7, t: '超上級(回転あり)', rw: 60, rot: 1 }];
+function jgS() { const J = S.jig && typeof S.jig === 'object' ? S.jig : (S.jig = {}); J.done = J.done || {}; J.hist = J.hist || []; return J; }
+function jgPics() { const L = [], u = (g, k) => { try { return typeof artUrl === 'function' ? artUrl(g, k) : null; } catch (e) { return null; } };
+  const ch = S.ch || 1, civ = (() => { try { for (let s = 0; s < SIDE_SLOTS; s++) { const d = sideLoad('civ', s); if (d && (d.prog || 0) >= 1) return true; } } catch (e) { } return false; })(), corp = (() => { try { return !!gdLoad(); } catch (e) { return false; } })();
+  ['colosseum', 'maze', 'rental'].forEach(k => L.push({ id: 'arena:' + k, g: 'arena', k, t: '闘技場 ' + k, open: true, how: '' }));
+  for (let i = 0; i < 66; i++) L.push({ id: 'battlebg:t' + i, g: 'battlebg', k: 't' + i, t: '冒険の 景色 ' + (i + 1), open: i < 6 + ch * 5 || vPostgame(), how: '物語を すすめると ふえる' });
+  ['wake', 'term', 'power', 'water', 'night', 'radio', 'tower', 'farm', 'drone', 'clinic', 'workshop', 'store', 'relay', 'gate', 'ark', 'arkin', 'core', 'dawn', 'hub0', 'hub1', 'hub2', 'hub3'].forEach(k => L.push({ id: 'side_bg:' + k, g: 'side_bg', k, t: '再起動 ・ ' + k, open: civ, how: '番外編「再起動」を 遊ぶと 解放' }));
+  for (let i = 0; i < 10; i++) L.push({ id: 'gd_office:' + i, g: 'gd_office', k: String(i), t: '会社の オフィス ' + (i + 1), open: corp, how: 'ゲーム会社を つくると 解放' });
+  return L.map(p => Object.assign(p, { src: u(p.g, p.k) })).filter(p => p.src); }
+function jgRnd(seed) { let h = seed >>> 0 || 1; return () => { h ^= h << 13; h >>>= 0; h ^= h >> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; }; }
+/* ピースの 形: 辺ごとに でっぱり(+1)/へこみ(-1)/まっすぐ(0) */
+function jgEdges(c, r, seed) { const R = jgRnd(seed), V = [], H = []; for (let y = 0; y < r; y++) { V.push([]); for (let x = 0; x < c - 1; x++) V[y].push(R() < .5 ? 1 : -1); } for (let y = 0; y < r - 1; y++) { H.push([]); for (let x = 0; x < c; x++) H[y].push(R() < .5 ? 1 : -1); }
+  const E = []; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) E.push({ t: y ? -H[y - 1][x] : 0, r: x < c - 1 ? V[y][x] : 0, b: y < r - 1 ? H[y][x] : 0, l: x ? -V[y][x - 1] : 0 }); return E; }
+function jgPath(pw, ph, e) { const P = new Path2D(), h = Math.min(pw, ph) * .26;
+  const side = (x0, y0, dx, dy, nx, ny, L, tab) => { const p = (a, b) => [x0 + dx * a * L + nx * b, y0 + dy * a * L + ny * b]; if (!tab) { const q = p(1, 0); P.lineTo(q[0], q[1]); return; } const H = h * tab, c = (a1, b1, a2, b2, a3, b3) => { const A = p(a1, b1 * H), B = p(a2, b2 * H), C = p(a3, b3 * H); P.bezierCurveTo(A[0], A[1], B[0], B[1], C[0], C[1]); };
+    let q = p(.34, 0); P.lineTo(q[0], q[1]); c(.40, 0, .42, .18, .38, .45); c(.33, .85, .44, 1, .5, 1); c(.56, 1, .67, .85, .62, .45); c(.58, .18, .60, 0, .66, 0); q = p(1, 0); P.lineTo(q[0], q[1]); };
+  P.moveTo(0, 0); side(0, 0, 1, 0, 0, -1, pw, e.t); side(pw, 0, 0, 1, 1, 0, ph, e.r); side(pw, ph, -1, 0, 0, 1, pw, e.b); side(0, ph, 0, -1, -1, 0, ph, e.l); P.closePath(); return P; }
+function jgNew(pic, lv, seed) { return { pic, lv, seed: seed || (Date.now() % 1e9), t: 0, P: null, at: Date.now() }; }
+/* 盤の 計算と 描画・操作。cur は 保存用(位置は 盤の 左上からの 相対、1 = ピース1つ分) */
+async function jgPlay(cur) { const J = jgS(), L = JG_LV[cur.lv], pic = jgPics().find(p => p.id === cur.pic); if (!pic) { await waitAct('<h2>🧩 ジグソー</h2><p>絵が 見つかりません。</p><button class="btn primary" data-act="back">もどる</button>'); return; }
+  const img = new Image(); const okImg = await new Promise(z => { img.onload = () => z(true); img.onerror = () => z(false); img.src = pic.src; }); if (!okImg) { await waitAct('<h2>🧩 ジグソー</h2><p>絵を 読みこめませんでした。</p><button class="btn primary" data-act="back">もどる</button>'); return; }
+  const pr = waitAct('<div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b>🧩 ' + esc(L.t) + ' ' + L.n + 'ピース</b><span id="jgT" style="font-variant-numeric:tabular-nums">0:00</span></div><canvas id="jgC" style="width:100%;touch-action:none;background:#1b2030;border-radius:10px;display:block;margin:4px 0"></canvas><div style="display:flex;flex-wrap:wrap;gap:4px"><button class="btn" id="jgG" style="flex:1 1 30%;min-width:0">👻 見本</button><button class="btn" id="jgH" style="flex:1 1 30%;min-width:0">✨ ヒント</button><button class="btn" id="jgF" style="flex:1 1 30%;min-width:0">🔍 全体</button><button class="btn" data-act="pause" style="flex:1 1 45%;min-width:0">⏸ 保存して 中断</button><button class="btn" data-act="reset" style="flex:1 1 45%;min-width:0">↺ リセット</button></div><p class="note" style="margin:4px 0">ピースを ドラッグ。近くで 自動で くっつく。2本指(ホイール)で 拡大、何もない ところを ドラッグで 移動。' + (L.rot ? 'タップで 90° 回転(1つだけの ピース)。' : '') + '</p><button data-act="done" id="jgD" style="display:none"></button>');
+  const cv = document.getElementById('jgC'), ctx = cv.getContext('2d'), hctx = document.createElement('canvas').getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const VW = Math.max(280, cv.clientWidth || 360), VH = Math.round(Math.min(window.innerHeight * .6, VW * 1.35)); cv.width = VW * dpr; cv.height = VH * dpr; cv.style.height = VH + 'px';
+  const asp = img.naturalWidth / img.naturalHeight, BW = VW * .9, BH = BW / asp, BX = (VW - BW) / 2, BY = 10, pw = BW / L.c, ph = BH / L.r, m = Math.ceil(Math.min(pw, ph) * .3) + 2;
+  const perRow = Math.max(1, Math.floor((VW - 8) / (pw * 1.15))), WH = Math.max(VH, BY + BH + 16 + Math.ceil(L.n / perRow) * ph * 1.2 + 10), WW = VW;
+  const E = jgEdges(L.c, L.r, cur.seed), R = jgRnd(cur.seed + 7), sx = img.naturalWidth / BW, sy = img.naturalHeight / BH;
+  const PS = E.map((e, i) => { const c = i % L.c, r = Math.floor(i / L.c), path = jgPath(pw, ph, e), oc = document.createElement('canvas'); oc.width = Math.ceil((pw + 2 * m) * dpr); oc.height = Math.ceil((ph + 2 * m) * dpr); const o = oc.getContext('2d'); o.scale(dpr, dpr); o.translate(m, m); o.save(); o.clip(path);
+    o.drawImage(img, (c * pw - m) * sx, (r * ph - m) * sy, (pw + 2 * m) * sx, (ph + 2 * m) * sy, -m, -m, pw + 2 * m, ph + 2 * m); o.restore(); o.lineWidth = 1.2; o.strokeStyle = 'rgba(0,0,0,.55)'; o.stroke(path); o.lineWidth = .6; o.strokeStyle = 'rgba(255,255,255,.5)'; o.stroke(path);
+    return { i, c, r, path, oc, x: 0, y: 0, rot: 0, g: i, fx: 0 }; });
+  const tx = p => BX + p.c * pw, ty = p => BY + p.r * ph;
+  if (cur.P && cur.P.length === PS.length) cur.P.forEach((q, i) => { const p = PS[i]; p.x = BX + q[0] * pw; p.y = BY + q[1] * ph; p.rot = q[2] || 0; p.g = q[3]; p.fx = q[4] || 0; });
+  else { const ord = PS.map(p => p.i).sort(() => R() - .5); ord.forEach((id, k) => { const p = PS[id]; p.x = 4 + (k % perRow) * pw * 1.15 + R() * 4; p.y = BY + BH + 16 + Math.floor(k / perRow) * ph * 1.2 + R() * 4; p.rot = L.rot ? Math.floor(R() * 4) : 0; }); }
+  let Z = PS.slice(), view = { s: Math.min(1, VH / WH), ox: 0, oy: 0 }, ghost = false, hl = null, t0 = Date.now() - (cur.t || 0) * 1000, alive = true, dirty = true;
+  const fit = () => { view.s = Math.min(1, VH / WH); view.ox = (VW - WW * view.s) / 2; view.oy = 0; dirty = true; }; fit();
+  const persist = () => { cur.t = Math.round((Date.now() - t0) / 1000); cur.P = PS.map(p => [+((p.x - BX) / pw).toFixed(3), +((p.y - BY) / ph).toFixed(3), p.rot, p.g, p.fx]); cur.at = Date.now(); J.cur = cur; try { save(); } catch (e) { } };
+  const clamp = g => { const G = PS.filter(p => p.g === g); let dx = 0, dy = 0; const x0 = Math.min(...G.map(p => p.x)), y0 = Math.min(...G.map(p => p.y)), x1 = Math.max(...G.map(p => p.x + pw)), y1 = Math.max(...G.map(p => p.y + ph)); if (x0 < 0) dx = -x0; if (x1 > WW) dx = WW - x1; if (y0 < 0) dy = -y0; if (y1 > WH) dy = WH - y1; G.forEach(p => { p.x += dx; p.y += dy; }); };
+  const draw = () => { if (!dirty) return; dirty = false; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, VW, VH); ctx.save(); ctx.translate(view.ox, view.oy); ctx.scale(view.s, view.s);
+    ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(0, 0, WW, WH); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(BX, BY, BW, BH); if (ghost) { ctx.globalAlpha = .22; ctx.drawImage(img, BX, BY, BW, BH); ctx.globalAlpha = 1; } ctx.strokeStyle = 'rgba(255,216,106,.6)'; ctx.lineWidth = 1.5 / view.s; ctx.strokeRect(BX, BY, BW, BH);
+    if (hl) { ctx.fillStyle = 'rgba(255,240,120,.35)'; ctx.fillRect(tx(hl), ty(hl), pw, ph); }
+    Z.forEach(p => { ctx.save(); ctx.translate(p.x + pw / 2, p.y + ph / 2); ctx.rotate(p.rot * Math.PI / 2); if (hl === p) { ctx.shadowColor = '#ffe86a'; ctx.shadowBlur = 18; } ctx.drawImage(p.oc, -pw / 2 - m, -ph / 2 - m, pw + 2 * m, ph + 2 * m); ctx.restore(); });
+    ctx.restore(); };
+  const tick = () => { if (!alive) return; const el = document.getElementById('jgT'); if (el) { const s = Math.round((Date.now() - t0) / 1000); el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); } draw(); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+  const toW = (cx, cy) => { const b = cv.getBoundingClientRect(); return [((cx - b.left) - view.ox) / view.s, ((cy - b.top) - view.oy) / view.s]; };
+  const hit = (wx, wy) => { for (let k = Z.length - 1; k >= 0; k--) { const p = Z[k]; let lx = wx - (p.x + pw / 2), ly = wy - (p.y + ph / 2); for (let q = 0; q < p.rot; q++) { const t = lx; lx = ly; ly = -t; } if (hctx.isPointInPath(p.path, lx + pw / 2, ly + ph / 2)) return p; } return null; };
+  const front = g => { Z = Z.filter(p => p.g !== g).concat(Z.filter(p => p.g === g)); Z = Z.filter(p => p.fx).concat(Z.filter(p => !p.fx)); };
+  const tol = Math.min(pw, ph) * .3;
+  const snap = g => { let G = PS.filter(p => p.g === g); if (G.some(p => p.rot)) return; let changed = true;
+    while (changed) { changed = false; G = PS.filter(p => p.g === g);
+      for (const a of G) { if (!a.fx && Math.abs(a.x - tx(a)) < tol && Math.abs(a.y - ty(a)) < tol) { const dx = tx(a) - a.x, dy = ty(a) - a.y; G.forEach(p => { p.x += dx; p.y += dy; p.fx = 1; }); sfx('ok'); changed = true; break; }
+        for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = a.c + dc, r = a.r + dr; if (c < 0 || r < 0 || c >= L.c || r >= L.r) continue; const b = PS[r * L.c + c]; if (b.g === g || b.rot) continue; const ex = b.x - dc * pw, ey = b.y - dr * ph;
+          if (Math.abs(a.x - ex) < tol && Math.abs(a.y - ey) < tol) { const dx = ex - a.x, dy = ey - a.y, nf = b.fx; G.forEach(p => { p.x += dx; p.y += dy; if (nf) p.fx = 1; }); const og = b.g; PS.forEach(p => { if (p.g === og) { p.g = g; if (G[0].fx) p.fx = 1; } }); sfx('ok'); changed = true; break; } }
+        if (changed) break; } } front(g); };
+  const isDone = () => PS.every(p => p.fx && !p.rot);
+  const finish = () => { if (!alive) return; alive = false; const sec = Math.round((Date.now() - t0) / 1000); cur.t = sec; const k = cur.pic + '|' + cur.lv, first = !(k in J.done); J.done[k] = Math.min(J.done[k] || 1e9, sec); J.hist.unshift({ pic: cur.pic, lv: cur.lv, t: sec, d: actDay() }); if (J.hist.length > 50) J.hist.length = 50; J.n = (J.n || 0) + 1; delete J.cur; J._last = { first, sec, rw: first ? L.rw : 0 }; if (first) lvGain('L', L.rw, 'ジグソー 完成: ' + pic.t + ' ' + L.t); else save(); try { actLog('main', 'life'); } catch (e) { } const d = document.getElementById('jgD'); if (d) d.click(); };
+  const ptr = new Map(); let drag = null, pinch = null;
+  cv.addEventListener('pointerdown', ev => { cv.setPointerCapture(ev.pointerId); ptr.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (ptr.size === 2) { drag = null; const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: view.s, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, ox: view.ox, oy: view.oy }; return; }
+    const [wx, wy] = toW(ev.clientX, ev.clientY), p = hit(wx, wy); hl = null;
+    if (p && !p.fx) { front(p.g); drag = { k: 'p', g: p.g, p, wx, wy, sx: ev.clientX, sy: ev.clientY, t: Date.now(), mv: false }; } else drag = { k: 'v', sx: ev.clientX, sy: ev.clientY, ox: view.ox, oy: view.oy }; dirty = true; });
+  cv.addEventListener('pointermove', ev => { if (!ptr.has(ev.pointerId)) return; ptr.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (pinch && ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), s = Math.max(.3, Math.min(3, pinch.s * d / pinch.d)), rc = cv.getBoundingClientRect(), mx = (a[0] + b[0]) / 2 - rc.left, my = (a[1] + b[1]) / 2 - rc.top, pmx = pinch.mx - rc.left, pmy = pinch.my - rc.top; view.s = s; view.ox = mx - (pmx - pinch.ox) * s / pinch.s; view.oy = my - (pmy - pinch.oy) * s / pinch.s; dirty = true; return; }
+    if (!drag) return; if (Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) > 6) drag.mv = true;
+    if (drag.k === 'v') { view.ox = drag.ox + ev.clientX - drag.sx; view.oy = drag.oy + ev.clientY - drag.sy; dirty = true; return; }
+    const [wx, wy] = toW(ev.clientX, ev.clientY), dx = wx - drag.wx, dy = wy - drag.wy; drag.wx = wx; drag.wy = wy; PS.forEach(p => { if (p.g === drag.g) { p.x += dx; p.y += dy; } }); dirty = true; });
+  const up = ev => { ptr.delete(ev.pointerId); if (ptr.size < 2) pinch = null; if (!drag || drag.k !== 'p') { drag = null; return; } const d = drag; drag = null;
+    if (!d.mv && L.rot && Date.now() - d.t < 400 && PS.filter(p => p.g === d.g).length === 1) { d.p.rot = (d.p.rot + 1) % 4; }
+    clamp(d.g); snap(d.g); dirty = true; persist(); if (isDone()) setTimeout(finish, 350); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', ev => { ev.preventDefault(); const rc = cv.getBoundingClientRect(), mx = ev.clientX - rc.left, my = ev.clientY - rc.top, s = Math.max(.3, Math.min(3, view.s * (ev.deltaY < 0 ? 1.12 : 1 / 1.12))); view.ox = mx - (mx - view.ox) * s / view.s; view.oy = my - (my - view.oy) * s / view.s; view.s = s; dirty = true; }, { passive: false });
+  document.getElementById('jgG').onclick = () => { ghost = !ghost; dirty = true; };
+  document.getElementById('jgF').onclick = fit;
+  document.getElementById('jgH').onclick = () => { const L2 = PS.filter(p => !p.fx); if (!L2.length) return; hl = L2[Math.floor(Math.random() * L2.length)]; front(hl.g); dirty = true; setTimeout(() => { hl = null; dirty = true; }, 2500); };
+  window.__jgNow = { PS, tx, ty, pw, ph, snap, persist, isDone, finish, view, toW, BX, BY, rotOn: !!L.rot, place: (i, ok) => { const p = PS[i]; p.rot = 0; p.x = tx(p) + (ok ? 2 : 0); p.y = ty(p) + (ok ? -2 : 0); clamp(p.g); snap(p.g); dirty = true; persist(); if (isDone()) setTimeout(finish, 50); }, cv };
+  if (isDone()) setTimeout(finish, 50);
+  const a = await pr; alive = false; window.__jgNow = null;
+  if (a === 'pause') { persist(); return 'pause'; }
+  if (a === 'reset') { J.cur = jgNew(cur.pic, cur.lv); save(); return 'reset'; }
+  if (a === 'done') { const R2 = J._last || {}; sfx('lv'); await waitAct('<h2>🎉 完成!</h2><img src="' + pic.src + '" alt="" style="width:100%;border-radius:10px"><div class="lt on"><b>' + esc(pic.t) + ' ・ ' + esc(L.t) + ' ・ ' + Math.floor(R2.sec / 60) + '分' + (R2.sec % 60) + '秒</b><small>' + (R2.first ? 'はじめての 完成! ことばコイン +' + R2.rw + ' ・ コレクションに 追加' : '自己ベスト ' + J.done[cur.pic + '|' + cur.lv] + '秒') + '</small></div><button class="btn primary" data-act="n">もどる</button>'); return 'done'; }
+  return a; }
+async function jgHub() { try { if (ART_PIC.p) await ART_PIC.p; } catch (e) { } for (;;) { const J = jgS(), P = jgPics(), done = new Set(Object.keys(J.done).map(k => k.split('|')[0]));
+    if (!P.length) { await waitAct('<h2>🧩 ジグソーパズル</h2><p>絵の データを 読みこみ中です。少し たってから 開いて ね。</p><button class="btn primary" data-act="back">もどる</button>'); return; }
+    const cp = J.cur && P.find(p => p.id === J.cur.pic);
+    const a = await waitAct('<h2>🧩 ジグソーパズル</h2><p class="note">冒険で 見た 景色を パズルに。完成 ' + done.size + ' / ' + P.length + ' 枚 ・ 合計 ' + (J.n || 0) + '回</p>' + (cp ? '<button class="btn primary" data-act="resume">▶ つづきから: ' + esc(cp.t) + '(' + JG_LV[J.cur.lv].t + '・' + Math.floor((J.cur.t || 0) / 60) + '分)</button>' : '') +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;margin:6px 0">' + P.map(p => p.open ? '<button data-act="p:' + p.id + '" style="padding:0;border:2px solid ' + (done.has(p.id) ? '#ffd86a' : '#fff3') + ';border-radius:8px;overflow:hidden;background:#000;position:relative"><img src="' + p.src + '" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block">' + (done.has(p.id) ? '<span style="position:absolute;right:3px;top:2px">⭐</span>' : '') + '</button>' : '<div title="' + esc(p.how) + '" style="border:2px dashed #fff3;border-radius:8px;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff8;text-align:center;padding:2px">🔒 ' + esc(p.how) + '</div>').join('') + '</div>' +
+      (J.hist.length ? '<details><summary>完成の 記録</summary><div class="list">' + J.hist.slice(0, 15).map(h => '<div class="lt"><b>' + esc((P.find(p => p.id === h.pic) || {}).t || h.pic) + ' ・ ' + JG_LV[h.lv].t + '</b><small>' + h.d + ' ・ ' + h.t + '秒</small></div>').join('') + '</div></details>' : '') + '<button class="btn" data-act="back">もどる</button>');
+    if (a === 'back') return;
+    if (a === 'resume') { for (;;) { const r = await jgPlay(J.cur); if (r !== 'reset') break; } continue; }
+    const id = a.slice(2), pic = P.find(p => p.id === id); if (!pic) continue;
+    const b = await waitAct('<h2>🧩 ' + esc(pic.t) + '</h2><img src="' + pic.src + '" alt="" style="width:100%;border-radius:10px"><div class="list">' + JG_LV.map((l, i) => '<button class="btn" data-act="l:' + i + '"><b>' + esc(l.t) + ' ・ ' + l.n + 'ピース</b><small>' + (J.done[id + '|' + i] ? '⭐ 最短 ' + J.done[id + '|' + i] + '秒' : 'はじめて 完成で コイン +' + l.rw) + '</small></button>').join('') + '</div>' + (J.cur ? '<p class="note">⚠ はじめると、いま 途中の パズルは 消えます。</p>' : '') + '<button class="btn" data-act="back">もどる</button>');
+    if (b === 'back') continue; J.cur = jgNew(id, +b.slice(2)); save(); for (;;) { const r = await jgPlay(J.cur); if (r !== 'reset') break; } } }
+try { window.__jig = { hub: jgHub, pics: jgPics, S: jgS, edges: jgEdges, LV: JG_LV, now: () => window.__jgNow }; } catch (e) { }
+/* ==== 第2弾 E8: 再起動「再建モード ― 夜明けの 町」(DECISIONS E11) ====
+   第2部 クリア後。セーブは 再起動の スロットの d.cv.rk に 足すだけ(本編の セーブは さわらない・talk() は 使わない)。
+   講座(public/data/rebuild_lessons.json)で 作った プログラムが そのまま 町で 動く(pyRun で 毎日 実行)。 */
+const RKD = { d: null, p: null };
+function rkLoad() { if (RKD.d) return Promise.resolve(RKD.d); if (!RKD.p) RKD.p = fetch('public/data/rebuild_lessons.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => { if (d && Array.isArray(d.L)) RKD.d = d; else RKD.p = null; return RKD.d; }).catch(() => { RKD.p = null; return null; }); return RKD.p; }
+function rkRnd(R) { let x = (R.rs >>> 0) || 2463534242; x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; R.rs = x; return x / 4294967296; }
+const rkPick = (R, L) => L[Math.floor(rkRnd(R) * L.length) % L.length], rkCl = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
+const RK_RES = { food: '🍞 食料', water: '💧 水', wood: '🪵 木材', metal: '⚙ 鉄', parts: '🔩 部品', power: '⚡ 電力', data: '💾 データ' };
+const RK_SEA = ['🌸 春', '☀ 夏', '🍂 秋', '❄ 冬'], RK_WXN = { clear: '☀ 晴れ', rain: '🌧 雨', wind: '🌬 強風', storm: '⛈ 嵐', heat: '🔥 日照り', cold: '🥶 寒波' };
+/* 住人: t = 性格(wk 勤勉・cau 慎重・amb 野心・soc 社交・kind やさしさ)。core は 物語の 仲間(裏切らない・設定は 変えない) */
+const RK_P = {
+  rin: { n: 'リン', ch: 'rin', role: '偵察係', t: { wk: 2, cau: 3, amb: 0, soc: 1, kind: 2 }, like: 'guard', core: 1 },
+  gou: { n: 'ゴウ', ch: 'gou', role: '浄水係', t: { wk: 3, cau: 2, amb: 0, soc: 1, kind: 3 }, like: 'water', core: 1 },
+  mei: { n: 'メイ', ch: 'mei', role: '医師', t: { wk: 2, cau: 2, amb: 1, soc: 2, kind: 3 }, like: 'care', core: 1 },
+  kai: { n: 'カイ', ch: 'kai', role: 'アークの 少年', t: { wk: 1, cau: 0, amb: 2, soc: 3, kind: 2 }, like: 'scav', core: 1 },
+  robo: { n: '整備ロボ', ch: 'robo', role: '整備', t: { wk: 3, cau: 1, amb: 0, soc: 0, kind: 1 }, like: 'build', core: 1, bot: 1 },
+  toma: { n: 'トマ', ic: '🪚', role: '大工', t: { wk: 3, cau: 1, amb: 1, soc: 1, kind: 2 }, like: 'build' },
+  saya: { n: 'サヤ', ic: '🧺', role: 'デポ育ちの 商人', t: { wk: 1, cau: 1, amb: 3, soc: 3, kind: 1 }, like: 'trade' },
+  jin: { n: 'ジン', ic: '🧥', role: '旅団を ぬけた 見張り', t: { wk: 2, cau: 3, amb: 2, soc: 0, kind: 1 }, like: 'guard' },
+  hal: { n: 'ハル', ic: '🔭', role: '旅の 技師', t: { wk: 2, cau: 2, amb: 1, soc: 2, kind: 2 }, like: 'research' },
+  nao: { n: 'ナオ', ic: '🎒', role: 'デポから 来た 少女', t: { wk: 2, cau: 1, amb: 1, soc: 2, kind: 3 }, like: 'food' }
+};
+const RK_JOB = { food: ['🌱', '畑・採集'], water: ['💧', '浄水'], wood: ['🪵', '木材'], scav: ['🏚', '廃墟あさり'], build: ['🔨', '建設'], guard: ['🛡', '見張り'], trade: ['🧺', '交易'], research: ['🔬', '研究'], care: ['🩺', '世話'], rest: ['💤', '休む'] };
+const RK_OUT = ['food', 'wood', 'scav'];
+const RK_B = {
+  farm: { n: '畑', ic: '🌱', c: { wood: 6 }, lab: 4, e: '食料 +3/日(冬は 半分)' }, well: { n: '浄水槽', ic: '💧', c: { metal: 4, wood: 2 }, lab: 4, e: '水 +3/日' },
+  house: { n: '住居', ic: '🏠', c: { wood: 10 }, lab: 6, e: '住める 人 +2・気分 +' }, store: { n: '倉庫', ic: '📦', c: { wood: 8 }, lab: 5, e: '雨で 食料が いたまない', tech: 'store' },
+  shop: { n: '工房', ic: '🔧', c: { wood: 6, metal: 4 }, lab: 6, e: '道具を 作れる', tech: 'ledger' }, tower: { n: '見張り塔', ic: '🗼', c: { wood: 8, metal: 2 }, lab: 6, e: '守り +4' },
+  obs: { n: '観測所', ic: '📡', c: { metal: 6, parts: 2 }, lab: 6, e: '嵐の 警報・雨の 予報', tech: 'weather' }, mill: { n: '風車', ic: '🌬', c: { wood: 8, parts: 3 }, lab: 7, e: '電力 +2/日' },
+  market: { n: '市場', ic: '🧺', c: { wood: 10, metal: 3 }, lab: 7, e: '交易が できる' }, hall: { n: '集会所', ic: '🏛', c: { wood: 12 }, lab: 8, e: '会議で 気分 +・票が 見える' },
+  cipher: { n: '暗号室', ic: '🗝', c: { metal: 6, parts: 4, power: 2 }, lab: 7, e: '傍受・ニセ情報', tech: 'cipher' }, lab: { n: '研究所', ic: '🔬', c: { metal: 8, parts: 4 }, lab: 8, e: '研究で データ +2' },
+  clinic: { n: '診療所', ic: '🩺', c: { wood: 6, metal: 4, parts: 2 }, lab: 7, e: 'かぜが はやっても 仕事が 止まらない' }, radio: { n: '無線塔', ic: '📶', c: { metal: 8, parts: 5, power: 2 }, lab: 9, e: '旅人が 来やすい・外交 +' },
+  school: { n: '学校', ic: '🏫', c: { wood: 10, parts: 2 }, lab: 8, e: '毎日 データ +1・気分 +' }, dock: { n: 'ドローン基地', ic: '🛸', c: { metal: 10, parts: 8, power: 4 }, lab: 10, e: '守り +5・偵察が 安全', tech: 'drone' }
+};
+const RK_CR = { hoe: { n: 'くわ', c: { metal: 2, wood: 2 }, e: '畑・採集 +1/人' }, filter: { n: 'ろ過器', c: { metal: 3, parts: 1 }, e: '浄水 +1/人' }, saw: { n: 'のこぎり', c: { metal: 3, wood: 2 }, e: '木材 +1/人' }, hammer: { n: 'かなづち', c: { metal: 3 }, e: '建設 +1/人' },
+  solar: { n: '太陽パネル', c: { parts: 4, metal: 2 }, e: '電力 +1/日' }, radioset: { n: '小型無線機', c: { parts: 3, power: 1 }, e: '偵察で 見つからない' }, lamp: { n: '夜の 灯り', c: { parts: 2, power: 2 }, e: '冬の 気分 −を ふせぐ' }, map: { n: '手書きの 地図', c: { data: 4 }, e: '遠征で 見つける ものが ふえる' } };
+const RK_F = { ark: { n: 'アーク', ic: '🏙', d: '地下都市。AI オーロラと 人びとが くらす。技術が 強い。' }, depot: { n: 'デポ', ic: '📦', d: '古い 倉庫街の 商人たち。物の 流れを にぎる。' }, rust: { n: 'さび風の 旅団', ic: '🏴', d: '荒野を 移動する 武装集団。力で 物を うばう。' } };
+const RK_AREA = { ruin: { n: '近くの 廃墟', day: 1 }, forest: { n: '北の 森', day: 6, e: '木材 +2' }, plant: { n: '古い 発電所', day: 12, e: '電力・部品' }, city: { n: 'しずんだ 町', day: 20, e: '鉄・部品 たくさん' } };
+const RK_END = { all: '眠らない 歯車の 町', rust: 'さび風と 結ぶ 町', depot: '交易の 都', council: 'みんなの 議会', fort: '夜明けの 砦' };
+/* ---- 状態 ---- */
+function rkNp(R, id) { const P = RK_P[id]; return R.np[id] || (R.np[id] = { mood: 60, loy: P.core ? 80 : 50, tired: 10, job: '', why: '' }); }
+function rkInit(C) { const R = C.rk || (C.rk = {});
+  const D = { v: 1, day: 1, rs: 20261206 + (C.m || 0) * 7, res: { food: 30, water: 30, wood: 24, metal: 10, parts: 4, power: 4, data: 0 }, pop: ['rin', 'gou', 'mei', 'kai', 'robo'], np: {}, ord: {}, rel: {}, plots: null, tools: [], tech: [], les: {}, lesS: {}, fac: null, arc: 0, br: {}, wind: 5, rainN: 10, wx: 'clear', nx: null, rain: [10, 20, 10], hist: [], news: [], cs: null, csN: 0, mole: '', sus: {}, intel: {}, council: 4, short: 0, area: { ruin: 100 }, areas: ['ruin'], pact: 0, fake: 0, dip: 0, prep: 0, drone: 'patrol', offer: null, end: '', o: {}, gone: [], net: 0, auto: 0 };
+  for (const k in D) if (R[k] === undefined) R[k] = D[k];
+  if (!R.plots) { R.plots = Array.from({ length: 20 }, (_, i) => ({ b: '', left: 0, lock: [4, 9, 14, 15, 16, 17, 18, 19].includes(i) ? 1 : 0 })); [[0, 'farm'], [1, 'well'], [5, 'house'], [6, 'house']].forEach(([i, b]) => { R.plots[i] = { b, left: 0, lock: 0 }; }); }
+  if (!R.fac) R.fac = { ark: { rel: 40, pow: 60 }, depot: { rel: 10, pow: 45 }, rust: { rel: -30, pow: 50 } };
+  for (const k in R.fac) R.fac[k] = Object.assign({ next: 'wait', ally: 0, fell: 0, seen: 0 }, R.fac[k]);
+  if (!R.nx) R.nx = rkWxRoll(R, 2);
+  R.pop.forEach(id => rkNp(R, id)); return R; }
+const rkHum = R => R.pop.filter(id => !RK_P[id].bot), rkSea = (R, d) => Math.floor(((d || R.day) - 1) / 7) % 4;
+const rkHas = (R, b) => R.plots.filter(p => p.b === b && p.left <= 0).length, rkBuilt = R => R.plots.filter(p => p.b && p.left <= 0).length, rkCap = R => rkHas(R, 'house') * 2 + 3;
+const rkRK = (a, b) => a < b ? a + '|' + b : b + '|' + a, rkRel = (R, a, b) => { const k = rkRK(a, b); if (R.rel[k] === undefined) R.rel[k] = RK_P[a].core && RK_P[b].core ? 30 : 0; return R.rel[k]; };
+function rkRelAdd(R, a, b, n) { if (a === b) return; rkRel(R, a, b); R.rel[rkRK(a, b)] = rkCl(R.rel[rkRK(a, b)] + n, -100, 100); }
+function rkLog(R, t) { R.hist.push('第' + R.day + '日 ' + t); if (R.hist.length > 120) R.hist.splice(0, R.hist.length - 120); }
+function rkName(id) { return (RK_P[id] || {}).n || id; }
+function rkFace(id, sz) { const P = RK_P[id] || {}; sz = sz || 40; if (P.ch) { const im = cvImg('side_ch', P.ch, 'width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:#fff2;flex:none;object-fit:cover'); if (im) return im; } return '<span style="display:inline-flex;width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:#fff2;align-items:center;justify-content:center;font-size:' + Math.round(sz * .55) + 'px;flex:none">' + (P.ic || '🙂') + '</span>'; }
+/* 天気: 風と 雨の 数から(講座3 の alert と 同じ きまり)+ 季節 */
+function rkWxRoll(R, day) { const s = rkSea(R, day), wind = Math.floor(rkRnd(R) * (s === 3 ? 34 : 28)), rain = Math.floor(rkRnd(R) * (s === 0 ? 55 : s === 1 ? 35 : s === 2 ? 50 : 30));
+  let wx = wind >= 20 && rain >= 30 ? 'storm' : wind >= 20 ? 'wind' : rain >= 30 ? 'rain' : 'clear'; if (s === 1 && rain < 6 && wx === 'clear') wx = 'heat'; if (s === 3 && wind >= 15 && wx !== 'storm') wx = 'cold'; return { wind, rain, wx }; }
+/* ---- 講座で 作った プログラムを 町で 動かす(pyRun)---- */
+function rkL(id) { return RKD.d && RKD.d.L.find(x => x.id === id); }
+function rkPy(R, id, repl, tail) { if (!R.les[id]) return null; const L = rkL(id); if (!L) return null;
+  let lines = L.m.code.split('\n'); if (repl) lines = lines.map(l => { for (const k in repl) if (l.startsWith(k + ' = ')) return k + ' = ' + repl[k]; return l; });
+  if (tail !== undefined) { lines = lines.filter(l => !/^print\(/.test(l)); lines.push(tail); }
+  try { const r = pyRun(lines.join('\n'), { max: 40000 }); return r.err ? null : r.out; } catch (e) { return null; } }
+const rkDict = o => '{' + Object.keys(o).map(k => '"' + k + '": ' + Math.round(o[k])).join(', ') + '}';
+/* ---- 住人の 判断 ---- */
+function rkThreat(R) { const f = R.fac.rust; if (f.fell || R.pact > 0) return 5; return rkCl((f.next === 'raid' && f.seen ? 90 : 0) + (f.rel < -20 ? 40 : 10) + (R.mole ? 10 : 0), 0, 100); }
+function rkNeeds(R) { const h = Math.max(1, rkHum(R).length), dl = k => R.res[k] / h, s = rkSea(R), avg = rkHum(R).reduce((a, id) => a + rkNp(R, id).mood, 0) / h;
+  return { food: rkCl(100 - dl('food') * 12, 0, 100), water: rkCl(100 - dl('water') * 12, 0, 100), wood: rkCl((s === 3 || s === 2 ? 70 : 35) - R.res.wood * 2, 0, 100), scav: rkCl(75 - R.res.parts * 5 - R.res.metal * 2, 0, 100), build: R.plots.some(p => p.b && p.left > 0) ? 70 : 0,
+    guard: rkThreat(R), trade: rkHas(R, 'market') ? 35 : 0, research: 30 + (rkHas(R, 'lab') ? 15 : 0), care: rkCl(75 - avg, 0, 100), rest: 0 }; }
+function rkW(R, id) { const P = RK_P[id], t = P.t, w = {};
+  for (const j in RK_JOB) w[j] = 10 + (j === 'rest' ? 0 : t.wk * 2) + (j === P.like ? 10 : 0);
+  w.guard += t.cau * 4; w.scav -= t.cau * 2; w.trade += t.amb * 5 + t.soc * 3; w.research += t.amb * 3; w.care += t.kind * 4 + t.soc * 2; w.food += t.kind * 2; w.rest = 30;
+  for (const j in w) w[j] = Math.max(1, w[j]); return w; }
+function rkJobOk(R, id, j) { const P = RK_P[id]; if (P.bot && (j === 'trade' || j === 'care' || j === 'rest')) return false; if (j === 'trade' && !rkHas(R, 'market')) return false; if (j === 'build' && !R.plots.some(p => p.b && p.left > 0)) return false; return true; }
+function rkChoose(R, id, needs) { const N = rkNp(R, id), jobs = Object.keys(RK_JOB).filter(j => rkJobOk(R, id, j)), nd = Object.assign({}, needs, { rest: RK_P[id].bot ? 0 : N.tired >= 60 ? N.tired * 2 : Math.round(N.tired / 2) }), w = rkW(R, id);
+  const sc = j => nd[j] * w[j]; let best = jobs[0]; for (const j of jobs) if (sc(j) > sc(best)) best = j;
+  const py = rkPy(R, 'util', { needs: rkDict(Object.fromEntries(jobs.map(j => [j, nd[j]]))), weight: rkDict(Object.fromEntries(jobs.map(j => [j, w[j]]))), jobs: '[' + jobs.map(j => '"' + j + '"').join(', ') + ']' }, 'print(max(jobs, key=score))');
+  if (py && py[0] && RK_JOB[py[0]]) best = py[0]; return { job: best, sc: sc(best), py: !!py }; }
+/* 再建 AI(講座14): おまかせの 住人に 仕事を わりふる */
+function rkAI(R, ids) { if (!ids.length) return {}; const h = Math.max(1, rkHum(R).length), s = rkSea(R), stock = { food: R.res.food, water: R.res.water, wood: R.res.wood, scav: R.res.metal + R.res.parts * 2 }, need = { food: h * 6, water: h * 6, wood: s >= 2 ? h * 5 : h * 2, scav: 20 };
+  const out = rkPy(R, 'ai', { stock: rkDict(stock), need: rkDict(need), people: '[' + ids.map(x => '"' + x + '"').join(', ') + ']' }); const A = {};
+  (out || []).forEach(l => { const m = /^(\w+) -> (\w+)$/.exec(l); if (m && ids.includes(m[1])) A[m[1]] = m[2] === 'build' ? (R.plots.some(p => p.b && p.left > 0) ? 'build' : 'research') : m[2]; });
+  ids.forEach(id => { if (!A[id] || !rkJobOk(R, id, A[id])) delete A[id]; }); return A; }
+function rkDecide(R, id, needs, ai) { const N = rkNp(R, id), o = R.ord[id] || 'auto', me = rkChoose(R, id, needs), J = j => RK_JOB[j][0] + RK_JOB[j][1];
+  if (o === 'auto') { if (ai[id]) return [ai[id], '再建 AI の わりふり → ' + J(ai[id])]; return [me.job, '自分で 判断 → ' + J(me.job) + (me.py ? '(あなたの score())' : '')]; }
+  if (!rkJobOk(R, id, o)) return [me.job, J(o) + 'は いま できない → ' + J(me.job)];
+  const obey = RK_P[id].bot || (N.mood + N.loy) / 2 - (N.tired > 85 ? 30 : 0) >= 45 || rkRnd(R) < 0.3;
+  if (obey || o === me.job) return [o, '命令どおり ' + J(o)];
+  return [me.job, '命令を ことわって ' + J(me.job) + '(' + (N.tired > 85 ? 'つかれて いる' : N.mood < 40 ? '気分が わるい' : '自分の 考え') + ')']; }
+/* ---- 1日 ---- */
+function rkDay(R) { const rep = { act: [], res: {}, news: [], warn: [], raid: null }, h0 = Object.assign({}, R.res), H = rkHum(R), s0 = rkSea(R);
+  R.day++; const s = rkSea(R); if (s !== s0) rep.news.push('季節が かわった: ' + RK_SEA[s]);
+  R.wind = R.nx.wind; R.rainN = R.nx.rain; R.wx = R.nx.wx; R.nx = rkWxRoll(R, R.day + 1); R.rain.push(R.rainN); if (R.rain.length > 14) R.rain.shift();
+  const prepared = R.prep === R.day; R.prep = 0;
+  /* 勢力の 行動(前の日に きめた もの)*/
+  for (const k in R.fac) { const f = R.fac[k]; if (f.fell) continue; const nx = f.next; f.seen = 0;
+    if (nx === 'raid' && k === 'rust') rep.raid = rkRaid(R);
+    else if (nx && nx.startsWith('attack:')) { const t = nx.slice(7), g = R.fac[t]; if (g && !g.fell) { const a = f.pow + rkRnd(R) * 20, b = g.pow + rkRnd(R) * 20 + (g.ally && R.br.side === t ? 6 : 0); const [w, l] = a >= b ? [k, t] : [t, k]; R.fac[w].pow = rkCl(R.fac[w].pow + 4, 0, 100); R.fac[l].pow = rkCl(R.fac[l].pow - 10, l === 'rust' && !R.end ? 20 : 0, 100); rep.news.push(RK_F[k].n + ' が ' + RK_F[t].n + ' を おそった → ' + RK_F[w].n + ' の 勝ち');
+      if (R.fac[l].pow < 15) { R.fac[l].fell = 1; rep.news.push('⚠ ' + RK_F[l].n + ' が ばらばらに なった。世界の 力の バランスが かわる。'); rkLog(R, RK_F[l].n + ' が くずれた'); R.o.refugee = l; } } }
+    else if (nx === 'trade' && !R.offer) R.offer = rkOffer(R, k);
+    else if (nx === 'gift' && k === 'ark') { R.res.data += 3; rep.news.push('🏙 アークから 技術資料が とどいた(データ +3)'); } }
+  if (R.pact > 0) R.pact--; if (R.fake > 0) R.fake--;
+  /* 住人の 判断と 仕事 */
+  const needs = rkNeeds(R), autoIds = R.pop.filter(id => (R.ord[id] || 'auto') === 'auto'), ai = R.les.ai ? rkAI(R, autoIds) : {}, by = {}; let def = 0, lab = 0, care = 0;
+  const T = R.tools, wxOut = R.wx === 'storm' ? (prepared ? 0.8 : 0.3) : R.wx === 'wind' ? 0.8 : 1;
+  for (const id of R.pop) { const N = rkNp(R, id), [job, why] = rkDecide(R, id, needs, ai); N.job = job; N.why = why; (by[job] = by[job] || []).push(id);
+    const eff = (N.tired > 80 ? 0.5 : 1) * (N.mood < 25 ? 0.7 : 1) * (RK_OUT.includes(job) ? wxOut : 1) * (R.sick > 0 && !RK_P[id].bot && !rkHas(R, 'clinic') ? 0.6 : 1);
+    if (job === 'food') R.res.food += (3 + (T.includes('hoe') ? 1 : 0)) * eff * (s === 3 ? 0.6 : 1) * (R.wx === 'heat' ? 0.7 : 1);
+    else if (job === 'water') R.res.water += (3 + (T.includes('filter') ? 1 : 0) + (R.wx === 'rain' ? 1 : 0)) * eff * (R.wx === 'heat' ? (R.les.avg ? 0.8 : 0.6) : 1);
+    else if (job === 'wood') R.res.wood += (3 + (T.includes('saw') ? 1 : 0) + (R.areas.includes('forest') ? 2 : 0)) * eff;
+    else if (job === 'scav') { const a = R.areas.slice().reverse().find(k => (R.area[k] || 0) > 0) || 'ruin', y = Math.max(0.3, (R.area[a] || 0) / 100); R.res.metal += 3 * eff * y * (a === 'city' ? 2 : 1); if (rkRnd(R) < 0.6 * y + (a === 'plant' ? .3 : 0)) R.res.parts += 1; if (a === 'plant' && rkRnd(R) < .5) R.res.power += 1; R.area[a] = Math.max(0, (R.area[a] || 0) - 4); }
+    else if (job === 'build') lab += (3 + (T.includes('hammer') ? 1 : 0)) * eff;
+    else if (job === 'guard') def += (RK_P[id].bot ? 2 : 3) * eff;
+    else if (job === 'trade') { const f = Object.keys(R.fac).filter(k => !R.fac[k].fell && R.fac[k].rel >= 0).sort((a, b) => R.fac[b].rel - R.fac[a].rel)[0]; if (f) { R.res.food += 2; R.res.parts += rkRnd(R) < .5 ? 1 : 0; R.fac[f].rel = rkCl(R.fac[f].rel + 1, -100, 100); } }
+    else if (job === 'research') R.res.data += (1 + (rkHas(R, 'lab') ? 2 : 0)) * eff;
+    else if (job === 'care') care += 3;
+    if (!RK_P[id].bot) N.tired = rkCl(job === 'rest' ? N.tired - 45 : N.tired + (job === 'guard' ? 18 : 14), 0, 100);
+    rep.act.push([id, job, why]); }
+  /* 建設 */
+  for (const p of R.plots) { if (lab <= 0) break; if (p.b && p.left > 0) { const u = Math.min(p.left, lab); p.left -= u; lab -= u; if (p.left <= 0) { rep.news.push('🏗 ' + RK_B[p.b].ic + RK_B[p.b].n + ' が 完成'); rkLog(R, RK_B[p.b].n + ' 完成'); } } }
+  /* 建物の はたらき・消費 */
+  R.res.food += rkHas(R, 'farm') * (s === 3 ? 1.5 : 3); R.res.water += rkHas(R, 'well') * 3; R.res.power += rkHas(R, 'mill') * 2 + (T.includes('solar') ? 1 : 0); R.res.data += rkHas(R, 'school');
+  const hn = H.length; R.res.food -= hn * (R.ration > 0 ? 0.8 : 1); R.res.water -= hn; if (R.ration > 0) R.ration--;
+  if (R.wx === 'rain' && !rkHas(R, 'store') && R.res.food > 10) { R.res.food -= 2; rep.warn.push('雨で 食料が すこし いたんだ(倉庫が あれば ふせげる)'); }
+  if (s === 3 || R.wx === 'cold') { R.res.wood -= Math.ceil(hn / 2); if (R.res.wood < 0) { rep.warn.push('🥶 まきが 足りず、夜が 寒かった'); H.forEach(id => { rkNp(R, id).mood -= 6; }); } }
+  let short = 0; for (const k of ['food', 'water']) if (R.res[k] < 0) { short = 1; rep.warn.push(RK_RES[k] + ' が 足りない! みんなの 気分が 下がった'); }
+  R.short = short ? R.short + 1 : 0; for (const k in R.res) R.res[k] = Math.max(0, Math.round(R.res[k] * 10) / 10);
+  /* 気分・忠誠・関係 */
+  const fest = R.festDay === R.day ? 1 : 0;
+  for (const id of H) { const N = rkNp(R, id); N.mood += (58 + rkHas(R, 'house') * 2 + rkHas(R, 'hall') * 2 - N.mood) * 0.15 + care / Math.max(1, hn) - (short ? 8 : 0) - (N.tired > 90 ? 5 : 0) + (s === 3 && !T.includes('lamp') ? -1 : 0) + (rkHas(R, 'school') ? 1 : 0) + fest * 10;
+    N.mood = rkCl(N.mood, 0, 100); N.loy = rkCl(N.loy + (N.mood < 30 ? -2 : N.mood > 70 ? 1 : 0), 0, 100); }
+  for (const j in by) { const L = by[j]; for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) rkRelAdd(R, L[a], L[b], 3); }
+  for (let a = 0; a < H.length; a++) for (let b = a + 1; b < H.length; b++) { const x = RK_P[H[a]].t, y = RK_P[H[b]].t; let d = Math.round(rkRnd(R) * 2 - 1); if (Math.abs(x.amb - y.amb) >= 2 && Math.abs(x.kind - y.kind) >= 2) d -= 2; if (x.cau >= 3 && y.amb >= 3 || y.cau >= 3 && x.amb >= 3) d -= 1; rkRelAdd(R, H[a], H[b], d); }
+  if (R.short >= 3) { const L = H.filter(id => !RK_P[id].core).sort((a, b) => rkNp(R, a).mood - rkNp(R, b).mood); if (L[0]) { rkLeave(R, L[0], '食べ物が 足りない 日が 続き、町を 出て いった'); rep.warn.push(rkName(L[0]) + ' が 町を 出て いった…'); R.short = 0; } }
+  /* 裏切り(情報もれ)と 見張り AI */
+  if (!R.mole && R.arc >= 2) { const c = H.filter(id => !RK_P[id].core && rkNp(R, id).loy < 30); if (c.length && R.fac.rust.rel < -10 && !R.fac.rust.fell && rkRnd(R) < 0.06) R.mole = c[0]; }
+  if (R.mole && R.pop.includes(R.mole) && R.br.mole !== 'double') { if (rkRnd(R) < 0.35) { R.leak = (R.leak || 0) + 1; if (R.les.watch) { R.sus[R.mole] = (R.sus[R.mole] || 0) + 20; rep.news.push('🗼 見張り AI: 夜中に 無線室へ 出入りした 記録 あり'); } } }
+  if (R.les.watch) H.forEach(id => { if (id !== R.mole && rkRnd(R) < .15) R.sus[id] = (R.sus[id] || 0) + 4; });
+  if (R.les.state) { const ev = R.fac.rust.next === 'raid' ? 'enemy' : rkRnd(R) < .25 ? 'low' : R.drone === 'return' ? 'charged' : 'clear', rules = { patrol: { enemy: 'alert', low: 'return' }, alert: { clear: 'patrol', low: 'return' }, return: { charged: 'patrol' } }; R.drone = (rules[R.drone] || {})[ev] || R.drone; }
+  R.def = def;
+  /* 勢力が 次に する ことを きめる */
+  for (const k in R.fac) { const f = R.fac[k]; if (f.fell) { f.next = ''; continue; } f.pow = rkCl(f.pow + Math.round(rkRnd(R) * 3 - 1), 0, 100); const r = rkRnd(R), others = Object.keys(R.fac).filter(x => x !== k && !R.fac[x].fell);
+    let nx = 'wait';
+    if (k === 'rust') { if (R.pact <= 0 && f.rel < -20 && r < (R.fake > 0 ? 0.08 : 0.18) + (R.mole && R.br.mole !== 'double' ? .1 : 0)) nx = 'raid'; else if (f.rel >= 20 && r < .5) nx = 'trade'; else if (r > .86 && others.length) { const t = others.sort((a, b) => R.fac[a].pow - R.fac[b].pow)[0]; if (f.pow > R.fac[t].pow) nx = 'attack:' + t; } }
+    else if (k === 'depot') { if (f.rel >= 0 && r < .4) nx = 'trade'; else if (r > .93 && !R.fac.rust.fell) nx = 'attack:rust'; }
+    else { if (f.rel >= 50 && r < .2) nx = 'gift'; else if (f.rel >= 0 && r < .45) nx = 'trade'; else if (r > .93 && !R.fac.rust.fell && R.fac.rust.rel < -30) nx = 'attack:rust'; }
+    f.next = nx; }
+  /* 世界の 変化 */
+  for (const k in RK_AREA) if (!R.areas.includes(k) && R.day >= RK_AREA[k].day && !R.o['ar_' + k]) { R.o['ar_' + k] = 1; rep.news.push('🗺 ' + RK_AREA[k].n + ' への 道が 見つかった(遠征で 行ける)'); }
+  if (R.sick > 0) R.sick--;
+  R.net = Math.round((R.res.food - h0.food) * 10) / 10;
+  for (const k in R.res) rep.res[k] = Math.round((R.res[k] - h0[k]) * 10) / 10;
+  rep.wx = R.wx; return rep; }
+function rkLeave(R, id, why) { R.pop = R.pop.filter(x => x !== id); R.gone.push(id); Object.keys(R.ord).forEach(k => { if (k === id) delete R.ord[k]; }); rkLog(R, rkName(id) + ': ' + why); }
+function rkRaid(R) { const f = R.fac.rust, atk = Math.round(f.pow / 5 + rkRnd(R) * 8 + (R.mole && R.br.mole !== 'double' ? 6 : 0) + (R.fake > 0 ? -4 : 0)),
+    dfn = Math.round((R.def || 0) + rkHas(R, 'tower') * 4 + rkHas(R, 'dock') * 5 + (R.les.state ? 3 : 0) + (R.les.watch ? 3 : 0) + (R.fac.ark.ally && !R.fac.ark.fell ? 6 : 0) + (R.fac.depot.ally && !R.fac.depot.fell ? 4 : 0) + (R.nightGuard > 0 ? 3 : 0));
+  if (R.nightGuard > 0) R.nightGuard--;
+  if (dfn >= atk) { f.pow = rkCl(f.pow - 5, R.end ? 0 : 20, 100); rkLog(R, '旅団の 襲撃を 追いかえした(守り ' + dfn + ' / 攻め ' + atk + ')'); return { win: 1, atk, dfn }; }
+  const lost = {}; for (const k of ['food', 'metal', 'parts']) { lost[k] = Math.round(R.res[k] * 0.15); R.res[k] -= lost[k]; }
+  rkLog(R, '旅団に 物資を うばわれた(守り ' + dfn + ' / 攻め ' + atk + ')'); return { win: 0, atk, dfn, lost }; }
+function rkOffer(R, k) { const G = { ark: [['food', 8], ['data', 4]], depot: [['wood', 8], ['food', 10], ['water', 8]], rust: [['metal', 6], ['parts', 2]] }[k], T = { ark: [['parts', 2], ['metal', 4]], depot: [['metal', 3], ['parts', 1]], rust: [['food', 12], ['water', 10]] }[k];
+  const g = rkPick(R, G), t = rkPick(R, T); return { f: k, give: { [g[0]]: g[1] }, get: { [t[0]]: t[1] + Math.round(rkRnd(R) * 2) }, until: R.day + 2 }; }
+const RK_VAL = { food: 2, water: 2, wood: 2, metal: 5, parts: 9, power: 6, data: 4 };
+function rkWorth(R, items) { const out = rkPy(R, 'deal', { value: rkDict(RK_VAL) }, 'print(worth(' + rkDict(items) + '))'); if (out && out[0] !== undefined && !isNaN(+out[0])) return { v: +out[0], py: 1 }; let v = 0; for (const k in items) v += (RK_VAL[k] || 1) * items[k]; return { v, py: 0 }; }
+/* ---- 事件(探偵)---- */
+function rkHH(m) { return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+function rkCaseNew(R, kind) { const H = rkHum(R); if (H.length < 3) return null; let sus = H.slice(0, 6);
+  let cul = kind === 'leak' ? (R.mole && R.pop.includes(R.mole) ? R.mole : '') : rkPick(R, sus);
+  if (kind === 'leak' && !cul) { const c = H.filter(id => !RK_P[id].core); cul = c.length ? c.sort((a, b) => rkNp(R, a).loy - rkNp(R, b).loy)[0] : 'stranger'; if (cul !== 'stranger') R.mole = cul; }
+  if (cul === 'stranger') sus = sus.slice(0, 4);
+  if (!sus.includes(cul) && cul !== 'stranger') sus[sus.length - 1] = cul;
+  const P = RK_P[cul] || { t: { amb: 2, kind: 0 } }, place = kind === 'leak' ? 'RADIO' : 'STORE', t0 = kind === 'leak' ? 23 * 60 : 2 * 60, spots = kind === 'leak' ? ['HOUSE', 'GATE', 'WELL'] : ['GATE', 'HOUSE', 'WELL', 'FARM'];
+  const logs = [], ali = []; let ct = t0 + 15 + Math.floor(rkRnd(R) * 40);
+  sus.forEach((id, i) => { const nm = id.toUpperCase(); if (id === cul) { logs.push([ct, nm, place]); ali.push([id, rkPick(R, spots), ct]); } else { const sp = rkPick(R, spots), tt = t0 + 10 + Math.floor(rkRnd(R) * 50); if (rkRnd(R) < .5) logs.push([t0 - 30 - Math.floor(rkRnd(R) * 60), nm, place]); logs.push([tt, nm, sp]); ali.push([id, sp, tt]); } });
+  if (cul === 'stranger') { logs.push([ct, '??', place]); }
+  logs.sort((a, b) => a[0] - b[0]);
+  const mot = kind === 'leak' ? (cul === 'stranger' ? 'money' : P.t.kind >= 2 ? 'family' : P.t.amb >= 2 ? 'money' : 'old') : (RK_P[cul] && RK_P[cul].core ? 'share' : P.t.amb >= 2 ? 'sell' : P.t.kind >= 2 ? 'share' : 'hungry');
+  const MC = { share: '畑の 小屋に 毛布と パンくず。のら犬の 親子が いた。', sell: '倉庫の 裏に 荷車の わだち。デポの 方角へ 続いて いる。', hungry: '台所に 夜食の あと。毎晩 おそくまで 見張りを して いた ようだ。', family: '無線室の くず箱に 手紙の きれはし:「家族は ぶじだ。言う とおりに しろ」', money: '寝床の 下に 旅団の 印の ついた 鉄貨が 10まい。', old: '古い 旅団の 名札。「昔 命を 助けて もらった 恩が ある」と 書かれた メモ。' };
+  return { kind, cul, mot, sus: cul === 'stranger' ? sus.concat(['stranger']) : sus, logs, ali, mclue: MC[mot], tries: 0, day: R.day, t0 }; }
+const RK_MOT = { theft: [['share', 'だれかに わけて あげる ため'], ['sell', 'ほかの 勢力に 売る ため'], ['hungry', 'おなかが すいて いた']], leak: [['family', '家族を 人質に とられて いる'], ['money', 'お金(見返り)が ほしい'], ['old', '旅団への 昔の 恩']] };
+/* ---- 会議 ---- */
+const RK_PROP = { ration: { t: '配給を 少し へらす(5日)', v: { cau: 2, kind: -1 }, f: R => { R.ration = 5; } }, guard: { t: '夜の 見張りを ふやす(7日)', v: { cau: 3, amb: -1, wk: -1 }, f: R => { R.nightGuard = 7; } },
+  trade: { t: 'デポとの 交易を ふやす', v: { amb: 2, soc: 2, cau: -2 }, f: R => { R.fac.depot.rel = rkCl(R.fac.depot.rel + 10, -100, 100); } }, open: { t: '旅人を 受け入れる 町に する', v: { kind: 2, soc: 2, cau: -3 }, f: R => { R.open = 1; } },
+  fest: { t: '祭りを ひらく(食料 15)', v: { soc: 3, kind: 1, wk: -2 }, f: R => { R.res.food = Math.max(0, R.res.food - 15); R.festDay = R.day + 1; } }, study: { t: '夜の 勉強会を ひらく', v: { amb: 2, soc: 1, wk: -1 }, f: R => { R.res.data += 5; } },
+  ai: { t: '仕事の わりふりを 再建 AI に まかせる', v: { amb: 2, wk: 1, kind: -1, cau: -1 }, need: R => R.les.ai, f: R => { R.pop.forEach(id => { R.ord[id] = 'auto'; }); } } };
+function rkVote(R, k) { const P = RK_PROP[k]; return rkHum(R).map(id => { const t = RK_P[id].t, N = rkNp(R, id); let s = (N.mood - 50) / 25; for (const x in P.v) s += P.v[x] * t[x]; return [id, s]; }); }
+function rkCouncilNew(R) { const ks = Object.keys(RK_PROP).filter(k => !RK_PROP[k].need || RK_PROP[k].need(R)); let best = null; for (const k of ks) for (const [id, s] of rkVote(R, k)) if (!best || s > best[2]) best = [k, id, s]; return best ? { k: best[0], by: best[1] } : null; }
+function rkCouncilDo(R, c, adopt) { const V = rkVote(R, c.k), yes = V.filter(v => v[1] > 0).length, maj = yes * 2 > V.length;
+  V.forEach(([id, s]) => { const N = rkNp(R, id), pro = s > 0; N.loy = rkCl(N.loy + (adopt === pro ? 3 : -3) + (id === c.by ? (adopt ? 3 : -3) : 0), 0, 100); N.mood = rkCl(N.mood + (adopt === maj ? 3 : -3) + (rkHas(R, 'hall') ? 2 : 0), 0, 100); });
+  if (adopt) RK_PROP[c.k].f(R); rkLog(R, '住人会議「' + RK_PROP[c.k].t + '」→ ' + (adopt ? '採用' : '見送り') + '(賛成 ' + yes + ' / ' + V.length + ')'); return { yes, n: V.length, maj }; }
+/* ---- 物語(章)---- */
+const RK_ARC = [
+  { t: '夜明けの 町', g: R => [['講座1「' + rkLT('fn') + '」', !!R.les.fn], ['建物を 1つ 建てる(建物 5つ)', rkBuilt(R) >= 5]] },
+  { t: 'ひろがる 町', g: R => [['講座2・3', !!(R.les.dict && R.les.cond)], ['建物 7つ', rkBuilt(R) >= 7], ['住人 7人', R.pop.length >= 7]] },
+  { t: '風の 交差点', g: R => [['講座4〜7(暗号まで)', !!(R.les.avg && R.les.str && R.les.sort && R.les.cipher)], ['市場 か 無線塔', !!(rkHas(R, 'market') || rkHas(R, 'radio'))], ['どの 勢力に つくか 決める', !!R.br.side]] },
+  { t: '内なる 影', g: R => [['講座8〜10', !!(R.les.npc && R.les.util && R.les.state)], ['情報もれ 事件を 解決', !!R.br.mole]] },
+  { t: '見張りの AI', g: R => [['講座11〜14(自力で AI)', !!(R.les.deal && R.les.sim && R.les.watch && R.les.ai)], ['建物 12', rkBuilt(R) >= 12], ['大攻勢を のりこえる', !!R.o.siege]] }
+];
+const rkLT = id => (rkL(id) || {}).t || id, rkGoalOk = R => R.arc < RK_ARC.length && RK_ARC[R.arc].g(R).every(x => x[1]);
+async function rkSay(R, lines, bg) { if (R._auto) return; await cvTalk(lines, bg); }
+async function rkAsk(R, html, opts) { if (R._auto) return opts[R._autoPick && opts[R._autoPick] ? R._autoPick : 0][0]; return waitAct(html + '<div class="list">' + opts.map(([k, t]) => '<button class="btn" data-act="' + k + '">' + esc(t) + '</button>').join('') + '</div>'); }
+function rkJoin(R, id, loy) { if (R.pop.includes(id)) return; R.pop.push(id); const N = rkNp(R, id); if (loy !== undefined) N.loy = loy; R.gone = R.gone.filter(x => x !== id); rkLog(R, rkName(id) + '(' + RK_P[id].role + ')が 町に くわわった'); }
+async function rkArc(api, C, R) {
+  if (!R.o.a0) { await rkSay(R, [['noa', '第2部まで おつかれさま。ここからは 基地を「町」に 育てる 再建モード。'], ['noa', '住人は 自分で 考えて 動く。勢力どうしも 争う。日が たつと 季節も 世界も かわって いく。'], ['noa', '「📘 講座」で プログラミングを ていねいに 学ぶと、作った プログラムが そのまま 町の しくみに なる。さいごは あなたが 自力で 組んだ AI が 町を 手伝う。']], 'dawn'); R.o.a0 = 1; rkLog(R, '再建モード 開始'); api.save(); }
+  if (!rkGoalOk(R)) return;
+  const n = R.arc; R.arc++; rkLog(R, '第' + (n + 1) + '章「' + RK_ARC[n].t + '」 達成'); api.save();
+  if (n === 0) { await rkSay(R, [['rin', '北の 道から 3人 歩いて くる。…武器は 持って いない。'], ['', '大工の トマ、デポ育ちの 商人 サヤ、そして 旅団を ぬけて きた と いう ジン。'], ['gou', '住む ところは 住居しだいじゃ。どうする?']], 'gate');
+    const a = await rkAsk(R, '<h2>🚶 旅人たち</h2><p class="note">受け入れた 人は 住人に なる。ジンは 旅団の ことを 知って いるが、信用は これから。</p>', [['all', '3人とも 受け入れる'], ['two', 'トマと サヤだけ 受け入れる'], ['one', 'トマだけ 受け入れる']]);
+    R.br.accept = a; rkJoin(R, 'toma'); if (a !== 'one') rkJoin(R, 'saya', 45); if (a === 'all') rkJoin(R, 'jin', 40); api.save(); }
+  if (n === 1) await rkSay(R, [['kai', '無線に 知らない 声が まざる ように なった。デポと 旅団が もめて いる らしい。'], ['noa', '暗号を 読めれば 何が 起きて いるか わかる。講座7「文字と 番号 ― 暗号」を めざそう。']], 'radio');
+  if (n === 2) { R.o.leakStart = R.day; await rkSay(R, [['noa', '…町の 物資の 数が、旅団に 知られて いる。'], ['rin', '襲撃の たびに、いちばん 手うすな 場所を ねらわれてる。だれかが 情報を 流してる。'], ['noa', '「🔍 事件」と「🕵 諜報」で しらべよう。見張り AI(講座13)が あれば 夜の 出入りも 記録できる。']], 'night'); if (!R.cs || R.cs.kind !== 'leak') R.cs = rkCaseNew(R, 'leak'); api.save(); }
+  if (n === 3) await rkSay(R, [['kai', '旅団の 無線: 「全員で 町を とる」…大攻勢だ。'], ['noa', 'わたし ひとりでは 町を 見きれない。講座の さいごで、あなたが 自分で AI を 組んで。']], 'drone');
+  if (n === 4) { await rkEnding(api, C, R); }
+  api.save(); }
+async function rkSideChoice(api, R) { if (R.br.side || !R.les.cipher || R.arc < 2) return;
+  await rkSay(R, [['kai', '解読できた!「MARCH AT DAWN ― 夜明けに 進軍」。旅団が デポを おそう 計画だ。'], ['', 'デポの 使者と、旅団の 使者が それぞれ 町に やって きた。']], 'radio');
+  const a = await rkAsk(R, '<h2>⚖ どの 勢力に つくか</h2><p class="note">えらんだ 道で 物語と エンディングが かわる。</p>', [['depot', '📦 デポと 同盟を むすぶ(旅団とは 対立)'], ['neutral', '🕊 どちらにも つかず、両方と 取引'], ['rust', '🏴 旅団と 手を むすぶ(デポとは 気まずく)']]);
+  R.br.side = a; const F = R.fac;
+  if (a === 'depot') { F.depot.ally = 1; F.depot.rel = rkCl(F.depot.rel + 40, -100, 100); F.rust.rel = rkCl(F.rust.rel - 20, -100, 100); }
+  if (a === 'rust') { F.rust.ally = 1; F.rust.rel = rkCl(F.rust.rel + 60, -100, 100); F.depot.rel = rkCl(F.depot.rel - 20, -100, 100); F.ark.rel = rkCl(F.ark.rel - 15, -100, 100); }
+  if (a === 'neutral') { F.depot.rel = rkCl(F.depot.rel + 10, -100, 100); F.rust.rel = rkCl(F.rust.rel + 15, -100, 100); R.pact = 7; }
+  rkLog(R, '勢力の 選択: ' + { depot: 'デポと 同盟', neutral: '中立', rust: '旅団と 同盟' }[a]); api.save(); }
+async function rkSiege(api, R) { if (R.o.siege || R.arc < 4 || !R.les.ai || rkBuilt(R) < 12) return;
+  const rust = R.br.side === 'rust'; await rkSay(R, rust ? [['kai', '旅団の 中で 争いが 起きた。「町を とれ」と いう 一派が こちらへ 向かって くる!']] : [['rin', '旅団の 大攻勢だ。見張り AI が 北と 東に 影を 見つけた!']], 'gate');
+  const ids = R.pop.filter(id => (R.ord[id] || 'auto') === 'auto'), A = rkAI(R, ids), dfn = (R.def || 0) + rkHas(R, 'tower') * 4 + rkHas(R, 'dock') * 5 + (R.les.watch ? 4 : 0) + (R.les.state ? 3 : 0) + Object.keys(A).length * 2 + (R.fac.ark.ally ? 6 : 0) + (R.fac.depot.ally && !R.fac.depot.fell ? 5 : 0) + (R.br.mole === 'double' ? 6 : 0), atk = 30;
+  const win = dfn >= atk; R.o.siege = win ? 'win' : 'hold'; if (!win) { R.res.food = Math.round(R.res.food * .7); R.res.metal = Math.round(R.res.metal * .7); } else R.fac.rust.pow = rkCl(R.fac.rust.pow - 20, 10, 100);
+  if (!R._auto) await waitAct(cvImg('side_bg', 'gate') + '<h2>🛡 大攻勢</h2><div class="dlg"><p>あなたの 再建 AI が ' + Object.keys(A).length + '人に 持ち場を わりふった。</p><p>守り ' + dfn + ' / 攻め ' + atk + '</p><p><b>' + (win ? '町を 守りきった!' : '物資は うばわれたが、だれも 欠けずに 朝を むかえた。') + '</b></p></div><button class="btn primary" data-act="n">つぎへ</button>');
+  rkLog(R, '大攻勢: ' + (win ? '守りきった' : 'しのいだ') + '(守り ' + dfn + ')'); api.save(); }
+async function rkEnding(api, C, R) { if (!R.br.ai) { await rkSay(R, [['noa', '町は 自分で 回りはじめた。最後に きめて ほしい。この 先、AI に どこまで まかせる?']], 'hub3');
+    R.br.ai = await rkAsk(R, '<h2>🤖 AI と 町の これから</h2>', [['council', '🏛 AI は 案を 出し、住人会議で きめる'], ['advice', '💬 AI は 助言だけ。きめるのは 人'], ['all', '⚙ 仕事も きまりも、ぜんぶ AI に まかせる']]); }
+  const k = R.br.ai === 'all' ? 'all' : R.br.side === 'rust' ? 'rust' : R.br.side === 'depot' ? 'depot' : R.br.ai === 'council' ? 'council' : 'fort'; R.end = k; api.d.log.push('再建モード エンディング「' + RK_END[k] + '」'); rkLog(R, 'エンディング「' + RK_END[k] + '」'); api.save();
+  await rkEndScr(R); }
+const RK_ENDT = { all: 'AI が 休まず 町を 回す。物は ゆたかに なったが、会議の 声は 小さく なった。カイは 言う。「便利だけど、ぼくらの 町かな?」', rust: '旅団と むすんだ 町は、荒野の 道を 安全に した。さび風の 旗の 横に、町の 旗が 立つ。', depot: 'デポと むすんだ 町は 物の 集まる 都に なった。市場には 毎朝 遠くの 荷車が ならぶ。', council: 'AI が 案を 出し、人が きめる。たき火を かこむ 会議は、今日も 少し にぎやかだ。', fort: '人の 手で きめ、AI に 助けて もらう。夜明けの 砦は、どの 勢力にも ゆずらない。' };
+async function rkEndScr(R) { if (R._auto || !R.end) return; const M = { exile: '町から 出した', double: '二重スパイに した', forgive: '話を 聞いて ゆるした' };
+  await waitAct(cvImg('side_bg', 'dawn') + '<h2>🌅 再建モード エンディング「' + esc(RK_END[R.end]) + '」</h2><div class="dlg"><p>' + esc(RK_ENDT[R.end]) + '</p><p style="font-size:14px">勢力: ' + esc({ depot: 'デポと 同盟', neutral: '中立', rust: '旅団と 同盟' }[R.br.side] || '-') + ' ・ 情報もれ: ' + esc(M[R.br.mole] || '-') + ' ・ AI: ' + esc({ council: '会議で きめる', advice: '助言だけ', all: 'ぜんぶ まかせる' }[R.br.ai] || '-') + '</p><p style="font-size:14px">' + R.day + '日め ・ 住人 ' + R.pop.length + '人 ・ 建物 ' + rkBuilt(R) + ' ・ 講座 ' + Object.keys(R.les).length + ' / 14</p></div><p class="note">ちがう 選択を すると、とちゅうの できごとと エンディングが かわる。町は この あとも 育てられる。</p><button class="btn primary" data-act="n">町へ</button>'); }
+/* ---- できごと(予測不能)---- */
+const RK_EV = [
+  { k: 'traveler', w: R => (rkCap(R) > R.pop.length && ['hal', 'nao'].some(x => !R.pop.includes(x) && !R.gone.includes(x)) ? 1.2 + (R.open ? 1 : 0) + (rkHas(R, 'radio') ? 1 : 0) : 0), run: async (api, R) => { const id = ['hal', 'nao'].find(x => !R.pop.includes(x) && !R.gone.includes(x)), P = RK_P[id];
+      const a = await rkAsk(R, '<h2>🚶 旅人</h2><div class="dlg" style="display:flex;gap:8px;align-items:center">' + rkFace(id, 52) + '<p>' + esc(P.n + '(' + P.role + ')が 町に 住みたいと 言って いる。') + '</p></div>', [['yes', '受け入れる'], ['no', 'ことわる']]); if (a === 'yes') rkJoin(R, id, 55); else { R.gone.push(id); rkLog(R, rkName(id) + ' を ことわった'); } } },
+  { k: 'pump', w: R => rkHas(R, 'well') ? .8 : 0, run: async (api, R) => { const a = await rkAsk(R, '<h2>🔧 浄水ポンプの 故障</h2><p>浄水槽の ポンプが 止まった。</p>', [['fix', '部品 3 で 直す'], ['robo', '整備ロボに 手で 直させる(ロボは 2日 建設 できない)'], ['wait', 'しばらく そのまま(水 −6)']]);
+      if (a === 'fix' && R.res.parts >= 3) R.res.parts -= 3; else if (a === 'robo') R.ord.robo = 'water'; else R.res.water = Math.max(0, R.res.water - 6); rkLog(R, 'ポンプの 故障 → ' + a); } },
+  { k: 'box', w: () => .8, run: async (api, R) => { const a = await rkAsk(R, '<h2>📦 廃墟の 箱</h2><p>廃墟で 古い 金属の 箱を 見つけた。かすかに 動く 音が する。</p>', [['open', 'あける'], ['leave', 'そのまま 置いて おく']]);
+      if (a === 'open') { if (rkRnd(R) < .65) { R.res.parts += 4; R.res.data += 2; rkLog(R, '箱の 中は 部品と 記録媒体だった'); } else { R.fac.rust.next = R.fac.rust.fell ? '' : 'raid'; rkLog(R, '箱は 旅団の 発信機だった! 場所を 知られた'); if (!R._auto) await cvTalk([['rin', '発信機…! 旅団に 場所が ばれた。明日は 見張りを ふやそう。']], 'night'); } } } },
+  { k: 'cold', w: R => !rkHas(R, 'clinic') || R.day > 10 ? .6 : 0, run: async (api, R) => { const a = await rkAsk(R, '<h2>🤧 かぜが はやって いる</h2><p>' + (rkHas(R, 'clinic') ? '診療所の おかげで 大事に ならない。' : '何人も せきを して いる。3日ほど 仕事が はかどらない。') + '</p>', [['mei', 'メイに 町を 見まわって もらう'], ['rest', 'みんな 1日 休む']]);
+      if (!rkHas(R, 'clinic')) R.sick = 3; if (a === 'mei' && R.pop.includes('mei')) R.ord.mei = 'care'; else rkHum(R).forEach(id => { rkNp(R, id).tired = Math.max(0, rkNp(R, id).tired - 30); }); rkLog(R, 'かぜが はやった'); } },
+  { k: 'quarrel', w: R => { const H = rkHum(R); for (let a = 0; a < H.length; a++) for (let b = a + 1; b < H.length; b++) if (rkRel(R, H[a], H[b]) < -25) return 2.5; return 0; }, run: async (api, R) => { const H = rkHum(R); let p = null; for (let a = 0; a < H.length; a++) for (let b = a + 1; b < H.length; b++) { const v = rkRel(R, H[a], H[b]); if (!p || v < p[2]) p = [H[a], H[b], v]; }
+      const [x, y] = p, a = await rkAsk(R, '<h2>💢 口論</h2><div class="dlg" style="display:flex;gap:8px;align-items:center">' + rkFace(x) + rkFace(y) + '<p>' + esc(rkName(x) + ' と ' + rkName(y) + ' が 言いあらそって いる。仕事の やり方が 合わない らしい。') + '</p></div>', [['both', '両方の 話を 聞く'], ['x', rkName(x) + ' の 味方を する'], ['y', rkName(y) + ' の 味方を する']]);
+      if (a === 'both') { rkRelAdd(R, x, y, 25); rkNp(R, x).mood += 3; rkNp(R, y).mood += 3; } else { const [w, l] = a === 'x' ? [x, y] : [y, x]; rkNp(R, w).loy = rkCl(rkNp(R, w).loy + 5, 0, 100); rkNp(R, l).loy = rkCl(rkNp(R, l).loy - 12, 0, 100); rkNp(R, l).mood = rkCl(rkNp(R, l).mood - 10, 0, 100); rkRelAdd(R, x, y, -10); }
+      rkLog(R, rkName(x) + ' と ' + rkName(y) + ' の 口論 → ' + (a === 'both' ? '話を 聞いた' : rkName(a === 'x' ? x : y) + ' の 味方')); } },
+  { k: 'idea', w: R => R.pop.length >= 5 ? 1 : 0, run: async (api, R) => { const H = rkHum(R).sort((a, b) => (RK_P[b].t.amb + RK_P[b].t.wk) - (RK_P[a].t.amb + RK_P[a].t.wk)), id = H[Math.floor(rkRnd(R) * Math.min(3, H.length))]; const P = RK_P[id], B = { build: 'tower', trade: 'market', research: 'lab', guard: 'tower', care: 'clinic', water: 'well', food: 'farm', scav: 'shop' }[P.like] || 'farm';
+      const a = await rkAsk(R, '<h2>💡 ' + esc(P.n) + ' の 提案(自分で 考えた こと)</h2><div class="dlg" style="display:flex;gap:8px;align-items:center">' + rkFace(id) + '<p>「' + esc(RK_B[B].n) + 'を 建てたい。材料は 2割 自分で 集めて くる。」</p></div>', [['yes', 'まかせる(' + RK_B[B].n + 'の 材料 2割引き の 札)'], ['no', '今は やめて おく']]);
+      if (a === 'yes') { R.disc = B; rkNp(R, id).mood += 8; rkNp(R, id).loy += 4; } else rkNp(R, id).mood -= 5; rkLog(R, P.n + ' の 提案(' + RK_B[B].n + ')→ ' + (a === 'yes' ? 'まかせた' : '見送り')); } },
+  { k: 'theft', w: R => !R.cs && rkHum(R).length >= 4 ? .9 : 0, run: async (api, R) => { R.cs = rkCaseNew(R, 'theft'); if (!R.cs) return; R.res.food = Math.max(0, R.res.food - 6); await rkAsk(R, '<h2>🔍 事件 ― 倉庫の 食料が へった</h2><p>夜の うちに 食料が 6 なくなった。「🔍 事件」で しらべよう。</p>', [['n', 'わかった']]); rkLog(R, '事件: 倉庫の 食料が へった'); } },
+  { k: 'envoy', w: () => .9, run: async (api, R) => { const ks = Object.keys(R.fac).filter(k => !R.fac[k].fell), k = rkPick(R, ks), f = R.fac[k];
+      if (k === 'rust' && f.rel < -20) { const a = await rkAsk(R, '<h2>🏴 旅団の 使者</h2><p>「食料 10 を よこせ。そうすれば 7日 手を 出さない。」</p>', [['pay', 'はらう(食料 −10・7日 襲撃なし)'], ['no', 'ことわる(関係 −10)']]); if (a === 'pay' && R.res.food >= 10) { R.res.food -= 10; R.pact = 7; } else f.rel = rkCl(f.rel - 10, -100, 100); rkLog(R, '旅団の 要求 → ' + a); return; }
+      if (f.rel >= 55 && !f.ally) { const a = await rkAsk(R, '<h2>' + RK_F[k].ic + ' ' + esc(RK_F[k].n) + 'の 使者</h2><p>「同盟を むすばないか。」</p><p class="note">同盟すると 襲撃の ときに 助けが 来る。対立する 勢力からは きらわれる。</p>', [['yes', '同盟する'], ['no', 'ことわる']]); if (a === 'yes') rkAlly(R, k); return; }
+      const a = await rkAsk(R, '<h2>' + RK_F[k].ic + ' ' + esc(RK_F[k].n) + 'の 使者</h2><p>「木材を 6 わけて ほしい。お礼は かならず する。」</p>', [['give', 'わける(木材 −6・関係 +12)'], ['no', 'ことわる(関係 −4)']]); if (a === 'give' && R.res.wood >= 6) { R.res.wood -= 6; f.rel = rkCl(f.rel + 12, -100, 100); } else f.rel = rkCl(f.rel - 4, -100, 100); } },
+  { k: 'radio', w: R => .7, run: async (api, R) => { const ks = Object.keys(R.fac).filter(k => !R.fac[k].fell), k = rkPick(R, ks);
+      if (R.les.cipher) { R.fac[k].seen = 1; R.intel[k] = R.day; await rkAsk(R, '<h2>📻 無線を 傍受</h2><p>あなたの decode() で 解読: ' + esc(RK_F[k].n) + ' の 次の 動きは「' + esc(rkIntent(R.fac[k].next)) + '」。</p>', [['n', 'わかった']]); }
+      else await rkAsk(R, '<h2>📻 なぞの 無線</h2><p>「NBSDI BU EBXO …」文字が ずれた 暗号だ。講座7 を 学べば 読める。</p>', [['n', 'わかった']]); } },
+  { k: 'swarm', w: R => R.day >= 12 ? .6 : 0, run: async (api, R) => { if (R.les.state) { rkLog(R, 'ドローンの 群れ → 見張りドローンが 森へ 誘導した'); await rkAsk(R, '<h2>🛸 ドローンの 群れ</h2><p>あなたの 見張りドローン(状態: ' + esc(R.drone) + ')が 群れを 森へ 誘導した。</p>', [['n', 'よし']]); return; }
+      const lost = Math.min(R.res.parts, 3); R.res.parts -= lost; await rkAsk(R, '<h2>🛸 ドローンの 群れ</h2><p>野良ドローンの 群れが 部品を 持って いった(部品 −' + lost + ')。講座10 の 見張りドローンが あれば ふせげる。</p>', [['n', 'くやしい']]); rkLog(R, 'ドローンの 群れに 部品を とられた'); } },
+  { k: 'expedition', w: R => Object.keys(RK_AREA).some(k => R.o['ar_' + k] && !R.areas.includes(k)) ? 2 : 0, run: async (api, R) => { const k = Object.keys(RK_AREA).find(k => R.o['ar_' + k] && !R.areas.includes(k)), H = rkHum(R).filter(id => rkNp(R, id).tired < 70);
+      const a = await rkAsk(R, '<h2>🗺 遠征 ― ' + esc(RK_AREA[k].n) + '</h2><p>' + esc(RK_AREA[k].e || '') + '。だれを 行かせる?(行った 人は つかれる)</p>', H.slice(0, 4).map(id => [id, rkName(id) + '(' + RK_P[id].role + ')']).concat([['later', 'あとで']]));
+      if (a === 'later') return; R.areas.push(k); R.area[k] = 100 + (R.tools.includes('map') ? 30 : 0); rkNp(R, a).tired = 90; rkNp(R, a).loy = rkCl(rkNp(R, a).loy + 6, 0, 100); rkLog(R, rkName(a) + ' が ' + RK_AREA[k].n + ' への 道を ひらいた'); } },
+  { k: 'refugee', w: R => R.o.refugee && !R.o.refDone ? 3 : 0, run: async (api, R) => { R.o.refDone = 1; const a = await rkAsk(R, '<h2>🏚 くずれた ' + esc(RK_F[R.o.refugee].n) + ' から 人が にげて きた</h2><p>住む 場所と 食べ物を もとめて いる。</p>', [['yes', '受け入れる(食料 −10・住人の 気分 +)'], ['no', '近くの 廃墟を 教える']]);
+      if (a === 'yes') { R.res.food = Math.max(0, R.res.food - 10); rkHum(R).forEach(id => { rkNp(R, id).mood += 5; }); R.res.wood += 6; R.res.metal += 4; rkLog(R, '避難して きた 人びとを 受け入れた(人手が ふえた)'); } else rkLog(R, '避難民に 廃墟を 教えた'); } },
+  { k: 'leakev', w: R => R.mole && R.pop.includes(R.mole) && R.br.mole !== 'double' && !R.br.mole ? 1.5 : 0, run: async (api, R) => { await rkAsk(R, '<h2>🕵 あやしい 動き</h2><p>倉庫の 数を 書いた メモが、ゲートの 外に 落ちて いた。だれかが 外に 知らせて いる。</p>', [['n', 'しらべる(🔍 事件・🕵 諜報)']]); if (!R.cs) R.cs = rkCaseNew(R, 'leak'); } }
+];
+function rkIntent(nx) { return !nx || nx === 'wait' ? 'ようすを 見る' : nx === 'raid' ? '町を 襲撃する' : nx === 'trade' ? '取引を もちかける' : nx === 'gift' ? '資料を おくる' : nx.startsWith('attack:') ? RK_F[nx.slice(7)].n + 'を おそう' : nx; }
+function rkAlly(R, k) { const f = R.fac[k]; f.ally = 1; f.rel = rkCl(f.rel + 10, -100, 100); for (const o in R.fac) if (o !== k) R.fac[o].rel = rkCl(R.fac[o].rel - (k === 'rust' || o === 'rust' ? 15 : 5), -100, 100); rkLog(R, RK_F[k].n + ' と 同盟'); }
+async function rkEvent(api, R) { const L = RK_EV.map(e => [e, e.w(R)]).filter(x => x[1] > 0), tot = L.reduce((a, x) => a + x[1], 0); if (!tot || rkRnd(R) > 0.6) return null; let r = rkRnd(R) * tot; for (const [e, w] of L) { r -= w; if (r <= 0) { await e.run(api, R); return e.k; } } return null; }
+/* ---- 画面 ---- */
+function rkResHTML(R, d) { return '<div style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:14px">' + Object.keys(RK_RES).map(k => '<span>' + RK_RES[k] + ' <b>' + Math.floor(R.res[k]) + '</b>' + (d && d[k] ? '<small style="color:' + (d[k] > 0 ? '#5bd28a' : '#ff8a8a') + '">' + (d[k] > 0 ? '+' : '') + d[k] + '</small>' : '') + '</span>').join('') + '</div>'; }
+function rkProgHTML(R) { const L = [], h = Math.max(1, rkHum(R).length);
+  const a = rkPy(R, 'fn', null, 'print(days_left(' + Math.floor(R.res.food) + ', ' + h + ', 1))'); if (a) L.push('days_left(): 食料は あと <b>' + esc(a[0]) + '日</b>');
+  const b = rkPy(R, 'cond', null, 'print(alert(' + R.nx.wind + ', ' + R.nx.rain + '))'); if (b) L.push('alert(): 明日は <b>' + esc(b[0]) + '</b>(風 ' + R.nx.wind + '・雨 ' + R.nx.rain + ')');
+  const c = rkPy(R, 'avg', null, 'print(predict([' + R.rain.map(Math.round).join(', ') + ']))'); if (c) L.push('predict(): 雨の 見こみ <b>' + esc(c[0]) + '</b>' + (rkSea(R) === 1 && +c[0] < 12 ? ' ⚠ 日照りに 注意' : ''));
+  const d = rkPy(R, 'sim', { food: Math.floor(R.res.food), people: h, farm: Math.max(0, Math.round(R.net + h)) }); if (d) L.push('シミュレーション: <b>' + esc(d[0]) + '</b>');
+  if (R.les.state) L.push('見張りドローン: <b>' + esc(R.drone) + '</b>'); if (R.les.ai) L.push('再建 AI: おまかせ ' + R.pop.filter(id => (R.ord[id] || 'auto') === 'auto').length + '人に わりふり中');
+  return L.length ? '<div class="dlg" style="font-size:13px"><b>📈 あなたの プログラム</b><br>' + L.join('<br>') + '</div>' : ''; }
+function rkHead(R) { const g = R.arc < RK_ARC.length ? RK_ARC[R.arc].g(R) : null;
+  return '<p class="note">第' + R.day + '日 ・ ' + RK_SEA[rkSea(R)] + ' ・ ' + RK_WXN[R.wx] + ' ・ 住人 ' + R.pop.length + '人 ・ 建物 ' + rkBuilt(R) + '</p>' + rkResHTML(R) +
+    (g ? '<div class="dlg" style="font-size:14px"><b>第' + (R.arc + 1) + '章「' + esc(RK_ARC[R.arc].t) + '」</b><br>' + g.map(([t, ok]) => (ok ? '✅ ' : '⬜ ') + esc(t)).join('<br>') + '</div>' : '<div class="dlg" style="font-size:14px">🌅 エンディング「' + esc(RK_END[R.end] || '') + '」― 町は つづく</div>') + rkProgHTML(R); }
+async function rkReport(R, rep) { if (R._auto) return;
+  const A = rep.act.map(([id, j, why]) => '<div style="display:flex;gap:6px;align-items:center;margin:2px 0">' + rkFace(id, 30) + '<span style="font-size:13px"><b>' + esc(rkName(id)) + '</b> ' + esc(why) + '</span></div>').join('');
+  const raid = rep.raid ? '<div class="dlg"><b>🏴 旅団の 襲撃</b><br>守り ' + rep.raid.dfn + ' / 攻め ' + rep.raid.atk + ' → ' + (rep.raid.win ? '追いかえした!' : 'うばわれた: ' + Object.keys(rep.raid.lost).map(k => RK_RES[k] + ' ' + rep.raid.lost[k]).join('・')) + '</div>' : '';
+  await waitAct('<h2>☀ 第' + R.day + '日 ' + RK_WXN[R.wx] + '</h2>' + raid + rkResHTML(R, rep.res) + '<details open><summary style="cursor:pointer">👥 住人の 1日(自分で 判断)</summary>' + A + '</details>' + (rep.news.length ? '<div class="dlg" style="font-size:14px"><b>📰 世界の うごき</b><br>' + rep.news.map(esc).join('<br>') + '</div>' : '') + (rep.warn.length ? '<div class="dlg" style="font-size:14px;color:#ffb3b3">' + rep.warn.map(esc).join('<br>') + '</div>' : '') + '<button class="btn primary" data-act="n">つぎへ</button>'); }
+async function rkAdvance(api, C, R) { const rep = rkDay(R); api.save(); await rkReport(R, rep);
+  if (R.day >= R.council) { R.council = R.day + 5; const c = rkCouncilNew(R); if (c) await rkCouncilScr(api, R, c); }
+  await rkSideChoice(api, R); await rkSiege(api, R); const ev = await rkEvent(api, R); try { actLog('civ', 'rk'); } catch (e) { } await rkArc(api, C, R); api.save(); return ev; }
+async function rkCouncilScr(api, R, c) { const V = rkVote(R, c.k), hall = rkHas(R, 'hall');
+  const a = await rkAsk(R, '<h2>🏛 住人会議</h2><div class="dlg" style="display:flex;gap:8px;align-items:center">' + rkFace(c.by) + '<p>' + esc(rkName(c.by)) + ' の 提案:「' + esc(RK_PROP[c.k].t) + '」</p></div><div style="font-size:13px">' + V.map(([id, s]) => esc(rkName(id)) + ': ' + (hall ? (s > 0 ? '👍 賛成' : '👎 反対') : (s > 0 ? '…うなずいて いる' : '…むずかしい 顔'))).join('<br>') + '</div><p class="note">' + (hall ? '集会所が あるので 票が はっきり 見える。' : '集会所が あると 票が はっきり 見える。') + '多数に したがうと 気分 +、反対した 人の 忠誠は 下がる。</p>', [['yes', '採用する'], ['no', '見送る']]);
+  const r = rkCouncilDo(R, c, a === 'yes'); api.save(); return r; }
+async function rkPeople(api, R) { for (;;) { const H = R.pop;
+    const a = await waitAct('<h2>👥 住人</h2><p class="note">命令(おまかせ / 仕事)を きめられる。気分と 忠誠が 低いと、命令を ことわって 自分で 判断する。</p>' + H.map(id => { const N = rkNp(R, id), P = RK_P[id], o = R.ord[id] || 'auto';
+      return '<div class="dlg" style="font-size:13px"><div style="display:flex;gap:8px;align-items:center">' + rkFace(id, 44) + '<div><b>' + esc(P.n) + '</b>(' + esc(P.role) + ')<br>' + (P.bot ? '' : '気分 ' + N.mood + ' ・ 忠誠 ' + N.loy + ' ・ つかれ ' + N.tired + '<br>') + 'きのう: ' + esc(N.job ? RK_JOB[N.job].join('') : '-') + '</div></div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">' + ['auto'].concat(Object.keys(RK_JOB)).filter(j => j === 'auto' || rkJobOk(R, id, j) || j === 'build').map(j => '<button class="btn" data-act="o:' + id + ':' + j + '" style="flex:none;min-height:36px;padding:2px 8px;' + (o === j ? 'outline:2px solid #ffd166' : '') + '">' + (j === 'auto' ? '🤖 おまかせ' : RK_JOB[j][0] + RK_JOB[j][1]) + '</button>').join('') + '</div></div>'; }).join('') + '<button class="btn" data-act="rel">💞 関係を 見る</button><button class="btn primary" data-act="back">もどる</button>');
+    if (a === 'back') return; if (a === 'rel') { await rkRelScr(R); continue; } const [, id, j] = a.split(':'); if (j === 'auto') delete R.ord[id]; else R.ord[id] = j; api.save(); } }
+async function rkRelScr(R) { const H = rkHum(R), P = []; for (let a = 0; a < H.length; a++) for (let b = a + 1; b < H.length; b++) P.push([H[a], H[b], rkRel(R, H[a], H[b])]); P.sort((x, y) => y[2] - x[2]);
+  const grp = id => { const t = RK_P[id].t; return t.cau >= 3 ? '🛡 守り派' : t.amb + t.soc >= 4 ? '🧺 交易派' : t.kind >= 3 ? '🤝 人情派' : '⚖ 中道'; };
+  await waitAct('<h2>💞 住人の 関係</h2><div class="dlg" style="font-size:13px"><b>町の 中の グループ</b><br>' + H.map(id => esc(rkName(id)) + ': ' + grp(id)).join('<br>') + '</div><div style="font-size:13px">' + P.map(([a, b, v]) => esc(rkName(a) + ' ― ' + rkName(b)) + ' ' + (v >= 60 ? '💖 親友' : v >= 25 ? '😊 なかよし' : v > -25 ? '😐 ふつう' : '💢 対立') + '(' + v + ')').join('<br>') + '</div><button class="btn primary" data-act="n">もどる</button>'); }
+async function rkBuild(api, R) { let sel = null; for (;;) {
+    const cell = (p, i) => '<button data-act="p' + i + '" style="aspect-ratio:1;border-radius:8px;border:2px solid ' + (sel === i ? '#ffd166' : '#6a7bd8') + ';background:' + (p.lock ? '#3a3040' : p.b ? (p.left > 0 ? '#5a4a20' : '#1d3a2a') : '#1d2a55') + ';color:#fff;font-size:22px;min-height:52px">' + (p.lock ? '🪨' : p.b ? RK_B[p.b].ic + (p.left > 0 ? '<small style="display:block;font-size:10px">工事 ' + Math.ceil(p.left) + '</small>' : '') : '') + '</button>';
+    let side = '';
+    if (sel !== null) { const p = R.plots[sel];
+      if (p.lock) side = '<p>がれきの 土地。ひらくには 木材 6・鉄 2。</p><button class="btn" data-act="clear">🪨 がれきを どける</button>';
+      else if (p.b) side = '<p>' + RK_B[p.b].ic + ' <b>' + esc(RK_B[p.b].n) + '</b> ― ' + esc(RK_B[p.b].e) + (p.left > 0 ? '(工事中: のこり ' + Math.ceil(p.left) + '。🔨 建設の 住人が すすめる)' : '') + '</p><button class="btn" data-act="tear">こわして 更地に する(材料は もどらない)</button>';
+      else side = '<p class="note">建てる ものを えらぶ(🔨 建設の 住人が 工事を すすめる)。</p><div class="list">' + Object.keys(RK_B).map(k => { const B = RK_B[k], c = rkCost(R, k), ok = (!B.tech || R.tech.includes(B.tech)) && Object.keys(c).every(x => R.res[x] >= c[x]);
+        return '<button class="btn" data-act="b:' + k + '"' + (ok ? '' : ' disabled') + ' style="text-align:left">' + B.ic + ' ' + esc(B.n) + ' <small>' + Object.keys(c).map(x => RK_RES[x].split(' ')[0] + c[x]).join(' ') + (B.tech && !R.tech.includes(B.tech) ? ' 🔒講座' : '') + (R.disc === k ? ' 🏷2割引' : '') + '<br>' + esc(B.e) + '</small></button>'; }).join('') + '</div>'; }
+    const a = await waitAct('<h2>🏗 建築 ― 町の 地図</h2>' + rkResHTML(R) + '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:6px 0">' + R.plots.map(cell).join('') + '</div>' + side + '<button class="btn primary" data-act="back">もどる</button>');
+    if (a === 'back') return; if (a[0] === 'p') { sel = +a.slice(1); continue; }
+    const p = R.plots[sel];
+    if (a === 'clear' && R.res.wood >= 6 && R.res.metal >= 2) { R.res.wood -= 6; R.res.metal -= 2; p.lock = 0; rkLog(R, '土地を ひらいた'); }
+    if (a === 'tear') { p.b = ''; p.left = 0; }
+    if (a.startsWith('b:')) { const k = a.slice(2), c = rkCost(R, k); if (Object.keys(c).every(x => R.res[x] >= c[x])) { for (const x in c) R.res[x] -= c[x]; p.b = k; p.left = RK_B[k].lab; if (R.disc === k) R.disc = ''; rkLog(R, RK_B[k].n + ' の 工事を はじめた'); } }
+    api.save(); } }
+function rkCost(R, k) { const c = Object.assign({}, RK_B[k].c); if (R.disc === k) for (const x in c) c[x] = Math.ceil(c[x] * .8); return c; }
+async function rkCraft(api, R) { for (;;) { const has = rkHas(R, 'shop');
+    const a = await waitAct('<h2>🔧 工房 ― クラフト</h2>' + rkResHTML(R) + (has ? '' : '<p class="note">工房(講座2 の あとで 建てられる)が いる。</p>') + '<div class="list">' + Object.keys(RK_CR).map(k => { const T = RK_CR[k], got = R.tools.includes(k), ok = has && !got && Object.keys(T.c).every(x => R.res[x] >= T.c[x]);
+      return '<button class="btn" data-act="c:' + k + '"' + (ok ? '' : ' disabled') + ' style="text-align:left">' + (got ? '✅ ' : '') + esc(T.n) + ' <small>' + Object.keys(T.c).map(x => RK_RES[x].split(' ')[0] + T.c[x]).join(' ') + '<br>' + esc(T.e) + '</small></button>'; }).join('') + '<button class="btn" data-act="conv"' + (has && R.res.data >= 6 && R.res.power >= 4 ? '' : ' disabled') + ' style="text-align:left">♻ 再生炉: 💾6 ⚡4 → 🔩2 ⚙3<br><small>何度でも 使える</small></button><button class="btn primary" data-act="back">もどる</button></div>');
+    if (a === 'back') return; if (a === 'conv') { if (rkHas(R, 'shop') && R.res.data >= 6 && R.res.power >= 4) { R.res.data -= 6; R.res.power -= 4; R.res.parts += 2; R.res.metal += 3; rkLog(R, 'データと 電力で 部品・鉄を 作った'); api.save(); } continue; } const k = a.slice(2), T = RK_CR[k]; if (Object.keys(T.c).every(x => R.res[x] >= T.c[x])) { for (const x in T.c) R.res[x] -= T.c[x]; R.tools.push(k); rkLog(R, T.n + ' を 作った'); api.save(); } } }
+async function rkDiplo(api, R) { for (;;) { const O = R.offer && R.offer.until >= R.day && !R.fac[R.offer.f].fell ? R.offer : null;
+    let off = ''; if (O) { const g = rkWorth(R, O.give), t = rkWorth(R, O.get); off = '<div class="dlg" style="font-size:14px"><b>' + RK_F[O.f].ic + ' ' + esc(RK_F[O.f].n) + ' からの 取引</b><br>わたす: ' + Object.keys(O.give).map(k => RK_RES[k] + ' ' + O.give[k]).join('・') + ' / もらう: ' + Object.keys(O.get).map(k => RK_RES[k] + ' ' + O.get[k]).join('・') + (R.les.deal ? '<br>あなたの worth(): わたす ' + g.v + ' / もらう ' + t.v + ' → <b>' + (t.v >= g.v ? 'とく' : 'そん') + '</b>' : '<br><small>講座11 を 学ぶと 損得が 計算される</small>') + '</div><button class="btn" data-act="acc">取引する</button><button class="btn" data-act="rej">ことわる</button>'; }
+    const a = await waitAct('<h2>🌐 外交・勢力</h2>' + Object.keys(RK_F).map(k => { const f = R.fac[k], kn = f.seen || (R.intel[k] && R.day - R.intel[k] <= 1);
+      return '<div class="dlg" style="font-size:13px"><b>' + RK_F[k].ic + ' ' + esc(RK_F[k].n) + '</b>' + (f.fell ? ' (くずれた)' : '') + (f.ally ? ' 🤝同盟' : '') + '<br>' + esc(RK_F[k].d) + '<br>関係 ' + f.rel + ' ・ 力 ' + (kn ? f.pow : '?') + ' ・ 次の 動き: ' + (kn ? '<b>' + esc(rkIntent(f.next)) + '</b>' : '?(偵察・傍受で わかる)') + '</div>'; }).join('') + off +
+      '<p class="note">1日 1回: 外交の 行動(' + (R.dip === R.day ? 'きょうは もう した' : 'まだ できる') + ')</p><div class="list">' + Object.keys(RK_F).filter(k => !R.fac[k].fell).map(k => '<button class="btn" data-act="g:' + k + '"' + (R.dip === R.day || R.res.food < 10 ? ' disabled' : '') + '>🎁 ' + esc(RK_F[k].n) + 'に 食料 10 を おくる</button>' + (k === 'ark' ? '<button class="btn" data-act="dt"' + (R.dip === R.day || R.res.data < 10 ? ' disabled' : '') + '>💾 アークに データ 10 を わたす(関係 +12・部品 +2)</button>' : '') + (R.fac[k].rel >= 60 && !R.fac[k].ally ? '<button class="btn" data-act="al:' + k + '"' + (R.dip === R.day ? ' disabled' : '') + '>🤝 ' + esc(RK_F[k].n) + 'と 同盟</button>' : '')).join('') + '<button class="btn primary" data-act="back">もどる</button></div>');
+    if (a === 'back') return; if (a === 'acc' && O) { if (Object.keys(O.give).every(k => R.res[k] >= O.give[k])) { for (const k in O.give) R.res[k] -= O.give[k]; for (const k in O.get) R.res[k] += O.get[k]; R.fac[O.f].rel = rkCl(R.fac[O.f].rel + 3, -100, 100); rkLog(R, RK_F[O.f].n + ' と 取引'); } R.offer = null; }
+    if (a === 'rej') R.offer = null;
+    if (a.startsWith('g:')) { const k = a.slice(2); R.res.food -= 10; R.fac[k].rel = rkCl(R.fac[k].rel + 8, -100, 100); R.dip = R.day; rkLog(R, RK_F[k].n + ' に 食料を おくった'); }
+    if (a.startsWith('al:')) { rkAlly(R, a.slice(3)); R.dip = R.day; }
+    if (a === 'dt' && R.res.data >= 10) { R.res.data -= 10; R.res.parts += 2; R.fac.ark.rel = rkCl(R.fac.ark.rel + 12, -100, 100); R.dip = R.day; rkLog(R, 'アークに データを わたした'); }
+    api.save(); } }
+async function rkSpy(api, R) { for (;;) { const scouts = rkHum(R).filter(id => rkNp(R, id).tired < 80), cr = rkHas(R, 'cipher') || R.les.cipher;
+    const sus = Object.keys(R.sus).filter(id => R.pop.includes(id)).sort((a, b) => R.sus[b] - R.sus[a]);
+    const a = await waitAct('<h2>🕵 諜報</h2><p class="note">偵察で 勢力の 次の 動きと 力が わかる(見つかると 関係が 下がる)。暗号(講座7)で 傍受・ニセ情報。見張り AI(講座13)で 町の 中の あやしい 動きが 記録される。</p>' +
+      '<div class="dlg" style="font-size:13px"><b>🗼 町の 中の 記録(防諜)</b><br>' + (R.les.watch ? (sus.length ? sus.map(id => esc(rkName(id)) + ' ' + '▮'.repeat(Math.min(10, Math.round(R.sus[id] / 10)))).join('<br>') : 'あやしい 記録は まだ ない') : '見張り AI(講座13)が あると 夜の 出入りが 記録される') + (R.leak ? '<br>情報もれの 回数: ' + R.leak : '') + '</div><div class="list">' +
+      Object.keys(RK_F).filter(k => !R.fac[k].fell).map(k => '<button class="btn" data-act="sc:' + k + '"' + (R.spyDay === R.day || !scouts.length ? ' disabled' : '') + '>🔭 ' + esc(RK_F[k].n) + 'を 偵察(' + esc(scouts[0] ? rkName(scouts.sort((x, y) => RK_P[y].t.cau - RK_P[x].t.cau)[0]) : '-') + ')</button>').join('') +
+      '<button class="btn" data-act="tap"' + (!R.les.cipher || R.spyDay === R.day ? ' disabled' : '') + '>📻 無線を 傍受して 解読' + (R.les.cipher ? '' : ' 🔒講座7') + '</button><button class="btn" data-act="fake"' + (!cr || !R.les.cipher || R.spyDay === R.day ? ' disabled' : '') + '>🗝 旅団に ニセ情報を 流す(5日 襲撃 −)' + '</button>' + (R.br.mole === 'double' && R.mole && R.pop.includes(R.mole) ? '<button class="btn" data-act="dbl"' + (R.spyDay === R.day ? ' disabled' : '') + '>🎭 二重スパイ ' + esc(rkName(R.mole)) + ' に うその 地図を 運ばせる</button>' : '') + '<button class="btn primary" data-act="back">もどる</button></div>');
+    if (a === 'back') return; R.spyDay = R.day;
+    if (a.startsWith('sc:')) { const k = a.slice(3), who = scouts.sort((x, y) => RK_P[y].t.cau - RK_P[x].t.cau)[0], safe = R.tools.includes('radioset') || rkHas(R, 'dock'); rkNp(R, who).tired += 25; R.fac[k].seen = 1; R.intel[k] = R.day;
+      const caught = !safe && rkRnd(R) < .25; if (caught) R.fac[k].rel = rkCl(R.fac[k].rel - 10, -100, 100);
+      await waitAct('<h2>🔭 偵察の 結果</h2><div class="dlg"><p>' + esc(RK_F[k].n) + ': 力 ' + R.fac[k].pow + ' ・ 次の 動き「' + esc(rkIntent(R.fac[k].next)) + '」</p>' + (caught ? '<p style="color:#ff8a8a">' + esc(rkName(who)) + ' が 見つかって しまった(関係 −10)</p>' : '') + '</div><button class="btn primary" data-act="n">もどる</button>'); rkLog(R, rkName(who) + ' が ' + RK_F[k].n + ' を 偵察'); }
+    if (a === 'tap') { const ks = Object.keys(R.fac).filter(k => !R.fac[k].fell); ks.forEach(k => { R.fac[k].seen = 1; R.intel[k] = R.day; });
+      const enc = 'NBSDI BU EBXO'; const dec = rkPy(R, 'cipher', null, 'print(decode("' + enc + '", 1))');
+      await waitAct('<h2>📻 傍受</h2><div class="dlg" style="font-size:14px"><p>受信: ' + enc + ' → あなたの decode(): <b>' + esc((dec || [''])[0]) + '</b></p>' + ks.map(k => esc(RK_F[k].n) + ': ' + esc(rkIntent(R.fac[k].next))).join('<br>') + '</div><button class="btn primary" data-act="n">もどる</button>'); }
+    if (a === 'fake') { if (R.mole && R.pop.includes(R.mole) && R.br.mole !== 'double') { R.fac.rust.rel = rkCl(R.fac.rust.rel - 10, -100, 100); await waitAct('<h2>🗝 ニセ情報</h2><p>…見ぬかれた。町の 中から 本当の 情報が もれて いる らしい。</p><button class="btn primary" data-act="n">もどる</button>'); rkLog(R, 'ニセ情報が 見ぬかれた'); }
+      else { R.fake = 5; await waitAct('<h2>🗝 ニセ情報</h2><p>「町には ドローン部隊が いる」― 旅団は 信じた ようだ(5日 襲撃が へる)。</p><button class="btn primary" data-act="n">もどる</button>'); rkLog(R, 'ニセ情報を 流した'); } }
+    if (a === 'dbl') { R.fac.rust.pow = rkCl(R.fac.rust.pow - 8, R.end ? 0 : 20, 100); R.fake = 6; await waitAct('<h2>🎭 二重スパイ</h2><p>' + esc(rkName(R.mole)) + ' が うその 地図を わたした。旅団は 見当ちがいの 場所を さがして いる(旅団の 力 −8)。</p><button class="btn primary" data-act="n">もどる</button>'); rkLog(R, '二重スパイで 旅団を まどわせた'); }
+    api.save(); } }
+async function rkCase(api, R) { const K = R.cs; if (!K) { await waitAct('<h2>🔍 事件ファイル</h2><p>いまは 事件は ない。(解決 ' + R.csN + '件)</p><button class="btn primary" data-act="n">もどる</button>'); return; }
+  const leak = K.kind === 'leak', nm = id => id === 'stranger' ? '外の だれか' : rkName(id), plc = leak ? 'RADIO' : 'STORE', th = rkHH(K.t0);
+  for (;;) {
+    const raw = K.logs.map(l => rkHH(l[0]) + ' ' + l[1] + ' ' + l[2]);
+    const filt = R.les.str ? raw.filter(l => { const p = l.split(' '); return p[2] === plc && p[0] >= th; }) : null;
+    const ali = (R.les.sort ? K.ali.slice().sort((a, b) => a[2] - b[2]) : K.ali).map(([id, sp, t]) => { const lie = K.logs.some(l => l[1] === id.toUpperCase() && l[2] === plc && l[0] >= K.t0) && sp !== plc; return rkHH(t) + ' ' + nm(id) + '「' + sp + ' に いた」' + (R.les.sort && lie ? ' ⚠ 記録と 合わない' : ''); });
+    const a = await waitAct('<h2>🔍 ' + (leak ? '情報もれ 事件' : '倉庫の 食料 事件') + '</h2><p class="note">記録の 形: 時刻 人 場所(' + plc + ' = ' + (leak ? '無線室' : '倉庫') + ')。' + (leak ? '23:00 より あと' : '02:00 より あと') + 'が あやしい。</p>' + rbOut({ out: raw, err: null }) +
+      (filt ? '<div class="dlg" style="font-size:13px"><b>あなたの しぼりこみ(講座5)</b><br>' + filt.map(esc).join('<br>') + '</div>' : '<p class="note">講座5 を 学ぶと しぼりこみが 出る。</p>') +
+      '<div class="dlg" style="font-size:13px"><b>証言' + (R.les.sort ? '(講座6: 時間順・つじつま チェック)' : '') + '</b><br>' + ali.map(esc).join('<br>') + '</div>' + (K.seen ? '<div class="dlg" style="font-size:13px"><b>🧾 動機の 手がかり</b><br>' + esc(K.mclue) + '</div>' : '') +
+      '<div class="list"><button class="btn" data-act="look">' + (K.seen ? '' : '🔎 現場を しらべる(動機の 手がかり)') + (K.seen ? '🔎 もう しらべた' : '') + '</button>' + K.sus.map(id => '<button class="btn" data-act="w:' + id + '">👉 ' + esc(nm(id)) + ' が はんにん</button>').join('') + '<button class="btn primary" data-act="back">もどる</button></div>');
+    if (a === 'back') return; if (a === 'look') { K.seen = 1; api.save(); continue; }
+    const who = a.slice(2); if (who !== K.cul) { K.tries++; if (who !== 'stranger') { rkNp(R, who).loy = rkCl(rkNp(R, who).loy - 12, 0, 100); rkNp(R, who).mood = rkCl(rkNp(R, who).mood - 10, 0, 100); } await cvTalk([[RK_P[who] && RK_P[who].ch || '', (RK_P[who] ? '「わたしじゃ ない!」' : '…') + ' ― ' + nm(who) + ' は ちがった。うたがわれた 人は 気分を 悪く した。']]); api.save(); continue; }
+    const mo = await waitAct('<h2>🔍 ' + esc(nm(who)) + ' が はんにん。動機は?</h2>' + (K.seen ? '' : '<p class="note">現場を しらべると 手がかりが ある。</p>') + '<div class="list">' + RK_MOT[leak ? 'leak' : 'theft'].map(([k, t]) => '<button class="btn" data-act="' + k + '">' + esc(t) + '</button>').join('') + '</div>');
+    if (mo !== K.mot) { K.tries++; await cvTalk([['', 'その 理由では 話が 合わない。手がかりを 見なおそう。']]); continue; }
+    await rkSolve(api, R, K); return; } }
+async function rkSolve(api, R, K) { const who = K.cul, leak = K.kind === 'leak', bad = ['sell', 'money', 'family', 'old'].includes(K.mot); R.cs = null; R.csN++;
+  rkHum(R).forEach(id => { if (id !== who) rkNp(R, id).mood = rkCl(rkNp(R, id).mood + 4, 0, 100); });
+  if (who === 'stranger') { rkLog(R, '事件 解決: 外の だれか(旅団の まわし者)だった'); if (leak) { R.br.mole = 'exile'; R.mole = ''; } await rkSay(R, [['rin', '外の まわし者だった。ゲートの 見はりを 強く しよう。']], 'gate'); api.save(); return; }
+  if (!bad) { rkNp(R, who).loy = rkCl(rkNp(R, who).loy + 5, 0, 100); rkLog(R, '事件 解決: ' + rkName(who) + '(' + (K.mot === 'share' ? 'だれかに わけて いた' : 'おなかが すいて いた') + ')'); await rkSay(R, [[RK_P[who].ch || '', '「' + (K.mot === 'share' ? 'のら犬の 親子に わけて いたんだ。だまって いて ごめん。' : '見張りの あと、おなかが すいて…。ごめんなさい。') + '」'], ['noa', '話して くれれば 配給を 考える。次からは 相談しよう。']], 'store'); api.save(); return; }
+  const a = await rkAsk(R, '<h2>⚖ ' + esc(rkName(who)) + ' を どう する?</h2><div class="dlg" style="display:flex;gap:8px;align-items:center">' + rkFace(who, 52) + '<p>' + esc(K.mclue) + '</p></div>' + (leak ? '<p class="note">えらんだ 道で 物語と エンディングが かわる。</p>' : ''), leak ? [['forgive', '話を 聞いて ゆるす(もう一度 信じる)'], ['double', '二重スパイに して 旅団を だます'], ['exile', '町から 出て いって もらう']] : [['forgive', '話を 聞いて ゆるす'], ['work', '罰として 仕事を ふやす'], ['exile', '町から 出て いって もらう']]);
+  if (leak) R.br.mole = a;
+  if (a === 'forgive') { rkNp(R, who).loy = 70; rkNp(R, who).mood = rkCl(rkNp(R, who).mood + 10, 0, 100); if (leak) R.mole = ''; if (leak && K.mot === 'family') { R.fac.rust.rel = rkCl(R.fac.rust.rel - 10, -100, 100); rkLog(R, rkName(who) + ' の 家族を 取りもどす ため、旅団と 交渉を はじめた'); } }
+  if (a === 'double') { rkNp(R, who).loy = 60; }
+  if (a === 'work') { rkNp(R, who).loy = rkCl(rkNp(R, who).loy - 8, 0, 100); R.ord[who] = 'build'; }
+  if (a === 'exile') { if (leak) R.mole = ''; rkLeave(R, who, '事件の あと 町を 出た'); }
+  rkLog(R, '事件 解決: ' + rkName(who) + ' → ' + { forgive: 'ゆるした', double: '二重スパイに', work: '仕事を ふやした', exile: '町から 出した' }[a]);
+  if (leak) await rkSay(R, [['noa', { forgive: '信じる ことを えらんだ。町の 空気は すこし やわらかく なった。', double: 'これからは こちらが 旅団を だます 番。「🕵 諜報」から 指示できる。', exile: '町を 出て いった。のこった みんなで、すきまを うめよう。' }[a]]], 'night');
+  api.save(); }
+async function rkWorld(R) { await waitAct('<h2>🗺 世界</h2><div class="dlg" style="font-size:14px"><b>季節</b>: ' + RK_SEA[rkSea(R)] + '(7日ごとに かわる)・明日: ' + (R.les.cond ? RK_WXN[R.nx.wx] : '?(観測所の 講座3)') + '</div><div class="dlg" style="font-size:14px"><b>土地</b><br>' + Object.keys(RK_AREA).map(k => esc(RK_AREA[k].n) + ': ' + (R.areas.includes(k) ? 'のこり ' + Math.round(R.area[k] || 0) + '%' : R.o['ar_' + k] ? '道が 見つかった(遠征 待ち)' : '第' + RK_AREA[k].day + '日ごろ')).join('<br>') + '</div><div class="dlg" style="font-size:14px"><b>勢力の 力</b><br>' + Object.keys(RK_F).map(k => esc(RK_F[k].n) + ' ' + (R.fac[k].fell ? 'くずれた' : '▮'.repeat(Math.round(R.fac[k].pow / 10)))).join('<br>') + '</div><button class="btn primary" data-act="n">もどる</button>'); }
+async function rkLessons(api, R) { const D = await rkLoad(); if (!D) { await waitAct('<h2>📘 講座</h2><p>講座の データを 読みこめなかった。</p><button class="btn primary" data-act="n">もどる</button>'); return; }
+  for (;;) { const L = D.L, nx = L.findIndex(x => !R.les[x.id]);
+    const a = await waitAct('<h2>📘 講座 ― 自分で AI を 組めるまで</h2><p class="note">ていねいな 解説 → 再建の 仕事に なる 問題。作った プログラムは 町で そのまま 動く。</p><div class="list">' + L.map((x, i) => { const done = !!R.les[x.id], open = done || i === nx;
+      return '<button class="btn" data-act="l' + i + '"' + (open ? '' : ' disabled') + ' style="text-align:left">' + (done ? '✅ ' : open ? '▶ ' : '🔒 ') + (i + 1) + '. ' + esc(x.t) + (R.lesS[x.id] ? ' ★' : '') + (x.solo ? ' 〔自力〕' : '') + '<br><small>' + esc(x.job) + '</small></button>'; }).join('') + '<button class="btn primary" data-act="back">もどる</button></div>');
+    if (a === 'back') return; await rkLesson(api, R, L[+a.slice(1)]); } }
+function rkM(x) { const m = x.m; return { id: 'rk_' + x.id, t: x.t, bg: x.bg, who: x.who, task: m.task, show: m.show, tpl: m.tpl, opt: m.opt, ans: m.ans, hint: m.hint, done: m.done, cond: m.cond.map(([t, c]) => [t, c === 'out' ? (code, r) => rbSame(r.out, m.show) : (code => new RegExp(c.slice(3), 'm').test(code))]) }; }
+async function rkLesson(api, R, x) { const P = x.pages, done = !!R.les[x.id];
+  for (let i = 0; i < P.length;) { const g = P[i];
+    const a = await waitAct(cvImg('side_bg', x.bg, 'width:100%;max-height:120px;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px') + '<h2>📘 ' + esc(x.t) + ' ' + (i + 1) + ' / ' + P.length + '</h2>' + (i === 0 ? '<div class="dlg" style="font-size:13px"><b>再建の 仕事:</b> ' + esc(x.job) + '<br><b>つながり:</b> ' + esc(x.tie) + '</div>' : '') + '<h3 style="margin:6px 0">' + esc(g.h) + '</h3><p style="white-space:pre-wrap">' + esc(g.p) + '</p><pre style="padding:8px;border-radius:8px;background:#0b1020;color:#cfe3ff;font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre;overflow-x:auto">' + esc(g.code) + '</pre><p class="note" style="margin:2px 0">▶ 実行すると:</p>' + rbOut({ out: g.out, err: null }) +
+      '<div class="list">' + (i ? '<button class="btn" data-act="prev">◀ まえへ</button>' : '') + '<button class="btn primary" data-act="next">' + (i === P.length - 1 ? '問題へ ▶' : 'つぎへ ▶') + '</button>' + (done ? '<button class="btn" data-act="skip">問題へ とぶ</button>' : '') + '<button class="btn" data-act="back">講座の 一覧へ</button></div>');
+    if (a === 'back') return; if (a === 'prev') { i--; continue; } if (a === 'skip') break; i++; }
+  const tmp = { stars: {}, fac: [], les: {} }, ok = await cvMission(api, tmp, rkM(x), true); if (!ok) return;
+  const first = !R.les[x.id]; R.les[x.id] = 1; if (tmp.stars['rk_' + x.id]) R.lesS[x.id] = 1; if (!R.tech.includes(x.tech)) R.tech.push(x.tech);
+  if (first) { rkLog(R, '講座「' + x.t + '」 → ' + x.job); api.save(); await waitAct(cvImg('side_bg', x.bg) + '<h2>🔗 再建に つながった</h2><div class="dlg"><p><b>' + esc(x.job) + '</b></p><p>' + esc(x.tie) + '</p></div><pre style="padding:8px;border-radius:8px;background:#0b1020;color:#9fe8b0;font:12px/1.5 ui-monospace,monospace;white-space:pre;overflow-x:auto">' + esc(x.m.code) + '</pre><button class="btn primary" data-act="n">町へ</button>'); }
+  api.save(); await rkSideChoice(api, R); }
+async function rkMain(api, C) { const R = rkInit(C); await rkLoad(); api.save(); await rkArc(api, C, R);
+  for (;;) { const nCase = R.cs ? ' ❗' : '', off = R.offer && R.offer.until >= R.day ? ' ❗' : '';
+    const a = await waitAct(cvImg('side_bg', R.end ? 'dawn' : cvHubBg(C), 'width:100%;max-height:150px;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px') + '<h2>🏗 再建モード ― 夜明けの 町</h2>' + rkHead(R) + '<div class="list"><button class="btn primary" data-act="day">☀ 1日 すすめる</button><button class="btn" data-act="ppl">👥 住人(命令・関係)</button><button class="btn" data-act="bld">🏗 建築(町の 地図)</button><button class="btn" data-act="les">📘 講座(' + Object.keys(R.les).length + ' / 14)</button><button class="btn" data-act="cr">🔧 工房(クラフト)</button><button class="btn" data-act="dip">🌐 外交・勢力' + off + '</button><button class="btn" data-act="spy">🕵 諜報</button><button class="btn" data-act="case">🔍 事件' + nCase + '</button><button class="btn" data-act="world">🗺 世界</button><button class="btn" data-act="hist">📜 町の 年代記</button>' + (R.end ? '<button class="btn" data-act="end">🌅 エンディング</button>' : '') + '<button class="btn primary" data-act="back">基地へ もどる</button></div>');
+    if (a === 'back') return; if (a === 'day') await rkAdvance(api, C, R); else if (a === 'ppl') await rkPeople(api, R); else if (a === 'bld') await rkBuild(api, R); else if (a === 'les') { await rkLessons(api, R); await rkArc(api, C, R); }
+    else if (a === 'cr') await rkCraft(api, R); else if (a === 'dip') await rkDiplo(api, R); else if (a === 'spy') await rkSpy(api, R); else if (a === 'case') { await rkCase(api, R); await rkArc(api, C, R); } else if (a === 'world') await rkWorld(R); else if (a === 'end') await rkEndScr(R);
+    else if (a === 'hist') await waitAct('<h2>📜 町の 年代記</h2><div class="list">' + (R.hist.length ? R.hist.slice().reverse().map(x => '<div class="lt on">' + esc(x) + '</div>').join('') : '<p>まだ ない</p>') + '</div><button class="btn primary" data-act="n">もどる</button>');
+    api.save(); } }
+try { window.__rk = { load: rkLoad, init: rkInit, day: rkDay, adv: rkAdvance, main: rkMain, caseNew: rkCaseNew, vote: rkVote, councilNew: rkCouncilNew, councilDo: rkCouncilDo, AI: rkAI, choose: rkChoose, py: rkPy, M: rkM, arc: rkArc, goal: rkGoalOk, solve: rkSolve, worth: rkWorth, P: RK_P, B: RK_B, EV: RK_EV, END: RK_END }; } catch (e) { }
 try { window.__py = { run: pyRun, norm: pyNorm, M: CV_M, build: cvBuild, slots: cvSlots, envOf: cvEnv }; } catch (e) { }
 /* テスト用(tests/smoke.cjs): セーブの 確認・状態の 参照 */
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
