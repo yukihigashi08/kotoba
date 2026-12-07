@@ -14102,7 +14102,7 @@ function cardShop(role) {
         f = '<button data-a="v_home">←もどる</button>'; }
       else if (view === 'decks') { b = tabs() + '<h3>デッキ</h3>' + (D.decks[g].map((d, i) => { const er = cgDeckErr(g, d, cgCurReg(g)); return `<div class="card"><div class="row"><b>${esc(d.name)}</b><span class="lg">${d.main.length}枚${G().ex ? ' + EX' + d.extra.length : ''}</span>${er ? '<span style="color:#ff9a9a" class="lg">⚠ ' + esc(er) + '</span>' : '<span style="color:#9aff9a" class="lg">✔ つかえる</span>'}</div><div class="row" style="margin-top:4px"><button data-a="de_${i}">へんしゅう</button><button data-a="dx_${i}">さくじょ</button></div></div>`; }).join('') || '<div class="card lg">デッキが ありません</div>') + '<div class="row"><button data-a="dn">新しく つくる</button><button data-a="dauto">おまかせで つくる</button><button data-a="v_start">テーマデッキを 買う</button></div>'; f = '<button data-a="v_home">←もどる</button>'; }
       else if (view === 'edit') { const dk = ed, cnt = {}; dk.main.forEach(id => cnt[id] = (cnt[id] || 0) + 1); dk.extra.forEach(id => cnt[id] = (cnt[id] || 0) + 1); const er = cgDeckErr(g, dk, cgCurReg(g)), reg = cgCurReg(g);
-        b = cgEditPanel(g, dk, reg, esc) + '<h3>もちカードから くわえる</h3>' + fltBar() + filterCards(owned()).map(c => { const n = cnt[c.id] || 0, lim = cgLimit(g, c.id, reg), ex = c.t === 'x'; return cardRow(c, `<button data-a="m_${c.id}" ${!n ? 'disabled' : ''}>−</button><b>${n}</b><button data-a="a_${c.id}" ${n >= cgOwn(g, c.id) || n >= lim ? 'disabled' : ''}>＋</button>`, '持ち ' + cgOwn(g, c.id) + (lim < G().cp ? ' ・<span style="color:#ff9a9a">' + (lim ? lim + '枚制限' : '禁止') + '</span>' : '') + (ex ? ' ・スペシャルサモンデッキ' : '')); }).join(''); f = '<button data-a="esave">保存して もどる</button><button data-a="eclear">からにする</button>'; }
+        b = cgEditPanel(g, dk, reg, esc) + '<h3>もちカードから くわえる</h3>' + '<div class="row" style="margin-bottom:4px"><button data-a="syn" class="' + (flt.syn ? 'on' : '') + '">🤝 相性が いい カード' + (flt.syn ? '(とじる)' : '') + '</button></div>' + (flt.syn ? cgSynHTML(g, dk, cnt, reg, cardRow, esc) : fltBar() + filterCards(owned()).map(c => { const n = cnt[c.id] || 0, lim = cgLimit(g, c.id, reg), ex = c.t === 'x'; return cardRow(c, `<button data-a="m_${c.id}" ${!n ? 'disabled' : ''}>−</button><b>${n}</b><button data-a="a_${c.id}" ${n >= cgOwn(g, c.id) || n >= lim ? 'disabled' : ''}>＋</button>`, '持ち ' + cgOwn(g, c.id) + (lim < G().cp ? ' ・<span style="color:#ff9a9a">' + (lim ? lim + '枚制限' : '禁止') + '</span>' : '') + (ex ? ' ・スペシャルサモンデッキ' : '')); }).join('')); f = '<button data-a="esave">保存して もどる</button><button data-a="eclear">からにする</button>'; }
       else if (view === 'battle') { b = tabs() + '<h3>店で 対戦</h3>' + cgDeckFixHTML(g, D, esc) + (() => { const ok = D.decks[g].map((d, i) => [d, i, cgDeckErr(g, d, cgCurReg(g))]); return '<div class="card"><div class="row">つかうデッキ <select id="bdk">' + ok.map(x => `<option value="${x[1]}" ${x[2] ? 'disabled' : ''}>${esc(x[0].name)}${x[2] ? '(つかえない)' : ''}</option>`).join('') + '</select></div></div>'; })() + [['ルーキー', .45, 100, 0], ['エース', .2, 270, 1], ['ジムのヌシ', .05, 540, 2]].map((x, i) => `<div class="card row"><b>${x[0]}</b><span class="lg">勝つと ${x[2]}🪙</span><button data-a="bt_${i}">たいせんする</button></div>`).join('') + '<div class="lg">相手の デッキは いまの 大会環境で 勝っている テーマが 中心。</div>' + (role ? '<div class="lg">' + esc(cgShopRegion(role).area) + 'の 常連: ' + esc(cgShopRegion(role).desc) + '(同じ テーマでも 人ごとに 汎用カードが ちがう)</div>' : '') + cgRegularsHTML(g, role, esc); f = '<button data-a="v_home">←もどる</button>'; }
       else if (view === 'tour') { const _fx = cgDeckFixHTML(g, D, esc); const sel = '<select id="bdk">' + D.decks[g].map((d, i) => `<option value="${i}" ${cgDeckErr(g, d, cgCurReg(g)) ? 'disabled' : ''}>${esc(d.name)}${cgDeckErr(g, d, cgCurReg(g)) ? '(つかえない)' : ''}</option>`).join('') + '</select>'; b = tabs() + _fx + cgTourHTML(D, role || { title: 'ことば市場', type: 'shop' }, g, M(), esc, sel); f = '<button data-a="v_home">←もどる</button>'; }
       else if (view === 'tour_old') { const t = D.tour[g], today = cgDayKey(); b = tabs() + '<h3>ショップ大会</h3><div class="card lg">8人の トーナメント(3回戦)。参加費 ' + CG_TOUR_FEE + '🪙。1回戦 +100 / 準決勝 +200 / 優勝 +800(合計1100)🪙。優勝すると 第' + Math.floor(M() / 3) + '期の 記念レアカードが もらえる(期に1枚)。<br>NPCたちは 店のうらでも 毎日 対戦していて、その結果が 規制に はんえいされる。1日1回まで。</div><div class="card"><div class="row">つかうデッキ <select id="bdk">' + D.decks[g].map((d, i) => `<option value="${i}" ${cgDeckErr(g, d, cgCurReg(g)) ? 'disabled' : ''}>${esc(d.name)}${cgDeckErr(g, d, cgCurReg(g)) ? '(つかえない)' : ''}</option>`).join('') + '</select><button data-a="tour" ' + (t.day === today ? 'disabled' : '') + '>' + (t.day === today ? '本日は 参加ずみ' : '参加する') + '</button></div></div>'; f = '<button data-a="v_home">←もどる</button>'; }
@@ -14152,6 +14152,7 @@ function cardShop(role) {
       if (/^g[tbeu]_/.test(a)) { const m = cgGoodsAct(a, g, M()); if (m) toast(m); return render(); }
       if (a === 'adv_theme') { const sv = $('#advth'); if (!sv) return; toast(cgAssist('theme_' + sv.value, g, ed, cgCurReg(g))); return render(); }
       if (a.startsWith('adv_')) { const y = ov.querySelector('.bd').scrollTop; const m = cgAssist(a.slice(4), g, ed, cgCurReg(g)); toast(m); render(); ov.querySelector('.bd').scrollTop = y; return; }
+      if (a === 'syn') { flt.syn = !flt.syn; render(); try { ov.querySelector('.bd').scrollTop = ov.querySelector('[data-a=syn]').offsetTop - 60; } catch (e) { } return; }
       if (a.startsWith('fnd_')) { const c = cgCard(a.slice(4)); flt = { set: -1, ty: '', q: c.n }; tab = 'buy'; view = 'singles'; return render(); }
       if (a.startsWith('a_')) { const id = a.slice(2), c = cgCard(id); if (c.t === 'x' && G().ex) { if (ed.extra.length >= G().ex) return toast('スペシャルサモンデッキは いっぱい'); ed.extra.push(id); } else { if (ed.main.length >= G().deck) return toast('メインは いっぱい'); ed.main.push(id); } const y = ov.querySelector('.bd').scrollTop; render(); ov.querySelector('.bd').scrollTop = y; return; }
       if (a.startsWith('m_')) { const id = a.slice(2); let i = ed.main.lastIndexOf(id); if (i >= 0) ed.main.splice(i, 1); else { i = ed.extra.lastIndexOf(id); if (i >= 0) ed.extra.splice(i, 1); } const y = ov.querySelector('.bd').scrollTop; render(); ov.querySelector('.bd').scrollTop = y; return; }
@@ -14421,7 +14422,7 @@ function cgCardHTML(c, o) {
 // ---- 対戦画面 ----
 function cgBattleUI(parent, g, myDeck, oppDeck, oppName, noise) {
   return new Promise(res => {
-    cgInjectCss2(); const E = CGE[g], s = E.init([myDeck, oppDeck], (Math.random() * 4e9) | 0); s.ai = noise; s.hp = 0; if (typeof CG_INIT_HOOK === 'function') { try { CG_INIT_HOOK(s); } catch (e) { console.error(e); } CG_INIT_HOOK = null; } let busy = false, alive = true, sel = null, lastCur = -1;
+    cgInjectCss2(); const E = CGE[g], s = E.init([myDeck, oppDeck], (Math.random() * 4e9) | 0); s.ai = noise; s.hp = 0; if (typeof CG_INIT_HOOK === 'function') { try { CG_INIT_HOOK(s); } catch (e) { console.error(e); } CG_INIT_HOOK = null; } const W = CG_WATCH; CG_WATCH = null; if (W) s.ai = .15; let busy = false, alive = true, sel = null, lastCur = -1;
     const ov = document.createElement('div'); ov.id = 'cgb'; ov.className = 'g' + g; ov.style.cssText = 'position:fixed;inset:0;z-index:99999'; document.body.appendChild(ov); const main = document.createElement('div'); main.style.cssText = 'position:absolute;inset:0'; ov.appendChild(main);
     const esc = x => String(x).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c])), sleep = ms => new Promise(r => setTimeout(r, ms)), G = CG_G[g];
     const cardAt = key => { const me = s.P[0], op = s.P[1]; const t = key[0], i = +key.slice(1); if (g === 0) { if (t === 'h') return me.hand[i]; if (t === 'e') return me.ex[i]; if (t === 'z') return me.mz[i] && me.mz[i].c; if (t === 'o') return op.mz[i] && op.mz[i].c; if (t === 's') return me.sz[i] && me.sz[i].c; } else if (g === 1) { if (t === 'h') return me.hand[i]; if (t === 'e') return me.ex[i]; if (t === 'z') return me.bz[i] && me.bz[i].c; if (t === 'o') return op.bz[i] && op.bz[i].c; if (t === 'f') return me.fld; if (t === 'g') return op.fld; } else { if (t === 'h') return me.hand[i]; if (t === 'L') { const [l, p, j] = key.slice(1).split('_').map(Number); const x = s.L[l].S[p][j]; return x && x.c; } } return null; };
@@ -14429,7 +14430,7 @@ function cgBattleUI(parent, g, myDeck, oppDeck, oppName, noise) {
     const tgKey = m => m.k !== 'atk' ? null : (g === 0 ? (m.t < 0 ? 'lead1' : 'o' + m.t) : (m.t === 's' ? 'lead1' : 'o' + m.t));
     const unit = (c, key, stat, cls, ab, db, extra) => '<div class="u ' + (cls || '') + '" data-k="' + key + '" data-cid="' + c.id + '" style="--rc:' + (g === 1 && c.civ >= 0 ? CG_CIVC[c.civ] : CG_RARC[c.r]) + '"><div class="ua"><img ' + ((c.r >= 2 || CG_ART_URL[c.id]) ? 'class="sm" ' : '') + 'src="' + cgArt(c) + '"></div>' + (extra || '') + (ab != null ? '<b class="ab">' + ab + '</b>' : '') + (db != null ? '<b class="db">' + db + '</b>' : '') + '<span class="un">' + esc(c.n.length > 7 ? c.n.slice(0, 7) + '…' : c.n) + '</span></div>';
     function leader(p, tgt) {
-      const P = s.P[p], isMe = p === 0, name = isMe ? 'あなた' : esc(oppName); let bar = '', chips = '';
+      const P = s.P[p], isMe = p === 0, name = isMe ? (W ? esc(W.nm[0]) : 'あなた') : esc(oppName); let bar = '', chips = '';
       if (g === 0) { bar = '<div class="hp ' + (isMe ? 'me' : '') + '"><i style="width:' + Math.max(0, Math.min(100, P.lp / G.hp * 100)) + '%"></i><span>命力 ' + Math.max(0, P.lp) + '</span></div>'; chips = '<span>手札 ' + P.hand.length + '</span><span>デッキ ' + P.deck.length + '</span>' + (isMe ? '<span>召喚権 ' + (P.ns ? '済' : 'あり') + '</span>' : '') + '<span>伏札 ' + P.sz.filter(x => x).length + '</span>'; }
       else if (g === 1) { bar = '<div>' + '<i class="sh"></i>'.repeat(P.sh.length) + (P.sh.length ? '' : '<span class="lg">結界なし!</span>') + '</div>'; chips = '<span>手札 ' + P.hand.length + '</span><span>デッキ ' + P.deck.length + '</span><span>星脈 ' + P.mana.filter(m => !m.tap).length + '/' + P.mana.length + '</span>'; bar += cgManaHTML(P, esc); }
       else { bar = '<div class="lg">ラウンド ' + Math.min(6, s.rd) + '/6</div>'; chips = '<span>手札 ' + P.hand.length + '</span><span>デッキ ' + P.deck.length + '</span>' + (isMe ? '<span>⚡' + P.en + '</span>' : ''); }
@@ -14465,8 +14466,9 @@ function cgBattleUI(parent, g, myDeck, oppDeck, oppName, noise) {
       const n = me.hand.length, aw = Math.min(520, window.innerWidth) - 20, ml = n > 1 ? -Math.max(6, (n * 74 - aw) / (n - 1)) : 0;
       h += '<div class="hand">' + me.hand.map((c, i) => { const k = 'h' + i, rot = (i - (n - 1) / 2) * 3, dy = Math.abs(i - (n - 1) / 2) * 2; return cgCardHTML(c, { k, cls: (canSrc.has(k) ? 'can ' : '') + (sel === k ? 'sel' : ''), st: 'margin-left:' + (i ? ml : 0) + 'px;transform:rotate(' + rot + 'deg) translateY(' + dy + 'px)' });
       }).join('') + '</div></div>';
-      main.innerHTML = h; ov._mv = selMv;
-      if (s.cur !== lastCur && s.win < 0) { lastCur = s.cur; banner(s.cur === 0 ? 'あなたの ターン' : '相手の ターン'); }
+      if (W) h = h.replace(/>味方 /g, '>' + esc(W.nm[0]) + ' ').replace(/>敵 /g, '>' + esc(W.nm[1]) + ' '); main.innerHTML = h; ov._mv = selMv;
+      if (s.cur !== lastCur && s.win < 0) { lastCur = s.cur; banner(W ? W.nm[s.cur] + ' の ターン' : s.cur === 0 ? 'あなたの ターン' : '相手の ターン'); }
+      if (W) cgWatchDeco(W, s, g, main, esc);
     }
     function banner(t) { const d = document.createElement('div'); d.className = 'bn'; d.textContent = t; ov.appendChild(d); setTimeout(() => d.remove(), 1500); }
     function floatAt(sel2, txt, col) { const el = ov.querySelector(sel2); if (!el) return; const r = el.getBoundingClientRect(), o = ov.getBoundingClientRect(), d = document.createElement('div'); d.className = 'fl'; d.textContent = txt; d.style.color = col; d.style.left = (r.left - o.left + r.width / 2 - 20) + 'px'; d.style.top = (r.top - o.top + 4) + 'px'; ov.appendChild(d); setTimeout(() => d.remove(), 1200); }
@@ -14477,12 +14479,13 @@ function cgBattleUI(parent, g, myDeck, oppDeck, oppName, noise) {
     async function doMove0(m, who) { if (m.k === 'atk') { const fk = (who === 0 ? 'z' : 'o') + m.z, tk = g === 0 ? (m.t < 0 ? (who === 0 ? 'lead1' : '.ld.mine .av') : (who === 0 ? 'o' : 'z') + m.t) : (m.t === 's' ? (who === 0 ? 'lead1' : '.ld.mine .av') : (who === 0 ? 'o' : 'z') + m.t); if (tk[0] === '.') { const a = ov.querySelector('[data-k="' + fk + '"]'), b = ov.querySelector(tk); if (a && b) { const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); a.style.zIndex = 30; a.style.transform = 'translate(' + ((rb.left + rb.width / 2) - (ra.left + ra.width / 2)) * .8 + 'px,' + ((rb.top + rb.height / 2) - (ra.top + ra.height / 2)) * .8 + 'px) scale(1.15)'; await sleep(240); } } else await lunge(fk, tk); }
       const a = snap(); E.apply(s, m); render(); diffFx(a, snap()); }
     async function afterMove() { sel = null; render(); if (s.win >= 0) return finish(); busy = true; render(); while (s.cur === 1 && s.win < 0 && alive) { await sleep(520); if (!alive) return; const m = cgAIMove(s); await doMove(m, 1); } busy = false; if (alive) { sel = null; render(); if (s.win >= 0) finish(); } }
-    function finish() { if (!alive) return; const w = s.win === 0; try { sfx(w ? 'win' : 'ng'); } catch (e) { } const d = pop('<h3 style="margin:0 0 6px;color:#ffd86a">' + (w ? '🎉 勝利!' : '敗北…') + '</h3><button data-x="fin">OK</button>'); d.querySelector('[data-x=fin]').onclick = () => { alive = false; ov.remove(); res({ win: s.win }); }; }
+    function finish() { if (!alive) return; if (W) { W.done = true; cgWatchDeco(W, s, g, main, esc); const d = pop('<h3 style="margin:0 0 6px;color:#ffd86a">🏁 ' + esc(W.nm[s.win] || '') + ' の 勝ち!</h3><div class="lg">' + W.steps + '手 ・ 観戦 おわり</div><button data-x="fin">OK</button><button data-x="cl">盤面を 見る</button>'); d.querySelector('[data-x=fin]').onclick = () => W.cmd('close'); d.querySelector('[data-x=cl]').onclick = () => d.remove(); return; } const w = s.win === 0; try { sfx(w ? 'win' : 'ng'); } catch (e) { } const d = pop('<h3 style="margin:0 0 6px;color:#ffd86a">' + (w ? '🎉 勝利!' : '敗北…') + '</h3><button data-x="fin">OK</button>'); d.querySelector('[data-x=fin]').onclick = () => { alive = false; ov.remove(); res({ win: s.win }); }; }
     function pop(html) { const d = document.createElement('div'); d.className = 'pu'; d.innerHTML = '<div class="box">' + html + '</div>'; d.addEventListener('click', ev => { if (ev.target === d) d.remove(); }); ov.appendChild(d); return d; }
     const detail = c => '<div style="display:flex;justify-content:center">' + cgCardHTML(c, { big: 1, cls: 'big' }) + '</div>';
     async function play(m) { sel = null; busy = true; try { await cgPrePick(s, E, m, ov); } catch (e) { s.pickQ = []; } await doMove(m, 0); s.pickQ = []; busy = false; afterMove(); }
     function chooser(list) { if (list.length === 1) return play(list[0]); const d = pop('<div class="lg">どれを つかう?</div>' + list.map((m, i) => '<button data-mv="' + i + '">' + esc(E.label(s, m)) + '</button>').join('') + '<button data-x="cl2">やめる</button>'); d.querySelector('[data-x=cl2]').onclick = () => d.remove(); d.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { d.remove(); play(list[+b.dataset.mv]); }); }
     ov.addEventListener('click', async ev => {
+      if (W) { const wx = ev.target.closest('[data-x^="w:"]'); if (wx) { W.cmd(wx.dataset.x.slice(2)); return; } }
       if (!alive) return; const t = ev.target; const x = t.closest('[data-x]');
       if (x) { const a = x.dataset.x; if (a === 'end' && s.cur === 0 && !busy) { sel = null; E.apply(s, { k: 'end' }); return afterMove(); } if (a === 'sur') { alive = false; ov.remove(); return res({ abort: true }); } if (a === 'cl') { sel = null; return render(); } if ((a === 'bp' || a === 'm2') && s.cur === 0 && !busy) { sel = null; E.apply(s, { k: a }); return render(); } if (a === 'ssd') return cgSsdPop(s, E, pop, myMoves, esc, k => { sel = k; render(); }); if (a === 'info') { const c = cardAt(sel); if (c) { const d = pop(detail(c) + '<button data-x="cl3">とじる</button>'); d.querySelector('[data-x=cl3]').onclick = () => d.remove(); } } return; }
       if (t.closest('.pu')) { const mvb = t.closest('[data-mv]'); return; }
@@ -14497,6 +14500,20 @@ function cgBattleUI(parent, g, myDeck, oppDeck, oppName, noise) {
     });
     try { window.__cgLast = { s, E, ai: cgAIMove }; } catch (e) { }
     window.addEventListener('resize', () => { if (alive) render(); });
+    if (W) { /* 観戦: 両方 AI。1手ずつ・自動・速さ・最後まで。実際の 盤面で カードが 動く */
+      busy = true; W.steps = 0; W.feed = []; W.spd = 1; W.auto = false; let running = false;
+      const one = async fast => { if (s.win >= 0 || !alive) return; const p = s.cur, m = cgAIMove(s), c = cgMoveCard(s, m), n0 = s.log.length, e0 = E.eval(s, p);
+        if (fast) E.apply(s, m); else await doMove0(m, p); W.steps++; if (s.win < 0 && W.steps > 1500) s.win = 0;
+        const fix = t => String(t).replace(/あなた/g, W.nm[0]).replace(/相手/g, W.nm[1]), lines = s.log.slice(n0).map(fix), dv = s.win >= 0 ? 0 : E.eval(s, p) - e0;
+        if (m.k !== 'end' || lines.length) W.feed.unshift({ p, lines, ex: cgExplain(g, m, c) + (m.k !== 'end' && s.sty && s.sty[p] ? '(' + CG_STYLE_JA[s.sty[p]] + 'タイプの 考え: ' + (CG_STY_TIP[g][s.sty[p]] || '') + ')' : ''), dv: Math.abs(dv) > .5 ? dv : 0 });
+        W.feed.length = Math.min(W.feed.length, 80); if (!fast) render(); if (s.win >= 0) { render(); finish(); } };
+      const loop = async () => { if (running) return; running = true; while (W.auto && alive && s.win < 0) { await one(false); await sleep(900 / W.spd); } running = false; if (alive) render(); };
+      W.cmd = async k => { if (k === 'close') { alive = false; W.auto = false; ov.remove(); return res({ win: s.win, tn: W.steps, abort: s.win < 0 }); }
+        if (k === 'step') { W.auto = false; await one(false); } else if (k === 'auto') { W.auto = !W.auto; if (W.auto) loop(); } else if (k === 'spd') W.spd = W.spd >= 4 ? 1 : W.spd * 2; else if (k === 'fin') { W.auto = false; let n = 0; while (s.win < 0 && n++ < 2000) await one(true); render(); } else if (k === 'log') W.log = !W.log;
+        if (alive) render(); };
+      W.step = () => one(true);
+      try { window.__cgWatch = { s, step: () => { W.cmd('step'); }, cmd: k => { if (k === 'step') { one(true); render(); } else if (k === 'fin') { let n = 0; while (s.win < 0 && n++ < 2000) { const p = s.cur, m = cgAIMove(s), c = cgMoveCard(s, m), n0 = s.log.length; E.apply(s, m); W.steps++; W.feed.unshift({ p, lines: s.log.slice(n0), ex: cgExplain(g, m, c) }); } if (s.win < 0) s.win = 0; render(); finish(); } else W.cmd(k); }, feed: () => W.feed, ov }; } catch (e) { }
+      render(); return; }
     render(); if (typeof window !== 'undefined' && window.__cgForceWin) { s.win = 0; return finish(); } if (s.cur === 1) afterMove();
   });
 }
@@ -14844,7 +14861,7 @@ try { window.__cgGoodsView = (g, m) => cgGoodsView(g, m, x => String(x)); } catc
 /* ===== V49p: 対戦画面スキン(背景・マット・スリーブ) ===== */
 const _cgBattleUI0 = cgBattleUI;
 cgBattleUI = function (parent, g, myDeck, oppDeck, oppName, noise) {
-  const gd0 = cgGd(), gd = Object.assign({}, gd0, { sl: (myDeck && myDeck.sl) || gd0.sl, mt: (myDeck && myDeck.mt) || gd0.mt }), npc = cgNpcGoods(oppName);
+  const gd0 = CG_WATCH ? cgNpcGoods(CG_WATCH.nm[0]) : cgGd(), gd = Object.assign({}, gd0, { sl: (myDeck && myDeck.sl) || gd0.sl, mt: (myDeck && myDeck.mt) || gd0.mt }), npc = cgNpcGoods(oppName);
   const mo = new MutationObserver(() => {
     const ov = document.getElementById('cgb'); if (!ov || ov.dataset.skin) return; ov.dataset.skin = 1; mo.disconnect();
     const bgSides = 'linear-gradient(rgba(5,5,20,.22),rgba(5,5,20,.05) 40%,rgba(5,5,20,.3)),url("' + (artUrl('boards', g) || CG_IMG.bg) + '") center/cover no-repeat';
@@ -22303,7 +22320,7 @@ function cgThemeDeckPro(g, t, wOverride) {
   return (_cgTDP[key] = { main: main.slice(0, G.deck), extra: ex.slice(0, G.ex), th: t, series: w, tribes });
 }
 /* ---- V101: 体験できる チュートリアル(助言つき)---- */
-var CG_INIT_HOOK = null;
+var CG_INIT_HOOK = null, CG_WATCH = null;
 function cgTutHint(g, s, T) {
   const E = CGE[g], me = s.P[0]; if (s.win >= 0) return ['おつかれさま!', '']; if (s.cur !== 0) return ['相手の ターン', g === 0 ? '相手が 攻撃宣言すると、セットした 伏札や 速攻呪紋で 割りこめる ことが ある(画面に 出たら えらぼう)。' : g === 1 ? '星脈クロニクルでは 相手ターンに 動けるのは 自分の 結界が 破られた ときだけ。' : '相手も 同時に カードを 置いている…', ''];
   let mv = []; try { mv = E.moves(s); } catch (e) { }
@@ -25234,6 +25251,20 @@ function cgWatchUI(ov, g, A, B, da, db) {
     draw();
   });
 }
+/* 観戦(実際の 盤面): 操作ボタン・実況(なにを したか / なぜ)・ふだん 見えない 情報(手札・伏札・結界の 中身) */
+function cgWatchDeco(W, s, g, main, esc) {
+  const ctl = main.querySelector('.ctl'); if (ctl) ctl.innerHTML = '<b style="align-self:center">👀 観戦</b><button data-x="w:step" ' + (W.done ? 'disabled' : '') + '>▶ 1手</button><button data-x="w:auto" ' + (W.done ? 'disabled' : '') + '>' + (W.auto ? '⏸ とめる' : '⏩ 自動') + '</button><button data-x="w:spd">速さ ×' + W.spd + '</button><button data-x="w:fin" ' + (W.done ? 'disabled' : '') + '>⏭ 最後まで</button><button data-x="w:log">' + (W.log ? '📜 実況を とじる' : '📜 実況・見えない 情報') + '</button><button data-x="w:close">とじる</button>';
+  const oh = main.querySelector('.oh'); if (oh) oh.title = s.P[1].hand.map(c => c.n).join('、');
+  const ov = main.parentNode; if (!ov.dataset.wnm) { ov.dataset.wnm = 1; ov.classList.add('watch'); ov.style.setProperty('--wm0', JSON.stringify(W.nm[0] + ' の 場')); ov.style.setProperty('--wm1', JSON.stringify(W.nm[1] + ' の 場')); const st = document.createElement('style'); st.textContent = '#cgb.watch .board.b0 .mzrow:nth-child(3)::before,#cgb.watch .board.b1 .mzrow:nth-child(2)::before{content:var(--wm0)!important}#cgb.watch .board.b0 .mzrow:nth-child(2)::before,#cgb.watch .board.b1 .mzrow:nth-child(1)::before{content:var(--wm1)!important}'; ov.appendChild(st); }
+  const box = document.createElement('div'); box.id = 'cgwx'; box.style.cssText = 'display:flex;justify-content:center;padding:0 6px;position:relative;z-index:6'; if (ctl) ctl.insertAdjacentElement('afterend', box); else main.prepend(box);
+  const f = W.feed[0], nm = W.nm, col = p => p ? '#ffb0b0' : '#a0d8ff';
+  const ev = s.win >= 0 ? (s.win === 0 ? 9 : -9) : CGE[g].eval(s, 0), pc = Math.round(50 + 50 * Math.tanh(ev / 8));
+  const hid = p => { const P = s.P[p], a = ['<b style="color:' + col(p) + '">' + esc(nm[p]) + '</b> 手札: ' + (P.hand.map(c => esc(c.n)).join('、') || 'なし')]; if (g === 0) a.push('ふせた カード: ' + ((P.sz || []).filter(x => x).map(x => esc(x.c.n)).join('、') || 'なし')); if (g === 1) a.push('結界の 中身: ' + ((P.sh || []).map(c => esc((c.c || c).n)).join('、') || 'なし')); return a.join('<br>'); };
+  box.innerHTML = '<div style="background:rgba(10,6,24,.86);border:1px solid #ffd86a;border-radius:8px;padding:4px 8px;font-size:12px;max-width:640px;width:100%;pointer-events:auto"><div>👀 観戦: <b style="color:' + col(0) + '">' + esc(nm[0]) + '</b> vs <b style="color:' + col(1) + '">' + esc(nm[1]) + '</b> ・ 形勢 ' + pc + '% : ' + (100 - pc) + '%</div><div style="height:5px;background:#7a2a2a;border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:' + pc + '%;background:#3a7ad0"></i></div>' +
+    (s.win >= 0 ? '<div>🏁 <b>' + esc(nm[s.win]) + ' の 勝ち!</b></div>' : '') + (f ? '<div style="margin-top:2px"><b style="color:' + col(f.p) + '">' + esc(nm[f.p]) + '</b> ' + esc(f.lines.join(' / ')) + (f.ex ? '<div class="lg">📘 ' + esc(f.ex) + '</div>' : '') + '</div>' : '<div class="lg">「▶ 1手」か「⏩ 自動」で はじまる。手札・伏札・結界の 中身は「📜」で 見られる。</div>') +
+    (W.log ? '<div style="max-height:34vh;overflow:auto;margin-top:4px;border-top:1px solid #6a4aaa;padding-top:3px">' + hid(0) + '<br>' + hid(1) + '<hr style="border-color:#6a4aaa">' + W.feed.slice(0, 40).map(x => '<div style="margin:2px 0"><b style="color:' + col(x.p) + '">' + esc(nm[x.p]) + '</b> ' + esc(x.lines.join(' / ')) + (x.ex ? '<div class="lg">📘 ' + esc(x.ex) + '</div>' : '') + '</div>').join('') + '</div>' : '') + '</div>';
+}
+{ const _w0 = cgWatchUI; cgWatchUI = function (ov, g, A, B, da, db) { if (window.__cgWatchText) return _w0.apply(this, arguments); CG_WATCH = { nm: [A.n, B.n] }; return cgBattleUI(ov, g, da, db, B.n, .15).then(r => ({ win: r.win, tn: r.tn, abort: !!r.abort })); }; }
 /* 常連の 一覧(指名して 対戦・観戦)。店の 対戦画面に 出す */
 function cgRegularsHTML(g, role, esc) {
   const R = role || { title: 'ことば市場', type: 'shop' }, PL = cgShopPlayers(R), M = cgMonth(), reg = cgCurReg(g), lvN = ['初級', '中級', '上級'];
@@ -25978,9 +26009,11 @@ function cvState(d) { d.cv = d.cv || { st: 0, m: 0, stars: {}, fac: [], det: {},
 function cvHubBg(C) { const n = C.fac.length; return n >= Object.keys(CV_FAC).length ? 'hub3' : n >= 5 ? 'hub2' : n >= 2 ? 'hub1' : 'hub0'; }
 function cvBase(C) { const all = Object.keys(CV_FAC), n = C.fac.length; return '<div class="dlg" style="font-size:14px"><b>🏗 基地の 再建 ' + Math.round(n / all.length * 100) + '%</b><div style="height:8px;border-radius:4px;background:#0006;margin:4px 0"><div style="height:8px;border-radius:4px;background:#5bd28a;width:' + Math.round(n / all.length * 100) + '%"></div></div>' + all.map(k => (C.fac.includes(k) ? '' : '<span style="opacity:.35">') + CV_FAC[k] + (C.fac.includes(k) ? ' ✓' : '</span>')).join(' ・ ') + '</div>'; }
 /* ミッション: コードの 欄を 1つずつ タップ → 選択肢から えらぶ → ▶ 実行して 判定 */
+const cvWhoM = M => (M && M.who) || (M && M.id === 'water' ? 'gou' : 'noa');
+function cvBub(w, t) { return '<div class="dlg" style="display:flex;gap:8px;align-items:flex-start">' + cvImg('side_ch', w, 'width:48px;height:48px;border-radius:50%;background:#fff2;flex:none;object-fit:cover') + '<div style="flex:1"><div style="font-weight:700;font-size:13px">' + esc(CV_NAME[w] || '') + '</div><p style="margin:2px 0">' + esc(t) + '</p></div></div>'; }
 async function cvMission(api, C, M, replay) {
   C.o = C.o || {};
-  let pick = {}, cur = null, last = null, res = null, miss = 0, hint = 0; const S = cvSlots(M);
+  let pick = {}, cur = null, last = null, res = null, miss = 0, hint = 0, react = ''; const S = cvSlots(M);
   if (!replay && M.intro && !C['i' + M.id]) { await cvTalk(M.intro, M.bg); C['i' + M.id] = 1; api.save(); }
   cur = S[0];
   for (;;) {
@@ -25988,17 +26021,17 @@ async function cvMission(api, C, M, replay) {
     const condHTML = '<div class="dlg" style="font-size:14px"><b>条件</b><ul style="margin:4px 0;padding-left:20px">' + M.cond.map(([t], i) => '<li>' + esc(t) + (res ? (res[i] ? ' <b style="color:#5bd28a">✓</b>' : ' <b style="color:#ff8a8a">✗</b>') : '') + '</li>').join('') + '</ul></div>';
     const codeHTML = '<div style="padding:8px;border-radius:8px;background:#0b1020;font:15px/2.1 ui-monospace,Menlo,monospace;white-space:pre;overflow-x:auto">' + M.tpl.map(l => l.split(/(\{\w+\})/).map(seg => { const m = seg.match(/^\{(\w+)\}$/); if (!m) return esc(seg); const k = m[1], v = pick[k]; return '<button data-act="s:' + k + '" style="font:inherit;line-height:1.3;min-height:36px;min-width:44px;padding:2px 8px;margin:1px;border-radius:6px;border:2px solid ' + (cur === k ? '#ffd166' : '#6a7bd8') + ';background:' + (v ? '#1d2a55' : '#2a2140') + ';color:' + (v ? '#e8f0ff' : '#ffd166') + '">' + (v ? esc(v) : '?') + '</button>'; }).join('')).join('\n') + '</div>';
     const optHTML = cur ? '<p class="note" style="margin:6px 0 2px">' + (S.indexOf(cur) + 1) + 'つめの 欄に 入れる ものを えらぶ:</p><div style="display:flex;flex-wrap:wrap;gap:6px">' + cvShuf(cvSlotOpts(M, cur), M.id + cur).map(o => '<button class="btn" data-act="o:' + esc(o) + '" style="flex:none;min-height:44px;font:15px ui-monospace,Menlo,monospace">' + esc(o) + '</button>').join('') + '</div>' : '';
-    const a = await waitAct(cvImg('side_bg', M.bg, 'width:100%;max-height:150px;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px') + '<h2>📟 ミッション: ' + esc(M.t) + '</h2><p class="note" style="margin:0">' + (miss || hint ? '★は 次の 挑戦で ねらおう' : '★ ねらえる: ヒントなし・1回で 成功') + (C.o.st ? ' ・ 🔥 連続★ ' + C.o.st : '') + '</p><p>' + esc(M.task) + '</p><pre style="padding:8px;border-radius:8px;background:#0b1020;color:#9fe8b0;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(M.show.join('\n')) + '</pre>' + (M.pre ? '<details><summary style="cursor:pointer">用意ずみの データ・関数</summary><pre style="padding:6px;border-radius:8px;background:#0b1020;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap">' + esc(M.pre) + '</pre></details>' : '') + condHTML + codeHTML + optHTML + rbOut(last) + '<div class="list"><button class="btn primary" data-act="run"' + (filled ? '' : ' disabled') + '>▶ 実行して 判定' + (filled ? '' : '(欄を ぜんぶ うめる)') + '</button><button class="btn" data-act="hint">💡 ヒント(' + (hint + 1) + ')</button><button class="btn" data-act="out">いったん 基地へ もどる</button></div>');
+    const a = await waitAct(cvImg('side_bg', M.bg, 'width:100%;max-height:150px;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px') + '<h2>📟 ミッション: ' + esc(M.t) + '</h2><p class="note" style="margin:0">' + (miss || hint ? '★は 次の 挑戦で ねらおう' : '★ ねらえる: ヒントなし・1回で 成功') + (C.o.st ? ' ・ 🔥 連続★ ' + C.o.st : '') + '</p>' + cvBub(cvWhoM(M), M.task) + '<pre style="padding:8px;border-radius:8px;background:#0b1020;color:#9fe8b0;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(M.show.join('\n')) + '</pre>' + (M.pre ? '<details><summary style="cursor:pointer">用意ずみの データ・関数</summary><pre style="padding:6px;border-radius:8px;background:#0b1020;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap">' + esc(M.pre) + '</pre></details>' : '') + (react ? cvBub(cvWhoM(M), react) : '') + condHTML + codeHTML + optHTML + rbOut(last) + '<div class="list"><button class="btn primary" data-act="run"' + (filled ? '' : ' disabled') + '>▶ 実行して 判定' + (filled ? '' : '(欄を ぜんぶ うめる)') + '</button><button class="btn" data-act="hint">💡 ヒント(' + (hint + 1) + ')</button><button class="btn" data-act="out">いったん 基地へ もどる</button></div>');
     if (a === 'out') return false;
     if (a.startsWith('s:')) { cur = a.slice(2); continue; }
-    if (a.startsWith('o:')) { pick[cur] = a.slice(2); last = null; res = null; const nx = S.slice(S.indexOf(cur) + 1).concat(S).find(k => !pick[k]); cur = nx || null; continue; }
+    if (a.startsWith('o:')) { pick[cur] = a.slice(2); last = null; res = null; react = ''; const nx = S.slice(S.indexOf(cur) + 1).concat(S).find(k => !pick[k]); cur = nx || null; continue; }
     if (a === 'hint') { await cvTalk([[M.who || (M.id === 'water' ? 'gou' : 'noa'), M.hint[Math.min(hint, M.hint.length - 1)]]]); hint++; continue; }
     const code = cvBuild(M, pick); last = pyRun(code, { env: cvEnv(M) }); res = M.cond.map(([, f]) => { try { return !last.err && !!f(code, last, filled); } catch (e) { return false; } });
-    if (res.every(Boolean)) break; miss++; cur = null;
+    if (res.every(Boolean)) break; miss++; cur = null; react = last.err ? '端末が ピーッと 鳴った(' + last.err.kind + ')。下の 説明を 読んで、どこが ちがうか さがそう。' : '動いた! …でも、まだ 条件に 合わない ところが ある。✗ の 行を 見て。';
   }
   const star = !miss && !hint; C.o.st = star ? (C.o.st || 0) + 1 : 0; C.o.stb = Math.max(C.o.stb || 0, C.o.st); C.stars[M.id] = Math.max(C.stars[M.id] || 0, star ? 1 : 0);
   if (!replay) { if (M.fac && !C.fac.includes(M.fac) && !M.late) C.fac.push(M.fac); C.m++; } api.save();
-  await waitAct(cvImg('side_bg', M.bg) + '<h2>✅ ミッション 完了: ' + esc(M.t) + '</h2>' + rbOut(last) + '<p>' + esc(M.done) + (star ? ' ★(ヒントなし・1回で 成功)' + (C.o.st >= 2 ? ' 🔥 ' + C.o.st + 'ミッション 連続★' : '') : '') + '</p><button class="btn primary" data-act="n">つぎへ</button>');
+  await waitAct(cvImg('side_bg', M.bg) + '<h2>✅ ミッション 完了: ' + esc(M.t) + '</h2>' + rbOut(last) + cvBub(cvWhoM(M), M.done) + '<p>' + (star ? ' ★(ヒントなし・1回で 成功)' + (C.o.st >= 2 ? ' 🔥 ' + C.o.st + 'ミッション 連続★' : '') : '') + '</p><button class="btn primary" data-act="n">つぎへ</button>');
   return true;
 }
 async function cvStep(api, C) {
@@ -26641,16 +26674,173 @@ async function lvHub() {
       '<button class="btn" data-act="fam">👵 家族<small>ばあちゃん' + (sp ? '・' + esc(sp.n) : '') + '</small></button>' +
       '<button class="btn" data-act="fr">🤝 友だち・プレゼント<small>仲間と あそぶ・おくりもの</small></button>' +
       '<button class="btn" data-act="love">💞 恋愛・結婚<small>' + ['だれとでも 自由に。時期も 自分で', 'おつきあい中: ' + esc(L.love.n || ''), '婚約中: ' + esc(L.love.n || ''), '結婚: ' + esc(L.love.n || '')][Math.min(3, L.love.st)] + '</small></button>' +
+      '<button class="btn" data-act="sch">🏫 学校<small>' + (((L.soc || {}).me || {}).sch ? '授業・部活・定期テスト' : '街の 学園に 通える(授業・部活・テスト)') + '</small></button>' +
+      '<button class="btn" data-act="work">🏢 会社<small>' + (((L.soc || {}).me || {}).job ? '仕事・昇進・給料' : '会社に 入って はたらける') + '</small></button>' +
+      '<button class="btn" data-act="city">🏙 街の 社会<small>住人が 自分で くらす ― 発明・記録・選挙・結婚・誕生の ニュースと 年鑑</small></button>' +
       '<button class="btn" data-act="food">🍽 外食<small>グルメ ' + Object.keys(L.food).length + ' / ' + LV_FOOD.length + '</small></button>' +
       '<button class="btn" data-act="trip">🧳 旅行<small>クリアした 章の 町へ ・ おみやげ</small></button>' +
       '<button class="btn" data-act="treat">🎁 自分への ごほうび</button>' +
       '<button class="btn" data-act="mem">📔 くらしの 思い出・実績<small>実績 ' + ach.length + ' ・ 思い出 ' + L.mem.length + '</small></button>' +
       '</div>' + lvBack);
     if (a === 'back') return;
-    const F = { money: lvMoneyScreen, mall: lvMall, home: lvHome, closet: lvCloset, hobby: lvHobby, oshi: lvOshi, fam: lvFamily, fr: lvFriendsScr, love: lvLove, food: lvFood, trip: lvTrip, treat: lvTreat, mem: lvMemScr }[a];
+    const F = { money: lvMoneyScreen, mall: lvMall, home: lvHome, closet: lvCloset, hobby: lvHobby, oshi: lvOshi, fam: lvFamily, fr: lvFriendsScr, love: lvLove, sch: scSchool, work: scWork, city: scCity, food: lvFood, trip: lvTrip, treat: lvTreat, mem: lvMemScr }[a];
     if (F) await F();
   }
 }
+/* ==== D28: くらし ― 🏫 学校・🏢 会社・🏙 街の 社会。住人は ルールで 自分で くらす 自律 AI(生成 AI は 使わない。D22・D23・D25)。
+   1日(現実) = 街の 1か月。仕事・研究・試合・選挙・恋愛・結婚・誕生・発明・記録が 自然に 起こり、ニュースと 年鑑に のこる。
+   名前・会社・大会・賞は すべて 架空。セーブは S.life.soc に 追加の み(lvS と 同じ 遅延初期化) ==== */
+const SC_FAM = ['森野', '川辺', '星見', '葉月', '朝霧', '風早', '白樺', '灯野', '岬', '雪村', '春日野', '秋津', '水城', '鳴海', '柚木', '空井', '青峰', '月岡', '若葉', '石蕗', '野分', '霧島', '桐生', '日向'];
+const SC_GIV = ['ハル', 'ユイ', 'ソウタ', 'ミオ', 'レン', 'アカリ', 'カイト', 'ヒナ', 'リク', 'サクラ', 'ユウマ', 'ノノカ', 'タイガ', 'コハル', 'イツキ', 'メイ', 'アオイ', 'ルカ', 'シオン', 'ナギ', 'トワ', 'ユズ', 'カナタ', 'ヒカル', 'スミレ', 'ソラ', 'マヒロ', 'チセ', 'ハヤテ', 'ミツキ', 'ヨウ', 'ツムギ'];
+const SC_F = { sci: '科学', art: '芸術', spo: '運動', soc: '人づきあい', biz: '商売' };
+const SC_JOB = {
+  kid: ['こども', '🧸'], stu: ['学生', '🎒'], tch: ['教師', '📚', 'soc'], off: ['会社員', '💼', 'biz'], ceo: ['社長', '🏢', 'biz'], sci: ['科学者', '🔬', 'sci'], inv: ['発明家', '💡', 'sci'], doc: ['医師', '🩺', 'sci'],
+  nur: ['看護師', '💉', 'soc'], bb: ['野球選手', '⚾', 'spo'], fb: ['サッカー選手', '⚽', 'spo'], run: ['陸上選手', '🏃', 'spo'], pol: ['政治家', '🏛', 'soc'], wri: ['作家', '✒', 'art'], art: ['画家', '🎨', 'art'],
+  mus: ['音楽家', '🎵', 'art'], chef: ['料理人', '🍳', 'art'], farm: ['農家', '🌾', 'biz'], carp: ['大工', '🔨', 'spo'], jour: ['記者', '📰', 'soc'], ast: ['宇宙飛行士', '🚀', 'sci'], ret: ['引退', '🍵']
+};
+const SC_INV_A = ['折りたためる', '水で 動く', '声で あやつる', '空を 飛ぶ', 'こわれない', '光る', '香りで 知らせる', '音の しない', '自分で 直る', '風を ためる', '手のひらサイズの', 'ことばを 色で 見せる'];
+const SC_INV_B = ['太陽電池', '自転車', '本棚', '温室', '翻訳めがね', '雨がさ', '冷蔵庫', '畑ロボ', '望遠鏡', '時計', '浄水器', '車いす', '電車', '楽器', '地図'];
+const SC_DISC = ['深海の 光る 微生物', '新しい 星雲', '土を ゆたかに する 菌', '渡り鳥の 道しるべ', '古い 地層の 化石', 'ことばを 覚える しくみ', '雪の 結晶の 新しい 形', '海の 流れの 変化'];
+const SC_WORK = { wri: ['小説', '詩集', '童話', '旅行記'], art: ['大きな 壁画', '風景画の 連作', '肖像画'], mus: ['交響曲', 'アルバム', '街の 歌'], chef: ['新しい 名物料理', '季節の コース'] };
+const SC_CO_A = ['ミライ', 'あおば', 'ひかり', 'こだま', 'つばさ', 'しずく', 'ほしぞら', 'もりの', 'なぎさ', 'はるかぜ'];
+const SC_CO_B = ['工房', '商事', '技研', '出版', '食堂', 'モビリティ', 'ラボ', '建設', 'デザイン', 'エナジー'];
+const SC_POL = { sci: ['研究所', '街に 研究所を 建てる'], art: ['美術館', '美術館と 音楽ホールを つくる'], spo: ['スタジアム', 'スタジアムを 新しく する'], biz: ['商店街', '商店街を 元気に する'], soc: ['図書館', '図書館と 学校を ふやす'] };
+function scRng(C) { C.rc = (C.rc || 0) + 1; let h = nmHash(C.seed + ':' + C.rc + ':' + (C.rc * 2654435761 >>> 0)); h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+const scPick = (C, a) => a[Math.floor(scRng(C) * a.length) % a.length];
+const scAge = (C, R) => Math.floor((C.m - R.b) / 12);
+const scNm = R => R.f + ' ' + R.g;
+const scYm = m => (2026 + Math.floor(m / 12)) + '年' + (((m % 12) + 12) % 12 + 1) + '月';
+function scNews(C, k, t, big, ids) { C.news.unshift({ m: C.m, k, t, big: big ? 1 : 0, ids: ids || [] }); if (C.news.length > 160) { const old = C.news.splice(160); old.filter(n => n.big).forEach(n => { C.book.push(n); }); if (C.book.length > 300) C.book.splice(0, C.book.length - 300); } }
+function scNew(C, f, b, par) { const id = 'p' + (C.nid++), T = {}; Object.keys(SC_F).forEach(k => { const base = par ? (par.reduce((s, p) => s + ((((C.ppl[p] || {}).t || {})[k]) || 0), 0) / par.length) : 50; T[k] = Math.max(5, Math.min(99, Math.round(base * .5 + scRng(C) * 60))); });
+  const R = C.ppl[id] = { id, f, g: scPick(C, SC_GIV), b, j: 'kid', t: T, rep: 0, ach: [], ch: [], pa: par || [], sp: null, lv: null, co: null }; return R; }
+function scInit() { const L = lvS(); if (L.soc && L.soc.ppl) return L.soc;
+  const C = L.soc = { seed: String(Date.now() % 1e9), rc: 0, m: 0, nid: 1, ppl: {}, news: [], book: [], co: {}, mayor: null, town: { sci: 1, art: 1, spo: 1, biz: 1, soc: 1 }, rec: { run: 11.2, hr: 30, goal: 20 }, last: lvDate().day, me: {}, gone: 0 };
+  for (let i = 0; i < 12; i++) { const f = SC_FAM[i * 2 % SC_FAM.length], a = scNew(C, f, -240 - 12 * (24 + Math.floor(scRng(C) * 30))), b = scNew(C, f, a.b + Math.floor(scRng(C) * 60) - 30); a.sp = b.id; b.sp = a.id;
+    const nk = Math.floor(scRng(C) * 3); for (let k = 0; k < nk; k++) { const c = scNew(C, f, Math.min(-241, a.b + 12 * (24 + Math.floor(scRng(C) * 12))), [a.id, b.id]); a.ch.push(c.id); b.ch.push(c.id); } }
+  for (let i = 0; i < 10; i++) scNew(C, SC_FAM[(i * 5 + 1) % SC_FAM.length], -240 - 12 * (18 + Math.floor(scRng(C) * 40)));
+  ['あおば商事', 'こだま技研', 'ほしぞら出版'].forEach((n, i) => { C.co['c' + i] = { id: 'c' + i, n, ceo: null, val: 100 + i * 40, f: ['biz', 'sci', 'art'][i], y: -240 }; });
+  Object.values(C.ppl).forEach(R => scJob(C, R));
+  for (let i = 0; i < 240; i++) { C.m = -240 + i; scMonth(C, true); }
+  C.m = 0; C.book = C.book.concat(C.news.filter(n => n.big)).sort((a, b) => a.m - b.m); C.news = C.news.slice(0, 30); scNews(C, '🏙', '街の 記録を つけ はじめた。人口 ' + scPop(C) + '人。', 0); return C; }
+const scPop = C => Object.values(C.ppl).filter(R => !R.gone).length;
+function scJob(C, R) { const a = scAge(C, R); if (a < 6) { R.j = 'kid'; return; } if (a < 18) { R.j = 'stu'; return; } if (a >= 65) { if (R.j !== 'ret') { if (SC_JOB[R.j][2]) R.pj = R.j; R.j = 'ret'; R.co = null; } return; }
+  if (R.j !== 'kid' && R.j !== 'stu' && R.j !== 'ret') return; if (a < 22 && (R.t.sci + R.t.soc) > 120) { R.j = 'stu'; return; }
+  const cnt = {}; Object.values(C.ppl).forEach(Q => { if (!Q.gone) cnt[Q.j] = (cnt[Q.j] || 0) + 1; });
+  const cand = Object.keys(SC_JOB).filter(k => SC_JOB[k][2]).map(k => { const f = SC_JOB[k][2]; let w = Math.pow(R.t[f] / 100, 2) * (.3 + scRng(C)) / (1 + (cnt[k] || 0) / (k === 'off' ? 6 : 2)); if (k === 'ast' && R.t.sci < 80) w = 0; if (k === 'pol' && (a < 25 || R.t.soc < 55)) w = 0; if (k === 'ceo') w = 0; return [k, w]; }).sort((x, y) => y[1] - x[1]);
+  R.j = cand[0][0]; if (R.j === 'off') R.co = scPick(C, Object.keys(C.co)); }
+function scMonth(C, quiet) { const M = ((C.m % 12) + 12) % 12, P = Object.values(C.ppl).filter(R => !R.gone), pop = P.length;
+  P.forEach(R => { const a = scAge(C, R), old = R.j; scJob(C, R); if (old !== R.j && R.j !== 'stu' && R.j !== 'ret' && R.j !== 'kid' && a >= 18 && !quiet && scRng(C) < .4) scNews(C, SC_JOB[R.j][1], scNm(R) + ' さん(' + a + '歳)が ' + SC_JOB[R.j][0] + 'に なった。', 0, [R.id]);
+    if (old !== 'ret' && R.j === 'ret' && R.ach.length) scNews(C, '🍵', scNm(R) + ' さんが ' + SC_JOB[old][0] + 'を 引退。「' + (R.ach[0] || 'みんなの おかげ') + '」が 心に のこる と 語った。', 1, [R.id]);
+    if (a >= 88 && scRng(C) < .02) { R.gone = 1; C.gone++; R.gm = C.m; scNews(C, '🚃', scNm(R) + ' さん(' + a + '歳)が 家族の いる 遠くの 町へ 引っこした。', R.rep > 120, [R.id]); return; }
+    const f = SC_JOB[R.j][2], tal = f ? R.t[f] / 100 : 0; if (f) R.rep += tal * (.5 + scRng(C));
+    const ach = (t, big, k) => { R.ach = [t, ...R.ach.filter(x => x !== t)].slice(0, 8); R.rep += big ? 40 : 12; scNews(C, k, scNm(R) + ' さん ― ' + t, big, [R.id]); };
+    const r = scRng(C);
+    if ((R.j === 'sci' || R.j === 'inv') && r < .025 * tal) { const big = scRng(C) < .2, nm = R.j === 'inv' ? '「' + scPick(C, SC_INV_A) + ' ' + scPick(C, SC_INV_B) + '」を 発明' : scPick(C, SC_DISC) + 'を 発見'; C.town.sci += big ? 2 : 1; ach(nm + (big ? '。ことばの森 科学賞を 受賞!' : '。'), big, R.j === 'inv' ? '💡' : '🔬'); }
+    else if (R.j === 'doc' && r < .01 * tal) ach('新しい 治療の 方法を 見つけ、たくさんの 人が 助かった。', scRng(C) < .3, '🩺');
+    else if (R.j === 'ast' && r < .006) ach('宇宙ステーションへ 出発! 街じゅうが 空を 見上げた。', 1, '🚀');
+    else if (SC_WORK[R.j] && r < .03 * tal) { const big = scRng(C) < .15; C.town.art += big ? 2 : 1; ach((R.j === 'chef' ? '' : '新作の ') + scPick(C, SC_WORK[R.j]) + 'を 発表' + (big ? '。街の 文化賞に えらばれた!' : '。'), big, SC_JOB[R.j][1]); }
+    else if (R.j === 'tch' && r < .01) ach('教え子たちが 全国大会に 出場した。', 0, '📚');
+    else if (R.j === 'carp' && r < .01) ach('街の 新しい 橋を 完成させた。', 0, '🔨');
+    else if (R.j === 'jour' && r < .01) ach('街の 水道の 問題を 記事に して、改善に つなげた。', 0, '📰');
+    if (R.j === 'off' && a < 50 && R.t.biz > 75 && r > .993) { const n = scPick(C, SC_CO_A) + scPick(C, SC_CO_B), id = 'c' + (C.nid++); C.co[id] = { id, n, ceo: R.id, val: 20, f: R.t.sci > R.t.art ? 'sci' : 'art', y: C.m }; R.j = 'ceo'; R.co = id; C.town.biz++; ach('会社「' + n + '」を 立ち上げた。', 1, '🏢'); }
+  });
+  if (M === 9) ['bb', 'fb', 'run'].forEach(j => { const A = P.filter(R => R.j === j); if (!A.length) return; const best = A.slice().sort((x, y) => (y.t.spo + scRng(C) * 30) - (x.t.spo + scRng(C) * 30))[0];
+    if (j === 'run') { const tm = +(C.rec.run - (best.t.spo > 80 && scRng(C) < .5 ? .02 + scRng(C) * .08 : 0)).toFixed(2); if (tm < C.rec.run) { C.rec.run = tm; best.ach.unshift('100m で 街 記録 ' + tm.toFixed(2) + '秒'); best.rep += 40; C.town.spo++; scNews(C, '🏃', scNm(best) + ' さんが 100m で 街 記録 ' + tm.toFixed(2) + '秒! 新記録。', 1, [best.id]); } else scNews(C, '🏃', '陸上の 秋季大会。優勝は ' + scNm(best) + ' さん。', 0, [best.id]); }
+    else { const k = j === 'bb' ? 'hr' : 'goal', v = Math.round((j === 'bb' ? 18 : 10) + best.t.spo / 100 * (j === 'bb' ? 22 : 16) + scRng(C) * 6), nw = v > C.rec[k]; if (nw) C.rec[k] = v; best.rep += nw ? 40 : 15; best.ach.unshift((j === 'bb' ? '年間 ' + v + '本塁打 で MVP' : '年間 ' + v + '得点 で 得点王') + (nw ? '(リーグ 新記録)' : '')); C.town.spo += nw ? 2 : 0;
+      scNews(C, SC_JOB[j][1], 'ことばの森 リーグ ' + (j === 'bb' ? '野球' : 'サッカー') + ' ― ' + scNm(best) + ' さんが ' + best.ach[0] + '。', nw, [best.id]); } });
+  if (C.m % 48 === 0) { if (!P.some(R => R.j === 'pol')) { const c = P.filter(R => scAge(C, R) >= 30 && scAge(C, R) < 65 && R.j !== 'stu').sort((x, y) => y.t.soc - x.t.soc)[0]; if (c) { c.j = 'pol'; c.co = null; scNews(C, '🏛', scNm(c) + ' さんが「街を よく したい」と 政治の 道へ。', 0, [c.id]); } } const A = P.filter(R => R.j === 'pol'); if (A.length) { const w = A.slice().sort((x, y) => (y.t.soc + y.rep / 10 + scRng(C) * 40) - (x.t.soc + x.rep / 10 + scRng(C) * 40))[0], top = Object.keys(SC_F).sort((x, y) => w.t[y] - w.t[x])[0], po = SC_POL[top];
+    const re = C.mayor === w.id; C.mayor = w.id; C.pol = top; C.town[top] += 3; w.rep += 50; w.ach.unshift((re ? '市長に 再選' : '市長に 当選') + '。公約「' + po[1] + '」'); scNews(C, '🗳', '市長選挙 ― ' + scNm(w) + ' さんが ' + (re ? '再選' : '当選') + '(候補 ' + A.length + '人)。公約は「' + po[1] + '」。', 1, [w.id]); } }
+  if (M === 0) Object.values(C.ppl).forEach(R => { if (R.gone && R.rep < 100 && C.m - (R.gm || C.m) >= 0) delete C.ppl[R.id]; });
+  if (M === 3) Object.values(C.co).forEach(o => { o.val = Math.max(5, Math.round(o.val * (1 + (C.town.biz / 60) + (scRng(C) - .45) * .3))); });
+  const single = P.filter(R => scAge(C, R) >= 20 && scAge(C, R) <= 48 && !R.sp && R.j !== 'stu');
+  single.forEach(R => { if (R.lv) { const Q = C.ppl[R.lv]; if (!Q || Q.sp || Q.gone) { R.lv = null; return; } if (C.m - (R.lvm || C.m) >= 12 && scRng(C) < .05 && R.id < Q.id) { const fam = scRng(C) < .5 ? R.f : Q.f; R.sp = Q.id; Q.sp = R.id; R.f = Q.f = fam; R.lv = Q.lv = null; R.wed = Q.wed = C.m; scNews(C, '💒', scNm(R) + ' さんと ' + Q.g + ' さんが 結婚した。おめでとう!', 0, [R.id, Q.id]); } return; }
+    if (scRng(C) < .02) { const Q = single.filter(x => x !== R && !x.lv && Math.abs(scAge(C, x) - scAge(C, R)) <= 8 && !R.pa.some(p => x.pa.includes(p)))[0 + Math.floor(scRng(C) * 3)]; if (Q && !Q.lv) { R.lv = Q.id; Q.lv = R.id; R.lvm = Q.lvm = C.m; if (!quiet && scRng(C) < .3) scNews(C, '💞', scNm(R) + ' さんと ' + scNm(Q) + ' さんが つきあい はじめた らしい。', 0, [R.id, Q.id]); } } });
+  P.filter(R => R.sp && R.id < R.sp && scAge(C, R) >= 22 && scAge(C, R) <= 44 && R.ch.length < 3).forEach(R => { const Q = C.ppl[R.sp]; if (!Q || Q.gone) return; if (scRng(C) < (pop > 110 ? .005 : .028)) { const c = scNew(C, R.f, C.m, [R.id, Q.id]); R.ch.push(c.id); Q.ch.push(c.id); scNews(C, '👶', scNm(R) + ' さんと ' + Q.g + ' さんの 家に 赤ちゃん(' + c.g + ')が 生まれた。', 0, [R.id, Q.id, c.id]); } });
+  if ((pop < 45 || P.filter(R => scAge(C, R) >= 20 && scAge(C, R) < 40).length < pop * .2) && scRng(C) < .25) { const R = scNew(C, scPick(C, SC_FAM), C.m - 12 * (22 + Math.floor(scRng(C) * 15))); scJob(C, R); scNews(C, '🧳', scNm(R) + ' さんが 街に 引っこして きた(' + SC_JOB[R.j][0] + ')。', 0, [R.id]); }
+}
+function scTick(n) { const C = scInit(), d = lvDate().day; let k = n != null ? n : Math.min(24, Math.max(0, d - (C.last || d))); if (n == null) C.last = d; const before = C.news[0] || null; while (k-- > 0) { C.m++; scMonth(C); scMeMonth(C); } save(); const nw = []; for (const x of C.news) { if (x === before) break; nw.push(x); } return nw; }
+/* ---- 主人公: 学校 ---- */
+const SC_SUBJ = { math: ['📐 数学', 'sci'], eng: ['🔤 英語', 'soc'], sci: ['🧪 理科', 'sci'], soc: ['🌏 社会', 'soc'] };
+const SC_CLUB = { bb: ['⚾ 野球部', 'spo'], fb: ['⚽ サッカー部', 'spo'], run: ['🏃 陸上部', 'spo'], sci: ['🔬 科学部', 'sci'], art: ['🎨 美術部', 'art'], mus: ['🎵 吹奏楽部', 'art'], lit: ['✒ 文芸部', 'art'], deb: ['🗣 弁論部', 'soc'] };
+const SC_SCIQ = [['水が こおる 温度は(1気圧)?', '0℃', ['10℃', '-10℃', '4℃']], ['植物が 光で 養分を つくる はたらきは?', '光合成', ['蒸散', '呼吸', '発酵']], ['地球が 太陽の まわりを 1周する 時間は?', '約1年', ['約1日', '約1か月', '約10年']], ['音が いちばん 速く 伝わるのは?', '鉄などの 固体', ['空気', '真空', '水']], ['磁石の 同じ 極どうしは?', 'しりぞけあう', ['引きあう', '何も 起きない', 'くっついて 熱を 出す']],
+  ['電流の 単位は?', 'アンペア', ['ボルト', 'ワット', 'オーム']], ['ヒトの 血液を 全身に 送る 器官は?', '心臓', ['肺', '肝臓', '胃']], ['月が 光って 見えるのは?', '太陽の 光を 反射して いる', ['自分で 燃えて いる', '地球の 光', '星の 光を 集めて いる']], ['水を 電気で 分けると 出る 気体は?', '水素と 酸素', ['二酸化炭素と 窒素', '酸素だけ', 'ちっ素と 水素']], ['物が 燃えるのに 必要な 気体は?', '酸素', ['窒素', '二酸化炭素', 'ヘリウム']]];
+const SC_SOCQ = [['国の 決まり(法律)を つくる ところは?', '国会', ['裁判所', '内閣', '警察']], ['法律に もとづいて 争いを 裁く ところは?', '裁判所', ['国会', '市役所', '内閣']], ['ものの 値段が 上がりやすいのは?', 'ほしい 人が 多く、量が 少ない とき', ['ほしい 人が 少ない とき', '量が とても 多い とき', 'だれも 売らない 日']], ['選挙で 代表を えらぶ しくみを 何という?', '民主主義', ['君主制', '鎖国', '封建制']], ['地図で 等高線の 間が せまい 場所は?', '傾きが 急', ['平ら', '海', '川']],
+  ['税金の おもな 使いみちで ないのは?', '個人の 買い物', ['道路や 学校', '消防や 警察', '医療や 福祉']], ['国の 予算を 考えて 仕事を 進めるのは?', '内閣', ['裁判所', '国会図書館', '日銀']], ['ことなる 地域の 時刻が ちがう のは?', '地球が 自転して いる から', ['月の せい', '海流の せい', '国の 決まりだけ']], ['会社が 株を 発行して お金を 集めるのは?', '株式会社', ['個人商店', '市役所', '学校']], ['人口が 都市に 集まることを 何という?', '都市化', ['過疎', '少子化', '高齢化']]];
+function scQ(C, sub, i) { const r = () => scRng(C);
+  if (sub === 'math') { const a = 2 + Math.floor(r() * 12), b = 2 + Math.floor(r() * 9), c = Math.floor(r() * 20), ans = a * b + c, o = new Set([ans]); while (o.size < 4) o.add(ans + (Math.floor(r() * 21) - 10 || 3)); return { q: a + ' × ' + b + ' + ' + c + ' = ?', a: String(ans), o: [...o].map(String) }; }
+  if (sub === 'eng') { const W = (typeof WORDS_SRC === 'string' ? WORDS_SRC : '').split(';').map(x => x.split('|')).filter(x => x[1]); if (W.length < 4) return { q: 'りんご は 英語で?', a: 'apple', o: ['apple', 'grape', 'peach', 'lemon'] }; const w = W[Math.floor(r() * W.length)], o = new Set([w[1]]); while (o.size < 4) o.add(W[Math.floor(r() * W.length)][1]); return { q: '「' + w[0] + '」は 英語で?', a: w[1], o: [...o] }; }
+  const L = sub === 'sci' ? SC_SCIQ : SC_SOCQ, x = L[Math.floor(r() * L.length)]; return { q: x[0], a: x[1], o: [x[1], ...x[2]] }; }
+async function scQuiz(C, sub, n, title) { let ok = 0; for (let i = 0; i < n; i++) { const Q = scQ(C, sub === 'mix' ? scPick(C, Object.keys(SC_SUBJ)) : sub, i), ord = cvShuf(Q.o, C.seed + C.rc + i);
+    const a = await waitAct('<h2>' + esc(title) + ' ― ' + (i + 1) + ' / ' + n + '</h2><p><b>' + esc(Q.q) + '</b></p><div class="list">' + ord.map((o, j) => '<button class="btn" data-act="a:' + j + '">' + esc(o) + '</button>').join('') + '</div>');
+    const good = ord[+a.slice(2)] === Q.a; if (good) { ok++; sfx('ok'); } else sfx('ng'); await waitAct('<h2>' + (good ? '⭕ 正解' : '❌ ざんねん') + '</h2><p>答え: <b>' + esc(Q.a) + '</b></p><button class="btn primary" data-act="n">つぎへ</button>'); } return ok; }
+function scMe(C) { C.me = C.me || {}; return C.me; }
+function scMates(C) { return Object.values(C.ppl).filter(R => !R.gone && R.j === 'stu' && scAge(C, R) >= 15 && scAge(C, R) <= 17); }
+async function scSchool() { const C = scInit(); scTick(); const me = scMe(C);
+  for (;;) { const S1 = me.sch;
+    if (!S1) { const a = await waitAct('<h2>🏫 街の 学園</h2><p>だれでも 通える 街の 学園(架空)。授業・部活・定期テストが あり、3年 通うと 卒業。クラスメイトは 街に くらす 学生たち。</p><p class="note">街の 1か月 = 現実の 1日。物語の 進み方には 影響しません。</p><div class="list"><button class="btn primary" data-act="in">入学する(入学金 なし)</button></div>' + lvBack);
+      if (a === 'back') return; me.sch = { y: C.m, sc: { math: 0, eng: 0, sci: 0, soc: 0 }, club: null, cl: 0, att: 0, nt: C.m + 3, tests: [], fr: {} }; scNews(C, '🏫', S1n() + ' が 街の 学園に 入学した。', 0); save(); await lvSay(['担任「ようこそ! クラスの みんなも 待って いたよ」']); continue; }
+    const yr = Math.min(3, 1 + Math.floor((C.m - S1.y) / 12)), mates = scMates(C), done = S1.grad;
+    const a = await waitAct('<h2>🏫 街の 学園 ' + (done ? '(卒業生)' : yr + '年生') + '</h2><p class="note">' + scYm(C.m) + ' ・ 出席 ' + S1.att + '日 ・ クラスメイト ' + mates.length + '人' + (S1.club ? ' ・ ' + SC_CLUB[S1.club][0] + ' Lv' + Math.floor(S1.cl / 10) : '') + '</p><div class="lt on"><small>' + Object.keys(SC_SUBJ).map(k => SC_SUBJ[k][0] + ' ' + S1.sc[k]).join(' ・ ') + '</small></div><div class="list">' +
+      (done ? '' : '<button class="btn primary" data-act="cls">📖 授業を 受ける<small>今日 あと ' + lvDayLeft('sc', 2) + '回</small></button><button class="btn" data-act="club">' + (S1.club ? SC_CLUB[S1.club][0] + 'の 練習<small>今日 あと ' + lvDayLeft('scc', 1) + '回</small>' : '🏅 部活に 入る') + '</button>' + (C.m >= S1.nt ? '<button class="btn primary" data-act="test">📝 定期テスト(受けられる)</button>' : '<button class="btn" data-act="x" disabled>📝 定期テスト ― ' + scYm(S1.nt) + ' から</button>')) +
+      '<button class="btn" data-act="mates">👥 クラスメイト</button><button class="btn" data-act="rep">📊 成績表</button></div>' + lvBack);
+    if (a === 'back') return;
+    if (a === 'cls') { if (!lvDay('sc', 2)) { await lvSay(['今日の 授業は おしまい。また あした']); continue; } const k = await waitAct('<h2>📖 どの 授業?</h2><div class="list">' + Object.keys(SC_SUBJ).map(k => '<button class="btn" data-act="' + k + '">' + SC_SUBJ[k][0] + '<small>成績 ' + S1.sc[k] + '</small></button>').join('') + '</div>'); const m = mates.length ? scPick(C, mates) : null;
+      if (m) await lvSay([scNm(m) + '「' + scPick(C, ['となりの 席だね。よろしく', 'この 授業、むずかしいよね', 'ノート 見せあいっこ しよう']) + '」']); const ok = await scQuiz(C, k, 3, SC_SUBJ[k][0]); S1.sc[k] += ok * 2 + 1; S1.att++; if (m) S1.fr[m.id] = (S1.fr[m.id] || 0) + 1; save(); await lvSay(['先生「' + (ok === 3 ? 'すばらしい! 全問 正解' : ok ? 'よく がんばった' : 'ふくしゅう して おこう') + '」(成績 +' + (ok * 2 + 1) + ')']); continue; }
+    if (a === 'club') { if (!S1.club) { const c = await waitAct('<h2>🏅 部活を えらぶ</h2><div class="list">' + Object.keys(SC_CLUB).map(k => '<button class="btn" data-act="' + k + '">' + SC_CLUB[k][0] + '</button>').join('') + '</div>' + lvBack); if (c !== 'back') { S1.club = c; save(); } continue; }
+      if (!lvDay('scc', 1)) { await lvSay(['今日の 練習は おわり。']); continue; } const g = 3 + Math.floor(scRng(C) * 5); S1.cl += g; save(); await lvSay([SC_CLUB[S1.club][0] + 'の 練習。' + scPick(C, ['基礎を くりかえした', '先輩に コツを 教わった', '仲間と 声を かけあった']) + '(+' + g + ')']); continue; }
+    if (a === 'test') { const ok = await scQuiz(C, 'mix', 5, '📝 定期テスト'), sc = ok * 20, cls = mates.map(R => Math.min(100, Math.round((R.t.sci + R.t.soc) / 2 * .8 + scRng(C) * 30))), rank = 1 + cls.filter(x => x > sc).length;
+      S1.tests.unshift({ m: C.m, sc, rank, n: cls.length + 1 }); S1.nt = C.m + 4; Object.keys(S1.sc).forEach(k => S1.sc[k] += ok); if (rank === 1) scNews(C, '📝', S1n() + ' が 学園の 定期テストで 学年 1位に!', 0); save(); await waitAct('<h2>📝 結果: ' + sc + '点</h2><p>学年 ' + rank + '位 / ' + (cls.length + 1) + '人</p><button class="btn primary" data-act="n">OK</button>'); continue; }
+    if (a === 'mates') { await waitAct('<h2>👥 クラスメイト</h2><div class="list">' + (mates.map(R => '<div class="lt ' + (S1.fr[R.id] ? 'on' : '') + '"><b>' + esc(scNm(R)) + '(' + scAge(C, R) + '歳)</b><small>得意: ' + SC_F[Object.keys(SC_F).sort((x, y) => R.t[y] - R.t[x])[0]] + (S1.fr[R.id] ? ' ・ 仲よし ' + S1.fr[R.id] : '') + '</small></div>').join('') || '<div class="lt"><b>いまは いない</b></div>') + '</div>' + lvBack); continue; }
+    if (a === 'rep') { await waitAct('<h2>📊 成績表</h2><div class="list">' + (S1.tests.map(t => '<div class="lt on"><b>' + scYm(t.m) + ' ・ ' + t.sc + '点</b><small>学年 ' + t.rank + ' / ' + t.n + '</small></div>').join('') || '<div class="lt"><b>まだ テストを 受けて いない</b></div>') + '</div>' + lvBack); continue; }
+  } }
+const S1n = () => esc((S.chars && S.chars.hero && S.chars.hero.name) || 'あなた');
+/* ---- 主人公: 会社 ---- */
+const SC_RANK = ['新人', '主任', '係長', '課長', '部長', '役員', '副社長'];
+const SC_TASK = { plan: ['🧭 企画', 'art', [['新しい 商品の アイデア会議', [['みんなの 意見を まとめる', 'soc', 2], ['思いきった 案を 出す', 'art', 3], ['数字で 説明する', 'sci', 2]]], ['発売日の 決定', [['早めに 出す', 'biz', 2], ['じっくり 作りこむ', 'sci', 3], ['季節に 合わせる', 'art', 2]]]]],
+  sale: ['🤝 営業', 'soc', [['大口の お客さんとの 商談', [['相手の 困りごとを 聞く', 'soc', 3], ['値引きで おす', 'biz', 1], ['実物を 見せる', 'art', 2]]], ['クレームの 電話', [['まず あやまって 話を 聞く', 'soc', 3], ['すぐ 上司に まわす', 'biz', 1], ['原因を しらべる', 'sci', 2]]]]],
+  dev: ['🛠 開発', 'sci', [['製品の 不具合', [['原因を 1つずつ たしかめる', 'sci', 3], ['とりあえず 再起動', 'biz', 1], ['チームに 相談', 'soc', 2]]], ['新しい 機能の 設計', [['小さく 作って ためす', 'sci', 3], ['全部 一気に 作る', 'biz', 1], ['使う 人に 話を 聞く', 'soc', 2]]]]] };
+async function scWork() { const C = scInit(); scTick(); const me = scMe(C);
+  for (;;) { const J = me.job;
+    if (!J) { const L = Object.values(C.co).sort((x, y) => y.val - x.val); const a = await waitAct('<h2>🏢 会社</h2><p>街の 会社に 入社して はたらける。毎日の 仕事で 成果を 上げると 昇進し、街の 1か月ごとに 給料(ことばコイン)が 出る。</p><div class="list">' + L.map(o => { const ceo = C.ppl[o.ceo]; return '<button class="btn" data-act="j:' + o.id + '"><b>' + esc(o.n) + '</b><small>' + SC_F[o.f] + 'に 強い ・ 規模 ' + o.val + (ceo ? ' ・ 社長 ' + esc(scNm(ceo)) : '') + '</small></button>'; }).join('') + '</div>' + lvBack);
+      if (a === 'back') return; const o = C.co[a.slice(2)]; await lvSay(['面接官「志望の 理由は?」', '「この 街を もっと 元気に したいから です!」', '面接官「採用です。あしたから よろしく」']); me.job = { co: o.id, rk: 0, pt: 0, d: 0, sk: { plan: 0, sale: 0, dev: 0 }, pay: 0, wm: -1 }; scNews(C, '🏢', S1n() + ' が「' + o.n + '」に 入社した。', 0); save(); continue; }
+    const o = C.co[J.co] || { n: '会社', val: 50 }, mates = Object.values(C.ppl).filter(R => !R.gone && R.co === J.co && R.j !== 'ret'), need = (J.rk + 1) * 30;
+    const a = await waitAct('<h2>🏢 ' + esc(o.n) + '</h2><p class="note">' + scYm(C.m) + ' ・ ' + SC_RANK[J.rk] + ' ・ 成果 ' + J.pt + (J.rk < SC_RANK.length - 1 ? ' / 昇進まで ' + need : '') + ' ・ 出勤 ' + J.d + '日 ・ 月給 ' + scPay(J) + '枚</p><div class="list"><button class="btn primary" data-act="w">💼 今日の 仕事<small>あと ' + lvDayLeft('scw', 1) + '回</small></button><button class="btn" data-act="m">👥 同僚(' + mates.length + '人)</button><button class="btn" data-act="q">🚪 会社を やめる</button></div>' + lvBack);
+    if (a === 'back') return;
+    if (a === 'q') { const c = await waitAct('<h2>会社を やめる?</h2><p>成果・役職は なくなる(これまでの 給料は そのまま)。</p><button class="btn" data-act="y">やめる</button>' + lvBack); if (c === 'y') { scNews(C, '🚪', S1n() + ' が「' + o.n + '」を 退職した。', 0); me.job = null; save(); } continue; }
+    if (a === 'm') { await waitAct('<h2>👥 同僚</h2><div class="list">' + (mates.map(R => '<div class="lt"><b>' + SC_JOB[R.j][1] + ' ' + esc(scNm(R)) + '</b><small>' + SC_JOB[R.j][0] + ' ・ ' + scAge(C, R) + '歳' + (R.ach[0] ? ' ・ ' + esc(R.ach[0]) : '') + '</small></div>').join('') || '<div class="lt"><b>まだ 少人数の 会社</b></div>') + '</div>' + lvBack); continue; }
+    if (a === 'w') { if (!lvDay('scw', 1)) { await lvSay(['今日の 仕事は おわり。おつかれさま!']); continue; }
+      const tk = await waitAct('<h2>💼 今日の 仕事</h2><div class="list">' + Object.keys(SC_TASK).map(k => '<button class="btn" data-act="' + k + '">' + SC_TASK[k][0] + '<small>経験 ' + J.sk[k] + '</small></button>').join('') + '</div>'); const T = SC_TASK[tk], sc = scPick(C, T[2]);
+      const ch = await waitAct('<h2>' + T[0] + ' ― ' + esc(sc[0]) + '</h2><p>どう する?</p><div class="list">' + sc[1].map((x, i) => '<button class="btn" data-act="c:' + i + '">' + esc(x[0]) + '</button>').join('') + '</div>'); const x = sc[1][+ch.slice(2)], g = x[2] * 3 + Math.floor(J.sk[tk] / 10) + Math.floor(scRng(C) * 4);
+      J.pt += g; J.sk[tk] += x[2]; J.d++; J.wm = C.m; o.val = (o.val || 0) + Math.ceil(g / 4); let up = false; if (J.rk < SC_RANK.length - 1 && J.pt >= need) { J.rk++; J.pt = 0; up = true; scNews(C, '🎉', S1n() + ' が「' + o.n + '」の ' + SC_RANK[J.rk] + 'に 昇進した。', J.rk >= 4); }
+      lvGain('給料', 10, o.n + ' 日当'); save(); await waitAct('<h2>' + (x[2] >= 3 ? '🌟 大成功' : x[2] === 2 ? '👍 うまく いった' : '😅 まあまあ') + '</h2><p>成果 +' + g + ' ・ 日当 10枚' + (up ? '<br><b>🎉 ' + SC_RANK[J.rk] + 'に 昇進!</b>' : '') + '</p><button class="btn primary" data-act="n">OK</button>'); continue; }
+  } }
+const scPay = J => Math.round(60 * (1 + J.rk * .35));
+function scMeMonth(C) { const me = scMe(C); if (me.job && me.job.wm >= C.m - 1) { lvGain('給料', scPay(me.job), '月給(' + ((C.co[me.job.co] || {}).n || '会社') + ')'); me.job.pay += scPay(me.job); }
+  const S1 = me.sch; if (S1 && !S1.grad && C.m - S1.y >= 36 && S1.att >= 20) { S1.grad = C.m; scNews(C, '🎓', S1n() + ' が 街の 学園を 卒業した。', 1); } }
+/* ---- 🏙 街の 社会(見る) ---- */
+async function scCity() { const C = scInit(); const fresh = scTick();
+  for (;;) { const P = Object.values(C.ppl).filter(R => !R.gone), my = C.ppl[C.mayor], T = C.town, mx = Math.max(10, ...Object.values(T)), bar = (k, v) => '<div style="display:flex;gap:6px;align-items:center;font-size:12px"><span style="width:64px">' + k + '</span><div style="flex:1;height:8px;background:#fff2;border-radius:4px;overflow:hidden"><div style="width:' + Math.round(v / mx * 100) + '%;height:100%;background:#5bd28a"></div></div><span>' + v + '</span></div>';
+    const a = await waitAct('<h2>🏙 街の 社会</h2><p class="note">' + scYm(C.m) + ' ・ 人口 ' + P.length + '人 ・ 会社 ' + Object.keys(C.co).length + '社' + (my ? ' ・ 市長 ' + esc(scNm(my)) + (C.pol ? '(' + SC_POL[C.pol][0] + 'の 街づくり)' : '') : '') + '</p>' + bar('🔬 科学', T.sci) + bar('🎨 文化', T.art) + bar('🏅 スポーツ', T.spo) + bar('💹 経済', T.biz) + bar('🤝 くらし', T.soc) +
+      '<div class="lt on" style="margin-top:6px"><b>📰 最新</b><small>' + C.news.slice(0, 3).map(n => n.k + ' ' + esc(n.t)).join('<br>') + '</small></div><div class="list"><button class="btn primary" data-act="nw">📰 ニュース' + (fresh.length ? '(新しい ' + fresh.length + '件)' : '') + '</button><button class="btn" data-act="pp">👥 街の 人びと</button><button class="btn" data-act="bk">📖 年鑑(大きな できごと)</button><button class="btn" data-act="hf">🏆 殿堂(街の 有名人)</button><button class="btn" data-act="co">🏢 会社の ランキング</button><button class="btn" data-act="adv">📅 1か月 すすめる<small>今日 あと ' + lvDayLeft('scadv', 3) + '回(ふだんは 1日 = 1か月)</small></button></div>' + lvBack);
+    if (a === 'back') return;
+    if (a === 'adv') { if (lvDay('scadv', 3)) { const nw = scTick(1); await waitAct('<h2>📅 ' + scYm(C.m) + '</h2><div class="list">' + (nw.map(n => '<div class="lt ' + (n.big ? 'on' : '') + '"><b>' + n.k + '</b><small>' + esc(n.t) + '</small></div>').join('') || '<div class="lt"><b>しずかな 1か月だった</b></div>') + '</div>' + lvBack); } continue; }
+    if (a === 'nw') { await waitAct('<h2>📰 ニュース</h2><div class="list">' + C.news.slice(0, 60).map(n => '<div class="lt ' + (n.big ? 'on' : '') + '"><b>' + n.k + ' ' + scYm(n.m) + '</b><small>' + esc(n.t) + '</small></div>').join('') + '</div>' + lvBack); continue; }
+    if (a === 'bk') { const B = C.book.concat(C.news.filter(n => n.big)).filter((n, i, A) => A.indexOf(n) === i).sort((x, y) => y.m - x.m), Y = {}; B.forEach(n => { const y = 2026 + Math.floor(n.m / 12); (Y[y] = Y[y] || []).push(n); });
+      await waitAct('<h2>📖 街の 年鑑</h2>' + Object.keys(Y).sort((x, y) => y - x).slice(0, 25).map(y => '<h3 style="margin:8px 0 2px">' + y + '年</h3><div class="list">' + Y[y].map(n => '<div class="lt on"><b>' + n.k + '</b><small>' + esc(n.t) + '</small></div>').join('') + '</div>').join('') + lvBack); continue; }
+    if (a === 'hf') { const H = Object.values(C.ppl).filter(R => R.rep > 0 && R.ach.length).sort((x, y) => y.rep - x.rep).slice(0, 15); const b = await waitAct('<h2>🏆 殿堂</h2><div class="list">' + H.map(R => '<button class="btn" data-act="p:' + R.id + '"><b>' + SC_JOB[R.j][1] + ' ' + esc(scNm(R)) + (R.gone ? '(引っこした)' : '') + '</b><small>' + esc(R.ach[0] || '') + '</small></button>').join('') + '</div>' + lvBack); if (b.startsWith('p:')) await scPerson(C, b.slice(2)); continue; }
+    if (a === 'co') { await waitAct('<h2>🏢 会社の ランキング</h2><div class="list">' + Object.values(C.co).sort((x, y) => y.val - x.val).map((o, i) => '<div class="lt ' + (scMe(C).job && scMe(C).job.co === o.id ? 'on' : '') + '"><b>' + (i + 1) + '位 ' + esc(o.n) + '</b><small>規模 ' + o.val + ' ・ ' + SC_F[o.f] + (C.ppl[o.ceo] ? ' ・ 社長 ' + esc(scNm(C.ppl[o.ceo])) : '') + '</small></div>').join('') + '</div>' + lvBack); continue; }
+    if (a === 'pp') { let flt = 'all'; for (;;) { const jobs = ['all', ...Object.keys(SC_JOB).filter(k => P.some(R => R.j === k))], L = P.filter(R => flt === 'all' || R.j === flt).sort((x, y) => y.rep - x.rep);
+        const b = await waitAct('<h2>👥 街の 人びと(' + L.length + ')</h2><div style="display:flex;flex-wrap:wrap;gap:4px">' + jobs.map(k => '<button class="btn" style="flex:none;padding:4px 8px;' + (flt === k ? 'border-color:#ffd166' : '') + '" data-act="f:' + k + '">' + (k === 'all' ? 'ぜんぶ' : SC_JOB[k][1] + SC_JOB[k][0]) + '</button>').join('') + '</div><div class="list">' + L.slice(0, 60).map(R => '<button class="btn" data-act="p:' + R.id + '"><b>' + SC_JOB[R.j][1] + ' ' + esc(scNm(R)) + '(' + scAge(C, R) + '歳)</b><small>' + SC_JOB[R.j][0] + (R.sp ? ' ・ 既婚' : R.lv ? ' ・ 恋愛中' : '') + (R.ch.length ? ' ・ 子ども ' + R.ch.length + '人' : '') + (R.ach[0] ? ' ・ ' + esc(R.ach[0]) : '') + '</small></button>').join('') + '</div>' + lvBack);
+        if (b === 'back') break; if (b.startsWith('f:')) flt = b.slice(2); else if (b.startsWith('p:')) await scPerson(C, b.slice(2)); } continue; }
+  } }
+async function scPerson(C, id) { const R = C.ppl[id]; if (!R) return; const nm = x => C.ppl[x] ? esc(scNm(C.ppl[x])) : '(引っこした 人)', me = scMe(C); me.gr = me.gr || {};
+  for (;;) { const a = await waitAct('<h2>' + SC_JOB[R.j][1] + ' ' + esc(scNm(R)) + '</h2><p class="note">' + scAge(C, R) + '歳 ・ ' + SC_JOB[R.j][0] + (R.pj && SC_JOB[R.pj] ? '(もと ' + SC_JOB[R.pj][0] + ')' : '') + (R.co && C.co[R.co] ? '(' + esc(C.co[R.co].n) + ')' : '') + (R.gone ? ' ・ 遠くの 町へ 引っこした' : '') + (me.gr[id] ? ' ・ あいさつ ' + me.gr[id] + '回' : '') + '</p>' +
+      Object.keys(SC_F).map(k => '<div style="display:flex;gap:6px;font-size:12px"><span style="width:84px">' + SC_F[k] + '</span><div style="flex:1;height:7px;background:#fff2;border-radius:4px;overflow:hidden;margin-top:5px"><div style="width:' + R.t[k] + '%;height:100%;background:#6a9be8"></div></div></div>').join('') +
+      '<div class="lt"><small>' + (R.sp ? '💍 ' + nm(R.sp) + ' と 結婚' + (R.wed != null ? '(' + scYm(R.wed) + ')' : '') + '<br>' : R.lv ? '💞 ' + nm(R.lv) + ' と つきあって いる<br>' : '') + (R.pa.length ? '👪 親: ' + R.pa.map(nm).join('・') + '<br>' : '') + (R.ch.length ? '👶 子ども: ' + R.ch.map(nm).join('・') : '') + '</small></div><h3 style="margin:6px 0 2px">功績</h3><div class="list">' + (R.ach.map(x => '<div class="lt on"><small>' + esc(x) + '</small></div>').join('') || '<div class="lt"><small>これから</small></div>') + '</div>' +
+      (R.gone ? '' : '<button class="btn" data-act="hi">👋 あいさつする</button>') + lvBack);
+    if (a === 'back') return; if (a === 'hi') { if (lvDay('schi' + id, 1)) { me.gr[id] = (me.gr[id] || 0) + 1; save(); } await lvSay([scNm(R) + '「' + scPick(C, ['こんにちは! いい 天気だね', '最近 どう? こっちは ' + (SC_JOB[R.j][2] ? '仕事が いそがしくて' : 'のんびり して いるよ'), R.ach[0] ? 'じつは ' + R.ach[0].replace(/。$/, '') + 'んだ。' : 'また 話そうね']) + '」']); }
+  } }
+try { window.__soc = { init: scInit, tick: scTick, C: () => lvS().soc, q: scQ, pay: scPay }; } catch (e) { }
 /* 💰 お金の 管理 */
 function lvYm(off) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (off || 0)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
 async function lvMoneyScreen() {
@@ -27506,15 +27696,18 @@ function cyWho(k) { const A = CY_ALLY[k] || CY_FOE[k]; return A ? A.i + ' ' + A.
 /* 本編の talk() は ことばノートに 記録する(本編の セーブが 変わる)ので、番外編では 自前の 会話表示 */
 async function cyTalk(lines) { for (const t of lines) { const m = /^([^「]{1,10})「/.exec(t), who = m ? m[1] : '', A = Object.values(CY_ALLY).concat(Object.values(CY_FOE)).find(x => x.n === who); await waitAct('<div class="dlg">' + (who ? '<div class="spk"><div class="who">' + (A ? A.i + ' ' : '') + esc(who) + '</div></div>' : '') + '<p>' + esc(m ? t.slice(who.length) : t) + '</p><button class="btn primary" data-act="n">つぎへ</button></div>'); } }
 /* 1つの 任務。practice = 訓練(もう一度。XP 少なめ・記録だけ 更新) */
-async function cyMission(api, o, practice) { const Y = api.d.cy; let miss = 0, hints = cyHints(Y, o), used = 0;
-  await waitAct('<h2>🛡 任務 ・ ' + esc(o.t) + '</h2><p class="note">' + (o.ep > 1 ? 'EPISODE 0' + o.ep + ' ・ ' : '') + '第' + o.ch + '章「' + esc(cyEpOf(o).ch[o.ch].name) + '」 ・ 担当 ' + esc(cyWho(o.who)) + (practice ? ' ・ 訓練' : '') + '</p><p>' + esc(o.brief) + '</p>' + cyTerm(o.art) + '<p class="note">⚠ ここの ログ・ファイルは すべて 作りもの。本物の 攻撃コードや マルウェアは あつかいません。</p><button class="btn primary" data-act="n">解析を はじめる</button>');
+const CY_OK = ['いい 判断だ。ログの 流れが 見えて きた。', 'そのとおり。被害の 広がりが 止まった。', 'ナイス。これで 相手に 一歩 近づいた。', '正解。次の 手が かりへ 進もう。', 'よし、手順どおり。落ちついて いこう。'];
+const cySpk = (o, qi) => CY_ALLY[o.who] || CY_ALLY[['rei', 'kai', 'chloe'][(qi || 0) % 3]];
+function cyBubble(A, t) { return '<div class="dlg"><div class="spk"><div class="who">' + A.i + ' ' + esc(A.n) + '</div></div><p>' + esc(t) + '</p></div>'; }
+async function cyMission(api, o, practice) { const Y = api.d.cy; let miss = 0, hints = cyHints(Y, o), used = 0; const prog = [];
+  await waitAct('<h2>🛡 任務 ・ ' + esc(o.t) + '</h2><p class="note">' + (o.ep > 1 ? 'EPISODE 0' + o.ep + ' ・ ' : '') + '第' + o.ch + '章「' + esc(cyEpOf(o).ch[o.ch].name) + '」 ・ 担当 ' + esc(cyWho(o.who)) + (practice ? ' ・ 訓練' : '') + '</p>' + cyBubble(cySpk(o, 0), o.brief) + cyTerm(o.art) + '<p class="note">⚠ ここの ログ・ファイルは すべて 作りもの。本物の 攻撃コードや マルウェアは あつかいません。</p><button class="btn primary" data-act="n">解析を はじめる</button>');
   for (let qi = 0; qi < o.q.length; qi++) { const Q = o.q[qi], ord = cyMix(Q.c.length, qi * 7 + o.id.charCodeAt(1) * 31 + miss), cut = new Set();
-    { const ta = await waitAct('<h2>📘 解説 ' + (qi + 1) + ' / ' + o.q.length + '</h2><p class="note">問題の 前に、ここで 使う 知識を 読もう。</p><div class="lt on"><b>' + esc(Q.q.replace(/[?？]$/, '')) + ' ― の ポイント</b></div><p>' + esc(Q.ex) + '</p>' + (Q.pre ? '<p class="note">' + esc(Q.pre) + '</p>' : '') + cyTerm(o.art) + '<button class="btn primary" data-act="n">わかった → 問題へ</button><button class="btn" data-act="quit">任務を 中断</button>'); if (ta === 'quit') return null; }
-    for (;;) { const a = await waitAct('<h2>🛡 ' + esc(o.t) + ' ― ' + (qi + 1) + ' / ' + o.q.length + '</h2>' + cyHud(Y, miss, qi, o.q.length) + cyTerm(o.art) + '<p><b>' + esc(Q.q) + '</b></p><div class="list">' + ord.filter(i => !cut.has(i)).map(i => '<button class="btn" data-act="c:' + i + '">' + esc(Q.c[i]) + '</button>').join('') + '</div>' + (hints - used > 0 && cut.size < Q.c.length - 2 ? '<button class="btn" data-act="hint">💡 ヒント(ちがう 答えを 1つ 消す)のこり ' + (hints - used) + '</button>' : '') + '<button class="btn" data-act="quit">任務を 中断(あとで やりなおせる)</button>');
+    { const ta = await waitAct('<h2>📘 ' + esc(cySpk(o, qi).n) + ' の 説明 ' + (qi + 1) + ' / ' + o.q.length + '</h2><p class="note">現場で ' + esc(cySpk(o, qi).n) + 'が 教えて くれる。つぎの 判断に 使う 知識だ。</p>' + cyBubble(cySpk(o, qi), Q.ex) + (Q.pre ? '<p class="note">' + esc(Q.pre) + '</p>' : '') + cyTerm(o.art) + '<button class="btn primary" data-act="n">わかった → 対処する</button><button class="btn" data-act="quit">任務を 中断</button>'); if (ta === 'quit') return null; }
+    for (;;) { const a = await waitAct('<h2>🛡 ' + esc(o.t) + ' ― ' + (qi + 1) + ' / ' + o.q.length + '</h2>' + cyHud(Y, miss, qi, o.q.length) + cyTerm(o.art + (prog.length ? '\n' + prog.join('\n') : '')) + '<p class="note" style="margin:4px 0 0">▶ あなたの 判断</p><p><b>' + esc(Q.q) + '</b></p><div class="list">' + ord.filter(i => !cut.has(i)).map(i => '<button class="btn" data-act="c:' + i + '">' + esc(Q.c[i]) + '</button>').join('') + '</div>' + (hints - used > 0 && cut.size < Q.c.length - 2 ? '<button class="btn" data-act="hint">💡 ヒント(ちがう 答えを 1つ 消す)のこり ' + (hints - used) + '</button>' : '') + '<button class="btn" data-act="quit">任務を 中断(あとで やりなおせる)</button>');
       if (a === 'quit') return null;
       if (a === 'hint') { const w = ord.filter(i => i !== 0 && !cut.has(i)); if (w.length) { cut.add(w[0]); used++; } continue; }
-      const i = +a.slice(2); if (i === 0) { const G = cyG(Y); G.st++; G.cmb = Math.max(G.cmb, G.st); actLog('cyber', 'q'); Y.cnt.q++; sfx('ok'); await waitAct('<h2>✅ 正解' + (G.st >= 2 ? ' ・ 🔥 ' + G.st + '連続' : '') + '</h2><p class="note">「' + esc(Q.c[0]) + '」― 解説の とおり。</p><button class="btn primary" data-act="n">つぎへ</button>'); break; }
-      miss++; Y.cnt.miss++; cyG(Y).st = 0; cut.add(i); sfx('ng'); await waitAct('<h2>❌ ちがう</h2><p class="note">「' + esc(Q.c[i]) + '」では ない。解説を もう一度:</p><p>' + esc(Q.ex) + '</p><button class="btn primary" data-act="n">もう一度</button>'); } }
+      const i = +a.slice(2); if (i === 0) { prog.push('> [対処ずみ] ' + Q.c[0]); const G = cyG(Y); G.st++; G.cmb = Math.max(G.cmb, G.st); actLog('cyber', 'q'); Y.cnt.q++; sfx('ok'); await waitAct('<h2>✅ 正解' + (G.st >= 2 ? ' ・ 🔥 ' + G.st + '連続' : '') + '</h2><p class="note">「' + esc(Q.c[0]) + '」</p>' + cyBubble(cySpk(o, qi), CY_OK[(qi + o.id.length) % CY_OK.length]) + cyTerm('> [対処] ' + Q.c[0] + '\n> 封じこめ ' + (qi + 1) + ' / ' + o.q.length) + '<button class="btn primary" data-act="n">つぎへ</button>'); break; }
+      miss++; Y.cnt.miss++; cyG(Y).st = 0; cut.add(i); sfx('ng'); await waitAct('<h2>❌ ちがう</h2><p class="note">「' + esc(Q.c[i]) + '」では ない。</p>' + cyTerm('> [警告] 被害が 広がった(' + Math.min(100, miss * 15) + '%)') + cyBubble(cySpk(o, qi), '思い出して ― ' + Q.ex) + '<button class="btn primary" data-act="n">もう一度</button>'); } }
   let sec = null; if (o.secret && !Y.secrets.includes(o.id)) { const S2 = o.secret, ord = cyMix(S2.c.length, o.id.length * 13 + 5);
     const a = await waitAct('<h2>🗝 気に なる ところが ある…</h2>' + (Y.sk.f3 ? '<p class="note">メモリの 声: 「答えは ログの 中に ある」</p>' : '') + cyTerm(o.art) + '<p><b>' + esc(S2.q) + '</b></p><div class="list">' + ord.map(i => '<button class="btn" data-act="s:' + i + '">' + esc(S2.c[i]) + '</button>').join('') + '</div><button class="btn" data-act="skip">気に しない</button>');
     if (a === 's:0') { Y.secrets.push(o.id); sec = S2.file; actLog('cyber', 'q'); Y.cnt.q++; } }
@@ -27737,8 +27930,9 @@ const CV_LESSON = {
   loop: ['作る → ためす → 作り直す(回数の 上限)', '失敗したら 作り直す。でも 上限を 決めないと 終わらない ことが ある。for で 回数を しばり、合格したら break で ぬける。', 'for t in range(1, 4):\n    ok = (t == 2)\n    print("TRY", t, ok)\n    if ok:\n        break', 'TRY 1 False\nTRY 2 True']
 };
 function cvLessonHTML(M) { const L = CV_LESSON[M.id]; if (!L) return '';
-  return '<h2>📘 解説 ・ ' + esc(L[0]) + '</h2><p class="note">ミッション「' + esc(M.t) + '」の 前に、使う 考え方を おさえよう。</p><p>' + esc(L[1]) + '</p><p class="note" style="margin:6px 0 2px">例:</p><pre style="padding:8px;border-radius:8px;background:#0b1020;color:#cfe;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(L[2]) + '</pre><p class="note" style="margin:6px 0 2px">実行すると:</p><pre style="padding:8px;border-radius:8px;background:#06140c;color:#9fe8b0;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(L[3]) + '</pre>'; }
-async function cvLesson(M, replay) { if (!CV_LESSON[M.id]) return; await waitAct(cvLessonHTML(M) + '<button class="btn primary" data-act="n">わかった → ミッションへ</button>'); }
+  const w = cvWhoM(M), nm = (CV_NAME[w] || '').split(' ').pop();
+  return '<h2>📘 ' + esc(nm) + ' の 話 ・ ' + esc(L[0]) + '</h2><p class="note">ミッション「' + esc(M.t) + '」の 前に、' + esc(nm) + 'が コツを 教えて くれる。</p>' + cvBub(w, L[1]) + '<p class="note" style="margin:6px 0 2px">' + esc(nm) + 'が 端末に 例を 打ちこんだ:</p><pre style="padding:8px;border-radius:8px;background:#0b1020;color:#cfe;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(L[2]) + '</pre><p class="note" style="margin:6px 0 2px">実行すると:</p><pre style="padding:8px;border-radius:8px;background:#06140c;color:#9fe8b0;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap">' + esc(L[3]) + '</pre>'; }
+async function cvLesson(M, replay) { if (!CV_LESSON[M.id]) return; await waitAct(cvLessonHTML(M) + '<button class="btn primary" data-act="n">わかった → やってみる</button>'); }
 { const _m = cvMission; cvMission = async function (api, C, M, replay) { try { if (M && (!replay || !(C.les || {})[M.id])) { await cvLesson(M, replay); C.les = C.les || {}; C.les[M.id] = 1; } } catch (e) { } return _m.apply(this, arguments); }; }
 try { window.__lesson = { CV: CV_LESSON, html: cvLessonHTML, ids: CV_M.map(m => m.id) }; } catch (e) { }
 /* ==== 第2弾 PHASE 6: 世界史 100話(DECISIONS E9) ====
@@ -28545,6 +28739,35 @@ try { window.__envWhatIf = (g, cid, per) => { const R = cgOffR(g); if (!R || !R.
   try { const A = cgEnvArch(g), hosts = A.filter(x => !isOwn(x) && (x.d.main || []).concat(x.d.extra || []).includes(key)).map(x => x.k); if (!hosts.length) return { key, hosts: [] };
     const T = window.__envTally(g, per || 8, hosts); return { key, hosts: T.map(x => ({ k: x.k, n: x.n, wr: x.wr })) }; } finally { L.n = n0; } }; } catch (e) { }
 try { window.__cgData = () => cgData(); } catch (e) { }
+/* =====================================================================
+   D29: 🤝 相性が いい カード — デッキの テーマ(いちばん 多い シリーズ)と いっしょに 使われて 結果が 出た カードを 一括で 表示
+   ・判明の しかた: 🏆 店の 優勝デッキ / 🏟 大会環境・マスターデッキ・テーマデッキ / ⚔ あなたが 勝った デッキ(勝つたびに 記録)
+   ・テーマ自身の カード(名前に シリーズ名)は のぞく。持っていない カードは シングルで さがせる
+   ===================================================================== */
+function cgSynSer(ids) { const t = {}; (ids || []).forEach(id => { let c = null; try { c = cgCard(id); } catch (e) { } const w = c ? cgSeriesName(c) : ''; if (w) t[w] = (t[w] || 0) + 1; }); let best = '', bv = 0; for (const w in t) if (t[w] > bv) { bv = t[w]; best = w; } return bv >= 6 ? best : ''; }
+const CG_SYN_ENV = {};
+function cgSynEnv(g) { let sig = ''; try { sig = cgEnvSig(g); } catch (e) { } const C = CG_SYN_ENV[g]; if (C && C.sig === sig) return C.L; let L = []; try { L = cgEnvArch(g).map(x => ({ n: x.n, kind: x.kind, ids: (x.d.main || []).concat(x.d.extra || []) })); } catch (e) { console.error(e); } CG_SYN_ENV[g] = { sig, L }; return L; }
+function cgSynData(g, W) {
+  const D = cgData(), R = {}, own = id => { let c = null; try { c = cgCard(id); } catch (e) { } return c && cgSeriesName(c) === W; };
+  const add = (ids, key, label, w) => { const seen = new Set(); (ids || []).forEach(id => { if (seen.has(id) || own(id)) return; seen.add(id); const r = R[id] = R[id] || { id, sc: 0, why: {} }; r.sc += w; r.why[key] = r.why[key] || { lb: label, n: 0 }; r.why[key].n++; }); };
+  Object.keys(D.board || {}).forEach(t => ((D.board[t] || [])[g] || []).forEach(b => { const ids = (b.main || []).concat(b.extra || []); if (cgSynSer(ids) === W) add(ids, 'win', '🏆 店の 優勝デッキ', 3); }));
+  cgSynEnv(g).forEach(x => { if (cgSynSer(x.ids) === W) add(x.ids, 'env:' + x.kind, x.kind === 'master' ? '👑 マスターデッキ' : x.kind === 'deck' ? '📦 テーマデッキ' : '🏟 大会環境の デッキ', 2); });
+  const my = ((D.syn || {})[g] || {})[W] || {}; Object.keys(my).forEach(id => { if (own(id)) return; const r = R[id] = R[id] || { id, sc: 0, why: {} }; r.sc += 2 * my[id]; r.why.me = { lb: '⚔ あなたの 勝利', n: my[id] }; });
+  return Object.values(R).filter(r => { try { return !!cgCard(r.id); } catch (e) { return false; } }).sort((a, b) => b.sc - a.sc || cgScore(cgCard(b.id)) - cgScore(cgCard(a.id))); }
+function cgSynHTML(g, ed, cnt, reg, cardRow, esc) {
+  const W = cgSynSer(ed.main.concat(ed.extra)); if (!W) return '<div class="card lg">🤝 まず テーマの カードを 6枚 いじょう 入れてね。いちばん 多い シリーズ(「〇〇」と 名の 付く カード)と 相性の いい カードを 出すよ。</div>';
+  const L = cgSynData(g, W).slice(0, 40), G = CG_G[g];
+  let h = '<div class="card lg">🤝 「' + esc(W) + '」と 相性が いいと わかった カード ' + L.length + '種。優勝デッキ・大会環境・マスターデッキ・テーマデッキ・あなたの 勝ちデッキで いっしょに 使われた ものだよ(対戦や 大会が すすむと ふえる)。「' + esc(W) + '」の カード自体は 検索で さがしてね。</div>';
+  if (!L.length) return h + '<div class="card lg">まだ 見つかって いない。大会に 出たり、このデッキで 勝ったり すると わかって くるよ。</div>';
+  return h + L.map(r => { const c = cgCard(r.id), n = cnt[c.id] || 0, have = cgOwn(g, c.id), lim = cgLimit(g, c.id, reg), why = Object.values(r.why).map(x => esc(x.lb) + (x.n > 1 ? ' ×' + x.n : '')).join(' ・ ');
+    const btn = have ? `<button data-a="m_${c.id}" ${!n ? 'disabled' : ''}>−</button><b>${n}</b><button data-a="a_${c.id}" ${n >= have || n >= lim ? 'disabled' : ''}>＋</button>` : `<button data-a="fnd_${c.id}">シングルで さがす</button>`;
+    return cardRow(c, btn, '<span style="color:#ffd86a">' + why + '</span><br>持ち ' + have + (lim < G.cp ? ' ・<span style="color:#ff9a9a">' + (lim ? lim + '枚制限' : '禁止') + '</span>' : '') + (c.t === 'x' ? ' ・スペシャルサモンデッキ' : '')); }).join(''); }
+/* 勝った デッキの 記録(観戦・レクチャーは のぞく) */
+{ const _bu = cgBattleUI; cgBattleUI = async function (parent, g, myDeck) { const skip = !!(CG_WATCH || CG_INIT_HOOK); const r = await _bu.apply(this, arguments);
+  try { if (!skip && r && !r.abort && r.win === 0) cgSynRec(g, myDeck); } catch (e) { console.error(e); }
+  return r; }; }
+function cgSynRec(g, dk) { if (!dk || !dk.main) return ''; const ids = dk.main.concat(dk.extra || []), W = cgSynSer(ids); if (!W) return ''; const D = cgData(); D.syn = D.syn || {}; const M = (D.syn[g] = D.syn[g] || {}), T = (M[W] = M[W] || {}); [...new Set(ids)].forEach(id => { let c = null; try { c = cgCard(id); } catch (e) { } if (c && cgSeriesName(c) !== W) T[id] = Math.min(99, (T[id] || 0) + 1); }); return W; }
+try { window.__cgSyn = { shop: r => cardShop(r), rec: (g, d) => cgSynRec(g, d), pool: g => cgPool(g), card: id => cgCard(id), ser: cgSynSer, data: cgSynData, html: (g, ed) => cgSynHTML(g, ed, {}, cgCurReg(g), (c, b, s) => '<div class="r">' + c.n + '|' + b + '|' + s + '</div>', x => String(x)) }; } catch (e) { }
 try { window.__env = { arch: g => cgEnvArch(g).map(x => x.k + ' ' + x.n + ' ' + x.d.main.length), update: g => { cgEnvUpdate(g); return cgData().meta2[g]; }, sig: cgEnvSig, html: g => cgEnvHTML2(g, cgData().meta2[g], x => String(x)) }; } catch (e) { }
 /* =====================================================================
    V139: 海と 空で 出会う モンスターも 図鑑の モンスターに — 海(はじまりの 船旅の 章)は 海に すむ 図鑑の モンスター、空は 空を とぶ 図鑑の モンスター
