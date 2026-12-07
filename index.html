@@ -13449,7 +13449,7 @@ function cgPromo(g, q) { const r = cgRng(g * 313 + q * 977 + 5), t = CG_TH[g][Ma
 // ---- 保存データ ----
 function cgData() { S.cd = S.cd || {}; const d = S.cd; d.coll = d.coll || [{}, {}, {}]; d.decks = d.decks || [[], [], []]; d.stock = d.stock || [{}, {}, {}]; d.day = d.day || ''; d.started = d.started || [0, 0, 0]; d.stat = d.stat || [[0, 0], [0, 0], [0, 0]]; d.tour = d.tour || [{}, {}, {}]; return d; }
 function cgOwn(g, id) { return (cgData().coll[g][id] || 0); }
-function cgAdd(g, id, n) { const c = cgData().coll[g]; c[id] = (c[id] || 0) + (n == null ? 1 : n); if (c[id] <= 0) delete c[id]; }
+function cgAdd(g, id, n) { try { if ((n == null || n > 0) && CG_AI.so.byId[id]) return; } catch (e) { } /* D33: ストーリー専用の カードは 手に 入らない */ const c = cgData().coll[g]; c[id] = (c[id] || 0) + (n == null ? 1 : n); if (c[id] <= 0) delete c[id]; }
 // ---- パック ----
 function cgOpenPack(g, k, r) {
   r = r || Math.random; const set = cgSet(g, k), by = [[], [], [], []]; set.forEach(c => by[c.r].push(c)); const out = [];
@@ -14619,10 +14619,10 @@ try { fetch('art/manifest.json').then(r => r.ok ? r.json() : null).then(m => { i
 const _cgArtProc = cgArt; cgArt = function (c) { return CG_ART_URL[c.id] || _cgArtProc(c); };
 // ---- 自動生成シーズンカード(public/data/cards.json) — ラインバトルの「シーズンパック」として追加 ----
 // scripts/generate_cards.py が毎月 cards.json と public/cards/*.webp を更新する。ゲームIDは 2-(500+theme_id)-(カードid)
-const CG_AI_K0 = 500, CG_AI = { sets: {}, byId: {}, themes: {}, decks: [], ready: false };
+const CG_AI_K0 = 500, CG_AI = { sets: {}, byId: {}, themes: {}, decks: [], ready: false, so: { sets: {}, byId: {} } }; /* so: ストーリー専用(キャラクターパック 発売前の キャラの シリーズ。D33)— パック・シングル・NPC・環境には 出さない */
 function cgAiLoad(d) {
   if (!d || !Array.isArray(d.cards)) return; const R = { N: 0, R: 1, SR: 2, UR: 3 }; CG_AI.decks = Array.isArray(d.decks) ? d.decks : [];
-  (d.themes || []).forEach(t => { CG_AI.themes[t.theme_id] = t; const D = t.trait_def; if (t.line_trait === 'new' && D && D.name && CG_TXW.includes(D.when) && CG_TXC.includes(D.cond) && CG_TXA.includes(D.act)) CG_TRAITX['x' + t.theme_id] = { g: t.game == null ? 2 : +t.game, n: String(D.name).slice(0, 10), w: D.when, c: D.cond, a: D.act, v: Math.max(1, Math.min(3, D.v | 0)) }; });
+  (d.themes || []).forEach(t => { if (t && t.char && !t.cpack) t._so = 1; CG_AI.themes[t.theme_id] = t; const D = t.trait_def; if (t.line_trait === 'new' && D && D.name && CG_TXW.includes(D.when) && CG_TXC.includes(D.cond) && CG_TXA.includes(D.act)) CG_TRAITX['x' + t.theme_id] = { g: t.game == null ? 2 : +t.game, n: String(D.name).slice(0, 10), w: D.when, c: D.cond, a: D.act, v: Math.max(1, Math.min(3, D.v | 0)) }; });
   d.cards.slice().sort((a, b) => a.id - b.id).forEach(j => {
     if (!j || !j.id || !j.theme_id || !(j.rarity in R)) return;
     const g = j.game == null ? 2 : +j.game, k = CG_AI_K0 + j.theme_id, cid = g + '-' + k + '-' + j.id, hu = (j.theme_id * 47) % 360, e = j.effect || {};
@@ -14662,7 +14662,7 @@ function cgAiLoad(d) {
     if (g === 0 && j.self_summon && j.self_summon !== 'none') c.sss = { k: j.self_summon };
     if (g === 1 && Array.isArray(j.civs) && j.civs.length > 1) c.civs = j.civs.slice(0, 3).map(x => +x).filter(x => x >= 0 && x < 5);
     if (j.image_path) CG_ART_URL[cid] = j.image_path;
-    (CG_AI.sets[k] = CG_AI.sets[k] || []).push(c); CG_AI.byId[cid] = c;
+    { const T = CG_AI.themes[j.theme_id], S = T && T._so ? CG_AI.so : CG_AI; (S.sets[k] = S.sets[k] || []).push(c); S.byId[cid] = c; if (S === CG_AI.so) c.so = 1; }
     if (!CG_AI.themes[j.theme_id]) CG_AI.themes[j.theme_id] = { theme_id: j.theme_id, season_theme: j.season_theme, season: j.season, game: g };
     if (CG_AI.themes[j.theme_id].game == null) CG_AI.themes[j.theme_id].game = g;
   });
@@ -14674,8 +14674,10 @@ function cgAiPackRows(g, packRow) {
   const all = cgAiPacks(g).slice().reverse(), ps = all.filter(p => !p.cp), cp = all.filter(p => p.cp); if (!all.length) return '';
   return (cp.length ? '<div class="lg" style="margin:6px 0 2px">⚡ キャラクターパック(🔥ストーリーの キャラが 使う シリーズ。年に 1回 発売)</div>' + cp.map(p => packRow(p.P)).join('') : '') + (ps.length ? '<div class="lg" style="margin:6px 0 2px">✨ シーズンパック(1パックに 3テーマ ＋ 汎用・その他の カード。毎月 新テーマ登場)</div>' + ps.map(p => packRow(p.P)).join('') : '');
 }
-const _cgSetBase = cgSet; cgSet = function (g, k) { if (k >= CG_AI_P0) { const p = cgAiPack(k); return p && p.g === g ? [].concat(...p.ks.concat(p.gen).map(x => CG_AI.sets[x] || [])).filter(c => !(c.ai && (c.ai.deckOnly || c.ai.md != null))) : []; } if (k >= CG_AI_K0) { const st = CG_AI.sets[k]; return (st && st[0] && st[0].g === g) ? st : []; } return _cgSetBase(g, k); };
+const _cgSetBase = cgSet; cgSet = function (g, k) { if (k >= CG_AI_P0) { const p = cgAiPack(k); return p && p.g === g ? [].concat(...p.ks.concat(p.gen).map(x => CG_AI.sets[x] || [])).filter(c => !(c.ai && (c.ai.deckOnly || c.ai.md != null))) : []; } if (k >= CG_AI_K0) { const st = CG_AI.sets[k] || CG_AI.so.sets[k]; return (st && st[0] && st[0].g === g) ? st : []; } return _cgSetBase(g, k); };
 /* 自動生成シーズンパックの 番号一覧(5枚以上ある テーマ)。g を わたすと その ゲームの ものだけ */
+/* ストーリー専用の キャラの シリーズの カード(その シリーズ名で デッキを 組む ときだけ。D33) */
+function cgSoCards(g, tag) { if (!tag || typeof CG_AI === 'undefined') return []; const out = []; Object.values(CG_AI.themes || {}).forEach(T => { if (T && T._so && T.tag === tag) out.push(...cgSet(g, CG_AI_K0 + T.theme_id)); }); return out; }
 function cgAiKs(g) { return Object.keys(CG_AI.sets).map(Number).filter(k => CG_AI.sets[k].length >= 5 && !cgAiIsGen(k) && (g == null || CG_AI.sets[k][0].g === g)).sort((a, b) => a - b); }
 /* シーズンパック = 3つの テーマ(シーズン名)+ 汎用・その他の カード(docs/CARD_EFFECT_RULES.md 18章)。
    テーマに pack_id が あれば それで まとめる(月次生成)。古い テーマは ゲーム・シーズンごとに 3つずつ まとめる。パック番号 = CG_AI_P0 + いちばん 小さい テーマ番号 */
@@ -14708,7 +14710,7 @@ function cgDeck40Fix() { const D = cgData(); if (D.deck40) return 0; let gift = 
 function cgAiPackInfo(P, esc) { const p = cgAiPack(P); if (!p) return ''; const ng = p.gen.reduce((a, k) => a + (CG_AI.sets[k] || []).length, 0);
   return '<div class="lg" style="margin-top:2px">📦 収録テーマ: ' + p.ks.map(k => '<b>' + esc(cgAiThName(k)) + '</b>').join(' / ') + (ng ? ' ＋ 汎用・その他 ' + ng + '種' : '') + '</div>'; }
 const _cgCardBase = cgCard; cgCard = function (id) {
-  if (typeof id === 'string') { const p = id.split('-'); if (+p[1] >= CG_AI_K0) return CG_AI.byId[id] || Object.assign({ id, g: +p[0], k: +p[1], i: +p[2] || 0, r: 0, th: -1, tg: '*', art: 7, mo: 'spirit', h: [250, 260], ef: null, sy: 0 }, [{ t: 'm', lv: 1, atk: 100, df: 100 }, { t: 'c', co: 1, pw: 1000, civ: -1, kw: [] }, { t: 'u', co: 1, pw: 1 }][+p[0]] || {}, { n: CG_AI.ready ? '(終了したカード)' : '(読み込み中…)' }); }
+  if (typeof id === 'string') { const p = id.split('-'); if (+p[1] >= CG_AI_K0) return CG_AI.byId[id] || (CG_AI.so.byId[id] && cgSet(+p[0], +p[1]) && CG_AI.so.byId[id]) || Object.assign({ id, g: +p[0], k: +p[1], i: +p[2] || 0, r: 0, th: -1, tg: '*', art: 7, mo: 'spirit', h: [250, 260], ef: null, sy: 0 }, [{ t: 'm', lv: 1, atk: 100, df: 100 }, { t: 'c', co: 1, pw: 1000, civ: -1, kw: [] }, { t: 'u', co: 1, pw: 1 }][+p[0]] || {}, { n: CG_AI.ready ? '(終了したカード)' : '(読み込み中…)' }); }
   return _cgCardBase(id);
 };
 const _cgSetNameBase = cgSetName; cgSetName = function (g, k) { if (k >= CG_AI_P0) { const p = cgAiPack(k); return (p && p.cp ? 'キャラクターパック「' : 'シーズンパック「') + (p ? cgAiPackTitle(p) : '???') + '」'; } if (k >= CG_AI_K0) { const t = CG_AI.themes[k - CG_AI_K0]; return (t && t.cpack ? 'キャラクターパック「' : 'シーズンパック「') + (t ? t.season_theme : '???') + '」'; } return _cgSetNameBase(g, k); };
@@ -22299,10 +22301,10 @@ const _cgTDP = {};
 function cgThemeDeckPro(g, t, wOverride) {
   let RL = null, rs = ''; try { RL = cgCurReg(g); rs = JSON.stringify(cgOffLimits(g)); } catch (e) { } /* 公式の 制限・禁止を まもる */
   const key = g + ':' + t + ':' + cgMonth() + ':' + (wOverride || '') + ':' + rs; if (_cgTDP[key]) return _cgTDP[key];
-  const G = CG_G[g], w = wOverride || (CG_TH[g][t] || [''])[0], all = cgPool(g).concat(typeof CG_AI !== 'undefined' ? Object.values(CG_AI.byId || {}).filter(c => c.g === g && !c.md) : []), names = CG_TH[g].map(x => x[0]).filter(x => x && x !== w);
+  const G = CG_G[g], w = wOverride || (CG_TH[g][t] || [''])[0], all = cgPool(g).concat(typeof CG_AI !== 'undefined' ? Object.values(CG_AI.byId || {}).filter(c => c.g === g && !c.md) : [], cgSoCards(g, wOverride)), names = CG_TH[g].map(x => x[0]).filter(x => x && x !== w);
   const tx = c => { try { return cgText(c) || ''; } catch (e) { return ''; } };
   /* 新テーマ(パックの テーマ)は その テーマの カードも シリーズに 入れる(シリーズ名が 名前の 先頭に ない 古い カードが あっても デッキが 組める ように) */
-  const aiIds = new Set(); try { if (wOverride && typeof CG_AI !== 'undefined') Object.values(CG_AI.themes || {}).forEach(T => { if (T && T.tag === wOverride && T.master == null) (CG_AI.sets[CG_AI_K0 + T.theme_id] || []).forEach(c => aiIds.add(c.id)); }); } catch (e) { }
+  const aiIds = new Set(); try { if (wOverride && typeof CG_AI !== 'undefined') Object.values(CG_AI.themes || {}).forEach(T => { if (T && T.tag === wOverride && T.master == null) (CG_AI.sets[CG_AI_K0 + T.theme_id] || CG_AI.so.sets[CG_AI_K0 + T.theme_id] || []).forEach(c => aiIds.add(c.id)); }); } catch (e) { }
   const inS = c => (!wOverride && c.th === t) || (w && (c.n || '').startsWith(w)) || aiIds.has(c.id);
   const syn = c => !inS(c) && w && tx(c).includes('「' + w + '」');
   const other = c => names.some(x => (c.n || '').startsWith(x) || tx(c).includes('「' + x + '」'));
@@ -26694,26 +26696,27 @@ async function lvHub() {
 /* ==== D32: カードゲームの 🔥 ストーリーモード(3作 それぞれ 別の 物語・キャラ。development/DECISIONS.md D32)
    - 物語・キャラ・キャラの シリーズ設定は public/data/card_story.json(Claude が 書いた もの)。絵は art.json の cstory(fal.ai で 生成。ない ときは 色つきの シルエット)
    - 進み具合は カードの セーブ(S.cd.cs)に 足すだけ(追加の 欄。移行なし)
-   - キャラの デッキ: キャラクターパック(年1・毎年2月)の テーマが 出たら その シリーズで、出る までは 既存テーマの 仮デッキで 戦う */
+   - キャラの デッキ: キャラごとの シリーズ(Sonnet + fal.ai で 生成)。キャラクターパック(年1・毎年2月)で 発売される までは ストーリーの キャラ 専用(D33: プレイヤーも お店の 客も 手に 入らない)。
+     カードが まだ ない ときだけ 既存テーマの 仮デッキで 戦う */
 const CS = { d: null, p: null };
 function csLoad() { if (!CS.p) { try { CS.p = fetch('public/data/card_story.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => { CS.d = d; }).catch(() => { }); } catch (e) { CS.p = Promise.resolve(); } } return CS.p; }
 function csSave() { const D = cgData(); D.cs = D.cs || [{}, {}, {}]; for (let g = 0; g < 3; g++) { const s = D.cs[g] = D.cs[g] || {}; s.c = s.c | 0; s.w = s.w || {}; } return D.cs; }
 const csG = g => (CS.d && CS.d.games && CS.d.games[String(g)]) || null;
 const csMe = () => { try { return (typeof S !== 'undefined' && S.name) || 'きみ'; } catch (e) { return 'きみ'; } };
 const csTx = s => String(s || '').split('{me}').join(csMe());
-/* キャラクターパックの テーマ(cards.json の テーマに char = キャラの id・cpack = 発売年) */
-function csCharThemes(g, id) { try { return Object.values(CG_AI.themes || {}).filter(t => t && t.cpack && +t.game === g && (id == null || t.char === id) && (CG_AI.sets[CG_AI_K0 + t.theme_id] || []).length); } catch (e) { return []; } }
+/* キャラの シリーズ: 発売ずみ(cpack)も ストーリー専用(_so = パック 発売前。D33)も ふくむ */
+function csCharThemes(g, id) { try { return Object.values(CG_AI.themes || {}).filter(t => t && t.char && (t.cpack || t._so) && +t.game === g && (id == null || t.char === id) && cgSet(g, CG_AI_K0 + t.theme_id).length); } catch (e) { return []; } }
 function csPackNext() { const cp = (CS.d && CS.d.char_pack) || { month: 2, first: '2027-02' }; const j = cgJst(), y = j.getUTCFullYear(), m = j.getUTCMonth() + 1, f = String(cp.first || '').split('-').map(Number); let ny = m < cp.month ? y : y + 1; if (f[0] && (ny < f[0])) ny = f[0]; return ny + '年' + cp.month + '月'; }
-/* 相手の デッキ: キャラの シリーズが 出ていれば シリーズ特化、まだ なら 仮デッキ(既存テーマ) */
+/* 相手の デッキ: キャラの シリーズ(パック 発売前は キャラ専用)で シリーズ特化、カードが まだ ない ときだけ 仮デッキ(既存テーマ) */
 function csFoeDeck(g, c) {
-  const tag = c.series && c.series.tag, real = tag && csCharThemes(g).some(t => t.tag === tag);
+  const tag = c.series && c.series.tag, TH = tag ? csCharThemes(g).filter(t => t.tag === tag) : [], real = TH.length > 0, so = real && TH.every(t => t._so);
   let dk = null; try { dk = real ? cgThemeDeckPro(g, c.prov | 0, tag) : cgThemeDeckPro(g, c.prov | 0); } catch (e) { console.error(e); }
   const N = CG_G[g].deck; if (!dk || !dk.main) dk = { main: [], extra: [] };
   if (dk.main.length < N) { /* シリーズの カードが まだ 少ない ときは 足りない ぶんを ふつうの デッキから 足す(シリーズの カードは のこす) */
     const fb = cgBuildDeck(g, c.prov | 0, cgMonth(), cgCurReg(g)), m = dk.main.slice(), cnt = {}; m.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
     for (const id of fb.main) { if (m.length >= N) break; if ((cnt[id] || 0) < Math.min(CG_G[g].cp, cgLimit(g, id, cgCurReg(g)))) { cnt[id] = (cnt[id] || 0) + 1; m.push(id); } }
     dk = { main: m, extra: (dk.extra && dk.extra.length ? dk.extra : fb.extra) || [] }; }
-  return { deck: { main: dk.main, extra: dk.extra || [] }, real: !!real, label: real ? '「' + tag + '」デッキ' : '仮デッキ(' + ((CG_TH[g][c.prov | 0] || [''])[0]) + ')' };
+  return { deck: { main: dk.main, extra: dk.extra || [] }, real: !!real, so, label: real ? '「' + tag + '」デッキ' + (so ? '(キャラ専用・パック未発売)' : '') : '仮デッキ(' + ((CG_TH[g][c.prov | 0] || [''])[0]) + ')' };
 }
 /* 立ち絵: 生成した 絵 → なければ キャラの 色の シルエット(SVG) */
 function csPic(id, c, cls, cut) {
@@ -26769,8 +26772,8 @@ function cgStoryView(g, esc, rerender) {
   h += '<div class="card"><div class="row">つかう デッキ <select id="sdk">' + ok.map(x => '<option value="' + x[1] + '" ' + (x[2] ? 'disabled' : '') + '>' + esc(x[0].name) + (x[2] ? '(つかえない)' : '') + '</option>').join('') + '</select></div>' + (ok.some(x => !x[2]) ? '' : '<div class="lg">⚠ つかえる デッキが ない。「🗂 デッキを組む」で 作ってね。</div>') + '</div>';
   G0.chapters.forEach((c, i) => { const f = G0.chars[c.foe] || {}, lock = i > done, cl = i < done, w = st.w[c.id] | 0, fd = lock ? null : csFoeDeck(g, f);
     h += '<div class="card chap' + (lock ? ' lock' : '') + '"><div class="pp">' + (lock ? '<span style="font-size:28px;align-self:center">🔒</span>' : csPic(c.foe, f, '')) + '</div><div style="flex:1;min-width:0"><b>' + esc(c.t) + '</b>' + (cl ? ' <span style="color:#7f7">✔ クリア</span>' : '') + '<div class="lg">' + (lock ? 'まえの 話を クリアすると 解放' : 'あいて: ' + esc(f.n) + '(' + esc(f.role) + ') ・ ' + esc(fd.label) + ' ・ ' + (cl ? 'くりかえし ' + Math.round(c.rw / 5) : c.rw) + '🪙' + (w ? ' ・ ' + w + '勝' : '')) + '</div></div>' + (lock ? '' : '<button data-a="cs_' + i + '">' + (cl ? 'もう一度' : '▶ はじめる') + '</button>') + '</div>'; });
-  h += '<h3>登場キャラクター</h3><div class="cast">' + Object.keys(G0.chars).filter(id => G0.chapters.some((c, i) => c.foe === id && i <= done)).map(id => { const c = G0.chars[id], s = c.series || {}, has = cps.some(t => t.char === id); return '<div class="card" style="display:flex;gap:6px"><div style="width:48px;height:58px;flex:none;display:flex;align-items:flex-end;justify-content:center;overflow:hidden">' + csPic(id, c, '').replace('<img ', '<img style="height:100%" ').replace('<svg ', '<svg style="height:100%" ') + '</div><div style="min-width:0"><b style="color:' + c.col + '">' + esc(c.n) + '</b><div class="lg">' + esc(c.role) + '<br>「' + esc(c.line) + '」<br>使う シリーズ: 「' + esc(s.tag) + '」' + (has ? ' ✨発売中' : '') + '<br>' + esc(s.playstyle || '') + '</div></div></div>'; }).join('') + '</div>';
-  const cpx = CS.d.char_pack || {}; h += '<div class="card lg">⚡ <b>キャラクターパック</b>: ストーリーの キャラが 使う シリーズの カードが 入った 特別な パック(シーズンパックとは 別)。年に 1回(毎年 ' + (cpx.month || 2) + '月)・1パック 発売。1パックに 入る キャラの シリーズは ' + (cpx.per_pack || 2) + 'つまで(ストーリーに 出てくる 順)。' + (cps.length ? ' 発売ずみの シリーズは 「🎁 パックを買う」で 買えるよ。その キャラの デッキも シリーズに なる。' : ' 第1弾は ' + csPackNext() + ' 発売予定。') + ' まだ シリーズが 出ていない キャラは 仮デッキで 戦うよ。全員 出そろったら、前に 出た シリーズから 新カードが 追加される。</div></div>';
+  h += '<h3>登場キャラクター</h3><div class="cast">' + Object.keys(G0.chars).filter(id => G0.chapters.some((c, i) => c.foe === id && i <= done)).map(id => { const c = G0.chars[id], s = c.series || {}, my = cps.filter(t => t.char === id), has = my.some(t => t.cpack), so = !has && my.length > 0; return '<div class="card" style="display:flex;gap:6px"><div style="width:48px;height:58px;flex:none;display:flex;align-items:flex-end;justify-content:center;overflow:hidden">' + csPic(id, c, '').replace('<img ', '<img style="height:100%" ').replace('<svg ', '<svg style="height:100%" ') + '</div><div style="min-width:0"><b style="color:' + c.col + '">' + esc(c.n) + '</b><div class="lg">' + esc(c.role) + '<br>「' + esc(c.line) + '」<br>使う シリーズ: 「' + esc(s.tag) + '」' + (has ? ' ✨発売中' : so ? ' 🔒キャラ専用(パック未発売)' : '') + '<br>' + esc(s.playstyle || '') + '</div></div></div>'; }).join('') + '</div>';
+  const cpx = CS.d.char_pack || {}; h += '<div class="card lg">⚡ <b>キャラクターパック</b>: ストーリーの キャラが 使う シリーズの カードが 入った 特別な パック(シーズンパックとは 別)。年に 1回(毎年 ' + (cpx.month || 2) + '月)・1パック 発売。1パックに 入る キャラの シリーズは ' + (cpx.per_pack || 2) + 'つまで(ストーリーに 出てくる 順)。' + (cps.some(t => t.cpack) ? ' 発売ずみの シリーズは 「🎁 パックを買う」で 買えるよ。' : ' 第1弾は ' + csPackNext() + ' 発売予定。') + ' キャラは みんな 自分専用の シリーズで 戦うよ。パックが 発売される までは その カードは キャラだけの もので、きみも お店の お客さんも まだ 手に 入れられない。全員 出そろったら、前に 出た シリーズから 新カードが 追加される。</div></div>';
   return h;
 }
 /* 1話を 遊ぶ: 会話(立ち絵・カットイン・集中線 など)→ VS → 対戦 → 勝ち/負けの 会話 → ほうび */
@@ -26823,7 +26826,7 @@ async function csPlay(ov, g, i, dk, helpers) {
     L.appendChild(pz); fx(win ? 'flash' : 'dark'); await tap();
   } finally { L.remove(); }
 }
-try { window.__cs = { load: csLoad, view: cgStoryView, play: csPlay, foe: csFoeDeck, themes: csCharThemes, save: csSave, next: csPackNext, CS }; } catch (e) { }
+try { window.__cs = { load: csLoad, view: cgStoryView, play: csPlay, foe: csFoeDeck, themes: csCharThemes, save: csSave, next: csPackNext, CS, t: { cgAiPacks, cgAiKs, cgThemeDeckPro, cgAdd, cgSet: (g, k) => cgSet(g, k) } }; } catch (e) { }
 
 /* ==== D30: くらし ― 🏗 マイホーム・🛠 DIY・🏬 ショッピングモール・🎬 映画館(development/DECISIONS.md D30)
    ・不動産屋で 土地を 坪で 買う → 間取りを マス目(1マス = 1帖 = 0.5坪)に 自分で ぬる → 注文 → 現実の 時間で 1〜3日の 工事 → 鍵の 引きわたし
@@ -29655,7 +29658,7 @@ function cgThemeDump() {
   const out = [], tx = c => { try { return cgText(c) || ''; } catch (e) { return ''; } }, card = c => ({ n: c.n, t: c.t, r: ['N', 'R', 'SR', 'UR'][c.r] || c.r, lv: c.lv, co: c.co, atk: c.atk, df: c.df, pw: c.pw, tb: c.tb || '', rule: c.xr || c.rule || '', text: tx(c).slice(0, 160) });
   const fromIds = ids => { const m = {}; (ids || []).forEach(id => { const c = cgCard(id); if (c) { m[c.n] = m[c.n] || Object.assign(card(c), { copies: 0 }); m[c.n].copies++; } }); return Object.values(m); };
   for (const g of [0, 1, 2]) {
-    Object.values(CG_AI.themes || {}).forEach(t => { if (!t || t.game !== g || t.generic || t.master != null) return; const k = CG_AI_K0 + t.theme_id, set = cgSet(g, k) || []; if (set.length < 5) return; out.push({ key: 'ai:' + t.theme_id, game: g, kind: 'theme', name: t.season_theme || t.name || '', tag: t.tag || '', desc: t.description || '', playstyle: t.playstyle || '', trait: t.trait_def ? t.trait_def.name : '', cards: set.map(card), deck: fromIds(cgThemeDeckPro(g, -1, t.tag || '').main) }); });
+    Object.values(CG_AI.themes || {}).forEach(t => { if (!t || t.game !== g || t.generic || t.master != null || t._so) return; const k = CG_AI_K0 + t.theme_id, set = cgSet(g, k) || []; if (set.length < 5) return; out.push({ key: 'ai:' + t.theme_id, game: g, kind: 'theme', name: t.season_theme || t.name || '', tag: t.tag || '', desc: t.description || '', playstyle: t.playstyle || '', trait: t.trait_def ? t.trait_def.name : '', cards: set.map(card), deck: fromIds(cgThemeDeckPro(g, -1, t.tag || '').main) }); });
     (CG_TH[g] || []).forEach((th, i) => { const cs = cgPool(g).filter(c => c.th === i && !c.ai); if (cs.length < 5) return; out.push({ key: 'base:' + g + ':' + i, game: g, kind: 'theme', name: th[0], tag: th[0], desc: '', playstyle: '', cards: cs.map(card), deck: fromIds(cgThemeDeckPro(g, i).main) }); });
     (CG_AI.decks || []).filter(d => d.game === g).forEach(d => { const dk = cgNewDeckList(g, d); out.push({ key: 'deck:' + d.name, game: g, kind: 'deck', name: d.name, tag: d.series || '', desc: d.desc || d.description || '', playstyle: d.playstyle || '', cards: fromIds(dk.main.concat(dk.extra || [])), deck: fromIds(dk.main) }); });
     for (let n = 0; n < cgMdCount(); n++) { const M = cgMdDeck(g, n), I = M.info; out.push({ key: 'md:' + g + ':' + n, game: g, kind: 'master', name: 'マスターデッキ「' + I.name + '」', tag: '', desc: I.style, playstyle: I.style, cards: fromIds(M.main.concat(M.extra || [])), deck: fromIds(M.main) }); }
