@@ -26667,6 +26667,8 @@ async function lvHub() {
     const a = await waitAct('<h2>🏠 くらし</h2>' + lvCoins() + '<p class="note">冒険の あいまの ふだんの 生活。物語の 進み方には 影響しません。' + (sp ? '<br>💞 ' + esc(sp.n) + ' と いっしょに くらして いる。' : '') + '</p><div class="list">' +
       '<button class="btn primary" data-act="money">💰 お金の 管理<small>収入・支出・分類・貯金・会社の お金</small></button>' +
       '<button class="btn" data-act="mall">🛍 商店街<small>服・家具・家電・趣味の 道具・プレゼント</small></button>' +
+      '<button class="btn primary" data-act="myhome">🏠 マイホーム<small>' + hmHubSub() + '</small></button>' +
+      '<button class="btn" data-act="small">🏬 そよかぜモール ・ 🎬 映画館<small>インテリア館・家電・ファッション・本屋・フードコート・シネマ</small></button>' +
       '<button class="btn" data-act="home">🏡 自宅<small>' + lvRank(lvComfort()) + '(居心地 ' + lvComfort() + ')・家具を ならべる</small></button>' +
       '<button class="btn" data-act="closet">👕 クローゼット<small>コーデが フィールドの 見た目に 出る</small></button>' +
       '<button class="btn" data-act="hobby">🎣 趣味<small>' + (Object.keys(L.hb).length ? Object.keys(L.hb).map(k => LV_HB[k].em + 'Lv' + L.hb[k].lv).join(' ') : '道具を 買うと はじめられる') + '</small></button>' +
@@ -26683,10 +26685,698 @@ async function lvHub() {
       '<button class="btn" data-act="mem">📔 くらしの 思い出・実績<small>実績 ' + ach.length + ' ・ 思い出 ' + L.mem.length + '</small></button>' +
       '</div>' + lvBack);
     if (a === 'back') return;
-    const F = { money: lvMoneyScreen, mall: lvMall, home: lvHome, closet: lvCloset, hobby: lvHobby, oshi: lvOshi, fam: lvFamily, fr: lvFriendsScr, love: lvLove, sch: scSchool, work: scWork, city: scCity, food: lvFood, trip: lvTrip, treat: lvTreat, mem: lvMemScr }[a];
+    const F = { money: lvMoneyScreen, mall: lvMall, home: lvHome, closet: lvCloset, hobby: lvHobby, oshi: lvOshi, fam: lvFamily, fr: lvFriendsScr, love: lvLove, sch: scSchool, work: scWork, city: scCity, food: lvFood, trip: lvTrip, treat: lvTreat, mem: lvMemScr, myhome: hmHub, small: mlMall }[a];
     if (F) await F();
   }
 }
+/* ==== D30: くらし ― 🏗 マイホーム・🛠 DIY・🏬 ショッピングモール・🎬 映画館(development/DECISIONS.md D30)
+   ・不動産屋で 土地を 坪で 買う → 間取りを マス目(1マス = 1帖 = 0.5坪)に 自分で ぬる → 注文 → 現実の 時間で 1〜3日の 工事 → 鍵の 引きわたし
+   ・大工(間取り変更・増築・造作・床材・グレード)と 板金屋(屋根の 形と 材料・外壁・雨どい・飾り・色は 自由)に 依頼。工事は 現実の 時間で 進む
+   ・自由な カスタム: 部屋の 名前・床・壁紙・色(カラーピッカー)・家の 名前(表札)・置いた 家具の 色の ぬりかえ・回転・移動
+   ・DIY: ホームセンター / 雑貨屋で 材料を 買い、作業(はかる → 切る → 組む → ぬる の タイミング)で 家具・小物・庭の もの・内装を つくる。名前と 色も 自由
+   ・家具・家電は ロマン〜堅実・シリーズ(同じ 部屋に 3つ以上 そろえると ボーナス)。服や 趣味の 品も かざれる
+   ・新しい 絵は 作らない(追加課金 禁止。D22)。今ある 背景・乗り物の 絵と 図形・絵文字で 描く。セーブは S.life.hm / S.life.mv / S.life.fc に 追加の み ==== */
+const HM_AREA = {
+  town: { n: 'ことば町の 中心', u: 420, d: '駅と お店が 近い。便利だが 高い' }, sea: { n: '港の 見える 坂', u: 300, d: '海風と 夕日。少し 坂道' },
+  lake: { n: '湖の ほとり', u: 280, d: '静かな 水辺。朝もやが きれい' }, hill: { n: '風の 丘', u: 240, d: '見晴らしが いい。風が 強い 日も' },
+  forest: { n: '森の そば', u: 160, d: '広い 土地が 安く 買える。鳥の 声で 目ざめる' } };
+const HM_TSUBO = [20, 25, 30, 40, 50, 60, 80, 100];
+const HM_SHAPE = { wide: ['横長', 1.5], sq: ['正方形', 1], deep: ['奥行きが 長い', .7] };
+const HM_GRADE = { std: ['スタンダード', 70, '必要な ものを しっかり'], fine: ['こだわり', 110, '断熱・木の 質感・収納に こだわる'], lux: ['ぜいたく', 170, '天井が 高く、素材も 最高級'] };
+/* 部屋: 名前・絵文字・床の 色・費用の 倍率・1階だけ */
+const HM_RM = {
+  ent: ['玄関', '🚪', '#9c8b74', 1, 1], hall: ['ろうか', '🚶', '#b89a74', .8], st: ['階段', '🪜', '#7a5a3a', 1.2], liv: ['リビング', '🛋', '#d2a874', 1], din: ['ダイニング', '🍽', '#cda06a', 1],
+  kit: ['キッチン', '🍳', '#e6ddd0', 1.5], bed: ['寝室', '🛏', '#c39a7a', 1], kid: ['子ども部屋', '🧸', '#e0c08a', 1], jp: ['和室', '🎋', '#c7cc86', 1.1], std: ['書斎', '📚', '#9a7a5a', 1],
+  hob: ['趣味部屋', '🎨', '#a9bccb', 1], thr: ['シアタールーム', '🎬', '#4a3a5a', 1.4], sun: ['サンルーム', '🌿', '#dfe9b8', 1.3], cl: ['収納・クローゼット', '📦', '#8f8070', .8],
+  wash: ['洗面所', '🧼', '#d4e4ee', 1.3], bath: ['浴室', '🛁', '#9fcfe0', 1.6], wc: ['トイレ', '🚽', '#dfe7e7', 1.4], gar: ['ガレージ', '🚗', '#9a9a9a', .6, 1], free: ['自由な 部屋', '✨', '#cbb8d8', 1] };
+const HM_FLOOR = { oak: ['オーク材', '#d2a874'], walnut: ['ウォールナット', '#7a5236'], pine: ['パイン材', '#e8c890'], tatami: ['畳', '#c7cc86'], tile: ['白タイル', '#e6e6e6'], marble: ['大理石', '#efe9e1'], carpet: ['じゅうたん', '#a8546a'], concrete: ['コンクリート', '#9a9a9a'], cork: ['コルク', '#c08a5a'] };
+const HM_WP = { plain: ['白い 壁', '#f4f1ea'], wood: ['板張り', '#a87a4a'], brick: ['レンガ', '#a8543a'], star: ['星もよう', '#2a2a6a'], flower: ['花がら', '#e8a0b8'], wave: ['波もよう', '#4a8ac8'], washi: ['和紙', '#e8e0c8'], stripe: ['ストライプ', '#6a9a6a'], dark: ['こい グレー', '#3a3a40'] };
+/* 板金屋: 屋根の 形・材料・外壁・雨どい・飾り(ロマン / 実用) */
+const HM_ROOFS = { kiri: '切妻(三角)', yose: '寄棟', kata: '片流れ', flat: '陸屋根(平ら)', tower: 'とんがり塔' };
+const HM_ROOFM = { galva: ['ガルバリウム鋼板', '#4a5560', 40, 0, 3], kawara: ['いぶし瓦', '#5a5f66', 60, 2, 3], slate: ['スレート', '#3a3f46', 35, 0, 2], copper: ['銅板(年月で 緑青に)', '#b8733a', 120, 4, 2], tin: ['トタン', '#a83a2a', 20, 1, 1], solar: ['太陽光パネル', '#22305a', 140, 2, 5] };
+const HM_WALLM = { siding: ['窯業サイディング', 30, 0, 3], galva: ['ガルバリウム 角波', 40, 1, 4], plaster: ['しっくい', 50, 3, 2], brick: ['レンガ調', 60, 4, 3], wood: ['杉板張り', 45, 3, 2], tile: ['タイル', 70, 2, 4] };
+const HM_GUT = { std: ['樹脂の 雨どい', 30, 0, 2, '#6a6a6a'], sq: ['角型 雨どい', 50, 1, 3, '#3a3a3a'], copper: ['銅の 雨どい', 120, 3, 3, '#b8733a'], chain: ['くさりどい', 90, 4, 1, '#8a8a8a'] };
+const HM_XDECO = { vane: ['風見鶏', 180, 4, 0], chim: ['銅の 煙突', 300, 4, 1], snow: ['雪止め', 80, 0, 3], bay: ['出窓の 小屋根', 150, 2, 2], bell: ['屋根の 鐘', 400, 5, 0], bal: ['バルコニーの 手すり', 220, 2, 3] };
+/* 家具・家電の シリーズ */
+const HM_SER = {
+  mori: ['森の 工房', '#8a6a3a', 'ナチュラルな 無垢の 木。長く 使える'], hoshi: ['星詠み', '#3a4a9a', '星と 月の 意匠。夜が 楽しみに なる'], umi: ['七つの 海', '#7a4a2a', '船乗りの 夢。宝箱と 羅針盤'],
+  hagane: ['鋼の 工場', '#5a6068', 'スチールと 古材。じょうぶで 実用的'], sakura: ['桜庵', '#c87a90', '和の しつらえ。落ちつく'], haku: ['白磁', '#9aa6ae', 'まっ白で ミニマル。すっきり 片づく'],
+  koto: ['ことだま電機', '#3a7ac8', '省エネで こわれにくい 家電'], mirai: ['未来研究所', '#8a4ad0', '夢の 家電。ちょっと ふしぎ'], kissa: ['レトロ喫茶', '#a8643a', 'なつかしい 喫茶店の 道具'], mahou: ['魔法学院', '#5a2a7a', '古い 学院の 魔法の 道具'] };
+/* id, 名前, シリーズ, 分類, 幅, 奥行き, 層(0 床 / 1 小物・壁 / 2 庭), 値段, 居心地, ロマン, 実用, 絵文字, 合う 部屋, 説明, 大工の 造作 */
+const HM_ITEMS = [
+  ['mo_bed', 'ひのきベッド', 'mori', 'bed', 1, 2, 0, 380, 3, 1, 3, '🛏', 'bed|kid', 'ひのきの 香りで よく ねむれる'], ['mo_dbed', 'ダブルベッド', 'mori', 'bed', 2, 2, 0, 620, 4, 1, 3, '🛏', 'bed', 'ふたりでも ゆったり'],
+  ['mo_sofa', '木わくソファ', 'mori', 'sofa', 2, 1, 0, 420, 3, 1, 3, '🛋', 'liv', 'クッションは 洗える'], ['mo_tbl', 'ちゃぶ台', 'mori', 'table', 1, 1, 0, 120, 1, 1, 3, '🪵', 'liv|jp|din', 'たためる 丸い 台'],
+  ['mo_dset', 'ダイニングセット', 'mori', 'table', 2, 2, 0, 520, 3, 1, 4, '🍽', 'din|kit|liv', 'テーブルと いす 4きゃく'], ['mo_shelf', '本棚', 'mori', 'store', 1, 1, 0, 200, 2, 1, 3, '📚', 'std|liv|kid', '本が 100さつ 入る'],
+  ['mo_chest', 'チェスト', 'mori', 'store', 1, 1, 0, 180, 1, 0, 4, '🗄', 'bed|cl', 'ひきだし 5だん'], ['mo_desk', '勉強づくえ', 'mori', 'table', 1, 1, 0, 220, 2, 1, 4, '✏', 'kid|std', '成長に あわせて 高さが かわる'],
+  ['mo_lamp', '木の フロアランプ', 'mori', 'light', 1, 1, 1, 90, 1, 1, 2, '💡', '', 'やわらかい 光'], ['mo_bench', 'ガーデンベンチ', 'mori', 'garden', 2, 1, 2, 160, 2, 2, 1, '🪑', '', '庭で ひと休み'],
+  ['ho_bed', '天蓋ベッド', 'hoshi', 'bed', 2, 2, 0, 1400, 5, 5, 1, '🌌', 'bed', '星を ぬいとった 天蓋つき'], ['ho_globe', '天球儀', 'hoshi', 'deco', 1, 1, 1, 600, 2, 5, 0, '🪐', 'std|liv|hob', 'まわすと 星座が ならぶ'],
+  ['ho_lamp', '月の ランプ', 'hoshi', 'light', 1, 1, 1, 260, 2, 4, 1, '🌙', '', '月の 満ち欠けと 同じ 形に 光る'], ['ho_scope', '観測用 大望遠鏡', 'hoshi', 'hobby', 1, 1, 0, 900, 2, 5, 1, '🔭', 'sun|hob|std', '窓辺に 置きたい'],
+  ['ho_ceil', '星空の 天井飾り', 'hoshi', 'deco', 1, 1, 1, 500, 3, 5, 0, '✨', 'bed|kid|thr', '夜に なると 天井が 星空に'], ['ho_sofa', '夜空の カウチ', 'hoshi', 'sofa', 2, 1, 0, 700, 4, 4, 2, '🛋', 'liv|thr', '紺色の ベルベット'],
+  ['ho_desk', '星図の 机', 'hoshi', 'table', 2, 1, 0, 650, 2, 4, 3, '🗺', 'std', '天板に 星図が 彫って ある'],
+  ['um_chest', '宝箱チェスト', 'umi', 'store', 1, 1, 0, 480, 2, 5, 2, '🧰', 'bed|kid|cl', '鍵つき。中は 秘密'], ['um_helm', '舵輪の 壁かけ', 'umi', 'deco', 1, 1, 1, 300, 1, 4, 0, '☸', '', '本物の 船から 外した ものらしい'],
+  ['um_ham', '船室の ハンモック', 'umi', 'bed', 2, 1, 0, 380, 3, 5, 1, '🏝', 'bed|kid|sun', 'ゆらゆら 波の 気分'], ['um_tbl', '航海図の テーブル', 'umi', 'table', 2, 1, 0, 560, 2, 4, 2, '🧭', 'liv|std', '古い 海図が ガラスの 下に'],
+  ['um_bottle', 'ボトルシップ', 'umi', 'deco', 1, 1, 1, 220, 1, 4, 0, '⛵', '', 'びんの 中の 帆船'], ['um_anchor', '錨の オブジェ', 'umi', 'garden', 1, 1, 2, 260, 1, 4, 0, '⚓', '', '庭の 目じるし'], ['um_lamp', '船の ランタン', 'umi', 'light', 1, 1, 1, 150, 1, 3, 1, '🏮', '', '嵐でも 消えない'],
+  ['hg_rack', 'スチールラック', 'hagane', 'store', 1, 1, 0, 140, 1, 0, 5, '🗃', 'cl|gar|kit|hob', 'なんでも のる'], ['hg_desk', '作業台', 'hagane', 'table', 2, 1, 0, 300, 1, 1, 5, '🛠', 'hob|gar|std', 'DIYにも 使える'],
+  ['hg_sofa', '革と 鉄の ソファ', 'hagane', 'sofa', 2, 1, 0, 520, 3, 2, 3, '🛋', 'liv', '使うほど 味が 出る'], ['hg_lamp', '工場の ペンダントライト', 'hagane', 'light', 1, 1, 1, 120, 1, 1, 3, '💡', '', 'まぶしすぎない 光'],
+  ['hg_lock', 'ロッカー', 'hagane', 'store', 1, 1, 0, 160, 0, 0, 5, '🚪', 'cl|gar|ent', 'カギが かかる'], ['hg_tool', '工具ウォール', 'hagane', 'deco', 1, 1, 1, 180, 1, 1, 4, '🔧', 'gar|hob', '道具が 一目で わかる'],
+  ['sk_futon', 'ふとん一式', 'sakura', 'bed', 1, 2, 0, 160, 2, 1, 4, '🛌', 'jp|bed', '日に 干すと ふかふか'], ['sk_kota', 'こたつ', 'sakura', 'table', 1, 1, 0, 300, 4, 2, 4, '♨', 'jp|liv', '冬は 出られなく なる'],
+  ['sk_tansu', '桐だんす', 'sakura', 'store', 1, 1, 0, 420, 2, 2, 4, '🗄', 'jp|bed|cl', '湿気から 着物を まもる'], ['sk_byobu', '桜の びょうぶ', 'sakura', 'deco', 1, 1, 1, 380, 2, 4, 0, '🌸', 'jp', '一年中 花見が できる'],
+  ['sk_ike', '生け花', 'sakura', 'deco', 1, 1, 1, 90, 1, 3, 0, '💮', '', '季節の 花を 一輪'], ['sk_tou', '石灯籠', 'sakura', 'garden', 1, 1, 2, 340, 2, 3, 0, '🏮', '', '庭に 落ちついた 光'], ['sk_andon', 'あんどん', 'sakura', 'light', 1, 1, 1, 120, 1, 2, 1, '🏮', 'jp', '紙ごしの やさしい 光'],
+  ['hk_bed', 'すっきりベッド', 'haku', 'bed', 1, 2, 0, 300, 2, 0, 4, '🛏', 'bed|kid', '下が 収納に なる'], ['hk_sofa', 'ローソファ', 'haku', 'sofa', 2, 1, 0, 360, 3, 0, 3, '🛋', 'liv', '部屋が 広く 見える'],
+  ['hk_tbl', 'ガラステーブル', 'haku', 'table', 1, 1, 0, 180, 1, 1, 3, '◻', 'liv|din', '光を 通す'], ['hk_wall', '壁面収納', 'haku', 'store', 2, 1, 0, 480, 1, 0, 5, '🗄', 'liv|cl|std', '天井まで ぜんぶ 収納'],
+  ['hk_desk', 'ワークデスク', 'haku', 'table', 1, 1, 0, 200, 1, 0, 5, '💻', 'std|kid', '配線が かくせる'], ['hk_mir', '全身鏡', 'haku', 'deco', 1, 1, 1, 120, 1, 1, 3, '🪞', 'bed|wash|cl|ent', '出かける 前に'], ['hk_shoe', 'くつ箱', 'haku', 'store', 1, 1, 0, 140, 0, 0, 5, '👟', 'ent', '30足 入る'],
+  ['kd_fridge', '省エネ冷蔵庫', 'koto', 'kitchen', 1, 1, 0, 480, 2, 0, 5, '🧊', 'kit', '電気代が とても 安い'], ['kd_wash', 'ドラム式洗濯機', 'koto', 'life', 1, 1, 0, 520, 1, 0, 5, '🫧', 'wash', '乾燥まで おまかせ'],
+  ['kd_range', '電子レンジ', 'koto', 'kitchen', 1, 1, 1, 160, 1, 0, 5, '📟', 'kit', 'あたため むらが ない'], ['kd_rice', 'かまど炊き炊飯器', 'koto', 'kitchen', 1, 1, 1, 180, 1, 1, 5, '🍚', 'kit', 'おこげも できる'],
+  ['kd_ih', 'IH コンロ', 'koto', 'kitchen', 1, 1, 0, 400, 1, 0, 5, '🔥', 'kit', '火を 使わず 安全'], ['kd_dish', '食器洗い機', 'koto', 'kitchen', 1, 1, 1, 300, 1, 0, 5, '🍽', 'kit', '手が あれない'],
+  ['kd_ac', 'エアコン', 'koto', 'life', 1, 1, 1, 450, 3, 0, 5, '❄', '', '夏も 冬も 快適'], ['kd_vac', 'コードレス掃除機', 'koto', 'life', 1, 1, 1, 200, 1, 0, 5, '🧹', 'cl', '軽くて 吸いこみ 強い'],
+  ['kd_tv', '大画面テレビ', 'koto', 'av', 2, 1, 0, 650, 3, 1, 4, '📺', 'liv|thr', 'スポーツ観戦に'], ['kd_air', '空気清浄機', 'koto', 'life', 1, 1, 1, 220, 1, 0, 4, '🌬', '', '花粉の 季節に'],
+  ['kd_bdry', '浴室乾燥機', 'koto', 'life', 1, 1, 1, 260, 1, 0, 5, '♨', 'bath', '雨の 日の 洗たくも 安心'], ['kd_toilet', '温水洗浄便座', 'koto', 'life', 1, 1, 1, 220, 2, 0, 5, '🚽', 'wc', 'ふたが 自動で ひらく'], ['kd_dryer', 'ドライヤー', 'koto', 'life', 1, 1, 1, 60, 0, 0, 4, '💨', 'wash', '速く かわく'],
+  ['mr_chef', '自動調理ロボ', 'mirai', 'kitchen', 1, 1, 0, 1500, 2, 5, 3, '🤖', 'kit', 'レシピを 話すと 作って くれる'], ['mr_proj', '星空プロジェクター', 'mirai', 'av', 1, 1, 1, 480, 3, 5, 1, '🌠', 'bed|thr|kid', '天井に 流れ星'],
+  ['mr_holo', '立体映像テレビ', 'mirai', 'av', 2, 1, 0, 2200, 4, 5, 2, '🛸', 'liv|thr', '映画の 中に 入った 気分'], ['mr_pet', 'ペットロボ', 'mirai', 'life', 1, 1, 1, 900, 3, 5, 1, '🐕', '', '名前を 呼ぶと しっぽを ふる'],
+  ['mr_closet', '全自動 着がえクローゼット', 'mirai', 'store', 1, 1, 0, 1300, 2, 5, 2, '👔', 'cl|bed', '天気に あう 服を えらぶ'], ['mr_fridge', 'おしゃべり冷蔵庫', 'mirai', 'kitchen', 1, 1, 0, 1100, 2, 4, 3, '🧊', 'kit', '「牛乳が 切れそう です」'],
+  ['mr_float', '浮かぶ ソファ', 'mirai', 'sofa', 2, 1, 0, 2500, 5, 5, 1, '🛋', 'liv', '床から 10cm 浮いて いる'], ['mr_bath', 'ミスト美容バス', 'mirai', 'life', 1, 1, 1, 1200, 3, 4, 2, '🛁', 'bath', 'お湯が 雲の ように'], ['mr_clean', 'おそうじロボ', 'mirai', 'life', 1, 1, 1, 600, 1, 3, 4, '🤖', '', '夜の あいだに ぴかぴか'],
+  ['ks_cnt', 'カウンターと スツール', 'kissa', 'table', 2, 1, 0, 600, 3, 3, 2, '☕', 'din|kit|hob', '家が 喫茶店に'], ['ks_juke', 'ジュークボックス', 'kissa', 'av', 1, 1, 0, 900, 3, 4, 1, '🎵', 'liv|hob|thr', 'コインで 1曲'],
+  ['ks_siph', 'サイフォン', 'kissa', 'kitchen', 1, 1, 1, 180, 1, 3, 2, '⚗', 'kit|din', 'こぽこぽ 音が いい'], ['ks_box', 'ベルベットの ボックス席', 'kissa', 'sofa', 2, 2, 0, 700, 4, 3, 2, '🛋', 'liv|din', '向かいあって すわる'],
+  ['ks_clock', 'ふりこ時計', 'kissa', 'deco', 1, 1, 1, 260, 2, 3, 2, '🕰', '', 'ぼーん、と 時を 告げる'], ['ks_radio', '真空管ラジオ', 'kissa', 'av', 1, 1, 1, 300, 2, 4, 1, '📻', '', 'あたたかい 音'], ['ks_phone', '黒電話', 'kissa', 'deco', 1, 1, 1, 120, 1, 3, 1, '☎', 'ent|liv', 'じりりりん'],
+  ['mh_pot', '大なべ', 'mahou', 'kitchen', 1, 1, 0, 520, 2, 5, 1, '🫕', 'kit|hob', 'なにを 煮るかは ひみつ'], ['mh_book', '魔導書の 本棚', 'mahou', 'store', 1, 1, 0, 600, 2, 5, 1, '📜', 'std|hob', 'ときどき ページが ひとりでに めくれる'],
+  ['mh_broom', '空とぶ ほうき', 'mahou', 'deco', 1, 1, 1, 350, 1, 5, 1, '🧹', '', '飛ぶかは あなた しだい'], ['mh_ball', '水晶玉', 'mahou', 'deco', 1, 1, 1, 450, 2, 5, 0, '🔮', '', '明日の 天気が うつる…かも'],
+  ['mh_bunk', '寮の 二段ベッド', 'mahou', 'bed', 1, 2, 0, 480, 2, 4, 4, '🛏', 'kid|bed', '上の 段は 星に 近い'], ['mh_desk', '錬金術の 机', 'mahou', 'table', 2, 1, 0, 800, 2, 5, 2, '⚗', 'hob|std', 'フラスコが 7本'], ['mh_owl', 'ふくろうの 止まり木', 'mahou', 'deco', 1, 1, 1, 200, 1, 4, 0, '🦉', '', '手紙が とどく 気が する'],
+  ['x_aqua', '大水槽', '', 'deco', 2, 1, 0, 900, 4, 4, 1, '🐠', 'liv|ent', '熱帯魚が 20ぴき'], ['x_piano', 'グランドピアノ', '', 'hobby', 2, 2, 0, 2600, 5, 5, 1, '🎹', 'liv|hob', '部屋に 音楽が'],
+  ['x_fire', '暖炉', '', 'life', 1, 1, 0, 900, 4, 5, 3, '🔥', 'liv|din', 'ぱちぱち 薪の 音'], ['x_plant', '観葉植物(大)', '', 'plant', 1, 1, 1, 120, 1, 1, 1, '🪴', '', '空気が きれいに'],
+  ['x_rug', 'ふかふかラグ', '', 'deco', 1, 1, 1, 140, 2, 1, 2, '🟫', 'liv|bed|kid', 'はだしで 歩きたい'], ['x_mass', 'マッサージチェア', '', 'life', 1, 1, 0, 800, 4, 1, 4, '💺', 'liv', '冒険の つかれに'],
+  ['x_tub', '猫足バスタブ', '', 'life', 1, 1, 0, 1100, 3, 5, 2, '🛁', 'bath', '映画の ような お風呂'], ['x_wm', '二層式洗濯機', '', 'life', 1, 1, 0, 200, 0, 1, 4, '🫧', 'wash', '安くて じょうぶ'],
+  ['x_iron', 'アイロン台', '', 'life', 1, 1, 1, 60, 0, 0, 4, '👕', 'cl|wash', 'しわ のばし'], ['x_stove', '石油ストーブ', '', 'life', 1, 1, 1, 160, 2, 2, 4, '🔥', '', 'やかんも のせられる'], ['x_fan', 'せんぷう機', '', 'life', 1, 1, 1, 70, 1, 1, 4, '🌀', '', '首ふり つき'],
+  ['x_slide', '室内すべり台', '', 'hobby', 2, 1, 0, 700, 3, 5, 0, '🛝', 'kid|liv', '大人も すべれる'], ['x_swing', '室内ブランコ', '', 'hobby', 1, 1, 0, 450, 3, 5, 0, '🪢', 'kid|sun|liv', '天井の 梁から つるす'],
+  ['x_mat', 'ヨガマット', '', 'hobby', 1, 1, 1, 50, 1, 0, 3, '🧘', 'hob|bed', '朝の ストレッチ'], ['x_screen', 'ホームシアター スクリーン', '', 'av', 2, 1, 0, 1200, 3, 4, 2, '🎞', 'thr|liv', '週末は 映画館'],
+  ['g_flower', '花だん', '', 'garden', 1, 1, 2, 80, 1, 2, 1, '🌷', '', '季節の 花'], ['g_veg', '家庭菜園', '', 'garden', 2, 1, 2, 150, 1, 1, 4, '🥕', '', 'とれたての 野菜'], ['g_dry', '物干し台', '', 'garden', 1, 1, 2, 60, 0, 0, 5, '👕', '', 'お日さまの におい'],
+  ['g_ham', '木かげの ハンモック', '', 'garden', 2, 1, 2, 300, 3, 4, 0, '🏝', '', '昼寝の 特等席'], ['g_fount', '噴水', '', 'garden', 2, 2, 2, 1500, 4, 5, 0, '⛲', '', '小鳥が 水浴びに くる'], ['g_dog', '犬小屋', '', 'garden', 1, 1, 2, 200, 2, 2, 2, '🐶', '', 'いつか 家族を むかえに'],
+  ['g_bbq', 'バーベキューコンロ', '', 'garden', 1, 1, 2, 180, 2, 2, 3, '🍖', '', '友だちを よぼう'], ['g_tree', '記念樹', '', 'garden', 1, 1, 2, 120, 2, 3, 1, '🌳', '', '家と いっしょに 育つ'],
+  /* 大工の 造作(工務店で 注文。工事の あと 置ける) */
+  ['c_shelf', '作りつけ本棚', '', 'built', 2, 1, 0, 600, 3, 2, 5, '📚', 'std|liv|hob', '壁に ぴったり', 1], ['c_secret', '秘密の 本棚扉', '', 'built', 1, 1, 0, 1200, 2, 5, 1, '🚪', 'std|hob|bed', '一冊 引くと 扉が ひらく', 1],
+  ['c_loft', 'ロフトと はしご', '', 'built', 2, 2, 0, 1500, 3, 4, 4, '🪜', 'bed|kid|hob', '天井うらの 秘密の 空間', 1], ['c_bench', '窓辺の ベンチ', '', 'built', 2, 1, 0, 500, 3, 3, 3, '🪟', 'liv|bed|sun', '本を 読む 場所', 1],
+  ['c_kura', '床下収納', '', 'built', 1, 1, 1, 300, 0, 1, 5, '🕳', 'kit|cl', '漬けものも 保存', 1], ['c_cnt', '対面カウンター', '', 'built', 2, 1, 0, 800, 2, 2, 5, '🍳', 'kit|din', '料理しながら 話せる', 1],
+  ['c_deck', 'ウッドデッキ', '', 'built', 2, 2, 2, 900, 3, 3, 3, '🪵', '', '庭に 出る 床', 1], ['c_engawa', '縁側', '', 'built', 2, 1, 2, 700, 3, 4, 2, '🍵', '', 'お茶と ひなたぼっこ', 1], ['c_tree', 'ツリーハウス', '', 'built', 2, 2, 2, 2500, 4, 5, 1, '🌲', '', '大人に なっても 秘密基地', 1]
+].map(a => ({ id: a[0], n: a[1], ser: a[2], cat: a[3], w: a[4], h: a[5], ly: a[6], p: a[7], cf: a[8], rom: a[9], pra: a[10], em: a[11], rm: a[12] ? a[12].split('|') : [], d: a[13] || '', carp: a[14] || 0 }));
+const HM_IT = {}; HM_ITEMS.forEach(i => { HM_IT[i.id] = i; });
+const HM_CAT = { bed: '🛏 ベッド・ふとん', sofa: '🛋 ソファ', table: '🍽 テーブル・机', store: '🗄 収納', light: '💡 照明', deco: '🖼 かざり', plant: '🪴 植物', hobby: '🎹 趣味', kitchen: '🍳 キッチン家電', life: '🫧 生活家電', av: '📺 AV家電', garden: '🌷 庭', built: '🔨 造作', wear: '👕 服を かざる', diy: '🛠 DIY作品', pm: '📕 パンフレット', book: '📚 本' };
+const HM_OLDLY1 = ['f_lamp', 'f_bear', 'f_pic', 'f_clock', 'f_radio', 'f_plant'];
+const HM_PAL = ['#f4f1ea', '#e8d6b0', '#c8a070', '#8a5a3a', '#4a3a2a', '#e0443e', '#e8a0b8', '#ffd86a', '#8ac86a', '#3a8a5a', '#4a8ac8', '#2a3a6a', '#8a4ad0', '#5a5a60', '#1e1e24', '#ffffff'];
+
+function hmS() { const L = lvS(), H = L.hm && typeof L.hm === 'object' ? L.hm : (L.hm = {});
+  H.items = H.items || []; H.uid = H.uid || 0; H.log = H.log || []; H.news = H.news || []; H.rs = H.rs || {}; H.diy = H.diy || {}; H.mat = H.mat || {}; H.dx = H.dx || { lv: 1, xp: 0, n: 0 };
+  H.ext = H.ext || { rs: 'kiri', rm: 'galva', rc: '#4a5560', wm: 'siding', wc: '#e8e0d0', gut: 'std', dc: '#7a4a2a', x: {} }; H.ext.x = H.ext.x || {}; return H; }
+function hmCR(H) { const c = H.land.cols; return { cols: c, rows: Math.ceil(H.land.cells / c) }; }
+function hmInfo(id) { if (HM_IT[id]) return HM_IT[id]; const H = hmS();
+  if (H.diy[id]) { const d = H.diy[id]; return { id, n: d.n, ser: '', cat: 'diy', w: d.w, h: d.h, ly: d.ly, p: 0, cf: d.cf, rom: d.rom, pra: d.pra, em: d.em, rm: d.rm || [], d: 'DIYで 作った ' + (d.k || '') + '(★' + d.q + ')', col: d.c }; }
+  if (/^pm_/.test(id) && typeof MV_FILMS !== 'undefined') { const f = MV_FILMS.find(x => 'pm_' + x.id === id); if (f) return { id, n: '「' + f.t + '」の パンフレット', ser: '', cat: 'pm', w: 1, h: 1, ly: 1, p: 0, cf: 1, rom: 2, pra: 0, em: '📕', rm: ['std', 'liv', 'thr', 'hob'], d: '映画の 思い出' }; }
+  const it = typeof LV_IT !== 'undefined' && LV_IT[id]; if (!it) return null;
+  if (it.k === 'wear') return { id, n: it.n, ser: '', cat: 'wear', w: 1, h: 1, ly: 1, p: it.p, cf: 1, rom: 1, pra: 0, em: it.em, rm: ['cl', 'bed'], d: 'ハンガーや トルソーに かざる', col: it.col };
+  if (it.k === 'furn') return { id, n: it.n, ser: '', cat: 'deco', w: 1, h: 1, ly: HM_OLDLY1.includes(id) ? 1 : 0, p: it.p, cf: it.cf, rom: 1, pra: 1, em: it.em, rm: [], d: it.d };
+  if (it.k === 'book') return { id, n: it.n, ser: '', cat: 'book', w: 1, h: 1, ly: 1, p: it.p, cf: 1, rom: 2, pra: 1, em: it.em, rm: ['std', 'liv', 'kid'], d: it.d };
+  if (it.k === 'zak') return { id, n: it.n, ser: '', cat: 'deco', w: 1, h: 1, ly: it.ly != null ? it.ly : 1, p: it.p, cf: it.cf || 1, rom: it.rom || 1, pra: it.pra || 0, em: it.em, rm: [], d: it.d };
+  return null; }
+const hmSz = (sp, r) => r ? [sp.h, sp.w] : [sp.w, sp.h];
+function hmUsed(id) { const H = hmS(), L = lvS(); return H.items.filter(o => o.id === id).length + L.room.filter(x => x === id).length; }
+function hmFree(id) { return (lvS().own[id] || 0) - hmUsed(id); }
+/* 置けるか: 空いて いれば ''、だめなら 理由 */
+function hmFits(H, sp, f, x, y, r, skipU) { if (!H.plan) return '家が まだ ない'; const { cols, rows } = hmCR(H), [w, h] = hmSz(sp, r), P = H.plan.f[f] || [];
+  if (x < 0 || y < 0 || x + w > cols || y + h > rows) return 'はみ出して しまう';
+  let code = null; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) { const i = yy * cols + xx; if (i >= H.land.cells) return '土地の 外'; const c = P[i] || '';
+    if (sp.ly === 2) { if (f !== 0 || c) return '庭の ものは 外(建物の ない 1階の マス)に 置こう'; }
+    else { if (!c) return f === 0 ? '家の 中に 置こう(庭に 置けるのは 庭の ものだけ)' : '2階の 床が ない ところ'; if (sp.ly === 0) { if (code === null) code = c; else if (code !== c) return '部屋を またいで 置けない'; } } }
+  for (const o of H.items) { if (o.u === skipU || o.f !== f) continue; const s2 = hmInfo(o.id); if (!s2 || s2.ly !== sp.ly) continue; const [w2, h2] = hmSz(s2, o.r);
+    if (x < o.x + w2 && o.x < x + w && y < o.y + h2 && o.y < y + h) return '「' + s2.n + '」と かさなる'; }
+  return ''; }
+function hmPlace(id, f, x, y, r) { const H = hmS(), sp = hmInfo(id); if (!sp) return 'ない 品物'; if (hmFree(id) <= 0) return 'しまって ある ものが ない'; const e = hmFits(H, sp, f, x, y, r ? 1 : 0); if (e) return e;
+  H.items.push({ u: ++H.uid, id, f, x, y, r: r ? 1 : 0 }); return ''; }
+/* 間取りが 変わったら 置けなく なった 家具を しまう */
+function hmFixItems(H) { const out = []; H.items = H.items.filter(o => { const sp = hmInfo(o.id); if (!sp || hmFits(H, sp, o.f, o.x, o.y, o.r, o.u)) { out.push(sp ? sp.n : o.id); return false; } return true; }); return out; }
+/* 部屋(同じ 種類の つながった マス)を 見つける */
+function hmRegions(H, f) { const { cols, rows } = hmCR(H), P = H.plan.f[f] || [], seen = new Int32Array(cols * rows).fill(-1), R = [];
+  for (let i = 0; i < H.land.cells; i++) { if (!P[i] || seen[i] >= 0) continue; const code = P[i], q = [i], cells = []; seen[i] = R.length;
+    while (q.length) { const j = q.pop(); cells.push(j); const x = j % cols, y = Math.floor(j / cols); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy, k = ny * cols + nx; if (nx >= 0 && ny >= 0 && nx < cols && ny < rows && k < H.land.cells && seen[k] < 0 && P[k] === code) { seen[k] = R.length; q.push(k); } }); }
+    R.push({ code, cells, key: f + ':' + Math.min(...cells) }); }
+  return { R, at: seen }; }
+const hmRoomName = (H, g) => (H.rs[g.key] && H.rs[g.key].nm) || HM_RM[g.code][0];
+/* 家の 評価: 居心地・ロマン・実用・シリーズ ボーナス */
+function hmScore(H) { const out = { cf: 0, rom: 0, pra: 0, notes: [] }; if (!H.plan || !H.built) return Object.assign(out, { title: '' });
+  const g0 = { std: 0, fine: 6, lux: 14 }[H.grade || 'std']; out.cf += g0; const types = new Set();
+  for (let f = 0; f < H.plan.f.length; f++) { const { R, at } = hmRegions(H, f), cols = hmCR(H).cols, ser = R.map(() => ({}));
+    R.forEach(g => types.add(g.code));
+    H.items.filter(o => o.f === f).forEach(o => { const sp = hmInfo(o.id); if (!sp) return; out.cf += sp.cf; out.rom += sp.rom; out.pra += sp.pra; const ri = at[o.y * cols + o.x];
+      if (ri >= 0) { const g = R[ri]; if (sp.rm.includes(g.code)) out.cf += 1; if (sp.ser) ser[ri][sp.ser] = (ser[ri][sp.ser] || 0) + 1; } });
+    R.forEach((g, i) => { Object.keys(ser[i]).forEach(k => { const n = ser[i][k]; if (n >= 3) { const b = n >= 5 ? 10 : 4; out.cf += b; out.notes.push((f ? '2階' : '1階') + 'の ' + hmRoomName(H, g) + ': 「' + HM_SER[k][0] + '」' + n + 'つ → ' + (n >= 5 ? 'シリーズ 完成' : 'シリーズ ボーナス') + ' 居心地 +' + b); } }); });
+    Object.keys(H.rs).forEach(k => { if (+k.split(':')[0] === f && R.some(g => g.key === k)) { const s = H.rs[k]; if (s.fl) out.cf += 1; if (s.wp) out.cf += 1; } }); }
+  out.cf += types.size; const E = H.ext, rm = HM_ROOFM[E.rm], wm = HM_WALLM[E.wm], gu = HM_GUT[E.gut]; [rm && [rm[3], rm[4]], wm && [wm[2], wm[3]], gu && [gu[2], gu[3]]].filter(Boolean).forEach(v => { out.rom += v[0]; out.pra += v[1]; });
+  Object.keys(E.x).forEach(k => { const d = HM_XDECO[k]; if (d && E.x[k]) { out.rom += d[2]; out.pra += d[3]; out.cf += 1; } }); if (E.rs === 'tower') out.rom += 4;
+  const rr = out.rom / (out.rom + out.pra + 1); out.style = rr > .6 ? 'ロマンあふれる 夢の 家' : rr < .38 ? '堅実で 住みやすい 家' : 'ロマンと 実用の バランスが いい 家';
+  out.rank = out.cf >= 160 ? '町いちばんの' : out.cf >= 90 ? 'すてきな' : out.cf >= 40 ? '居心地の よい' : 'まだ がらんと した'; out.title = out.rank + ' ' + out.style; return out; }
+/* 工事: 1つずつ。現実の 時間で 進む */
+function hmTick() { const H = hmS(), J = H.job; if (!J || Date.now() < J.t1) return null; const a = J.ap || {}, msg = [];
+  if (J.k === 'new') { H.plan = a.plan; H.grade = a.grade; H.built = 1; H.builtAt = Date.now(); H.draft = null; msg.push('🔑 家が 完成した! 鍵を 受けとった。'); lvMem('マイホームが 完成した(' + HM_AREA[H.land.area].n + ')'); }
+  else if (J.k === 'remodel') { H.plan = a.plan; const o = hmFixItems(H); msg.push('🔨 間取りの 工事が 終わった。' + (o.length ? '置けなく なった ' + o.length + '点は しまった。' : '')); }
+  else if (J.k === 'grade') { H.grade = a.grade; msg.push('🔨 家が「' + HM_GRADE[a.grade][0] + '」に なった。'); }
+  else if (J.k === 'fix') { lvGive(a.id); msg.push('🔨「' + HM_IT[a.id].n + '」が できた。わが家の「置く」から 好きな 場所へ。'); }
+  else if (J.k === 'land') { H.land.cells += a.add; H.land.T = H.land.cells / 2; if (H.plan) H.plan.f.forEach(P => { while (P.length < H.land.cells) P.push(''); }); msg.push('🏢 土地を ' + a.add / 2 + '坪 買い足した(全部で ' + H.land.T + '坪)。'); }
+  else if (J.k === 'rs') { H.rs[a.key] = Object.assign(H.rs[a.key] || {}, a.v); msg.push('🔨 ' + J.nm + ' が 終わった。'); }
+  else if (J.k === 'roof') { H.ext.rs = a.rs; H.ext.rm = a.rm; H.ext.rc = a.rc; H.ext.rAt = Date.now(); msg.push('🔩 屋根の 工事が 終わった。'); }
+  else if (J.k === 'wall') { H.ext.wm = a.wm; H.ext.wc = a.wc; msg.push('🔩 外壁の 工事が 終わった。'); }
+  else if (J.k === 'gut') { H.ext.gut = a.gut; msg.push('🔩 雨どいを とりかえた。'); }
+  else if (J.k === 'xdeco') { H.ext.x[a.k] = a.on ? 1 : 0; msg.push('🔩「' + HM_XDECO[a.k][0] + '」の 工事が 終わった。'); }
+  H.log.unshift({ t: Date.now(), x: J.nm }); if (H.log.length > 60) H.log.length = 60; H.news = H.news.concat(msg); H.job = null; save(); return msg; }
+function hmJob(k, nm, who, ms, ap) { const H = hmS(); H.job = { k, nm, who, t0: Date.now(), t1: Date.now() + ms, ap }; save(); }
+function hmLeft(J) { const s = Math.max(0, Math.round((J.t1 - Date.now()) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + '時間' + m + '分' : m + '分'; }
+const HM_STAGE = [[.12, '着工・地鎮祭'], [.32, '基礎工事'], [.55, '骨組み(上棟)'], [.78, '屋根・外壁'], [1, '内装・仕上げ']];
+function hmStage(J) { const r = Math.min(1, (Date.now() - J.t0) / (J.t1 - J.t0)); return { r, nm: (HM_STAGE.find(s => r < s[0]) || HM_STAGE[4])[1] }; }
+/* 間取りの 点検 */
+function hmCheck(H, plan) { const P0 = plan.f[0] || [], P1 = plan.f[1] || [], n0 = P0.filter(Boolean).length, n1 = P1.filter(Boolean).length, all = P0.concat(P1), max = Math.floor(H.land.cells * .6), bad = [];
+  if (n0 < 10) bad.push('1階は 10帖 いじょう ひつよう(いま ' + n0 + '帖)'); if (n0 > max) bad.push('建ぺい率 60% を こえて いる(1階は ' + max + '帖まで)');
+  if (!P0.includes('ent')) bad.push('玄関が ない'); if (!all.includes('kit')) bad.push('キッチンが ない'); if (!all.includes('bath')) bad.push('浴室が ない'); if (!all.includes('wc')) bad.push('トイレが ない');
+  if (!['bed', 'jp', 'kid'].some(c => all.includes(c))) bad.push('ねる 部屋(寝室・和室・子ども部屋)が ない');
+  if (n1) { if (!P0.some((c, i) => c === 'st' && P1[i] === 'st')) bad.push('2階が あるので、1階と 2階の 同じ 場所に 階段が いる'); if (P1.some((c, i) => c && !P0[i])) bad.push('2階の 下に 1階が ない ところが ある'); }
+  return bad; }
+function hmCost(plan, grade) { const u = HM_GRADE[grade][1]; let c = 0; plan.f.forEach(P => P.forEach(x => { if (x) c += u * HM_RM[x][3]; })); return Math.round(c * 1.08); }
+function hmDays(plan) { const n = plan.f.reduce((s, P) => s + P.filter(Boolean).length, 0); return 1 + (n >= 60 ? 1 : 0) + (n >= 120 ? 1 : 0); }
+/* おまかせ 間取り(1階だけ。あとから 自由に ぬりかえられる) */
+function hmAuto(H) { const { cols, rows } = hmCR(H), cells = H.land.cells, P = Array(cells).fill(''), lim = Math.floor(cells * .58);
+  let bw = Math.min(cols, Math.max(5, Math.round(cols * .85))), bh = Math.min(rows, Math.floor(lim / bw)); if (bh < 3) { bh = Math.min(rows, 3); bw = Math.min(cols, Math.floor(lim / bh)); }
+  if (bw < 5 || bh < 3) return null; const set = (x, y, c) => { const i = y * cols + x; if (x < bw && y < bh && i < cells) P[i] = c; };
+  const sx = Math.max(2, Math.min(Math.floor(bw * .55), bw - 3)); for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) set(x, y, x < sx ? 'liv' : 'bed');
+  for (let y = 0; y < Math.min(2, bh - 1); y++) for (let x = 0; x < Math.min(3, sx); x++) set(x, y, 'kit');
+  const low = ['ent', 'bath', 'wc', 'wash', 'bath', 'cl', 'cl']; for (let k = 0; k < bw - sx; k++) set(sx + k, bh - 1, low[k] || 'hall');
+  if (bh >= 4 && bw - sx >= 3) for (let x = sx; x < bw; x++) set(x, bh - 2, 'hall');
+  return { f: [P, Array(cells).fill('')] }; }
+/* ---- 描画: 外観(SVG)と 間取り(マス目) ---- */
+function hmExt(H, W) { W = W || 320; const Hh = Math.round(W * .56), E = H.ext, J = H.job, hr = new Date().getHours(), night = hr >= 19 || hr < 5, eve = hr >= 16 && hr < 19;
+  const sky = night ? ['#0e1530', '#2a2f5a'] : eve ? ['#f0a060', '#ffd8a0'] : ['#8ec8f0', '#d8f0ff'], gy = Hh - 22;
+  let s = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" width="100%" style="display:block;border-radius:10px;max-width:420px;margin:0 auto 6px"><defs><linearGradient id="hmsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + sky[0] + '"/><stop offset="1" stop-color="' + sky[1] + '"/></linearGradient></defs><rect width="' + W + '" height="' + Hh + '" fill="url(#hmsky)"/>';
+  if (night) for (let i = 0; i < 14; i++) s += '<circle cx="' + ((i * 53) % W) + '" cy="' + ((i * 29) % (gy - 40)) + '" r="1" fill="#fff" opacity=".8"/>';
+  s += '<rect y="' + gy + '" width="' + W + '" height="22" fill="' + (H.land && H.land.area === 'sea' ? '#c8b088' : '#5a8a3a') + '"/>';
+  if (H.land && H.land.area === 'sea') s += '<rect y="' + (gy - 8) + '" width="' + W + '" height="8" fill="#3a7ac8" opacity=".7"/>'; if (H.land && H.land.area === 'forest') for (let i = 0; i < 5; i++) s += '<path d="M' + (12 + i * 14) + ' ' + gy + ' l8 -30 l8 30z" fill="#2a5a2a"/>'; if (H.land && H.land.area === 'hill') s += '<path d="M0 ' + gy + ' Q' + W * .2 + ' ' + (gy - 40) + ' ' + W * .45 + ' ' + gy + 'z" fill="#4a7a3a"/>';
+  if (!H.land) return s + '<text x="' + W / 2 + '" y="' + (gy - 30) + '" text-anchor="middle" font-size="14" fill="#fff">まだ 土地が ない</text></svg>';
+  const plan = (J && J.k === 'new') ? J.ap.plan : H.plan; if (!plan) return s + '<rect x="' + (W * .3) + '" y="' + (gy - 30) + '" width="4" height="30" fill="#8a5a2a"/><rect x="' + (W * .3 - 20) + '" y="' + (gy - 34) + '" width="44" height="14" fill="#fff"/><text x="' + (W * .3 + 2) + '" y="' + (gy - 24) + '" text-anchor="middle" font-size="9">売約ずみ</text></svg>';
+  const cols = H.land.cols, bc = new Set(); plan.f[0].forEach((c, i) => { if (c) bc.add(i % cols); }); const two = (plan.f[1] || []).some(Boolean), bwC = Math.max(3, bc.size);
+  const bw = Math.min(W * .62, 60 + bwC * 14), fh = 42, x0 = W * .48 - bw / 2, top = gy - fh * (two ? 2 : 1), st = J && J.k === 'new' ? hmStage(J).r : 1;
+  const wc = E.wc || '#e8e0d0', rc = (E.rm === 'copper' && E.rAt && Date.now() - E.rAt > 30 * 864e5) ? '#4f9a86' : (E.rc || '#4a5560'), gc = (HM_GUT[E.gut] || HM_GUT.std)[4];
+  s += '<rect x="' + (x0 - 4) + '" y="' + (gy - 4) + '" width="' + (bw + 8) + '" height="6" fill="#8a8a8a"/>';
+  if (st < .32) return s + '<text x="' + W / 2 + '" y="' + (gy - 30) + '" text-anchor="middle" font-size="13" fill="#fff">🚧 ' + hmStage(J).nm + '</text></svg>';
+  if (st < .55) { for (let k = 0; k <= 6; k++) s += '<rect x="' + (x0 + k * bw / 6 - 1) + '" y="' + top + '" width="3" height="' + (gy - top) + '" fill="#c8a070"/>'; s += '<rect x="' + x0 + '" y="' + top + '" width="' + bw + '" height="3" fill="#c8a070"/>' + (two ? '<rect x="' + x0 + '" y="' + (gy - fh) + '" width="' + bw + '" height="3" fill="#c8a070"/>' : ''); return s + '<text x="' + W / 2 + '" y="' + (top - 8) + '" text-anchor="middle" font-size="12" fill="#fff">🚧 上棟!</text></svg>'; }
+  const pat = { siding: k => '<path d="M' + x0 + ' ' + (top + k * 6) + ' h' + bw + '" stroke="#0002"/>', galva: k => '<path d="M' + (x0 + k * 6) + ' ' + top + ' v' + (gy - top) + '" stroke="#0003"/>', brick: k => '<path d="M' + x0 + ' ' + (top + k * 5) + ' h' + bw + '" stroke="#0003"/>', wood: k => '<path d="M' + (x0 + k * 8) + ' ' + top + ' v' + (gy - top) + '" stroke="#0004"/>', tile: k => '<path d="M' + x0 + ' ' + (top + k * 8) + ' h' + bw + 'M' + (x0 + k * 8) + ' ' + top + ' v' + (gy - top) + '" stroke="#0002"/>', plaster: () => '' }[E.wm] || (() => '');
+  s += '<rect x="' + x0 + '" y="' + top + '" width="' + bw + '" height="' + (gy - top) + '" fill="' + wc + '"/>'; for (let k = 0; k < 40; k++) s += pat(k);
+  const win = (x, y) => '<rect x="' + x + '" y="' + y + '" width="16" height="14" fill="' + (night ? '#ffd86a' : '#9ad0f0') + '" stroke="#5a4a3a" stroke-width="2"/>';
+  const nW = Math.max(1, Math.floor(bw / 40)); for (let fl = 0; fl < (two ? 2 : 1); fl++) for (let k = 0; k < nW; k++) { const wx = x0 + 12 + k * (bw - 24) / Math.max(1, nW - (fl ? 0 : 0)), wy = gy - fh * (fl + 1) + 12; if (!(fl === 0 && k === 0)) s += win(wx, wy); }
+  if (E.x.bay) s += '<path d="M' + (x0 + bw - 34) + ' ' + (gy - fh + 8) + ' h24 l-3 -6 h-18z" fill="' + rc + '"/>'; if (E.x.bal && two) s += '<path d="M' + (x0 + 6) + ' ' + (gy - fh - 2) + ' h' + (bw * .4) + '" stroke="#3a3a3a" stroke-width="3"/>' + Array.from({ length: 8 }, (_, k) => '<path d="M' + (x0 + 8 + k * bw * .05) + ' ' + (gy - fh - 2) + ' v-8" stroke="#3a3a3a"/>').join('');
+  s += '<rect x="' + (x0 + 10) + '" y="' + (gy - 26) + '" width="14" height="26" rx="2" fill="' + (E.dc || '#7a4a2a') + '"/><circle cx="' + (x0 + 21) + '" cy="' + (gy - 13) + '" r="1.5" fill="#ffd86a"/>';
+  if (st < .78) return s + '<text x="' + W / 2 + '" y="' + (top - 8) + '" text-anchor="middle" font-size="12" fill="#fff">🚧 屋根・外壁</text></svg>';
+  const ov = 8, L = x0 - ov, R = x0 + bw + ov, rh = 34; let roof = '';
+  if (E.rs === 'flat') roof = '<rect x="' + (x0 - 3) + '" y="' + (top - 8) + '" width="' + (bw + 6) + '" height="8" fill="' + rc + '"/>';
+  else if (E.rs === 'kata') roof = '<path d="M' + L + ' ' + top + ' L' + R + ' ' + (top - rh) + ' L' + R + ' ' + (top - rh + 6) + ' L' + L + ' ' + (top + 6) + 'z" fill="' + rc + '"/>';
+  else if (E.rs === 'yose') roof = '<path d="M' + L + ' ' + top + ' L' + (x0 + bw * .25) + ' ' + (top - rh) + ' L' + (x0 + bw * .75) + ' ' + (top - rh) + ' L' + R + ' ' + top + 'z" fill="' + rc + '"/>';
+  else if (E.rs === 'tower') roof = '<path d="M' + L + ' ' + top + ' L' + (x0 + bw / 2) + ' ' + (top - rh) + ' L' + R + ' ' + top + 'z" fill="' + rc + '"/><rect x="' + (x0 + bw - 30) + '" y="' + (top - 30) + '" width="22" height="30" fill="' + wc + '"/><path d="M' + (x0 + bw - 34) + ' ' + (top - 30) + ' L' + (x0 + bw - 19) + ' ' + (top - 70) + ' L' + (x0 + bw - 4) + ' ' + (top - 30) + 'z" fill="' + rc + '"/>';
+  else roof = '<path d="M' + L + ' ' + top + ' L' + (x0 + bw / 2) + ' ' + (top - rh) + ' L' + R + ' ' + top + 'z" fill="' + rc + '"/>';
+  if (E.rm === 'solar' && E.rs !== 'flat') roof += '<path d="M' + (x0 + bw * .55) + ' ' + (top - 6) + ' l' + (bw * .25) + ' -' + (rh * .45) + '" stroke="#6a8ad8" stroke-width="5" opacity=".8"/>';
+  s += roof; const peakX = E.rs === 'kata' ? R - 6 : x0 + bw / 2, peakY = E.rs === 'flat' ? top - 8 : top - rh;
+  if (E.x.chim) s += '<rect x="' + (x0 + bw * .7) + '" y="' + (top - rh * .8) + '" width="10" height="' + (rh * .6) + '" fill="#b8733a"/>' + (hr % 2 ? '<circle cx="' + (x0 + bw * .7 + 6) + '" cy="' + (top - rh * .9) + '" r="5" fill="#fff" opacity=".5"/>' : '');
+  if (E.x.vane) s += '<path d="M' + peakX + ' ' + peakY + ' v-16" stroke="#333" stroke-width="1.5"/><text x="' + (peakX - 7) + '" y="' + (peakY - 14) + '" font-size="12">🐓</text>';
+  if (E.x.bell) s += '<text x="' + (peakX - 8) + '" y="' + (peakY + 18) + '" font-size="14">🔔</text>';
+  if (E.x.snow && E.rs !== 'flat') for (let k = 1; k < 6; k++) s += '<rect x="' + (L + k * (R - L) / 6) + '" y="' + (top - 3) + '" width="4" height="3" fill="#ddd"/>';
+  s += '<path d="M' + L + ' ' + (top + 1) + ' H' + R + '" stroke="' + gc + '" stroke-width="2.5"' + (E.gut === 'chain' ? ' stroke-dasharray="2 2"' : '') + '/><path d="M' + (R - 2) + ' ' + top + ' V' + gy + '" stroke="' + gc + '" stroke-width="2"' + (E.gut === 'chain' ? ' stroke-dasharray="2 3"' : '') + '/>';
+  const gi = H.items.filter(o => { const sp = hmInfo(o.id); return sp && sp.ly === 2; }).slice(0, 6); gi.forEach((o, k) => { const sp = hmInfo(o.id), gx = k < 3 ? 8 + k * 20 : R + 6 + (k - 3) * 20; if (gx < W - 14) s += '<text x="' + gx + '" y="' + (gy + 14) + '" font-size="15">' + sp.em + '</text>'; });
+  if (H.nm) s += '<rect x="' + (x0 + 28) + '" y="' + (gy - 22) + '" width="' + Math.min(80, 10 + H.nm.length * 9) + '" height="12" rx="2" fill="#f4ecd8" stroke="#5a4a3a"/><text x="' + (x0 + 32) + '" y="' + (gy - 13) + '" font-size="8" fill="#3a2a1a">' + esc(H.nm.slice(0, 8)) + '</text>';
+  if (J && J.k !== 'new') s += '<text x="' + W / 2 + '" y="16" text-anchor="middle" font-size="11" fill="#fff">🚧 ' + esc(J.nm) + '</text>';
+  return s + '</svg>'; }
+const hmCS = cols => Math.max(16, Math.min(34, Math.floor(336 / cols)));
+const hmFlCol = v => !v ? null : v[0] === '#' ? v : (HM_FLOOR[v] || [])[1];
+const hmWpCol = v => !v ? null : v[0] === '#' ? v : (HM_WP[v] || [])[1];
+/* 間取りの マス目。edit: ぬる 画面 / view: 家具を 置く 画面 */
+function hmPlanHTML(H, plan, f, o) { o = o || {}; const { cols, rows } = hmCR(H), cs = hmCS(cols), P = plan.f[f] || [], P0 = plan.f[0] || [], Hs = { land: H.land, plan, items: H.items, rs: H.rs, diy: H.diy }, { R, at } = hmRegions(Hs, f);
+  let h = '<div style="position:relative;width:' + cols * cs + 'px;height:' + rows * cs + 'px;margin:0 auto 6px;background:#2a3a24;border-radius:6px;overflow:hidden;touch-action:manipulation">';
+  for (let i = 0; i < rows * cols; i++) { const x = i % cols, y = Math.floor(i / cols); if (i >= H.land.cells) { h += '<div style="position:absolute;left:' + x * cs + 'px;top:' + y * cs + 'px;width:' + cs + 'px;height:' + cs + 'px;background:#111"></div>'; continue; }
+    const c = P[i] || '', g = at[i] >= 0 ? R[at[i]] : null, rs = g ? H.rs[g.key] || {} : {};
+    let bg = c ? (hmFlCol(rs.fl) || HM_RM[c][2]) : f === 0 ? ((x + y) % 2 ? '#5f8f44' : '#5a8a40') : P0[i] ? '#4a4f58' : '#1a2230', sh = [];
+    if (c) { const wl = hmWpCol(rs.wp) || '#3a2a1a', nb = (dx, dy) => { const nx = x + dx, ny = y + dy, k = ny * cols + nx; return nx >= 0 && ny >= 0 && nx < cols && ny < rows && k < H.land.cells ? P[k] || '' : ''; }; if (nb(0, -1) !== c) sh.push('inset 0 3px 0 ' + wl); if (nb(0, 1) !== c) sh.push('inset 0 -3px 0 ' + wl); if (nb(-1, 0) !== c) sh.push('inset 3px 0 0 ' + wl); if (nb(1, 0) !== c) sh.push('inset -3px 0 0 ' + wl); if (c === 'jp') sh.push('inset 0 0 0 1px #8a8a4a55'); else if (c === 'bath' || c === 'kit' || c === 'wash' || c === 'wc') sh.push('inset 0 0 0 1px #ffffff55'); }
+    const sel = o.A === i ? ';outline:3px solid #ffd166;outline-offset:-3px;z-index:2' : '', dis = o.mode === 'edit' && f === 1 && !P0[i];
+    h += '<' + (o.click ? 'button data-act="c:' + i + '"' + (dis ? ' disabled' : '') : 'div') + ' style="position:absolute;left:' + x * cs + 'px;top:' + y * cs + 'px;width:' + cs + 'px;height:' + cs + 'px;padding:0;border:0;border-radius:0;background:' + bg + ';box-shadow:' + (sh.join(',') || 'inset 0 0 0 1px #0002') + sel + '"></' + (o.click ? 'button' : 'div') + '>'; }
+  R.forEach(g => { const a = Math.min(...g.cells), x = a % cols, y = Math.floor(a / cols), nm = (H.rs[g.key] && H.rs[g.key].nm) || HM_RM[g.code][0];
+    h += '<div style="position:absolute;left:' + (x * cs + 2) + 'px;top:' + (y * cs + 1) + 'px;font-size:9px;line-height:1.1;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;pointer-events:none;white-space:nowrap;z-index:3">' + HM_RM[g.code][1] + (g.cells.length >= 3 ? ' ' + esc(nm) + ' ' + g.cells.length + '帖' : '') + '</div>'; });
+  if (o.items !== false) H.items.filter(q => q.f === f).forEach(q => { const sp = hmInfo(q.id); if (!sp) return; const [w, hh] = hmSz(sp, q.r), ins = sp.ly === 1 ? cs * .14 : 2, col = q.c || sp.col || (sp.ser ? HM_SER[sp.ser][1] : '#8a6a4a'), on = o.selU === q.u;
+    h += '<div data-act="i:' + q.u + '" title="' + esc(sp.n) + '" style="position:absolute;left:' + (q.x * cs + ins) + 'px;top:' + (q.y * cs + ins) + 'px;width:' + (w * cs - ins * 2) + 'px;height:' + (hh * cs - ins * 2) + 'px;background:' + col + 'cc;border:2px solid ' + (on ? '#ffd166' : sp.ly === 2 ? '#2a5a1a' : '#00000066') + ';border-radius:' + (sp.ly === 1 ? '50%' : '5px') + ';display:flex;align-items:center;justify-content:center;font-size:' + Math.round(Math.min(w, hh) * cs * .55) + 'px;z-index:' + (4 + sp.ly) + ';cursor:pointer;' + (on ? 'box-shadow:0 0 10px #ffd166;' : '') + (o.mode === 'edit' ? 'opacity:.35;pointer-events:none;' : o.pass ? 'pointer-events:none;' : '') + '">' + sp.em + '</div>'; });
+  return h + '</div>'; }
+async function hmAct(html, keep) { const y = panel.scrollTop, p = waitAct(html); if (keep) panel.scrollTop = y; return p; }
+const hmColorPick = (id, cur) => '<div style="display:flex;flex-wrap:wrap;gap:3px;margin:4px 0">' + HM_PAL.map(c => '<button data-act="col:' + c + '" style="width:26px;height:26px;padding:0;border-radius:50%;border:2px solid ' + (cur === c ? '#ffd166' : '#fff4') + ';background:' + c + '"></button>').join('') + '<label style="display:flex;align-items:center;gap:4px;font-size:12px">🎨 自由な 色 <input type="color" id="' + id + '" value="' + (cur && cur[0] === '#' ? cur : '#c8a070') + '" style="width:40px;height:28px;padding:0;border:0"></label><button class="btn" data-act="colpick" style="padding:4px 8px;font-size:12px">この 色に</button></div>';
+async function hmPickColor(title, cur) { const a = await waitAct('<h2>' + title + '</h2>' + hmColorPick('hmcp', cur) + lvBack); if (a === 'back') return null; if (a === 'colpick') { const el = document.getElementById('hmcp'); return el ? el.value : null; } return a.startsWith('col:') ? a.slice(4) : null; }
+async function hmAskName(title, cur, max) { const a = await waitAct('<h2>' + title + '</h2><input id="hmnm" maxlength="' + (max || 12) + '" value="' + esc(cur || '') + '" style="width:100%;font-size:16px;padding:8px;border-radius:8px"><button class="btn primary" data-act="ok">決める</button>' + lvBack); if (a !== 'ok') return null; const el = document.getElementById('hmnm'); const v = el ? el.value.trim().slice(0, max || 12) : ''; return v || null; }
+/* ---- 間取りエディター(新築・リフォーム 共通) ---- */
+async function hmEditor(H, plan, o) { let f = 0, ty = 'liv', A = null, note = '';
+  for (;;) { const { cols } = hmCR(H), max = Math.floor(H.land.cells * .6), n0 = plan.f[0].filter(Boolean).length, n1 = plan.f[1].filter(Boolean).length, bad = hmCheck(H, plan), est = o.est(plan);
+    const pal = Object.keys(HM_RM).map(k => '<button data-act="t:' + k + '" ' + (f === 1 && HM_RM[k][4] ? 'disabled' : '') + ' style="padding:3px 6px;font-size:11px;border-radius:6px;border:2px solid ' + (ty === k ? '#ffd166' : '#0003') + ';background:' + HM_RM[k][2] + ';color:#222">' + HM_RM[k][1] + HM_RM[k][0] + '</button>').join('') + '<button data-act="t:" style="padding:3px 6px;font-size:11px;border-radius:6px;border:2px solid ' + (ty === '' ? '#ffd166' : '#0003') + ';background:#5a8a40;color:#fff">🧽 けす(庭に)</button>';
+    const a = await hmAct('<h2>📐 ' + esc(o.title) + '</h2><p class="note">1マス = 1帖(0.5坪)。部屋の 種類を えらび、<b>マスを 2回 タップ</b>(角と 角)で 四角く ぬる。同じ マスを 2回で 1マス。' + (A != null ? '<br>▶ 角を えらんだ。もう 1つの 角を タップ。' : '') + '</p>' +
+      '<div style="display:flex;gap:4px;margin-bottom:4px"><button class="btn' + (f === 0 ? ' primary' : '') + '" data-act="f:0" style="flex:1">1階</button><button class="btn' + (f === 1 ? ' primary' : '') + '" data-act="f:1" style="flex:1">2階</button></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px">' + pal + '</div>' + hmPlanHTML(H, plan, f, { click: 1, mode: 'edit', A, items: false }) +
+      (note ? '<p class="note" style="color:#ffb0a0">' + esc(note) + '</p>' : '') +
+      '<div class="lt"><b>1階 ' + n0 + ' / ' + max + '帖(建ぺい率 ' + Math.round(n0 / H.land.cells * 100) + '%)・2階 ' + n1 + '帖 ・ 延べ床 ' + (n0 + n1) / 2 + '坪</b><small>' + (bad.length ? '⚠ ' + bad.map(esc).join(' / ') : '✔ この 間取りで 建てられる') + '<br>' + esc(est) + '</small></div>' +
+      '<div class="list">' + (o.auto ? '<button class="btn" data-act="auto">🪄 おまかせ 間取り(1階)から はじめる</button>' : '') + '<button class="btn" data-act="clr">🧽 この 階を ぜんぶ けす</button><button class="btn primary" data-act="ok"' + (bad.length ? ' disabled' : '') + '>' + esc(o.okLabel || 'この 間取りに 決める') + '</button><button class="btn" data-act="back">' + esc(o.backLabel || 'もどる') + '</button></div>', true);
+    note = '';
+    if (a === 'back') return false; if (a === 'ok') return true;
+    if (a.startsWith('f:')) { f = +a.slice(2); A = null; if (f === 1 && HM_RM[ty][4]) ty = 'bed'; continue; } if (a.startsWith('t:')) { ty = a.slice(2); A = null; continue; }
+    if (a === 'auto') { const p = hmAuto(H); if (p) { plan.f = p.f; f = 0; } else note = '土地が 小さくて おまかせ できない。自分で ぬって みよう'; continue; }
+    if (a === 'clr') { plan.f[f] = plan.f[f].map(() => ''); if (f === 0) plan.f[1] = plan.f[1].map(() => ''); continue; }
+    if (a.startsWith('c:')) { const i = +a.slice(2); if (A == null) { A = i; continue; } const x0 = Math.min(A % cols, i % cols), x1 = Math.max(A % cols, i % cols), y0 = Math.min(Math.floor(A / cols), Math.floor(i / cols)), y1 = Math.max(Math.floor(A / cols), Math.floor(i / cols)); A = null;
+      const nx = plan.f.map(P => P.slice()); let skip = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = y * cols + x; if (k >= H.land.cells) continue; if (f === 1 && ty && !nx[0][k]) { skip++; continue; } nx[f][k] = ty; if (f === 0 && !ty) nx[1][k] = ''; }
+      if (nx[0].filter(Boolean).length > max) { note = '建ぺい率(60%)を こえるので ぬれない。庭を のこそう'; continue; } plan.f = nx; if (skip) note = '下に 1階の ない ' + skip + 'マスは ぬらなかった'; } } }
+/* ---- 🏗 マイホームの 入口 ---- */
+function hmHubSub() { try { hmTick(); const H = hmS(); return H.built ? esc(H.nm || 'わが家') + ' ・ 居心地 ' + hmScore(H).cf + (H.job ? ' ・ 🚧 ' + esc(H.job.nm) : '') : H.job ? '🚧 新築工事中 ・ のこり ' + hmLeft(H.job) : H.land ? '土地 ' + H.land.T + '坪 ・ 間取りを 決めて 注文' : '土地を 坪で 買って、間取りを 自分で 決めて 建てる'; } catch (e) { return '土地・間取り・新築・大工・板金・DIY'; } }
+async function hmNews() { hmTick(); const H = hmS(); if (H.news.length) { const n = H.news.splice(0); save(); sfx('lv'); const first = n.some(x => /鍵を 受けとった/.test(x)); await lvSay(n.concat(first ? [{ who: '棟梁 ゲン', text: 'いい 家に なった。ここから あんたの 物語が また はじまるんだ。だいじに 住んで くれよ。' }] : [])); } }
+function hmJobHTML(H) { const J = H.job; if (!J) return ''; const r = Math.min(1, (Date.now() - J.t0) / (J.t1 - J.t0)); return '<div class="lt on"><b>🚧 ' + esc(J.nm) + '(' + esc(J.who) + ')</b><small>' + (J.k === 'new' ? hmStage(J).nm + ' ・ ' : '') + 'のこり ' + hmLeft(J) + '</small><div style="height:8px;background:#0006;border-radius:4px;margin-top:4px;overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(r * 100) + '%;background:linear-gradient(90deg,#ffd166,#f08a3a)"></i></div></div>'; }
+async function hmHub() { lvS();
+  for (;;) { await hmNews(); const H = hmS(), sc = hmScore(H);
+    const a = await waitAct('<h2>🏗 マイホーム</h2>' + lvCoins() + hmExt(H) + hmJobHTML(H) + '<p class="note">' + (H.built ? '🏠 ' + esc(H.nm || 'わが家') + ' ― ' + esc(sc.title) + '(居心地 ' + sc.cf + ' ・ ロマン ' + sc.rom + ' ・ 実用 ' + sc.pra + ')' : !H.land ? 'まずは 不動産屋で 土地を 買おう(坪で 買う)。間取りは 自分で 決めて 注文できる。' : H.job ? '工事中。現実の 時間で 進むよ。' : '土地は ある。不動産屋で 間取りを 決めて 注文しよう。') + '</p><div class="list">' +
+      (H.built ? '<button class="btn primary" data-act="house">🏠 わが家に 入る<small>家具・家電・服を 自由に 置く ・ 部屋の 名前・床・壁紙</small></button>' : '') +
+      '<button class="btn" data-act="re">🏢 不動産屋「みどり不動産」<small>' + (H.land ? '土地 ' + H.land.T + '坪(' + esc(HM_AREA[H.land.area].n) + ')・' + (H.built ? '土地の 買い足し' : '間取りと 新築の 注文') : '土地を 坪で 買う') + '</small></button>' +
+      (H.built ? '<button class="btn" data-act="carp">🔨 大工「木組み工務店」<small>間取り変更・増築・造作・床の 張りかえ・グレード</small></button><button class="btn" data-act="sheet">🔩 板金屋「ミナト板金」<small>屋根の 形と 材料・外壁・雨どい・飾り・色は 自由</small></button>' : '') +
+      '<button class="btn" data-act="diy">🛠 DIY 工房<small>材料から 家具・小物・庭の ものを 作る ・ 壁紙/床/ペンキ ・ DIY Lv' + H.dx.lv + '</small></button>' +
+      '<button class="btn" data-act="hc">🧰 ホームセンター「DIYランド」<small>木材・ねじ・ペンキ・壁紙・床シート・タイル・レンガ・工具</small></button>' +
+      '<button class="btn" data-act="zk">🎀 雑貨屋「こもれび堂」<small>布・ビーズ・小びん・ドライフラワー・小物</small></button>' +
+      (H.log.length ? '<button class="btn" data-act="log">📜 家の きろく<small>' + H.log.length + '件</small></button>' : '') + '</div>' + lvBack);
+    if (a === 'back') return; const F = { house: hmHouse, re: hmRE, carp: hmCarp, sheet: hmSheet, diy: hmDIY, hc: () => hmShop('hc'), zk: () => hmShop('zk') }[a];
+    if (a === 'log') { await waitAct('<h2>📜 家の きろく</h2><div class="list">' + H.log.map(l => '<div class="lt"><b>' + esc(l.x) + '</b><small>' + new Date(l.t).toLocaleDateString() + '</small></div>').join('') + '</div>' + lvBack); continue; }
+    if (F) await F(); } }
+/* ---- 🏢 不動産屋 ---- */
+async function hmRE() { const who = 'みどり不動産の サエキ';
+  for (;;) { await hmNews(); const H = hmS();
+    if (!H.land) { const a = await waitAct('<h2>🏢 みどり不動産</h2>' + lvCoins() + '<p class="note">' + who + '「いらっしゃいませ。土地は 1坪(畳 2まい分)ごとの お値段です。どの あたりを おさがしですか?」</p><div class="list">' + Object.keys(HM_AREA).map(k => '<button class="btn" data-act="a:' + k + '"><b>' + esc(HM_AREA[k].n) + ' ・ 1坪 ' + HM_AREA[k].u + '枚</b><small>' + esc(HM_AREA[k].d) + '</small></button>').join('') + '</div>' + lvBack);
+      if (a === 'back') return; const ar = a.slice(2), A = HM_AREA[ar];
+      const b = await waitAct('<h2>📏 ' + esc(A.n) + '</h2><p class="note">広さ(坪)を えらぶ。家を 建てられるのは 土地の 60%(建ぺい率)。のこりは 庭に なる。</p><div class="list">' + HM_TSUBO.map(t => '<button class="btn" data-act="t:' + t + '"><b>' + t + '坪(' + t * 2 + '帖) ・ ' + (t * A.u).toLocaleString() + '枚</b><small>1階に 建てられるのは ' + Math.floor(t * 2 * .6) + '帖まで(2階も 同じ 広さまで)</small></button>').join('') + '</div>' + lvBack);
+      if (b === 'back') continue; const T = +b.slice(2);
+      const c = await waitAct('<h2>📐 土地の 形</h2><div class="list">' + Object.keys(HM_SHAPE).map(k => { const cols = Math.max(4, Math.round(Math.sqrt(T * 2 * HM_SHAPE[k][1]))); return '<button class="btn" data-act="s:' + k + '"><b>' + HM_SHAPE[k][0] + '</b><small>よこ ' + cols + 'マス × たて ' + Math.ceil(T * 2 / cols) + 'マス</small></button>'; }).join('') + '</div>' + lvBack);
+      if (c === 'back') continue; const sh = c.slice(2), cols = Math.max(4, Math.round(Math.sqrt(T * 2 * HM_SHAPE[sh][1]))), cost = T * A.u;
+      const d = await waitAct('<h2>📝 ご契約</h2><div class="lt on"><b>' + esc(A.n) + ' ・ ' + T + '坪(' + HM_SHAPE[sh][0] + ')</b><small>' + cost.toLocaleString() + '枚 ・ 手もと ' + (S.coins || 0).toLocaleString() + '枚</small></div><button class="btn primary" data-act="y">契約する</button>' + lvBack);
+      if (d !== 'y') continue; if (!lvPay('A', cost, '土地 ' + T + '坪(' + A.n + ')')) { await lvSay(['ことばコインが たりない。(' + cost.toLocaleString() + '枚 ひつよう) 貯金は「お金の 管理」で 引き出せる。']); continue; }
+      H.land = { area: ar, T, cells: T * 2, cols, shape: sh, at: Date.now() }; H.log.unshift({ t: Date.now(), x: '土地を 買った: ' + A.n + ' ' + T + '坪' }); lvMem('土地を 買った(' + A.n + ' ' + T + '坪)'); save(); sfx('lv');
+      await lvSay([{ who, text: 'ご契約 ありがとうございます! つぎは 間取りですね。部屋の 種類も 広さも 自由に 決めて ください。' }]); continue; }
+    if (!H.built) { if (H.job) { await waitAct('<h2>🏢 みどり不動産</h2>' + hmExt(H) + hmJobHTML(H) + '<p class="note">' + who + '「工事は 順調です。できあがりを お楽しみに!」</p>' + lvBack); return; }
+      const { cols } = hmCR(H); H.draft = H.draft && H.draft.f && H.draft.f[0].length === H.land.cells ? H.draft : { f: [Array(H.land.cells).fill(''), Array(H.land.cells).fill('')] };
+      const a = await waitAct('<h2>🏢 みどり不動産</h2>' + lvCoins() + hmExt(H) + '<p class="note">土地: ' + esc(HM_AREA[H.land.area].n) + ' ' + H.land.T + '坪(よこ ' + cols + 'マス)。' + (H.draft.f[0].some(Boolean) ? '間取りの 下書きが ある。' : '') + '</p><div class="list"><button class="btn primary" data-act="ed">📐 間取りを 決める(下書き)</button><button class="btn" data-act="ord"' + (hmCheck(H, H.draft).length ? ' disabled' : '') + '>📝 この 間取りで 注文する</button></div>' + lvBack);
+      if (a === 'back') return; if (a === 'ed') { await hmEditor(H, H.draft, { title: '間取りの 下書き', auto: 1, est: p => '見積もり(スタンダード)' + hmCost(p, 'std').toLocaleString() + '枚 ・ 工事 ' + hmDays(p) + '日', okLabel: '下書きを 保存', backLabel: '保存して もどる' }); save(); continue; }
+      if (a === 'ord') { const g = await waitAct('<h2>📝 新築の 注文</h2><p class="note">家の グレードを えらぶ(あとで 大工に たのんで 上げることも できる)。</p><div class="list">' + Object.keys(HM_GRADE).map(k => '<button class="btn" data-act="g:' + k + '"><b>' + HM_GRADE[k][0] + ' ・ ' + hmCost(H.draft, k).toLocaleString() + '枚</b><small>' + esc(HM_GRADE[k][2]) + ' ・ 工事 ' + hmDays(H.draft) + '日(現実の 時間)</small></button>').join('') + '</div>' + lvBack);
+        if (g === 'back') continue; const gr = g.slice(2), cost = hmCost(H.draft, gr), days = hmDays(H.draft);
+        if (!lvPay('A', cost, '新築の 工事(' + HM_GRADE[gr][0] + ')')) { await lvSay(['ことばコインが たりない。(' + cost.toLocaleString() + '枚 ひつよう)']); continue; }
+        hmJob('new', '新築工事', '木組み工務店', days * 864e5, { plan: JSON.parse(JSON.stringify(H.draft)), grade: gr }); H.log.unshift({ t: Date.now(), x: '新築を 注文した(' + HM_GRADE[gr][0] + '・' + days + '日)' }); save(); sfx('ok');
+        await lvSay([{ who: '棟梁 ゲン', text: 'よし、まかせとけ! 地鎮祭から はじめて、' + days + '日で 仕上げる。ときどき 見に きて くれよ。' }]); continue; } }
+    const { cols } = hmCR(H), add = cols * 4, cost = Math.round(add / 2 * HM_AREA[H.land.area].u * 1.1);
+    const a = await waitAct('<h2>🏢 みどり不動産</h2>' + lvCoins() + '<p class="note">' + who + '「おうちの 住みごこちは いかがですか? となりの 土地も 空いて いますよ。」</p><div class="lt"><b>いまの 土地: ' + H.land.T + '坪</b><small>' + esc(HM_AREA[H.land.area].n) + '</small></div><div class="list"><button class="btn" data-act="buy"' + (H.job ? ' disabled' : '') + '>📏 ' + add / 2 + '坪 買い足す(' + cost.toLocaleString() + '枚・手続き 1時間)</button></div>' + lvBack);
+    if (a === 'back') return; if (a === 'buy') { if (!lvPay('A', cost, '土地の 買い足し ' + add / 2 + '坪')) { await lvSay(['ことばコインが たりない。']); continue; } hmJob('land', '土地の 買い足し(登記)', 'みどり不動産', 36e5, { add }); } } }
+/* ---- 🔨 大工 ---- */
+async function hmCarp() { const who = '棟梁 ゲン';
+  for (;;) { await hmNews(); const H = hmS(); if (H.job) { await waitAct('<h2>🔨 木組み工務店</h2>' + hmJobHTML(H) + '<p class="note">' + who + '「いまの 工事が 終わったら つぎを 受けるよ。」</p>' + lvBack); return; }
+    const a = await waitAct('<h2>🔨 木組み工務店</h2>' + lvCoins() + '<p class="note">' + who + '「どんな 家に したい? 言って くれりゃ なんでも 作る。」</p><div class="list"><button class="btn" data-act="re">📐 間取り変更・増築・減築<small>部屋を ふやす・広げる・2階を 足す・つなげる</small></button><button class="btn" data-act="fix">🪵 造作(作りつけ)<small>ロフト・秘密の 扉・縁側・ツリーハウス など</small></button><button class="btn" data-act="fl">🟫 床の 張りかえ<small>部屋ごとに 材料を えらぶ</small></button><button class="btn" data-act="gr">🏠 グレードアップ<small>いまは「' + HM_GRADE[H.grade || 'std'][0] + '」</small></button></div>' + lvBack);
+    if (a === 'back') return; const u = HM_GRADE[H.grade || 'std'][1];
+    if (a === 're') { const plan = JSON.parse(JSON.stringify(H.plan)), diff = p => { let n = 0; p.f.forEach((P, f) => P.forEach((c, i) => { if (c !== (H.plan.f[f] || [])[i]) n++; })); return n; }, cost = p => 400 + Math.round(diff(p) * u * 1.3);
+      if (!(await hmEditor(H, plan, { title: 'リフォームの 間取り', est: p => '変える マス ' + diff(p) + ' ・ 見積もり ' + cost(p).toLocaleString() + '枚 ・ 工事 ' + (diff(p) > 40 ? 2 : 1) + '日', okLabel: 'この 間取りで 見積もる' }))) continue;
+      const n = diff(plan); if (!n) { await lvSay([{ who, text: 'なにも 変わって ないぞ?' }]); continue; } const c = cost(plan);
+      if ((await waitAct('<h2>📝 リフォームの 注文</h2><div class="lt on"><b>' + n + 'マスを 変更 ・ ' + c.toLocaleString() + '枚</b><small>工事 ' + (n > 40 ? 2 : 1) + '日。置けなく なった 家具は しまって おく。</small></div><button class="btn primary" data-act="y">たのむ</button>' + lvBack)) !== 'y') continue;
+      if (!lvPay('A', c, 'リフォーム')) { await lvSay(['ことばコインが たりない。']); continue; } hmJob('remodel', 'リフォーム(' + n + 'マス)', '木組み工務店', (n > 40 ? 2 : 1) * 864e5, { plan }); await lvSay([{ who, text: 'よし、とりかかる!' }]); continue; }
+    if (a === 'fix') { const L2 = HM_ITEMS.filter(i => i.carp); const b = await waitAct('<h2>🪵 造作</h2><p class="note">工事 6時間。できたら 好きな 場所に 置ける。</p><div class="list">' + L2.map(i => '<button class="btn" data-act="b:' + i.id + '"><b>' + i.em + ' ' + esc(i.n) + ' ・ ' + i.p + '枚</b><small>' + esc(i.d) + ' ・ ' + i.w + '×' + i.h + (i.ly === 2 ? ' ・ 庭' : '') + ' ・ ロマン ' + i.rom + ' / 実用 ' + i.pra + '</small></button>').join('') + '</div>' + lvBack);
+      if (b === 'back') continue; const it = HM_IT[b.slice(2)]; if (!lvPay('A', it.p, '造作: ' + it.n)) { await lvSay(['ことばコインが たりない。']); continue; } hmJob('fix', '造作: ' + it.n, '木組み工務店', 6 * 36e5, { id: it.id }); continue; }
+    if (a === 'fl') { const g = await hmPickRoom(H, '床を 張りかえる 部屋'); if (!g) continue; const m = await waitAct('<h2>🟫 床の 材料</h2><div class="list">' + Object.keys(HM_FLOOR).map(k => '<button class="btn" data-act="m:' + k + '"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:' + HM_FLOOR[k][1] + ';vertical-align:middle"></span> ' + HM_FLOOR[k][0] + '<small>' + g.cells.length * 30 + '枚 ・ 4時間</small></button>').join('') + '</div>' + lvBack);
+      if (m === 'back') continue; const c = g.cells.length * 30; if (!lvPay('A', c, '床の 張りかえ')) { await lvSay(['ことばコインが たりない。']); continue; } hmJob('rs', hmRoomName(H, g) + 'の 床の 張りかえ(' + HM_FLOOR[m.slice(2)][0] + ')', '木組み工務店', 4 * 36e5, { key: g.key, v: { fl: m.slice(2) } }); continue; }
+    if (a === 'gr') { const ks = Object.keys(HM_GRADE), cur = ks.indexOf(H.grade || 'std'); if (cur >= ks.length - 1) { await lvSay([{ who, text: 'もう いちばん いい グレードだ。' }]); continue; } const nx = ks[cur + 1], n = H.plan.f.reduce((s, P) => s + P.filter(Boolean).length, 0), c = n * (HM_GRADE[nx][1] - u);
+      if ((await waitAct('<h2>🏠 グレードアップ</h2><div class="lt on"><b>「' + HM_GRADE[nx][0] + '」へ ・ ' + c.toLocaleString() + '枚</b><small>' + esc(HM_GRADE[nx][2]) + ' ・ 工事 1日</small></div><button class="btn primary" data-act="y">たのむ</button>' + lvBack)) !== 'y') continue;
+      if (!lvPay('A', c, 'グレードアップ')) { await lvSay(['ことばコインが たりない。']); continue; } hmJob('grade', 'グレードアップ(' + HM_GRADE[nx][0] + ')', '木組み工務店', 864e5, { grade: nx }); } } }
+async function hmPickRoom(H, title) { const L = []; H.plan.f.forEach((P, f) => hmRegions(H, f).R.forEach(g => L.push(Object.assign({ f }, g)))); if (!L.length) return null;
+  const a = await waitAct('<h2>' + esc(title) + '</h2><div class="list">' + L.map((g, i) => '<button class="btn" data-act="g:' + i + '">' + HM_RM[g.code][1] + ' ' + (g.f ? '2階' : '1階') + 'の ' + esc(hmRoomName(H, g)) + '<small>' + g.cells.length + '帖</small></button>').join('') + '</div>' + lvBack); return a.startsWith('g:') ? L[+a.slice(2)] : null; }
+/* ---- 🔩 板金屋 ---- */
+async function hmSheet() { const who = 'ミナト板金の ミナト';
+  for (;;) { await hmNews(); const H = hmS(), E = H.ext; if (H.job) { await waitAct('<h2>🔩 ミナト板金</h2>' + hmJobHTML(H) + lvBack); return; }
+    const foot = H.plan.f[0].filter(Boolean).length, all = foot + (H.plan.f[1] || []).filter(Boolean).length;
+    const a = await waitAct('<h2>🔩 ミナト板金</h2>' + lvCoins() + hmExt(H) + '<p class="note">' + who + '「屋根も 壁も、色は なんでも 出せるよ。」</p><div class="list"><button class="btn" data-act="roof">🏠 屋根(形・材料・色)<small>いま: ' + HM_ROOFS[E.rs] + ' ・ ' + HM_ROOFM[E.rm][0] + '</small></button><button class="btn" data-act="wall">🧱 外壁(材料・色)<small>いま: ' + HM_WALLM[E.wm][0] + '</small></button><button class="btn" data-act="gut">🌧 雨どい<small>いま: ' + HM_GUT[E.gut][0] + '</small></button><button class="btn" data-act="deco">🐓 屋根の 飾り・出窓・手すり</button></div>' + lvBack);
+    if (a === 'back') return;
+    if (a === 'roof') { const s = await waitAct('<h2>🏠 屋根の 形</h2><div class="list">' + Object.keys(HM_ROOFS).map(k => '<button class="btn' + (E.rs === k ? ' primary' : '') + '" data-act="s:' + k + '">' + HM_ROOFS[k] + '</button>').join('') + '</div>' + lvBack); if (s === 'back') continue;
+      const m = await waitAct('<h2>🏠 屋根の 材料</h2><div class="list">' + Object.keys(HM_ROOFM).map(k => '<button class="btn" data-act="m:' + k + '"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:' + HM_ROOFM[k][1] + ';vertical-align:middle"></span> ' + HM_ROOFM[k][0] + '<small>' + (200 + Math.round(foot * HM_ROOFM[k][2] / 4)) + '枚 ・ ロマン ' + HM_ROOFM[k][3] + ' / 実用 ' + HM_ROOFM[k][4] + '</small></button>').join('') + '</div>' + lvBack); if (m === 'back') continue;
+      const mk = m.slice(2), col = mk === 'copper' || mk === 'solar' ? HM_ROOFM[mk][1] : (await hmPickColor('🎨 屋根の 色', HM_ROOFM[mk][1])) || HM_ROOFM[mk][1], c = 200 + Math.round(foot * HM_ROOFM[mk][2] / 4);
+      if (!lvPay('A', c, '屋根の 工事')) { await lvSay(['ことばコインが たりない。']); continue; } hmJob('roof', '屋根の 工事(' + HM_ROOFS[s.slice(2)] + '・' + HM_ROOFM[mk][0] + ')', 'ミナト板金', 12 * 36e5, { rs: s.slice(2), rm: mk, rc: col }); continue; }
+    if (a === 'wall') { const m = await waitAct('<h2>🧱 外壁の 材料</h2><div class="list">' + Object.keys(HM_WALLM).map(k => '<button class="btn" data-act="m:' + k + '">' + HM_WALLM[k][0] + '<small>' + (200 + Math.round(all * HM_WALLM[k][1] / 4)) + '枚 ・ ロマン ' + HM_WALLM[k][2] + ' / 実用 ' + HM_WALLM[k][3] + '</small></button>').join('') + '</div>' + lvBack); if (m === 'back') continue;
+      const col = (await hmPickColor('🎨 外壁の 色', E.wc)) || E.wc, mk = m.slice(2), c = 200 + Math.round(all * HM_WALLM[mk][1] / 4); if (!lvPay('A', c, '外壁の 工事')) { await lvSay(['ことばコインが たりない。']); continue; } hmJob('wall', '外壁の 工事(' + HM_WALLM[mk][0] + ')', 'ミナト板金', 12 * 36e5, { wm: mk, wc: col }); continue; }
+    if (a === 'gut') { const m = await waitAct('<h2>🌧 雨どい</h2><div class="list">' + Object.keys(HM_GUT).map(k => '<button class="btn" data-act="m:' + k + '">' + HM_GUT[k][0] + '<small>' + HM_GUT[k][1] + '枚 ・ 3時間</small></button>').join('') + '</div>' + lvBack); if (m === 'back') continue;
+      const mk = m.slice(2); if (!lvPay('A', HM_GUT[mk][1], '雨どい')) { await lvSay(['ことばコインが たりない。']); continue; } hmJob('gut', '雨どいの とりかえ(' + HM_GUT[mk][0] + ')', 'ミナト板金', 3 * 36e5, { gut: mk }); continue; }
+    if (a === 'deco') { const m = await waitAct('<h2>🐓 飾り・出窓・手すり</h2><div class="list">' + Object.keys(HM_XDECO).map(k => '<button class="btn' + (E.x[k] ? ' primary' : '') + '" data-act="m:' + k + '">' + HM_XDECO[k][0] + (E.x[k] ? '(ついて いる → 外す)' : '') + '<small>' + (E.x[k] ? 50 : HM_XDECO[k][1]) + '枚 ・ 3時間</small></button>').join('') + '</div>' + lvBack); if (m === 'back') continue;
+      const k = m.slice(2), on = !E.x[k], c = on ? HM_XDECO[k][1] : 50; if (!lvPay('A', c, '板金: ' + HM_XDECO[k][0])) { await lvSay(['ことばコインが たりない。']); continue; } hmJob('xdeco', HM_XDECO[k][0] + (on ? 'の とりつけ' : 'の とりはずし'), 'ミナト板金', 3 * 36e5, { k, on }); } } }
+/* ---- 🏠 わが家(置く・動かす・回す・色・部屋の カスタム) ---- */
+async function hmHouse() { let f = 0, sel = null, selU = null, rot = 0, mv = false, note = '';
+  for (;;) { await hmNews(); const H = hmS(); if (!H.built) return; const sc = hmScore(H), two = (H.plan.f[1] || []).some(Boolean), inv = Object.keys(lvS().own).filter(id => hmInfo(id) && hmFree(id) > 0), sp = lvSpouse();
+    const q = selU != null ? H.items.find(o => o.u === selU) : null, qs = q && hmInfo(q.id);
+    const bar = sel ? '<div class="lt on"><b>' + hmInfo(sel).em + ' ' + esc(hmInfo(sel).n) + ' を 置く</b><small>マスを タップ(左上が その マスに なる)。大きさ ' + hmSz(hmInfo(sel), rot).join('×') + '</small></div><div style="display:flex;gap:4px"><button class="btn" data-act="rot" style="flex:1">🔄 向き</button><button class="btn" data-act="cancel" style="flex:1">やめる</button></div>'
+      : q ? '<div class="lt on"><b>' + qs.em + ' ' + esc(qs.n) + '</b><small>' + esc(qs.d || '') + (qs.ser ? ' ・ 〔' + HM_SER[qs.ser][0] + '〕' : '') + ' ・ 居心地 ' + qs.cf + ' ・ ロマン ' + qs.rom + ' / 実用 ' + qs.pra + (mv ? '<br>▶ 動かす 先の マスを タップ' : '') + '</small></div><div style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn" data-act="qrot" style="flex:1">🔄 回す</button><button class="btn" data-act="qmv" style="flex:1">✋ 動かす</button><button class="btn" data-act="qcol" style="flex:1">🎨 ぬる</button><button class="btn" data-act="qin" style="flex:1">📦 しまう</button><button class="btn" data-act="cancel" style="flex:1">✕</button></div>' : '';
+    const a = await hmAct('<h2>🏠 ' + esc(H.nm || 'わが家') + '</h2>' + hmExt(H) + '<p class="note">' + esc(sc.title) + ' ・ 居心地 ' + sc.cf + ' ・ ロマン ' + sc.rom + ' ・ 実用 ' + sc.pra + (sp ? '<br>💞 ' + esc(sp.n) + '「' + lvSpLine(sp) + '」' : '') + '</p>' + (sc.notes.length ? '<details><summary>✨ シリーズ ボーナス ' + sc.notes.length + '</summary><div class="note">' + sc.notes.map(esc).join('<br>') + '</div></details>' : '') +
+      (two ? '<div style="display:flex;gap:4px;margin:4px 0"><button class="btn' + (f === 0 ? ' primary' : '') + '" data-act="f:0" style="flex:1">1階</button><button class="btn' + (f === 1 ? ' primary' : '') + '" data-act="f:1" style="flex:1">2階</button></div>' : '') +
+      hmPlanHTML(H, H.plan, f, { click: 1, selU, pass: !!(sel || mv) }) + (note ? '<p class="note" style="color:#ffb0a0">' + esc(note) + '</p>' : '') + bar +
+      (sel || q ? '' : '<p class="note">家具を タップ → 回す・動かす・ぬる・しまう。部屋の 床を タップ → 部屋の 名前・床・壁紙。</p><div class="list"><button class="btn primary" data-act="put">🛋 置く(しまって ある もの ' + inv.length + '種)</button><button class="btn" data-act="nm">🏷 表札(家の 名前)<small>' + esc(H.nm || 'まだ ない') + '</small></button><button class="btn" data-act="rest">☕ 家で ゆっくり する</button></div>') + lvBack, true);
+    note = ''; if (a === 'back') return;
+    if (a.startsWith('f:')) { f = +a.slice(2); continue; } if (a === 'cancel') { sel = null; selU = null; mv = false; continue; } if (a === 'rot') { rot ^= 1; continue; }
+    if (a === 'nm') { const v = await hmAskName('🏷 表札', H.nm, 10); if (v) { H.nm = v; save(); } continue; }
+    if (a === 'rest') { if (!lvDay('hmrest', 1)) { await lvSay(['今日は もう ゆっくり した。']); continue; } lvMem('マイホームで ゆっくり した(居心地 ' + sc.cf + ')'); try { actLog('main', 'life'); } catch (e) { } save();
+      const it = H.items.length ? hmInfo(H.items[Math.floor(Math.random() * H.items.length)].id) : null; await lvSay([sc.cf >= 90 ? 'お気に入りに かこまれた わが家。心から くつろいだ。' : sc.cf >= 40 ? '自分の 家で ひと息。いい 時間だ。' : 'まだ 広々と した 家。家具を ふやすと もっと いいかも。', it ? it.em + ' ' + it.n + ' を ながめて、なんだか うれしく なった。' : null].filter(Boolean).concat(sp ? [{ who: sp.n, text: lvSpLine(sp) }] : [])); continue; }
+    if (a === 'put') { const id = await hmPickInv(inv); if (id) { sel = id; rot = 0; selU = null; } continue; }
+    if (a.startsWith('i:')) { const u = +a.slice(2); selU = selU === u ? null : u; mv = false; continue; }
+    if (q && a === 'qrot') { const e = hmFits(H, qs, q.f, q.x, q.y, q.r ^ 1, q.u); if (e) note = e; else { q.r ^= 1; save(); } continue; }
+    if (q && a === 'qmv') { mv = true; continue; } if (q && a === 'qin') { H.items = H.items.filter(o => o !== q); selU = null; save(); continue; }
+    if (q && a === 'qcol') { if ((H.mat.paint || 0) < 1) { await lvSay(['ペンキが ない。ホームセンターで 買える(1かんで 家具 1つ)。']); continue; } const c = await hmPickColor('🎨 ' + qs.n + ' を ぬる', q.c); if (c) { q.c = c; H.mat.paint--; H.dx.xp++; save(); sfx('ok'); } continue; }
+    if (a.startsWith('c:')) { const i = +a.slice(2), { cols } = hmCR(H), x = i % cols, y = Math.floor(i / cols);
+      if (sel) { let e = hmFits(H, hmInfo(sel), f, x, y, rot); if (!e) { e = hmPlace(sel, f, x, y, rot); } if (e) note = e; else { sfx('ok'); if (hmFree(sel) <= 0) sel = null; save(); } continue; }
+      if (q && mv) { const e = hmFits(H, qs, f, x, y, q.r, q.u); if (e) note = e; else { q.f = f; q.x = x; q.y = y; mv = false; save(); } continue; }
+      if (q) { selU = null; continue; } const { R, at } = hmRegions(H, f); if (at[i] < 0) { note = f === 0 ? 'ここは 庭。庭の もの(花だん・噴水 など)を 置ける' : ''; continue; } await hmRoomMenu(H, R[at[i]]); } } }
+async function hmPickInv(inv) { const by = {}; inv.forEach(id => { const sp = hmInfo(id); (by[sp.cat] = by[sp.cat] || []).push(sp); });
+  const a = await waitAct('<h2>🛋 しまって ある もの</h2>' + (inv.length ? Object.keys(by).map(c => '<h3 style="margin:6px 0 2px">' + (HM_CAT[c] || c) + '</h3><div class="list">' + by[c].map(sp => '<button class="btn" data-act="p:' + sp.id + '">' + sp.em + ' ' + esc(sp.n) + ' ×' + hmFree(sp.id) + '<small>' + sp.w + '×' + sp.h + ' ・ ' + ['床に 置く', '小物(家具の 上や 壁にも)', '庭に 置く'][sp.ly] + (sp.ser ? ' ・ 〔' + HM_SER[sp.ser][0] + '〕' : '') + '</small></button>').join('') + '</div>').join('') : '<p class="note">しまって ある ものが ない。ショッピングモール・商店街で 買ったり、DIYで 作ったり しよう。</p>') + lvBack);
+  return a.startsWith('p:') ? a.slice(2) : null; }
+async function hmRoomMenu(H, g) { for (;;) { const rs = H.rs[g.key] || {};
+    const a = await waitAct('<h2>' + HM_RM[g.code][1] + ' ' + esc(hmRoomName(H, g)) + '</h2><p class="note">' + g.cells.length + '帖 ・ 床: ' + esc(rs.fl ? (HM_FLOOR[rs.fl] ? HM_FLOOR[rs.fl][0] : '自由な 色') : 'ふつう') + ' ・ 壁: ' + esc(rs.wp ? (HM_WP[rs.wp] ? HM_WP[rs.wp][0] : '自由な 色') : 'ふつう') + '</p><div class="list"><button class="btn" data-act="nm">🏷 部屋の 名前を つける</button><button class="btn" data-act="wp">🧻 壁紙・ペンキ(DIY)<small>壁紙 ロール ' + (H.mat.wallp || 0) + ' ・ ペンキ ' + (H.mat.paint || 0) + '</small></button><button class="btn" data-act="fl">🟫 床シート・タイル(DIY)<small>床シート ' + (H.mat.floorsh || 0) + ' ・ タイル ' + (H.mat.tile || 0) + '</small></button><button class="btn" data-act="rs">↺ 名前・床・壁を もとに もどす</button></div><p class="note">本格的な 床の 張りかえは 大工にも たのめる。</p>' + lvBack);
+    if (a === 'back') return; if (a === 'nm') { const v = await hmAskName('🏷 部屋の 名前', rs.nm, 10); if (v) { H.rs[g.key] = Object.assign(rs, { nm: v }); save(); } }
+    if (a === 'rs') { delete H.rs[g.key]; save(); }
+    if (a === 'wp' || a === 'fl') await hmDIYRoom(H, g, a); } }
+/* ---- 🛠 DIY ---- 材料: id → 名前・絵文字・値段・店(hc ホームセンター / zk 雑貨屋) */
+const HM_MAT = { wood: ['角材', '🪵', 20, 'hc'], board: ['板', '🟫', 15, 'hc'], screw: ['ねじ・くぎ', '🔩', 5, 'hc'], metal: ['金具', '⚙', 25, 'hc'], paint: ['ペンキ(1かん)', '🪣', 30, 'hc'], wallp: ['壁紙 ロール', '🧻', 40, 'hc'], floorsh: ['床シート', '🟧', 40, 'hc'],
+  tile: ['タイル', '🔲', 10, 'hc'], brick: ['レンガ', '🧱', 8, 'hc'], light: ['照明キット', '💡', 45, 'hc'], pot: ['植木ばち', '🪴', 15, 'hc'], stone: ['化粧石', '🪨', 10, 'hc'], glass: ['ガラス板', '🪟', 35, 'hc'],
+  cloth: ['布', '🧵', 20, 'zk'], string: ['ひも・ロープ', '🪢', 8, 'zk'], bead: ['ビーズ', '📿', 6, 'zk'], bottle: ['ガラスの 小びん', '🫙', 15, 'zk'], flower: ['ドライフラワー', '💐', 18, 'zk'], shell: ['貝がら', '🐚', 10, 'zk'], wool: ['毛糸', '🧶', 15, 'zk'], leather: ['革の はぎれ', '🟤', 30, 'zk'] };
+/* 作り方: key, 名前, 絵文字, 幅, 奥行き, 層, 材料, 居心地, ロマン, 実用, 必要 DIY Lv, 合う 部屋 */
+const HM_RCP = [
+  ['box', '木箱の 収納', '📦', 1, 1, 0, { board: 2, screw: 1 }, 1, 1, 4, 1, 'cl|kid|hob'], ['stool', 'スツール', '🪑', 1, 1, 0, { wood: 2, board: 1, screw: 1 }, 1, 1, 3, 1, ''],
+  ['shelf', '本棚', '📚', 1, 1, 0, { board: 4, screw: 2 }, 2, 1, 4, 1, 'std|liv|kid'], ['cushion', 'クッション', '🟪', 1, 1, 1, { cloth: 1 }, 2, 1, 1, 1, 'liv|bed'],
+  ['lamp', '手作りランプ', '🏮', 1, 1, 1, { light: 1, bottle: 1 }, 2, 3, 2, 1, ''], ['curtain', '手作りカーテン', '🪟', 1, 1, 1, { cloth: 2, string: 1 }, 2, 2, 2, 1, ''],
+  ['wreath', 'ドライフラワーの リース', '💐', 1, 1, 1, { flower: 2, string: 1 }, 2, 3, 0, 1, 'ent|liv'], ['fence', 'ガーデンフェンス', '🚧', 1, 1, 2, { wood: 2, paint: 1 }, 1, 1, 3, 1, ''],
+  ['planter', 'プランター', '🌱', 1, 1, 2, { board: 2, pot: 1 }, 1, 2, 2, 1, ''], ['sign', '手作りの 看板', '🪧', 1, 1, 1, { board: 1, paint: 1 }, 1, 2, 1, 1, 'ent|hob'],
+  ['bench', 'ベンチ', '🪑', 2, 1, 0, { wood: 2, board: 3, screw: 2 }, 2, 1, 3, 2, 'liv|ent|sun'], ['table', 'テーブル', '🍽', 2, 1, 0, { wood: 4, board: 3, screw: 2 }, 2, 1, 4, 2, 'liv|din'],
+  ['bird', '鳥の 巣箱', '🐦', 1, 1, 2, { board: 2, screw: 1, paint: 1 }, 2, 3, 1, 2, ''], ['mobile', 'ビーズの モビール', '✨', 1, 1, 1, { bead: 3, string: 1 }, 2, 4, 0, 2, 'kid|bed'],
+  ['terra', 'テラリウム', '🌿', 1, 1, 1, { bottle: 1, stone: 1, pot: 1 }, 2, 4, 1, 2, ''], ['bricks', 'レンガの 花だん', '🌷', 2, 1, 2, { brick: 6 }, 2, 2, 2, 2, ''], ['mail', '郵便受け', '📮', 1, 1, 2, { metal: 1, paint: 1 }, 1, 2, 4, 2, ''],
+  ['knit', 'あみもの ブランケット', '🧶', 1, 1, 1, { wool: 3 }, 3, 2, 3, 2, 'bed|liv'], ['shellf', '貝がらの フォトフレーム', '🖼', 1, 1, 1, { shell: 3, board: 1 }, 2, 4, 0, 2, ''],
+  ['bed', 'すのこベッド', '🛏', 1, 2, 0, { wood: 4, board: 6, screw: 3 }, 3, 1, 4, 3, 'bed|kid'], ['mosaic', 'モザイクタイルの テーブル', '🔷', 1, 1, 0, { tile: 6, board: 2, screw: 1 }, 2, 4, 3, 3, 'liv|din|sun'],
+  ['swing', '庭の ブランコ', '🪢', 1, 1, 2, { wood: 4, string: 2, screw: 2 }, 3, 4, 0, 3, ''], ['showcase', 'ガラスの 飾り棚', '🗄', 1, 1, 0, { glass: 2, wood: 2, metal: 1 }, 2, 3, 3, 3, 'liv|hob|ent'],
+  ['bag', '革の 小物入れ', '👝', 1, 1, 1, { leather: 2, string: 1 }, 1, 3, 3, 3, ''], ['pergola', 'パーゴラ', '🏛', 2, 2, 2, { wood: 8, screw: 4, paint: 1 }, 4, 4, 2, 4, ''],
+  ['desk', '秘密の ひきだし つき 机', '🗝', 2, 1, 0, { wood: 4, board: 4, metal: 2, screw: 3 }, 3, 5, 4, 4, 'std|hob'], ['canopy', '布の 天蓋', '⛺', 2, 2, 0, { cloth: 4, wood: 4, string: 2 }, 4, 5, 1, 4, 'bed|kid'],
+  ['fountain', '小さな 石の 泉', '⛲', 1, 1, 2, { stone: 6, pot: 1, brick: 4 }, 3, 5, 0, 5, ''], ['kiln', 'ピザ窯', '🍕', 2, 1, 2, { brick: 12, metal: 1 }, 3, 4, 3, 5, '']
+].map(a => ({ k: a[0], n: a[1], em: a[2], w: a[3], h: a[4], ly: a[5], need: a[6], cf: a[7], rom: a[8], pra: a[9], lv: a[10], rm: a[11] ? a[11].split('|') : [] }));
+/* 雑貨屋の 小物(そのまま 置ける)と 本屋の 本 → LV_IT に 足す(くらしの 品物と 同じ もちもの) */
+[['z_candle', 'アロマキャンドル', '🕯', 60, 'いい 香りの 小さな 灯り', 1, 2, 1], ['z_hour', '砂時計', '⏳', 80, 'さらさら 3分', 1, 2, 1], ['z_globe', '地球儀', '🌍', 180, '旅の 計画に', 1, 3, 2], ['z_snow', 'スノードーム', '🔮', 120, 'ふると 雪が 舞う', 1, 4, 0],
+  ['z_photo', '写真立て', '🖼', 70, '思い出の 一枚を', 2, 2, 0], ['z_bell', '風鈴', '🎐', 60, 'ちりん、と 夏の 音', 1, 3, 0], ['z_music', 'オルゴール', '🎶', 220, 'ふたを あけると 小さな 曲', 2, 4, 0], ['z_cat', '招き猫', '🐱', 90, '福を まねく', 1, 3, 0],
+  ['z_cactus', 'サボテン', '🌵', 40, '水やりは ときどき', 1, 1, 1], ['z_clock', '目ざまし時計', '⏰', 50, 'ちゃんと 起きられる', 0, 0, 4], ['z_mug', 'おそろいの マグカップ', '☕', 40, 'ふたつ セット', 1, 2, 3], ['z_kite', '和凧', '🪁', 100, '壁に かざって', 1, 3, 0]
+].forEach(a => { LV_IT[a[0]] = { id: a[0], n: a[1], cat: 'A', k: 'zak', em: a[2], p: a[3], d: a[4], cf: a[5], rom: a[6], pra: a[7], ly: 1 }; });
+const HM_BOOK = [['b_star', '図鑑「世界の 星座」', '📘', 90, 'ページを ひらくと、夜空の 地図が 広がった。「冬の 大三角を さがして みよう」'], ['b_ehon', '絵本「森の 小さな 家」', '📗', 60, '「こびとは 葉っぱの 屋根を 毎朝 みがきました。だって 雨の 音が すきだったから」'],
+  ['b_umi', '画集「海の 色 百景」', '📙', 150, '朝の 海、昼の 海、嵐の 海。同じ 海なのに、一枚も 同じ 色が ない。'], ['b_cook', '料理本「はじめての 台所」', '📒', 70, '「玉ねぎは あわてず、あめ色に なるまで。料理は 待つ ことも 大事」'],
+  ['b_trip', '旅行ガイド「港町を あるく」', '📔', 80, '「坂の 上の 灯台から 見る 夕日は、町の いちばんの 宝もの」'], ['b_myst', '推理小説「霧の 灯台」', '📕', 100, '「犯人は、最初の ページから ずっと そこに いた」…つづきが 気に なる!'],
+  ['b_diy', '「DIY 入門 ― 板と ねじから」', '📓', 120, '「まっすぐ 切るには、線を 引いて、のこぎりを 寝かせる」(DIYの けいけん +3)'], ['b_house', '「間取りの ひみつ」', '📘', 120, '「キッチンから リビングが 見えると、家族の 会話が ふえる」']
+].forEach(a => { LV_IT[a[0]] = { id: a[0], n: a[1], cat: 'A', k: 'book', em: a[2], p: a[3], d: a[4] }; });
+async function hmShop(kind) { const nm = kind === 'hc' ? '🧰 ホームセンター「DIYランド」' : '🎀 雑貨屋「こもれび堂」';
+  for (;;) { const H = hmS(), mats = Object.keys(HM_MAT).filter(k => HM_MAT[k][3] === kind), zak = kind === 'zk' ? Object.keys(LV_IT).filter(id => LV_IT[id].k === 'zak') : [];
+    const a = await hmAct('<h2>' + nm + '</h2>' + lvCoins() + '<p class="note">' + (kind === 'hc' ? '店員「材料は 1つから。ペンキは 家具の ぬりかえ・外壁・ドアにも 使えますよ」' : '店主「手作りの 材料と、すぐ かざれる 小物が ありますよ」') + '</p><h3 style="margin:4px 0">材料(もって いる 数)</h3><div class="list">' +
+      mats.map(k => '<div style="display:flex;gap:4px"><button class="btn" data-act="b1:' + k + '" style="flex:1">' + HM_MAT[k][1] + ' ' + HM_MAT[k][0] + ' ・ ' + HM_MAT[k][2] + '枚<small>もって いる ' + (H.mat[k] || 0) + '</small></button><button class="btn" data-act="b5:' + k + '" style="flex:none;width:76px">5こ<small>' + HM_MAT[k][2] * 5 + '枚</small></button></div>').join('') + '</div>' +
+      (zak.length ? '<h3 style="margin:6px 0 2px">すぐ かざれる 小物</h3><div class="list">' + zak.map(id => '<button class="btn" data-act="z:' + id + '">' + LV_IT[id].em + ' ' + esc(LV_IT[id].n) + ' ・ ' + LV_IT[id].p + '枚<small>' + esc(LV_IT[id].d) + (lvS().own[id] ? ' ・ もって いる ' + lvS().own[id] : '') + '</small></button>').join('') + '</div>' : '') + lvBack, true);
+    if (a === 'back') return; if (a.startsWith('z:')) { const it = LV_IT[a.slice(2)]; if (!lvPay('A', it.p, it.n)) { await lvSay(['ことばコインが たりない。']); continue; } lvGive(it.id); sfx('ok'); save(); continue; }
+    const n = a.startsWith('b5:') ? 5 : 1, k = a.slice(3), M = HM_MAT[k]; if (!M) continue; if (!lvPay('A', M[2] * n, M[0] + ' ×' + n)) { await lvSay(['ことばコインが たりない。']); continue; } H.mat[k] = (H.mat[k] || 0) + n; sfx('ok'); save(); } }
+const hmNeedTxt = need => Object.keys(need).map(k => HM_MAT[k][1] + HM_MAT[k][0] + '×' + need[k]).join(' ');
+const hmHave = need => Object.keys(need).every(k => (hmS().mat[k] || 0) >= need[k]);
+/* 作業の タイミング: ゆれる 目もりが 緑の 中に きた ときに タップ */
+async function hmGame(title, steps, zone) { let pts = 0; const res = [];
+  for (let i = 0; i < steps.length; i++) { const per = 1.5 - Math.min(.6, i * .1), c = .2 + Math.random() * .6, w = zone, t0 = Date.now();
+    const a = await waitAct('<h2>🛠 ' + esc(title) + '</h2><p class="note">工程 ' + (i + 1) + ' / ' + steps.length + ': <b>' + esc(steps[i]) + '</b><br>目もりが 緑の ところに きたら「ここ!」</p><style>@keyframes hmMk{from{left:0}to{left:calc(100% - 6px)}}</style><div style="position:relative;height:34px;background:#2a2238;border-radius:8px;overflow:hidden;margin:10px 0"><div style="position:absolute;left:' + ((c - w / 2) * 100) + '%;width:' + (w * 100) + '%;top:0;bottom:0;background:#3aa86a88"></div><div style="position:absolute;left:' + ((c - w / 6) * 100) + '%;width:' + (w / 3 * 100) + '%;top:0;bottom:0;background:#7aff9a88"></div><div style="position:absolute;top:0;bottom:0;width:6px;background:#ffd166;animation:hmMk ' + per + 's linear infinite alternate"></div></div>' + (res.length ? '<p class="note">' + res.join(' ') + '</p>' : '') + '<button class="btn primary" data-act="hit" style="font-size:20px;padding:14px">ここ!</button>');
+    if (a !== 'hit') continue; const e = (Date.now() - t0) / 1000 / per, tri = Math.floor(e) % 2 ? 1 - (e % 1) : e % 1, d = Math.abs(tri - c);
+    if (d <= w / 6) { pts += 2; res.push('✨ぴったり'); sfx('ok'); } else if (d <= w / 2) { pts += 1; res.push('👍いい かんじ'); sfx('ok'); } else { res.push('💦ずれた'); sfx('ng'); } }
+  return { q: Math.max(1, Math.min(5, 1 + Math.round(pts / (steps.length * 2) * 4))), res }; }
+function hmGainXP(n) { const D = hmS().dx; D.xp += n; let up = false; while (D.xp >= D.lv * 8 && D.lv < 10) { D.xp -= D.lv * 8; D.lv++; up = true; } return up; }
+async function hmDIY() {
+  for (;;) { const H = hmS(), D = H.dx;
+    const a = await hmAct('<h2>🛠 DIY 工房</h2><p class="note">DIY Lv' + D.lv + '(けいけん ' + D.xp + ' / ' + D.lv * 8 + ')・作った 数 ' + D.n + '。材料は ホームセンター・雑貨屋で。作った ものは 名前も 色も 自由。わが家に 置ける。<br>壁紙・床シート・ペンキは、わが家で 部屋の 床を タップして 使う。</p>' +
+      '<div class="list">' + HM_RCP.map(r => { const ok = D.lv >= r.lv, have = hmHave(r.need); return '<button class="btn' + (ok && have ? ' primary' : '') + '" data-act="r:' + r.k + '"' + (ok ? '' : ' disabled') + '><b>' + r.em + ' ' + esc(r.n) + (ok ? '' : '(DIY Lv' + r.lv + 'で 作れる)') + '</b><small>' + hmNeedTxt(r.need) + ' ・ ' + r.w + '×' + r.h + ' ・ ' + ['床', '小物', '庭'][r.ly] + (have ? '' : ' ・ 材料が たりない') + '</small></button>'; }).join('') +
+      (H.built ? '<button class="btn" data-act="ext">🎨 外壁・ドアを ペンキで ぬる<small>外壁 ペンキ 6 ・ ドア ペンキ 1</small></button>' : '') + '<button class="btn" data-act="hc">🧰 ホームセンターへ</button><button class="btn" data-act="zk">🎀 雑貨屋へ</button></div>' + lvBack, true);
+    if (a === 'back') return; if (a === 'hc' || a === 'zk') { await hmShop(a); continue; }
+    if (a === 'ext') { const w = await waitAct('<h2>🎨 ペンキで ぬる</h2><p class="note">ペンキ ' + (H.mat.paint || 0) + 'かん</p><div class="list"><button class="btn" data-act="wall">🏠 外壁(ペンキ 6)</button><button class="btn" data-act="door">🚪 ドア(ペンキ 1)</button></div>' + lvBack); if (w === 'back') continue;
+      const need = w === 'wall' ? 6 : 1; if ((H.mat.paint || 0) < need) { await lvSay(['ペンキが たりない。(' + need + 'かん ひつよう)']); continue; } const c = await hmPickColor(w === 'wall' ? '🎨 外壁の 色' : '🎨 ドアの 色', w === 'wall' ? H.ext.wc : H.ext.dc); if (!c) continue;
+      const g = await hmGame(w === 'wall' ? '外壁を ぬる' : 'ドアを ぬる', ['マスキング', 'ぬる'], .3); H.mat.paint -= need; if (w === 'wall') H.ext.wc = c; else H.ext.dc = c; hmGainXP(2); save(); await lvSay(['ぬりおわった!(' + g.res.join(' ') + ')']); continue; }
+    const r = HM_RCP.find(x => x.k === a.slice(2)); if (!r) continue; if (!hmHave(r.need)) { await lvSay(['材料が たりない: ' + hmNeedTxt(r.need)]); continue; }
+    Object.keys(r.need).forEach(k => { H.mat[k] -= r.need[k]; }); const steps = r.ly === 1 && !r.need.wood ? ['えらぶ', 'あむ・むすぶ', 'しあげ'] : ['はかる', '切る', '組む', 'ぬる'];
+    const g = await hmGame(r.n + ' を 作る', steps, Math.max(.16, .3 - r.lv * .02 + D.lv * .015)); const nm = (await hmAskName('🏷 作品の 名前(そのままでも いい)', r.n, 14)) || r.n, col = await hmPickColor('🎨 色を えらぶ(もどる = 木の 色)', '#c8a070') || '#c8a070';
+    const id = 'dy_' + (++H.uid); H.diy[id] = { n: nm, k: r.n, w: r.w, h: r.h, ly: r.ly, cf: r.cf + Math.max(0, g.q - 3), rom: r.rom + (g.q >= 5 ? 1 : 0), pra: r.pra, em: r.em, c: col, q: g.q, rm: r.rm }; lvGive(id); D.n++; const up = hmGainXP(1 + r.lv + g.q);
+    lvMem('DIYで「' + nm + '」を 作った(★' + g.q + ')'); try { actLog('main', 'life'); } catch (e) { } save(); sfx('lv');
+    await lvSay(['🛠「' + nm + '」が できた! できばえ ' + '★'.repeat(g.q) + '☆'.repeat(5 - g.q) + '(' + g.res.join(' ') + ')', 'わが家の「置く」から 好きな 場所に かざれる。', up ? 'DIY の レベルが ' + D.lv + ' に 上がった! 作れる ものが ふえた。' : null].filter(Boolean)); } }
+/* 部屋の DIY: 壁紙・ペンキ / 床シート・タイル */
+async function hmDIYRoom(H, g, kind) { const n = Math.max(1, Math.ceil(g.cells.length / 6));
+  if (kind === 'wp') { const a = await waitAct('<h2>🧻 壁の DIY ― ' + esc(hmRoomName(H, g)) + '</h2><p class="note">壁紙 ロール ' + n + 'こ か、ペンキ ' + n + 'かん(好きな 色)。もって いる: 壁紙 ' + (H.mat.wallp || 0) + ' ・ ペンキ ' + (H.mat.paint || 0) + '</p><div class="list">' + Object.keys(HM_WP).map(k => '<button class="btn" data-act="w:' + k + '"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:' + HM_WP[k][1] + ';vertical-align:middle"></span> 壁紙「' + HM_WP[k][0] + '」</button>').join('') + '<button class="btn" data-act="paint">🪣 ペンキで 好きな 色に</button></div>' + lvBack);
+    if (a === 'back') return; const paint = a === 'paint', mk = paint ? 'paint' : 'wallp'; if ((H.mat[mk] || 0) < n) { await lvSay([(paint ? 'ペンキ' : '壁紙 ロール') + 'が たりない(' + n + ' ひつよう)。ホームセンターで 買える。']); return; }
+    const v = paint ? await hmPickColor('🎨 壁の 色', '#f4f1ea') : a.slice(2); if (!v) return; const r = await hmGame(paint ? '壁を ぬる' : '壁紙を 貼る', paint ? ['養生', 'ぬる'] : ['のりを ぬる', '貼る', '空気を ぬく'], .3);
+    H.mat[mk] -= n; H.rs[g.key] = Object.assign(H.rs[g.key] || {}, { wp: v }); hmGainXP(2); save(); await lvSay(['壁が 新しく なった!(' + r.res.join(' ') + ')']); return; }
+  const a = await waitAct('<h2>🟫 床の DIY ― ' + esc(hmRoomName(H, g)) + '</h2><p class="note">床シート ' + n + 'まい か、タイル ' + n * 4 + 'まい。もって いる: 床シート ' + (H.mat.floorsh || 0) + ' ・ タイル ' + (H.mat.tile || 0) + '</p><div class="list">' + Object.keys(HM_FLOOR).filter(k => k !== 'tile' && k !== 'marble').map(k => '<button class="btn" data-act="s:' + k + '"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:' + HM_FLOOR[k][1] + ';vertical-align:middle"></span> 床シート「' + HM_FLOOR[k][0] + '」もよう</button>').join('') + '<button class="btn" data-act="sheetcol">🟧 床シート(好きな 色)</button><button class="btn" data-act="tile">🔲 タイルを 貼る(白)</button></div>' + lvBack);
+  if (a === 'back') return; const tile = a === 'tile', mk = tile ? 'tile' : 'floorsh', need = tile ? n * 4 : n; if ((H.mat[mk] || 0) < need) { await lvSay([(tile ? 'タイル' : '床シート') + 'が たりない(' + need + ' ひつよう)。']); return; }
+  const v = tile ? 'tile' : a === 'sheetcol' ? await hmPickColor('🎨 床の 色', '#d2a874') : a.slice(2); if (!v) return; const r = await hmGame(tile ? 'タイルを 貼る' : '床シートを 敷く', ['はかる', '切る', '貼る'], .3);
+  H.mat[mk] -= need; H.rs[g.key] = Object.assign(H.rs[g.key] || {}, { fl: v }); hmGainXP(2); save(); await lvSay(['床が 新しく なった!(' + r.res.join(' ') + ')']); }
+/* ---- 🏬 ショッピングモール「そよかぜモール」 ---- */
+[['w_cap', 'キャップ', 'hat', '#3a6ac8', '🧢', 140, 'つばの 広い スポーツキャップ'], ['w_tiara', 'ティアラ', 'hat', '#ffd86a', '👑', 600, '特別な 日に'], ['w_gog', '飛行士の ゴーグル', 'eye', '#8a5a2a', '🥽', 260, '空の 冒険に'],
+  ['w_silk', 'シルクの スカーフ', 'neck', '#c83a6a', '🧣', 240, 'すべすべ'], ['w_cape', '旅人の マント', 'outer', '#5a3a2a', '🦸', 420, '風に なびく'], ['w_suit', 'スーツの 上着', 'outer', '#2a2a3a', '🤵', 520, 'きちんと 見える'],
+  ['w_apron', 'DIYエプロン', 'outer', '#6a8a4a', '🧑‍🔧', 180, 'ポケットが 9つ'], ['w_tote', 'トートバッグ', 'bag', '#e8d8b0', '👜', 120, 'なんでも 入る'], ['w_drum', '旅行かばん', 'bag', '#8a3a2a', '🧳', 380, '世界を 回った ような 傷']
+].forEach(a => { LV_IT[a[0]] = { id: a[0], n: a[1], cat: 'B', k: 'wear', slot: a[2], col: a[3], em: a[4], p: a[5], d: a[6], mon: null, cf: 0 }; });
+const ML_FOOD = [['ramen', '港の しお ラーメン', '🍜', 45, '貝の だしが 胸まで しみた'], ['omu', 'ふわとろ オムライス', '🍳', 40, 'スプーンを 入れたら、たまごが とろりと ひらいた'], ['curry', '森の きのこ カレー', '🍛', 42, 'きのこの 香りと、あとから くる ぴりっと した 辛さ'],
+  ['pan', '三段 パンケーキ', '🥞', 38, 'メープルが 三段 ぜんぶに しみこんで いた'], ['yaki', 'ソース 焼きそば', '🍝', 30, '鉄板の じゅうっと いう 音まで おいしい'], ['burg', '分厚い ハンバーガー', '🍔', 48, '両手で もっても はみ出す ボリューム'],
+  ['crepe', 'いちご クレープ', '🥐', 28, '生クリームと いちごの 酸っぱさが ちょうど いい'], ['gel', '三色 ジェラート', '🍨', 25, 'ピスタチオ・ミルク・ベリー。とけるのと きょうそう'], ['taco', 'たこ焼き 8こ', '🐙', 30, '外は かりっ、中は とろっ。あつい!'], ['dim', '点心 セット', '🥟', 50, '小籠包の スープに 気を つけて']]
+  .map(a => ({ id: a[0], n: a[1], em: a[2], p: a[3], d: a[4] }));
+const ML_FAIR = { 1: ['新春 インテリア市', ['sakura'], .15], 3: ['新生活 フェア', ['koto', 'haku'], .15], 4: ['新生活 フェア', ['koto', 'haku'], .15], 7: ['夏の 家電まつり', ['koto', 'mirai'], .2], 8: ['夏の 家電まつり', ['koto', 'mirai'], .2], 10: ['ハロウィン 魔法市', ['mahou'], .2], 12: ['冬の 星まつり', ['hoshi', 'mori'], .2] };
+function mlSale() { const ks = Object.keys(HM_SER), wk = Math.floor((Date.now() + 9 * 36e5) / (7 * 864e5)), fair = ML_FAIR[lvDate().m] || null; return { ser: ks[wk % ks.length], fair }; }
+function mlPrice(it) { const S2 = mlSale(); let d = 0; if (it.ser && it.ser === S2.ser) d = .2; if (S2.fair && it.ser && S2.fair[1].includes(it.ser)) d = Math.max(d, S2.fair[2]); return { p: Math.round(it.p * (1 - d)), d }; }
+async function mlMall() { lvS();
+  for (;;) { const S2 = mlSale(), L = lvS();
+    const a = await waitAct('<h2>🏬 そよかぜモール</h2>' + lvCoins() + '<div class="lt on"><b>🏷 今週の セール: 〔' + HM_SER[S2.ser][0] + '〕 20% OFF</b><small>' + (S2.fair ? '🎉 ' + S2.fair[0] + ': ' + S2.fair[1].map(k => '〔' + HM_SER[k][0] + '〕').join('') + ' ' + Math.round(S2.fair[2] * 100) + '% OFF' : '季節の 催しは 1・3・4・7・8・10・12月') + '</small></div><div class="list">' +
+      '<p class="note" style="margin:6px 0 0">1F</p><button class="btn" data-act="int">🛋 インテリア館「森と 星の 家具館」<small>ベッド・ソファ・机・収納・照明・かざり(10の シリーズ)</small></button><button class="btn" data-act="ele">🔌 家電の ひろば<small>堅実な ことだま電機 〜 夢の 未来研究所</small></button><button class="btn" data-act="gar">🌷 ガーデンショップ<small>花だん・噴水・ハンモック・犬小屋</small></button>' +
+      '<p class="note" style="margin:6px 0 0">2F</p><button class="btn" data-act="fas">👕 ファッション<small>帽子・めがね・首もと・上着・かばん</small></button><button class="btn" data-act="zk">🎀 雑貨屋「こもれび堂」<small>小物・手作りの 材料</small></button><button class="btn" data-act="book">📚 本屋「ことのは書房」<small>図鑑・絵本・小説・DIYの 本</small></button>' +
+      '<p class="note" style="margin:6px 0 0">3F</p><button class="btn" data-act="fc">🍜 フードコート<small>1日 2回 ・ 食べた ' + Object.keys(L.fc || {}).length + ' / ' + ML_FOOD.length + '</small></button><button class="btn primary" data-act="cine">🎬 シネマそよかぜ<small>週がわりの 上映 ・ 見た 作品 ' + Object.keys(((L.mv || {}).seen) || {}).length + ' / ' + MV_FILMS.length + '</small></button>' +
+      '<p class="note" style="margin:6px 0 0">別館</p><button class="btn" data-act="hc">🧰 ホームセンター「DIYランド」<small>DIYの 材料・ペンキ・壁紙</small></button></div>' + lvBack);
+    if (a === 'back') return;
+    if (a === 'int') await mlStore('🛋 森と 星の 家具館', HM_ITEMS.filter(i => !i.carp && i.ly !== 2 && !['kitchen', 'life', 'av'].includes(i.cat)));
+    if (a === 'ele') await mlStore('🔌 家電の ひろば', HM_ITEMS.filter(i => !i.carp && ['kitchen', 'life', 'av'].includes(i.cat)));
+    if (a === 'gar') await mlStore('🌷 ガーデンショップ', HM_ITEMS.filter(i => !i.carp && i.ly === 2));
+    if (a === 'fas') await mlFashion(); if (a === 'zk') await hmShop('zk'); if (a === 'hc') await hmShop('hc'); if (a === 'book') await mlBooks(); if (a === 'fc') await mlFood(); if (a === 'cine') await mvCinema(); } }
+async function mlStore(title, list) { let ser = '', ord = 'p';
+  for (;;) { const S2 = mlSale(), sers = [...new Set(list.map(i => i.ser).filter(Boolean))], L = list.filter(i => !ser || i.ser === ser).slice().sort((a, b) => ord === 'rom' ? b.rom - a.rom : ord === 'pra' ? b.pra - a.pra : a.p - b.p);
+    const a = await hmAct('<h2>' + esc(title) + '</h2>' + lvCoins() + '<p class="note">同じ シリーズを 同じ 部屋に 3つ 以上 置くと 居心地 ボーナス(5つで シリーズ 完成)。大きさは マス(1帖)。</p><div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px"><button class="btn' + (!ser ? ' primary' : '') + '" data-act="s:" style="padding:4px 8px;font-size:12px">すべて</button>' + sers.map(k => '<button class="btn' + (ser === k ? ' primary' : '') + '" data-act="s:' + k + '" style="padding:4px 8px;font-size:12px;border-left:6px solid ' + HM_SER[k][1] + '">' + HM_SER[k][0] + (S2.ser === k ? ' 🏷' : '') + '</button>').join('') + '</div><div style="display:flex;gap:3px;margin-bottom:6px">' + [['p', '値段の 安い 順'], ['rom', 'ロマン 順'], ['pra', '実用 順']].map(o => '<button class="btn' + (ord === o[0] ? ' primary' : '') + '" data-act="o:' + o[0] + '" style="flex:1;padding:4px;font-size:12px">' + o[1] + '</button>').join('') + '</div>' + (ser ? '<p class="note">〔' + HM_SER[ser][0] + '〕' + esc(HM_SER[ser][2]) + '</p>' : '') +
+      '<div class="list">' + L.map(i => { const pr = mlPrice(i), have = lvS().own[i.id] || 0; return '<button class="btn" data-act="b:' + i.id + '" style="border-left:6px solid ' + (i.ser ? HM_SER[i.ser][1] : '#8a6a4a') + '"><b>' + i.em + ' ' + esc(i.n) + ' ・ ' + (pr.d ? '<s>' + i.p + '</s> ' + pr.p + '枚 🏷' : i.p + '枚') + '</b><small>' + (i.ser ? '〔' + HM_SER[i.ser][0] + '〕' : '') + esc(i.d) + ' ・ ' + i.w + '×' + i.h + (i.ly === 1 ? '(小物)' : '') + ' ・ 居心地 ' + i.cf + ' ・ ロマン ' + '★'.repeat(i.rom) + ' ・ 実用 ' + '★'.repeat(i.pra) + (have ? ' ・ もって いる ' + have : '') + '</small></button>'; }).join('') + '</div>' + lvBack, true);
+    if (a === 'back') return; if (a.startsWith('s:')) { ser = a.slice(2); continue; } if (a.startsWith('o:')) { ord = a.slice(2); continue; }
+    const it = HM_IT[a.slice(2)]; if (!it) continue; const pr = mlPrice(it); if (!lvPay('A', pr.p, it.n)) { await lvSay(['ことばコインが たりない。(' + pr.p + '枚 ひつよう)']); continue; } lvGive(it.id); sfx('ok'); save();
+    await lvSay([it.em + ' ' + it.n + ' を 買った!' + (hmS().built ? '(わが家の「置く」から 置ける)' : '(マイホームが できたら 置ける)')]); } }
+async function mlFashion() { const SL = { hat: '🎩 帽子', eye: '👓 めがね', neck: '🧣 首もと', outer: '🧥 上着', bag: '👜 かばん' };
+  for (;;) { const W = Object.values(LV_IT).filter(i => i.k === 'wear' && lvInSeason(i));
+    const a = await hmAct('<h2>👕 ファッション</h2>' + lvCoins() + '<p class="note">買った 服は クローゼットで 着られる。マイホームに かざる ことも できる。</p>' + Object.keys(SL).map(s => '<h3 style="margin:6px 0 2px">' + SL[s] + '</h3><div class="list">' + W.filter(i => i.slot === s).map(i => '<button class="btn" data-act="b:' + i.id + '"><b>' + i.em + ' ' + esc(i.n) + ' ・ ' + i.p + '枚</b><small>' + esc(i.d) + (lvS().own[i.id] ? ' ・ もって いる ' + lvS().own[i.id] : '') + '</small></button>').join('') + '</div>').join('') + lvBack, true);
+    if (a === 'back') return; const it = LV_IT[a.slice(2)]; if (!it) continue; if (!lvPay('B', it.p, it.n)) { await lvSay(['ことばコインが たりない。']); continue; } lvGive(it.id); sfx('ok'); save(); } }
+async function mlBooks() {
+  for (;;) { const B = Object.values(LV_IT).filter(i => i.k === 'book');
+    const a = await waitAct('<h2>📚 ことのは書房</h2>' + lvCoins() + '<p class="note">買った 本は 本棚や 机に かざれる。</p><div class="list">' + B.map(i => '<button class="btn" data-act="b:' + i.id + '"><b>' + i.em + ' ' + esc(i.n) + ' ・ ' + i.p + '枚</b><small>' + (lvS().own[i.id] ? 'もって いる ' + lvS().own[i.id] : '立ち読み できる') + '</small></button>').join('') + '</div>' + lvBack);
+    if (a === 'back') return; const it = LV_IT[a.slice(2)]; if (!it) continue;
+    const b = await waitAct('<h2>' + it.em + ' ' + esc(it.n) + '</h2><p class="note">ぱらぱらと めくって みた……</p><div class="lt on"><b>' + esc(it.d) + '</b></div><button class="btn primary" data-act="y">' + it.p + '枚で 買う</button>' + lvBack); if (b !== 'y') continue;
+    if (!lvPay('D', it.p, it.n)) { await lvSay(['ことばコインが たりない。']); continue; } const first = !lvS().own[it.id]; lvGive(it.id); if (first && it.id === 'b_diy') hmGainXP(3); if (first) lvMem('本「' + it.n + '」を 買った'); sfx('ok'); save(); } }
+async function mlFood() {
+  for (;;) { const L = lvS(); L.fc = L.fc || {}; const left = lvDayLeft('fc', 2);
+    const a = await waitAct('<h2>🍜 フードコート</h2>' + lvCoins() + '<p class="note">今日 あと ' + left + '回。にぎやかな 声と いい におい。</p><div class="list">' + ML_FOOD.map(f => '<button class="btn" data-act="f:' + f.id + '"' + (left <= 0 ? ' disabled' : '') + '><b>' + f.em + ' ' + esc(f.n) + ' ・ ' + f.p + '枚</b><small>' + (L.fc[f.id] ? '食べた ' + L.fc[f.id] + '回' : 'まだ 食べて いない') + '</small></button>').join('') + '</div>' + lvBack);
+    if (a === 'back') return; const f = ML_FOOD.find(x => x.id === a.slice(2)); if (!f) continue; if (!lvDay('fc', 2)) continue;
+    if (!lvPay('A', f.p, 'フードコート: ' + f.n)) { L.day.fc--; await lvSay(['ことばコインが たりない。']); continue; } const first = !L.fc[f.id]; L.fc[f.id] = (L.fc[f.id] || 0) + 1; if (first) lvMem('フードコートで「' + f.n + '」を はじめて 食べた'); save(); sfx('ok');
+    await lvSay([f.em + ' ' + f.n + '。' + f.d + '。', first ? 'はじめての 味! (' + Object.keys(L.fc).length + ' / ' + ML_FOOD.length + ')' : null].filter(Boolean)); } }
+/* ---- 🎬 シネマそよかぜ ― 架空の 映画 12本を「実際に 見る」(既存の 背景絵 + CSS 演出 + 字幕。新しい 絵・生成 AI は 使わない) ---- */
+const MV = { spd: 1 };
+function mvSc(bg, fx, cap, ln, rx, ov) { return { bg, fx: fx || '', cap: cap || '', ln, rx: rx || '', ov: ov || '' }; }
+const MV_FILMS = [
+  { id: 'todai', t: '灯台守と 渡り鳥', g: 'ヒューマンドラマ', min: 108, col: '#3a6a9a', tag: '毎年 春、あの 鳥たちは 帰って くる。', dir: '汐見 ナギ', cast: ['老灯台守 ……… 岬 ゴロウ', '少女 ミオ ……… 浜辺 こはく'], syn: '北の 岬で ひとり 灯台を 守る 老人と、けがを した 渡り鳥を ひろった 少女。春を 待つ ふたりの 一冬。', sc: [
+    mvSc('s:tower', 'fog', '― 北の 岬 ―', ['ナレーション「その 灯台は、もう 50年 一度も 消えた ことが ない」', 'ゴロウ「今夜も 海は 静かだ。……よし」'], 'quiet'),
+    mvSc('b:t61', '', '― 浜辺 ―', ['ミオ「おじいさん! 鳥が、つばさを けがしてる!」', 'ゴロウ「渡り鳥だな。群れに 置いて いかれたか」'], 'gasp'),
+    mvSc('s:workshop', '', '― 灯台の 小屋 ―', ['ミオ「名前、つけて いい? ……『ハル』」', 'ゴロウ「春まで 飛べるように なると いいな」'], 'laugh'),
+    mvSc('b:t44', 'snow', '― 嵐の 夜 ―', ['ゴロウ「灯りが……! 発電機が 止まった!」', 'ミオ「わたしが 手回しを 回す! 船が 来ちゃう!」'], 'gasp'),
+    mvSc('b:t44', 'flash', '', ['ナレーション「その 夜、光は 一度も 消えなかった」', '船長「灯台の 光だ……! 助かった!」'], 'cheer'),
+    mvSc('b:t40', '', '― 春 ―', ['ミオ「ハル、行っちゃうね」', 'ゴロウ「帰って くるさ。灯りが ある かぎり、何度でも」'], 'cry')] },
+  { id: 'suna', t: '砂の 王冠', g: 'アドベンチャー', min: 124, col: '#c8883a', tag: '砂に 消えた 王国の 王冠を さがせ。', dir: '炎谷 タケル', cast: ['冒険家 リク ……… 日向 そうま', '案内人 サラ ……… 砂原 あかね'], syn: '1000年前に 砂に 消えた 王国。伝説の 王冠を さがす 若い 冒険家と、砂漠を 知りつくした 案内人の 旅。', sc: [
+    mvSc('b:t5', '', '― 黄金の 砂漠 ―', ['リク「地図に よれば、この 先に 王国の 入り口が ある」', 'サラ「地図より 風を 見なさい。砂は 毎日 形を 変えるの」'], 'quiet'),
+    mvSc('b:t21', 'shake', '― 砂嵐 ―', ['サラ「伏せて! 砂嵐よ!」', 'リク「目を 開けて いられない……!」'], 'gasp'),
+    mvSc('b:t54', 'fade', '― 嵐の あと ―', ['リク「見ろ……砂の 下から 塔が 出て きた」', 'サラ「1000年 ぶりに 風が 王国を 起こしたのね」'], 'gasp'),
+    mvSc('b:t29', 'fog', '― 地下神殿 ―', ['リク「王冠は……台座だけ? だれかが 先に?」', 'サラ「ちがう。ここに 文字が ある。『王冠は 民の 中に』」'], 'quiet'),
+    mvSc('b:t11', '', '― オアシスの 村 ―', ['村の 子「この 冠? おばあちゃんの おばあちゃんから ずっと お祭りで 使ってるよ」', 'リク「……そうか。王冠は、ちゃんと 生きて いたんだ」'], 'laugh'),
+    mvSc('b:t52', '', '― 夕日の 砂丘 ―', ['サラ「持ち帰らないの?」', 'リク「地図に 書いておくよ。『宝は ここで 守られて いる』って」'], 'cry')] },
+  { id: 'yuki', t: '雪原の 郵便配達', g: 'ドラマ', min: 96, col: '#8ab0d8', tag: 'その 手紙は、春を つれて くる。', dir: '白峰 ユキノ', cast: ['郵便配達 トウマ ……… 雪村 れん', '犬ぞりの 犬 ……… シロ'], syn: '雪に とざされた 村へ、たった 1通の 手紙を とどける ため、若い 郵便配達が 犬ぞりで 雪原を 走る。', sc: [
+    mvSc('b:t15', 'snow', '― 郵便局 ―', ['局長「この 手紙、山向こうの 村へ。春まで 待てない 手紙だ」', 'トウマ「行こう、シロ」'], 'quiet'),
+    mvSc('b:t47', 'snow', '― 雪原 ―', ['ナレーション「どこまでも 白い。道は、犬の 鼻だけが 知って いる」', 'トウマ「シロ、こっちで いいんだな?」'], 'quiet'),
+    mvSc('b:t19', 'snow', '― 吹雪の 夜 ―', ['トウマ「前が 見えない……」', 'ナレーション「シロは 一度も 止まらなかった」'], 'gasp'),
+    mvSc('b:t18', '', '― 夜明け ―', ['トウマ「見えた……村の 煙突の 煙だ!」'], 'cheer'),
+    mvSc('b:t49', '', '― 雪の 村 ―', ['おばあさん「孫からの 手紙……。『春に 赤ちゃんが 生まれます』」', 'おばあさん「この 冬を こえる 力を、もらったよ」'], 'cry'),
+    mvSc('b:t16', '', '― 帰り道 ―', ['トウマ「シロ、帰ろう。次の 手紙が 待ってる」'], 'cry')] },
+  { id: 'hoshi', t: '星を つなぐ 少年', g: 'ファンタジー', min: 102, col: '#4a3a8a', tag: '消えた 星座を、もう一度 夜空へ。', dir: '星野 カナタ', cast: ['少年 ソラ ……… 天川 ひなた', '星の 精 ルゥ ……… 夜空 みつき'], syn: 'ある 夜、空から 星座が ひとつ 消えた。落ちた 星の かけらを 集める 少年と、ちいさな 星の 精の 物語。', sc: [
+    mvSc('b:t0', 'stars', '― 丘の 上 ―', ['ソラ「あれ……? 白鳥座が、ない」', 'ルゥ「わたし、白鳥座の 目の 星。みんな 落ちちゃったの」'], 'gasp'),
+    mvSc('b:t3', 'stars', '― 草原 ―', ['ルゥ「かけらは 7つ。光って いる ところを さがして」', 'ソラ「あった! 草の 中で ぽかぽか してる」'], 'laugh'),
+    mvSc('b:t9', 'stars', '― 光る 洞窟 ―', ['ソラ「こんな 深い ところに……」', 'ルゥ「星は さびしいと、くらい 場所へ 行っちゃうの」'], 'quiet'),
+    mvSc('b:t44', 'stars', '― 海辺 ―', ['ソラ「最後の 1つが 海に 落ちた!」', 'ルゥ「ソラ、手を はなさないで!」'], 'gasp'),
+    mvSc('b:t0', 'flash', '― 丘の 上 ―', ['ナレーション「7つの 光が ならんだ とき、白鳥は もう一度 はばたいた」'], 'cheer'),
+    mvSc('b:t3', 'stars', '― エピローグ ―', ['ルゥ「ありがとう。夜空を 見たら、いつでも いるよ」', 'ソラ「うん。毎晩 さがすよ」'], 'cry')] },
+  { id: 'kane', t: '月夜の 神殿 ― 消えた 鐘', g: 'ミステリー', min: 118, col: '#5a3a7a', tag: '満月の 夜、鐘は ひとりでに 鳴った。', dir: '黒羽 シオン', cast: ['探偵 キリヤ ……… 月城 かい', '助手 ナナ ……… 白石 なずな'], syn: '満月の 夜に だけ 聞こえる 鐘の 音。でも 神殿に 鐘は ない。名探偵キリヤが 古い 神殿の なぞに いどむ。', sc: [
+    mvSc('b:t4', 'fog', '― 古い 神殿 ―', ['ナナ「ほんとうに 鐘が ない……でも、ゆうべ 村中が 音を 聞いたって」', 'キリヤ「音が した。なら、鳴らした 何かが ある」'], 'quiet'),
+    mvSc('b:t13', 'fog', '― 回廊 ―', ['キリヤ「この 柱だけ、上に 小さな 穴が ならんで いる」', 'ナナ「笛みたい……」'], 'gasp'),
+    mvSc('b:t27', '', '― 番人の 小屋 ―', ['番人「わしは 何も 知らん! 夜は ぐっすり 寝とる!」', 'キリヤ「では、なぜ ブーツに 神殿の 砂が?」'], 'gasp'),
+    mvSc('b:t55', 'stars', '― 満月の 夜 ―', ['ナレーション「風が 北に 変わった、その 瞬間——」', 'ナナ「鳴った! 柱が……歌ってる!」'], 'scare'),
+    mvSc('b:t59', '', '― なぞとき ―', ['キリヤ「鐘の 正体は 風だ。満月の 夜だけ 吹く 北風が、柱の 穴を 鳴らす」', 'キリヤ「番人さんは 毎月、穴の 砂を そうじして いた。音を 守る ために」'], 'gasp'),
+    mvSc('b:t14', 'stars', '― 夜明け前 ―', ['番人「ご先祖さまとの 約束でな。……ないしょに して くれるか」', 'キリヤ「この 事件は、未解決と いう ことに しましょう」'], 'laugh')] },
+  { id: 'kichi', t: 'ぼくらの 秘密基地', g: 'コメディ', min: 92, col: '#6a9a3a', tag: '夏休み、ぼくらは 基地を つくった。', dir: '夏目 ハヤテ', cast: ['ケンタ ……… 木登 だいち', 'メイ ……… 風見 ゆず', 'ドン ……… 大森 まさる'], syn: '空き地に 秘密基地を つくった 3人組。そこへ 大人たちの 工事の 話が……。笑って 泣ける 夏の 大作戦!', sc: [
+    mvSc('s:hub2', '', '― 夏休み 1日目 ―', ['ケンタ「ここを ぼくらの 基地に する!」', 'ドン「まずは おやつの 倉庫からだな」'], 'laugh'),
+    mvSc('s:workshop', '', '― 基地づくり ―', ['メイ「設計図、かいて きたよ。物見やぐら つき」', 'ドン「くぎが 1本も まっすぐ 打てない!」'], 'laugh'),
+    mvSc('s:hub1', 'shake', '― 事件 ―', ['ケンタ「たいへんだ! ここ、来月 工事で なくなるって!」', 'メイ「えーっ!?」'], 'gasp'),
+    mvSc('s:farm', '', '― 大作戦 ―', ['メイ「なら、大人に ここの よさを 見せよう」', 'ドン「畑も つくろう! 野菜が 育てば 公園に なる かも」'], 'laugh'),
+    mvSc('s:hub3', '', '― 発表会 ―', ['町長「……子どもが 自分たちで? よし、ここは みんなの 広場に しよう」', '3人「やったー!!」'], 'cheer'),
+    mvSc('b:t33', '', '― 夏の おわり ―', ['ケンタ「基地は なくなっても、ここは ずっと ぼくらの 場所だ」', 'ドン「……で、おやつ倉庫は 残して いい?」'], 'laugh')] },
+  { id: 'hikou', t: '虹の しっぽの 複葉機', g: 'アクション', min: 115, col: '#d85a3a', tag: '空の レースに、規則は ひとつ。あきらめるな。', dir: '風祭 ツバサ', cast: ['パイロット アオイ ……… 空野 りん', '整備士 ゲンジ ……… 鉄 がんじ'], syn: '大陸横断の 空の 大レース。おんぼろの 複葉機で 出場した 新人パイロットが、虹色の けむりを ひいて 空を かける。', sc: [
+    mvSc('b:t30', '', '― スタート地点 ―', ['実況「さあ 大陸横断 エアレース、まもなく スタート!」', 'アオイ「ゲンジさん、エンジン たのむよ」'], 'cheer', 'v:plane_base'),
+    mvSc('b:t31', '', '― 草原の 上空 ―', ['アオイ「抜いた! いま 5位!」', 'ゲンジ(無線)「無理するな! 燃料が もたねえぞ!」'], 'cheer', 'v:plane_smoke'),
+    mvSc('b:t36', 'shake', '― 峡谷 ―', ['アオイ「エンジンが……止まった!?」', 'ナレーション「風だけを たよりに、機体は 谷へ 落ちて いく」'], 'scare'),
+    mvSc('b:t36', 'flash', '', ['アオイ「上昇気流……! つかまえた!」', 'ゲンジ(無線)「いまだ、再始動 レバーを 引け!」'], 'gasp', 'v:plane_lamp'),
+    mvSc('b:t10', '', '― ゴール前 ―', ['実況「なんと 最下位から 追い上げて くる 機体が ある! 虹色の けむりだ!」', 'アオイ「いっけええ!」'], 'cheer', 'v:plane_ribbon'),
+    mvSc('b:t32', '', '― 表彰式 ―', ['アオイ「2位だった。……でも、いちばん 楽しかった」', 'ゲンジ「次は 1位だ。エンジン、もっと よく してやる」'], 'cheer', 'v:plane_star')] },
+  { id: 'shinkai', t: '深海の 青い 部屋', g: 'SF', min: 121, col: '#1a5a8a', tag: '海の 底に、だれかが 住んで いた。', dir: '蒼井 ミナモ', cast: ['研究員 ユウ ……… 水城 しん', 'AI「アオ」……… 声: 青木 そら'], syn: '深海 研究所で ひとり 働く 研究員と、研究所の AI。ある日、海底で 光る 青い 部屋が 見つかる。', sc: [
+    mvSc('s:core', '', '― 深海 研究所 ―', ['アオ「おはよう、ユウ。水深 3000メートル、きょうも 静かです」', 'ユウ「静かすぎるのも、さびしいね」'], 'quiet'),
+    mvSc('b:t2', 'fog', '― 海底 ―', ['アオ「前方に 未知の 光源。……部屋の 形を して います」', 'ユウ「海の 底に、部屋……?」'], 'gasp'),
+    mvSc('b:t25', 'fog', '― 青い 部屋 ―', ['ユウ「壁に 絵が ある。魚と……人?」', 'アオ「数千年 前の もの です。だれかが ここで くらして いた」'], 'quiet'),
+    mvSc('b:t26', 'shake', '― 海底地震 ―', ['アオ「警告! 地震です。研究所へ もどって!」', 'ユウ「アオ、部屋の 記録を 全部 残して!」'], 'scare'),
+    mvSc('s:core', 'flash', '― 研究所 ―', ['アオ「記録 完了。……ユウ、部屋は 海底に しずみました」', 'ユウ「でも、ここに 残った。アオが 覚えてる」'], 'cry'),
+    mvSc('b:t42', '', '― 海の 上 ―', ['ナレーション「ユウは 地上に 報告した。『深海には、まだ 物語が ある』と」'], 'quiet')] },
+  { id: 'hatake', t: '100年後の 畑', g: 'SF', min: 110, col: '#4a8a5a', tag: '最後の 種を、未来へ。', dir: '緑川 イツキ', cast: ['少女 コハル ……… 若葉 みどり', 'ロボット ドン ……… 声: 土屋 たがやす'], syn: '100年後の 世界。土が やせた 地球で、古い ロボットと 少女が 最後の 種を 育てる。', sc: [
+    mvSc('s:gate', '', '― 100年後 ―', ['ナレーション「人々は 箱舟の 中で くらし、外の 土は もう 何も 育てなかった」'], 'quiet'),
+    mvSc('s:arkin', '', '― 箱舟の 倉庫 ―', ['コハル「この 引き出し……種? 本物の 種だ!」', 'ドン「ピピ。登録番号 0001。最後の トマトの 種 です」'], 'gasp'),
+    mvSc('s:farm', '', '― 外の 畑 ―', ['ドン「土を 耕します。わたしは 畑ロボット。100年 待って いました」', 'コハル「いっしょに やろう!」'], 'laugh'),
+    mvSc('s:drone', 'shake', '― 砂の 嵐 ―', ['コハル「芽が! 芽が 飛ばされる!」', 'ドン「わたしが 壁に なります」'], 'scare'),
+    mvSc('s:dawn', '', '― 夜明け ―', ['コハル「ドン……動いて よ……」', 'ドン「ピ……。芽は……ぶじ……です か」'], 'cry'),
+    mvSc('s:farm', '', '― 1年後 ―', ['ナレーション「赤い 実が なった。箱舟の 人たちが、はじめて 外へ 出て きた」', 'コハル「ドン、見てる? 畑が、こんなに 広く なったよ」'], 'cry')] },
+  { id: 'colo', t: 'コロシアムの 約束', g: 'スポーツ', min: 112, col: '#b84a2a', tag: 'あの 舞台で、もう一度 会おう。', dir: '剛田 ケイ', cast: ['挑戦者 カイ ……… 真壁 りゅう', 'ライバル ジン ……… 嵐山 じん'], syn: 'こどもの ころ「コロシアムの 決勝で 会おう」と 約束した ふたり。10年後、ほんとうに その 日が 来た。', sc: [
+    mvSc('b:t33', '', '― 10年前 ―', ['カイ「大きく なったら、コロシアムの 決勝で 戦おう!」', 'ジン「約束だぞ。手加減 なしだ」'], 'quiet'),
+    mvSc('a:maze', '', '― 修行の 日々 ―', ['師匠「迷うな。足を 止めるな。それが 強さだ」', 'カイ「はい!」'], 'quiet'),
+    mvSc('a:colosseum', '', '― 決勝の 日 ―', ['実況「さあ 決勝戦! 入場は カイ選手と、ジン選手!」', 'ジン「……約束、覚えてたか」'], 'cheer'),
+    mvSc('a:colosseum', 'shake', '― 決勝 ―', ['ナレーション「一進一退。観客は 息を するのも わすれた」', 'カイ「まだだ……まだ 終わらない!」'], 'gasp'),
+    mvSc('a:colosseum', 'flash', '', ['実況「決着——! 勝者、カイ!!」', 'ジン「……強く なったな。次は 負けない」'], 'cheer'),
+    mvSc('stage:contest', '', '― エピローグ ―', ['カイ「次の 約束を しよう」', 'ジン「ああ。また ここで」'], 'cry')] },
+  { id: 'yuyake', t: '夕焼け 街道 ひとり旅', g: 'ロードムービー', min: 99, col: '#d8783a', tag: '目的地は、まだ 決めて いない。', dir: '旅野 カゼ', cast: ['旅人 ミチル ……… 遠山 あゆむ'], syn: '会社を やめた ミチルは、古い リュック ひとつで 夕焼けの 街道を 歩きはじめる。出会いと 別れの 7日間。', sc: [
+    mvSc('b:t1', '', '― 1日目 ―', ['ミチル「とりあえず、西へ。夕日の ほうへ」'], 'quiet'),
+    mvSc('b:t37', '', '― 3日目 ―', ['羊飼い「旅の 人かい。パンを 半分 あげよう」', 'ミチル「……こんな おいしい パン、はじめて」'], 'laugh'),
+    mvSc('b:t24', 'fog', '― 5日目 ―', ['ミチル「道に 迷った……。でも、こわく ない」', 'ナレーション「道を まちがえた ことで、見えた 景色が あった」'], 'quiet'),
+    mvSc('b:t51', '', '― 6日目 ―', ['少年「お姉さん、どこへ 行くの?」', 'ミチル「わからない。でも、いまは それが うれしいんだ」'], 'cry'),
+    mvSc('b:t53', '', '― 7日目 ―', ['ミチル「ここで 何を するか、決めた。帰って、もう一度 やって みる」'], 'cry'),
+    mvSc('b:t10', '', '― ラスト ―', ['ナレーション「帰り道の 夕焼けは、行きより ずっと 明るかった」'], 'quiet')] },
+  { id: 'kaizoku', t: '海賊船 カモメ号の 大冒険', g: 'アクション', min: 128, col: '#2a6aa8', tag: '宝より 大事な ものを、さがしに 行こう。', dir: '大波 ヨウスケ', cast: ['船長 マリナ ……… 潮 まりな', '見習い ピコ ……… 小島 ぴこ', 'オウムの ジョー ……… 声: 鳥山 じょう'], syn: 'おんぼろ 海賊船 カモメ号の 船長と 見習い。地図に のって いない 島を めざす 大航海が はじまる!', sc: [
+    mvSc('b:t60', '', '― 港 ―', ['マリナ「錨を あげろ! めざすは 地図に ない 島だ!」', 'ジョー「アゲロ! アゲロ!」'], 'laugh', 'v:ship_flag'),
+    mvSc('b:t62', '', '― 大海原 ―', ['ピコ「船長、イルカが ついて きます!」', 'マリナ「いい 風だ。帆を いっぱいに!」'], 'cheer', 'v:ship_dolphin'),
+    mvSc('b:t38', 'rain', '― 大嵐 ―', ['マリナ「みんな ロープに つかまれ!」', 'ピコ「ジョーが 飛ばされた!」'], 'scare', 'v:ship_sail'),
+    mvSc('b:t38', 'flash', '', ['ピコ「つかまえた! ……船長、ぼく 落ちる!」', 'マリナ「はなすもんか! 仲間は 宝より 重いんだ!」'], 'gasp'),
+    mvSc('b:t44', 'stars', '― 地図に ない 島 ―', ['ピコ「宝箱……中身は、手紙?」', 'マリナ「『この 島に たどりついた 仲間たちへ。君たちが 宝だ』……ふん、粋な ことを」'], 'cry', 'v:ship_lantern'),
+    mvSc('b:t64', '', '― 帰りの 海 ―', ['マリナ「さあ、次は どこへ 行く?」', 'ピコ・ジョー「どこまでも!」'], 'cheer', 'v:ship_base')] }
+];
+const MV_RX = { quiet: ['……', '(しーん)', '(ごくり)'], gasp: ['えっ!', 'うそ…', 'おお…!', 'ざわ…'], laugh: ['あはは', 'ふふっ', 'くすくす', 'わはは!'], cry: ['ぐすっ', '(涙)', 'うう…', 'ずびっ'], cheer: ['おおー!', 'いけー!', 'わあっ!', '(拍手)'], scare: ['ひっ!', 'きゃっ', 'こわ…', '(びくっ)'] };
+const MV_IMP = [['kan', '😭 感動した'], ['wara', '😆 笑った'], ['doki', '😱 ドキドキした'], ['nazo', '🤔 考えさせられた'], ['mata', '🔁 もう一度 見たい']];
+function mvS() { const L = lvS(); L.mv = L.mv || { seen: {}, n: 0 }; return L.mv; }
+function mvWeek() { const wk = Math.floor((Date.now() + 9 * 36e5) / (7 * 864e5)), n = MV_FILMS.length; return [0, 1, 2, 3].map(i => MV_FILMS[(wk * 4 + i) % n]); }
+function mvBgUrl(k) { if (!k) return null; const i = k.indexOf(':'), g = { b: 'battlebg', s: 'side_bg', a: 'arena', stage: 'stage', v: 'vehicles' }[k.slice(0, i)]; return artUrl(g, k.slice(i + 1)); }
+function mvBgCss(k, col) { const u = mvBgUrl(k); return (u ? 'url(' + u + ') center/cover,' : '') + 'linear-gradient(160deg,' + (col || '#334') + ',#000)'; }
+function mvPoster(f, w) { const s = f.sc[f.sc.length > 2 ? 2 : 0]; return '<div style="width:' + w + 'px;height:' + Math.round(w * 1.42) + 'px;border-radius:6px;flex:none;position:relative;overflow:hidden;background:' + mvBgCss(s.bg, f.col) + ';box-shadow:0 2px 8px rgba(0,0,0,.5)"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 40%,' + f.col + 'ee)"></div><div style="position:absolute;left:4px;right:4px;bottom:5px;color:#fff;font-weight:bold;font-size:' + Math.max(9, Math.round(w / 8)) + 'px;line-height:1.2;text-shadow:0 1px 3px #000">' + esc(f.t) + '</div><div style="position:absolute;left:4px;top:4px;font-size:9px;background:rgba(0,0,0,.55);color:#fff;border-radius:3px;padding:0 3px">' + esc(f.g) + '</div></div>'; }
+const MV_CSS = '#mvTh{position:fixed;inset:0;z-index:9999;background:#07060a;color:#fff;overflow:hidden;font-family:inherit;user-select:none}' +
+  '#mvTh .room{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,#4a2a2a,#120808 70%)}#mvTh .dim{position:absolute;inset:0;z-index:1;background:#000;opacity:0;transition:opacity 2.2s;pointer-events:none}' +
+  '#mvTh .scr{position:absolute;z-index:2;left:50%;top:44%;width:min(96vw,150vh);aspect-ratio:16/9;transform:translate(-50%,-50%) scale(var(--sc,1));background:#000;overflow:hidden;box-shadow:0 0 60px rgba(160,190,255,.18)}@media (orientation:portrait){#mvTh .scr{top:40%}}' +
+  '#mvTh .lay{position:absolute;inset:-6%;background-size:cover;background-position:center;opacity:0;transition:opacity 1.2s}#mvTh .lay.on{opacity:1;animation:mvKB 16s ease-in-out forwards}' +
+  '@keyframes mvKB{0%{transform:scale(1) translate(0,0)}100%{transform:scale(1.12) translate(-2%,-1.5%)}}' +
+  '#mvTh .lb{position:absolute;left:0;right:0;height:11%;background:#000;z-index:5}#mvTh .lb.t{top:0}#mvTh .lb.b{bottom:0}' +
+  '#mvTh .grain{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:.05;background:repeating-radial-gradient(circle at 17% 32%,#fff 0 1px,transparent 1px 3px),repeating-radial-gradient(circle at 71% 64%,#000 0 1px,transparent 1px 4px);animation:mvGr .25s steps(3) infinite}' +
+  '@keyframes mvGr{0%{transform:translate(0,0)}33%{transform:translate(-3px,2px)}66%{transform:translate(2px,-3px)}}#mvTh .vig{position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.6))}' +
+  '#mvTh .fx{position:absolute;inset:0;z-index:3;pointer-events:none}#mvTh .fx.rain{background:repeating-linear-gradient(105deg,transparent 0 9px,rgba(200,220,255,.35) 9px 10px);background-size:40px 40px;animation:mvRain .35s linear infinite}@keyframes mvRain{to{background-position:-14px 40px}}' +
+  '#mvTh .fx.snow{background:radial-gradient(circle,#fff 0 2px,transparent 3px) 0 0/38px 38px,radial-gradient(circle,rgba(255,255,255,.8) 0 1.5px,transparent 2.5px) 19px 11px/27px 27px;animation:mvSnow 5s linear infinite}@keyframes mvSnow{to{background-position:30px 380px,49px 281px}}' +
+  '#mvTh .fx.stars{background:radial-gradient(circle,#fff 0 1px,transparent 2px) 0 0/53px 41px,radial-gradient(circle,#ffe 0 1.5px,transparent 2.5px) 23px 17px/71px 59px;animation:mvTw 2.4s ease-in-out infinite alternate}@keyframes mvTw{from{opacity:.35}to{opacity:1}}' +
+  '#mvTh .fx.fog{background:linear-gradient(90deg,rgba(220,230,255,0),rgba(220,230,255,.32),rgba(220,230,255,0)) 0 0/200% 100%;animation:mvFog 9s linear infinite}@keyframes mvFog{to{background-position:-200% 0}}' +
+  '#mvTh .fx.flash{animation:mvFl 1.4s ease-out}@keyframes mvFl{0%,30%{background:rgba(255,255,255,.95)}100%{background:rgba(255,255,255,0)}}#mvTh .fx.fade{animation:mvFd 2s ease-out}@keyframes mvFd{0%{background:#000}100%{background:transparent}}' +
+  '#mvTh .scr.shake{animation:mvSh .45s 3}@keyframes mvSh{0%,100%{transform:translate(-50%,-50%) scale(var(--sc,1))}25%{transform:translate(calc(-50% - 7px),calc(-50% + 4px)) scale(var(--sc,1))}75%{transform:translate(calc(-50% + 6px),calc(-50% - 5px)) scale(var(--sc,1))}}' +
+  '#mvTh .ov{position:absolute;z-index:2;width:30%;left:-35%;top:30%;animation:mvFly 9s linear forwards}@keyframes mvFly{0%{left:-35%;transform:translateY(0)}50%{transform:translateY(-14px)}100%{left:105%;transform:translateY(6px)}}#mvTh .ov.ship{top:46%;animation:mvSail 14s ease-in-out forwards}@keyframes mvSail{0%{left:-30%;transform:rotate(-2deg)}50%{transform:rotate(2deg)}100%{left:60%;transform:rotate(-1deg)}}' +
+  '#mvTh .cap{position:absolute;z-index:6;top:14%;left:4%;font-size:clamp(12px,2.2vw,20px);letter-spacing:.2em;opacity:0;transition:opacity 1s;text-shadow:0 1px 4px #000}#mvTh .cap.on{opacity:.9}' +
+  '#mvTh .sub{position:absolute;z-index:6;left:4%;right:4%;bottom:2%;min-height:2.6em;text-align:center;font-size:clamp(13px,2.6vw,22px);line-height:1.35;text-shadow:0 0 4px #000,0 2px 2px #000}' +
+  '#mvTh .card{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;text-align:center;opacity:0;transition:opacity .8s;pointer-events:none}#mvTh .card.on{opacity:1}' +
+  '#mvTh .logo{font-size:clamp(18px,4vw,34px);letter-spacing:.3em;background:linear-gradient(90deg,#8af,#fff,#fda,#8af);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:mvShine 2.5s linear infinite}@keyframes mvShine{to{background-position:-300% 0}}' +
+  '#mvTh .cur{position:absolute;top:0;bottom:0;width:51%;z-index:8;background:repeating-linear-gradient(90deg,#7a0a14 0 18px,#5a0610 18px 30px);box-shadow:inset 0 -30px 40px rgba(0,0,0,.5);transition:transform 2.4s cubic-bezier(.6,0,.3,1)}#mvTh .cur.l{left:0}#mvTh .cur.r{right:0}#mvTh .cur.l.op{transform:translateX(-100%)}#mvTh .cur.r.op{transform:translateX(100%)}' +
+  '#mvTh .crd{position:absolute;inset:0;z-index:7;overflow:hidden;background:#000;display:none}#mvTh .crd.on{display:block}#mvTh .crd div{position:absolute;left:0;right:0;top:100%;text-align:center;line-height:2;font-size:clamp(12px,2.2vw,18px);animation:mvCr var(--d,12s) linear forwards}@keyframes mvCr{to{transform:translateY(-100%);top:0}}' +
+  '#mvTh .aud{position:absolute;left:0;right:0;bottom:0;height:17%;z-index:9;pointer-events:none;background:radial-gradient(ellipse 22px 26px at 20px 100%,#000 98%,transparent) 0 100%/44px 100% repeat-x,radial-gradient(ellipse 22px 26px at 20px 100%,#0b0b10 98%,transparent) 22px 70%/44px 80% repeat-x}' +
+  '#mvTh .me{position:absolute;bottom:2%;z-index:10;font-size:22px;filter:drop-shadow(0 0 3px #000)}#mvTh .rx{position:absolute;z-index:10;bottom:12%;font-size:clamp(11px,2vw,15px);color:#ffe;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:10px;animation:mvRx 2.6s ease-out forwards;pointer-events:none}@keyframes mvRx{0%{opacity:0;transform:translateY(8px)}15%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}' +
+  '#mvTh .ctl{position:absolute;right:6px;top:6px;z-index:11;display:flex;gap:4px}#mvTh .ctl button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:4px 10px;font-size:12px}#mvTh .ctl button.on{background:#d8a84a;color:#000}' +
+  '#mvTh .tap{position:absolute;left:0;right:0;top:0;bottom:17%;z-index:10;cursor:pointer}#mvTh .hint{position:absolute;bottom:18%;right:8px;z-index:11;font-size:11px;opacity:.55}';
+async function mvPlay(f, o) { o = o || {};
+  if (!document.getElementById('mvCss')) { const st = document.createElement('style'); st.id = 'mvCss'; st.textContent = MV_CSS; document.head.appendChild(st); }
+  const el = document.createElement('div'); el.id = 'mvTh';
+  el.innerHTML = '<div class="room"></div><div class="scr" style="--sc:' + (o.sc || 1) + '"><div class="lay"></div><div class="lay"></div><div class="fx"></div><div class="grain"></div><div class="vig"></div><div class="lb t"></div><div class="lb b"></div><div class="cap"></div><div class="sub"></div><div class="card"></div><div class="crd"></div><div class="cur l"></div><div class="cur r"></div></div><div class="dim"></div><div class="aud"></div>' +
+    '<div class="me" style="left:' + (o.seatX || 50) + '%">' + (o.snack || '') + '</div><div class="tap" data-mv="nx"></div><div class="hint">タップで つぎへ</div><div class="ctl"><button data-mv="auto">▶ 自動</button><button data-mv="x">✕ 出る</button></div>';
+  document.body.appendChild(el);
+  const $ = s => el.querySelector(s), scr = $('.scr'), lays = el.querySelectorAll('.lay'), sub = $('.sub'), cap = $('.cap'), card = $('.card'), fxl = $('.fx');
+  let quit = false, auto = !!o.auto, kick = null, li = 0, seen = 0;
+  const spd = () => MV.spd;
+  const sleep = ms => new Promise(r => { const t = setTimeout(() => { kick = null; r(); }, ms * spd()); kick = () => { clearTimeout(t); kick = null; r(); }; });
+  const hold = ms => new Promise(r => { let t = null; const done = () => { clearTimeout(t); kick = null; r(); }; kick = done; if (auto || quit) t = setTimeout(done, (quit ? 0 : ms) * spd()); el._arm = () => { clearTimeout(t); if (auto) t = setTimeout(done, ms * spd()); }; });
+  const type = txt => new Promise(r => { let i = 0; sub.textContent = ''; const step = () => { if (quit) { r(); return; } i = Math.min(txt.length, i + 1); sub.textContent = txt.slice(0, i); if (i >= txt.length) { kick = null; r(); return; } tt = setTimeout(step, 42 * spd()); }; let tt = null; kick = () => { clearTimeout(tt); sub.textContent = txt; kick = null; r(); }; step(); });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (!b) return; const k = b.dataset.mv;
+    if (k === 'x') { quit = true; if (kick) kick(); return; }
+    if (k === 'auto') { auto = !auto; b.classList.toggle('on', auto); if (el._arm) el._arm(); return; }
+    if (kick) kick(); });
+  if (auto) $('[data-mv=auto]').classList.add('on');
+  const bg = (k, col) => { const nx = lays[li ^= 1], old = lays[li ^ 1]; nx.style.background = mvBgCss(k, col); nx.classList.remove('on'); void nx.offsetWidth; nx.classList.add('on'); old.classList.remove('on'); };
+  const fx = k => { fxl.className = 'fx'; scr.classList.remove('shake'); void fxl.offsetWidth; if (k === 'shake') scr.classList.add('shake'); else if (k) fxl.classList.add(k); };
+  const crowd = k => { const R = MV_RX[k]; if (!R) return; for (let i = 0; i < 3; i++) setTimeout(() => { if (!el.isConnected) return; const d = document.createElement('div'); d.className = 'rx'; d.textContent = R[Math.floor(Math.random() * R.length)]; d.style.left = (8 + Math.random() * 80) + '%'; el.appendChild(d); setTimeout(() => d.remove(), 2700); }, (300 + i * 650) * spd()); };
+  const cardOn = h => { card.innerHTML = h; card.classList.add('on'); }, cardOff = () => card.classList.remove('on');
+  let ovEl = null; const ov = k => { if (ovEl) { ovEl.remove(); ovEl = null; } const u = k && mvBgUrl(k); if (!u) return; ovEl = document.createElement('img'); ovEl.src = u; ovEl.className = 'ov' + (k.indexOf('ship') >= 0 ? ' ship' : ''); scr.insertBefore(ovEl, fxl); };
+  try {
+    /* 1. 上映前: 場内 → マナー → 暗転 */
+    cardOn('<div style="font-size:clamp(12px,2.4vw,18px);line-height:1.9;opacity:.85">🎬 シネマそよかぜ へ ようこそ<br>📵 スマホは マナーモードに<br>🤫 上映中は おしずかに<br>🍿 おいしく 食べて OK!</div>');
+    await sleep(2600); if (quit) throw 0; $('.dim').style.opacity = '.55'; cardOff(); await sleep(1400);
+    /* 2. 予告編 2本 */
+    for (const t of MV_FILMS.filter(x => x.id !== f.id).sort(() => Math.random() - .5).slice(0, 2)) { if (quit) throw 0;
+      bg(t.sc[1].bg, t.col); fx(''); sub.textContent = ''; cap.textContent = '予告編'; cap.classList.add('on');
+      sub.innerHTML = '<b style="font-size:1.25em">' + esc(t.t) + '</b><br><small>' + esc(t.tag) + ' ― 近日 公開</small>'; await sleep(3200); }
+    cap.classList.remove('on'); sub.textContent = ''; lays.forEach(l => l.classList.remove('on'));
+    /* 3. 幕が あく → スタジオロゴ → タイトル */
+    $('.dim').style.opacity = '.85'; el.querySelectorAll('.cur').forEach(c => c.classList.add('op')); await sleep(2200); if (quit) throw 0;
+    cardOn('<div class="logo">SOYOKAZE PICTURES</div><div style="font-size:11px;opacity:.6;margin-top:6px">そよかぜ ピクチャーズ 提供</div>'); await sleep(2600); if (quit) throw 0;
+    cardOn('<div style="font-size:clamp(10px,1.8vw,13px);letter-spacing:.3em;opacity:.7">' + esc(f.g) + '</div><div style="font-size:clamp(20px,5vw,40px);font-weight:bold;margin:8px 0;text-shadow:0 0 18px ' + f.col + '">' + esc(f.t) + '</div><div style="font-size:clamp(11px,2vw,15px);opacity:.75">' + esc(f.tag) + '</div>'); await sleep(3200); cardOff();
+    /* 4. 本編 */
+    for (const s of f.sc) { if (quit) break;
+      bg(s.bg, f.col); fx(s.fx); ov(s.ov); cap.textContent = s.cap; cap.classList.toggle('on', !!s.cap); sub.textContent = ''; await sleep(900);
+      for (let i = 0; i < s.ln.length && !quit; i++) { await type(s.ln[i]); if (i === s.ln.length - 1 || s.ln.length === 1) crowd(s.rx); seen++; await hold(2300 + s.ln[i].length * 25); }
+      cap.classList.remove('on'); }
+    if (quit) throw 0;
+    /* 5. おわり → エンドクレジット */
+    sub.textContent = ''; ov(''); fx('fade'); lays.forEach(l => l.classList.remove('on')); cardOn('<div style="font-size:clamp(18px,4vw,30px);letter-spacing:.5em">おわり</div>'); await sleep(2200); cardOff();
+    const cr = $('.crd'); cr.innerHTML = '<div style="--d:' + (14 * spd()) + 's"><b style="font-size:1.4em">' + esc(f.t) + '</b><br><br>監督・脚本<br>' + esc(f.dir) + '<br><br>出演<br>' + f.cast.map(esc).join('<br>') + '<br><br>音楽<br>そよかぜ 交響楽団<br><br>撮影<br>ことばの森 ロケ隊<br><br>協力<br>そよかぜモール ・ シネマそよかぜ<br><br>この 物語は フィクションです。<br>登場する 人物・団体・地名は 架空の ものです。<br><br>SOYOKAZE PICTURES</div>'; cr.classList.add('on');
+    await hold(14000); cr.classList.remove('on');
+  } catch (e) { if (e !== 0) console.warn(e); }
+  /* 6. 場内が 明るく なる */
+  $('.dim').style.opacity = '0'; el.querySelectorAll('.cur').forEach(c => c.classList.remove('op')); cardOff(); crowd(quit ? '' : 'cheer'); await new Promise(r => setTimeout(r, 900 * spd()));
+  el.remove(); return { done: !quit, seen };
+}
+async function mvCinema() { const M = mvS();
+  for (;;) { const W = mvWeek(), left = lvDayLeft('mv', 2);
+    const a = await waitAct('<h2>🎬 シネマそよかぜ</h2>' + lvCoins() + '<p class="note">今週の 上映(週がわり)。チケット 60枚 ・ 1日 2本まで(今日 あと ' + left + '本)。見終わったら 感想と パンフレット。</p><div class="list">' +
+      W.map(f => { const r = M.seen[f.id]; return '<button class="btn" data-act="w:' + f.id + '"' + (left <= 0 ? ' disabled' : '') + ' style="display:flex;gap:8px;align-items:flex-start;text-align:left">' + mvPoster(f, 64) + '<span><b>' + esc(f.t) + '</b><small>' + esc(f.g) + ' ・ ' + f.min + '分 ・ 監督 ' + esc(f.dir) + '<br>' + esc(f.syn) + (r ? '<br>✅ 見た ' + r.n + '回 ・ ' + '★'.repeat(r.star || 0) : '') + '</small></span></button>'; }).join('') +
+      '</div><button class="btn" data-act="log">📒 見た 映画 (' + Object.keys(M.seen).length + ' / ' + MV_FILMS.length + ')</button>' + lvBack);
+    if (a === 'back') return;
+    if (a === 'log') { await waitAct('<h2>📒 見た 映画</h2><div class="list">' + (Object.keys(M.seen).length ? MV_FILMS.filter(f => M.seen[f.id]).map(f => { const r = M.seen[f.id]; return '<div class="lt on" style="display:flex;gap:8px">' + mvPoster(f, 44) + '<span><b>' + esc(f.t) + '</b> ' + '★'.repeat(r.star || 0) + '<small>' + r.n + '回 ・ ' + (r.imp ? (MV_IMP.find(x => x[0] === r.imp) || [0, ''])[1] : '') + (r.pm ? ' ・ 📘 パンフ' : '') + '</small></span></div>'; }).join('') : '<p class="note">まだ 見て いない。</p>') + '</div>' + lvBack); continue; }
+    const f = MV_FILMS.find(x => 'w:' + x.id === a); if (f) await mvWatch(f); } }
+async function mvWatch(f) { const M = mvS(), day = lvDate().day;
+  /* 座席を えらぶ(その日の 混み具合は 日付で きまる) */
+  let seed = day * 31 + f.id.length * 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280, rows = 'ABCDEF', taken = {};
+  for (let i = 0; i < 26; i++) taken[rows[Math.floor(rnd() * 6)] + (1 + Math.floor(rnd() * 10))] = 1;
+  const seat = await waitAct('<h2>💺 座席を えらぶ</h2><p class="note">「' + esc(f.t) + '」 ・ 前の 列は 迫力、まん中は 見やすい。</p><div style="background:linear-gradient(#ddd,#888);color:#000;text-align:center;border-radius:4px 4px 30% 30%;font-size:11px;margin:4px 20px 10px">スクリーン</div><div style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px">' +
+    rows.split('').map(r => Array.from({ length: 10 }, (_, i) => { const k = r + (i + 1); return '<button class="btn" data-act="s:' + k + '"' + (taken[k] ? ' disabled style="padding:5px 0;font-size:10px;opacity:.3"' : ' style="padding:5px 0;font-size:10px' + ('CD'.includes(r) && i >= 3 && i <= 6 ? ';border-color:#d8a84a' : '') + '"') + '>' + k + '</button>'; }).join('')).join('') + '</div>' + lvBack);
+  if (!seat.startsWith('s:')) return; const sk = seat.slice(2), row = rows.indexOf(sk[0]), col = +sk.slice(1);
+  /* 売店 */
+  const SN = [['no', 'なにも 買わない', '', 0], ['salt', '🍿 ポップコーン しお', '🍿', 15], ['cara', '🍿 ポップコーン キャラメル', '🍿', 18], ['soda', '🥤 ソーダ', '🥤', 10], ['combo', '🍿🥤 コンボ(しお + ソーダ)', '🍿🥤', 22]];
+  const sn = await waitAct('<h2>🍿 売店</h2>' + lvCoins() + '<p class="note">チケット 60枚 ・ 席 ' + sk + '</p><div class="list">' + SN.map(s => '<button class="btn" data-act="n:' + s[0] + '">' + s[1] + (s[3] ? ' ・ ' + s[3] + '枚' : '') + '</button>').join('') + '</div>' + lvBack);
+  if (!sn.startsWith('n:')) return; const S2 = SN.find(s => 'n:' + s[0] === sn) || SN[0], cost = 60 + S2[3];
+  if (lvDayLeft('mv', 2) <= 0) { await lvSay(['今日は もう 2本 見た。また あした。']); return; }
+  if (!lvPay('D', cost, '映画「' + f.t + '」' + (S2[3] ? ' + ' + S2[1] : ''))) { await lvSay(['ことばコインが たりない。(' + cost + '枚)']); return; }
+  lvDay('mv', 2); save();
+  const r = await mvPlay(f, { sc: [1.1, 1.06, 1, 1, .96, .92][row], seatX: 8 + (col - 1) * 9.2, snack: S2[2] });
+  if (!r.done) { await lvSay(['途中で 劇場を 出た。……つづきが 少し 気に なる。']); return; }
+  /* 感想 */
+  const st = await waitAct('<h2>📝 「' + esc(f.t) + '」 の 感想</h2><p class="note">場内が 明るく なった。何点?</p><div style="display:flex;gap:4px">' + [1, 2, 3, 4, 5].map(n => '<button class="btn" data-act="' + n + '" style="flex:1">' + '★'.repeat(n) + '</button>').join('') + '</div>');
+  const imp = await waitAct('<h2>📝 いちばんの 気持ちは?</h2><div class="list">' + MV_IMP.map(x => '<button class="btn" data-act="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>');
+  const R = M.seen[f.id] || (M.seen[f.id] = { n: 0 }), first = !R.n; R.n++; R.star = +st || 3; R.imp = imp; R.t = Date.now(); M.n = (M.n || 0) + 1;
+  if (first) lvMem('映画「' + f.t + '」を 見た(' + '★'.repeat(R.star) + ')'); save();
+  const p = await waitAct('<h2>📘 パンフレット</h2><p class="note">「' + esc(f.t) + '」の パンフレット。監督 インタビューと 名場面 つき。マイホームに かざれる。</p><div style="display:flex;justify-content:center;margin:8px">' + mvPoster(f, 110) + '</div><button class="btn primary" data-act="y">40枚で 買う' + (lvS().own['pm_' + f.id] ? '(もう 1冊 もって いる)' : '') + '</button><button class="btn" data-act="n">買わない</button>');
+  if (p === 'y') { if (lvPay('D', 40, 'パンフ「' + f.t + '」')) { lvGive('pm_' + f.id); R.pm = 1; sfx('ok'); save(); } else await lvSay(['ことばコインが たりない。']); }
+}
+try { window.__hm = { S: hmS, info: hmInfo, fits: hmFits, place: hmPlace, score: hmScore, tick: hmTick, ff: () => { const H = hmS(); if (H.job) H.job.t1 = Date.now() - 1; return hmTick(); }, auto: hmAuto, check: hmCheck, cost: hmCost, ext: hmExt, regions: hmRegions, hub: () => hmHub(), shop: k => hmShop(k), diy: () => hmDIY(hmS()), mall: () => mlMall(), price: mlPrice, sale: mlSale, cinema: () => mvCinema(), films: MV_FILMS, play: mvPlay, MV, game: hmGame }; } catch (e) { }
 /* ==== D28: くらし ― 🏫 学校・🏢 会社・🏙 街の 社会。住人は ルールで 自分で くらす 自律 AI(生成 AI は 使わない。D22・D23・D25)。
    1日(現実) = 街の 1か月。仕事・研究・試合・選挙・恋愛・結婚・誕生・発明・記録が 自然に 起こり、ニュースと 年鑑に のこる。
    名前・会社・大会・賞は すべて 架空。セーブは S.life.soc に 追加の み(lvS と 同じ 遅延初期化) ==== */
@@ -26750,7 +27440,7 @@ function scMonth(C, quiet) { const M = ((C.m % 12) + 12) % 12, P = Object.values
       scNews(C, SC_JOB[j][1], 'ことばの森 リーグ ' + (j === 'bb' ? '野球' : 'サッカー') + ' ― ' + scNm(best) + ' さんが ' + best.ach[0] + '。', nw, [best.id]); } });
   if (C.m % 48 === 0) { if (!P.some(R => R.j === 'pol')) { const c = P.filter(R => scAge(C, R) >= 30 && scAge(C, R) < 65 && R.j !== 'stu').sort((x, y) => y.t.soc - x.t.soc)[0]; if (c) { c.j = 'pol'; c.co = null; scNews(C, '🏛', scNm(c) + ' さんが「街を よく したい」と 政治の 道へ。', 0, [c.id]); } } const A = P.filter(R => R.j === 'pol'); if (A.length) { const w = A.slice().sort((x, y) => (y.t.soc + y.rep / 10 + scRng(C) * 40) - (x.t.soc + x.rep / 10 + scRng(C) * 40))[0], top = Object.keys(SC_F).sort((x, y) => w.t[y] - w.t[x])[0], po = SC_POL[top];
     const re = C.mayor === w.id; C.mayor = w.id; C.pol = top; C.town[top] += 3; w.rep += 50; w.ach.unshift((re ? '市長に 再選' : '市長に 当選') + '。公約「' + po[1] + '」'); scNews(C, '🗳', '市長選挙 ― ' + scNm(w) + ' さんが ' + (re ? '再選' : '当選') + '(候補 ' + A.length + '人)。公約は「' + po[1] + '」。', 1, [w.id]); } }
-  if (M === 0) Object.values(C.ppl).forEach(R => { if (R.gone && R.rep < 100 && C.m - (R.gm || C.m) >= 0) delete C.ppl[R.id]; });
+  if (M === 0) Object.values(C.ppl).forEach(R => { if (R.gone && R.rep < 100 && C.m - (R.gm || C.m) >= 0 && !(R.sp && C.ppl[R.sp] && !C.ppl[R.sp].gone)) delete C.ppl[R.id]; });
   if (M === 3) Object.values(C.co).forEach(o => { o.val = Math.max(5, Math.round(o.val * (1 + (C.town.biz / 60) + (scRng(C) - .45) * .3))); });
   const single = P.filter(R => scAge(C, R) >= 20 && scAge(C, R) <= 48 && !R.sp && R.j !== 'stu');
   single.forEach(R => { if (R.lv) { const Q = C.ppl[R.lv]; if (!Q || Q.sp || Q.gone) { R.lv = null; return; } if (C.m - (R.lvm || C.m) >= 12 && scRng(C) < .05 && R.id < Q.id) { const fam = scRng(C) < .5 ? R.f : Q.f; R.sp = Q.id; Q.sp = R.id; R.f = Q.f = fam; R.lv = Q.lv = null; R.wed = Q.wed = C.m; scNews(C, '💒', scNm(R) + ' さんと ' + Q.g + ' さんが 結婚した。おめでとう!', 0, [R.id, Q.id]); } return; }
@@ -28023,7 +28713,12 @@ try { window.__wh = { hub: whHub, load: whLoad, S: whS, give: id => { const e = 
    ・canvas。ピースの 形は 種(seed)から 再現できる ベジェ曲線。吸着・グループ・前面へ・拡大/移動・回転(超上級)・ヒント・途中保存・時間・履歴
    ・セーブは 本編 S.jig = { cur(途中), done{絵|級: 最短秒}, hist[], n } */
 const JG_LV = [{ n: 12, c: 4, r: 3, t: '初級', rw: 10 }, { n: 24, c: 6, r: 4, t: '中級', rw: 20 }, { n: 48, c: 8, r: 6, t: '上級', rw: 40 }, { n: 70, c: 10, r: 7, t: '超上級(回転あり)', rw: 60, rot: 1 }];
-function jgS() { const J = S.jig && typeof S.jig === 'object' ? S.jig : (S.jig = {}); J.done = J.done || {}; J.hist = J.hist || []; return J; }
+const JG_SUSMAX = 5;
+/* 中断は 5つまで ならべて おける(J.sus。前の 版の J.cur は 1回だけ ここへ 移す) */
+function jgS() { const J = S.jig && typeof S.jig === 'object' ? S.jig : (S.jig = {}); J.done = J.done || {}; J.hist = J.hist || []; J.sus = Array.isArray(J.sus) ? J.sus : []; if (J.cur) { J.sus.unshift(J.cur); delete J.cur; } return J; }
+function jgKeep(cur) { const J = jgS(), i = J.sus.indexOf(cur); if (i > 0) J.sus.splice(i, 1); if (i !== 0) J.sus.unshift(cur); }
+function jgDrop(cur) { const J = jgS(), i = J.sus.indexOf(cur); if (i >= 0) J.sus.splice(i, 1); }
+const jgFixed = cur => (cur.P || []).filter(q => q[4]).length;
 function jgPics() { const L = [], u = (g, k) => { try { return typeof artUrl === 'function' ? artUrl(g, k) : null; } catch (e) { return null; } };
   const ch = S.ch || 1, civ = (() => { try { for (let s = 0; s < SIDE_SLOTS; s++) { const d = sideLoad('civ', s); if (d && (d.prog || 0) >= 1) return true; } } catch (e) { } return false; })(), corp = (() => { try { return !!gdLoad(); } catch (e) { return false; } })();
   ['colosseum', 'maze', 'rental'].forEach(k => L.push({ id: 'arena:' + k, g: 'arena', k, t: '闘技場 ' + k, open: true, how: '' }));
@@ -28057,7 +28752,7 @@ async function jgPlay(cur) { const J = jgS(), L = JG_LV[cur.lv], pic = jgPics().
   else { const ord = PS.map(p => p.i).sort(() => R() - .5); ord.forEach((id, k) => { const p = PS[id]; p.x = 4 + (k % perRow) * pw * 1.15 + R() * 4; p.y = BY + BH + 16 + Math.floor(k / perRow) * ph * 1.2 + R() * 4; p.rot = L.rot ? Math.floor(R() * 4) : 0; }); }
   let Z = PS.slice(), view = { s: Math.min(1, VH / WH), ox: 0, oy: 0 }, ghost = false, hl = null, t0 = Date.now() - (cur.t || 0) * 1000, alive = true, dirty = true;
   const fit = () => { view.s = Math.min(1, VH / WH); view.ox = (VW - WW * view.s) / 2; view.oy = 0; dirty = true; }; fit();
-  const persist = () => { cur.t = Math.round((Date.now() - t0) / 1000); cur.P = PS.map(p => [+((p.x - BX) / pw).toFixed(3), +((p.y - BY) / ph).toFixed(3), p.rot, p.g, p.fx]); cur.at = Date.now(); J.cur = cur; try { save(); } catch (e) { } };
+  const persist = () => { cur.t = Math.round((Date.now() - t0) / 1000); cur.P = PS.map(p => [+((p.x - BX) / pw).toFixed(3), +((p.y - BY) / ph).toFixed(3), p.rot, p.g, p.fx]); cur.at = Date.now(); jgKeep(cur); try { save(); } catch (e) { } };
   const clamp = g => { const G = PS.filter(p => p.g === g); let dx = 0, dy = 0; const x0 = Math.min(...G.map(p => p.x)), y0 = Math.min(...G.map(p => p.y)), x1 = Math.max(...G.map(p => p.x + pw)), y1 = Math.max(...G.map(p => p.y + ph)); if (x0 < 0) dx = -x0; if (x1 > WW) dx = WW - x1; if (y0 < 0) dy = -y0; if (y1 > WH) dy = WH - y1; G.forEach(p => { p.x += dx; p.y += dy; }); };
   const draw = () => { if (!dirty) return; dirty = false; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, VW, VH); ctx.save(); ctx.translate(view.ox, view.oy); ctx.scale(view.s, view.s);
     ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(0, 0, WW, WH); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(BX, BY, BW, BH); if (ghost) { ctx.globalAlpha = .22; ctx.drawImage(img, BX, BY, BW, BH); ctx.globalAlpha = 1; } ctx.strokeStyle = 'rgba(255,216,106,.6)'; ctx.lineWidth = 1.5 / view.s; ctx.strokeRect(BX, BY, BW, BH);
@@ -28076,7 +28771,7 @@ async function jgPlay(cur) { const J = jgS(), L = JG_LV[cur.lv], pic = jgPics().
           if (Math.abs(a.x - ex) < tol && Math.abs(a.y - ey) < tol) { const dx = ex - a.x, dy = ey - a.y, nf = b.fx; G.forEach(p => { p.x += dx; p.y += dy; if (nf) p.fx = 1; }); const og = b.g; PS.forEach(p => { if (p.g === og) { p.g = g; if (G[0].fx) p.fx = 1; } }); sfx('ok'); changed = true; break; } }
         if (changed) break; } } front(g); };
   const isDone = () => PS.every(p => p.fx && !p.rot);
-  const finish = () => { if (!alive) return; alive = false; const sec = Math.round((Date.now() - t0) / 1000); cur.t = sec; const k = cur.pic + '|' + cur.lv, first = !(k in J.done); J.done[k] = Math.min(J.done[k] || 1e9, sec); J.hist.unshift({ pic: cur.pic, lv: cur.lv, t: sec, d: actDay() }); if (J.hist.length > 50) J.hist.length = 50; J.n = (J.n || 0) + 1; delete J.cur; J._last = { first, sec, rw: first ? L.rw : 0 }; if (first) lvGain('L', L.rw, 'ジグソー 完成: ' + pic.t + ' ' + L.t); else save(); try { actLog('main', 'life'); } catch (e) { } const d = document.getElementById('jgD'); if (d) d.click(); };
+  const finish = () => { if (!alive) return; alive = false; const sec = Math.round((Date.now() - t0) / 1000); cur.t = sec; const k = cur.pic + '|' + cur.lv, first = !(k in J.done); J.done[k] = Math.min(J.done[k] || 1e9, sec); J.hist.unshift({ pic: cur.pic, lv: cur.lv, t: sec, d: actDay() }); if (J.hist.length > 50) J.hist.length = 50; J.n = (J.n || 0) + 1; jgDrop(cur); J._last = { first, sec, rw: first ? L.rw : 0 }; if (first) lvGain('L', L.rw, 'ジグソー 完成: ' + pic.t + ' ' + L.t); else save(); try { actLog('main', 'life'); } catch (e) { } const d = document.getElementById('jgD'); if (d) d.click(); };
   const ptr = new Map(); let drag = null, pinch = null;
   cv.addEventListener('pointerdown', ev => { cv.setPointerCapture(ev.pointerId); ptr.set(ev.pointerId, [ev.clientX, ev.clientY]);
     if (ptr.size === 2) { drag = null; const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: view.s, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, ox: view.ox, oy: view.oy }; return; }
@@ -28099,20 +28794,21 @@ async function jgPlay(cur) { const J = jgS(), L = JG_LV[cur.lv], pic = jgPics().
   if (isDone()) setTimeout(finish, 50);
   const a = await pr; alive = false; window.__jgNow = null;
   if (a === 'pause') { persist(); return 'pause'; }
-  if (a === 'reset') { J.cur = jgNew(cur.pic, cur.lv); save(); return 'reset'; }
+  if (a === 'reset') { const n = jgNew(cur.pic, cur.lv), i = J.sus.indexOf(cur); if (i >= 0) J.sus[i] = n; else J.sus.unshift(n); J._reset = n; save(); return 'reset'; }
   if (a === 'done') { const R2 = J._last || {}; sfx('lv'); await waitAct('<h2>🎉 完成!</h2><img src="' + pic.src + '" alt="" style="width:100%;border-radius:10px"><div class="lt on"><b>' + esc(pic.t) + ' ・ ' + esc(L.t) + ' ・ ' + Math.floor(R2.sec / 60) + '分' + (R2.sec % 60) + '秒</b><small>' + (R2.first ? 'はじめての 完成! ことばコイン +' + R2.rw + ' ・ コレクションに 追加' : '自己ベスト ' + J.done[cur.pic + '|' + cur.lv] + '秒') + '</small></div><button class="btn primary" data-act="n">もどる</button>'); return 'done'; }
   return a; }
 async function jgHub() { try { if (ART_PIC.p) await ART_PIC.p; } catch (e) { } for (;;) { const J = jgS(), P = jgPics(), done = new Set(Object.keys(J.done).map(k => k.split('|')[0]));
     if (!P.length) { await waitAct('<h2>🧩 ジグソーパズル</h2><p>絵の データを 読みこみ中です。少し たってから 開いて ね。</p><button class="btn primary" data-act="back">もどる</button>'); return; }
-    const cp = J.cur && P.find(p => p.id === J.cur.pic);
-    const a = await waitAct('<h2>🧩 ジグソーパズル</h2><p class="note">冒険で 見た 景色を パズルに。完成 ' + done.size + ' / ' + P.length + ' 枚 ・ 合計 ' + (J.n || 0) + '回</p>' + (cp ? '<button class="btn primary" data-act="resume">▶ つづきから: ' + esc(cp.t) + '(' + JG_LV[J.cur.lv].t + '・' + Math.floor((J.cur.t || 0) / 60) + '分)</button>' : '') +
+    const sus = J.sus.filter(c => P.some(p => p.id === c.pic)), run = async c => { for (;;) { const r = await jgPlay(c); if (r !== 'reset') break; c = J._reset; } };
+    const a = await waitAct('<h2>🧩 ジグソーパズル</h2><p class="note">冒険で 見た 景色を パズルに。完成 ' + done.size + ' / ' + P.length + ' 枚 ・ 合計 ' + (J.n || 0) + '回</p>' + (sus.length ? '<h3 style="margin:6px 0 2px">⏸ 中断中の パズル ' + sus.length + ' / ' + JG_SUSMAX + '</h3><div class="list">' + sus.map((c, i) => { const pc = P.find(p => p.id === c.pic), L = JG_LV[c.lv], f = jgFixed(c); return '<div style="display:flex;gap:4px;align-items:stretch"><button class="btn' + (i ? '' : ' primary') + '" data-act="r:' + i + '" style="flex:1;display:flex;gap:6px;align-items:center;text-align:left"><img src="' + pc.src + '" alt="" style="width:64px;aspect-ratio:16/9;object-fit:cover;border-radius:4px;flex:none"><span><b>▶ ' + esc(pc.t) + '</b><small style="display:block">' + esc(L.t) + ' ・ はまった ' + f + ' / ' + L.n + '(' + Math.round(f / L.n * 100) + '%)・ ' + Math.floor((c.t || 0) / 60) + '分' + ((c.t || 0) % 60) + '秒</small></span></button><button class="btn" data-act="x:' + i + '" style="flex:none;width:44px" title="消す">🗑</button></div>'; }).join('') + '</div>' : '') +
       '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;margin:6px 0">' + P.map(p => p.open ? '<button data-act="p:' + p.id + '" style="padding:0;border:2px solid ' + (done.has(p.id) ? '#ffd86a' : '#fff3') + ';border-radius:8px;overflow:hidden;background:#000;position:relative"><img src="' + p.src + '" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block">' + (done.has(p.id) ? '<span style="position:absolute;right:3px;top:2px">⭐</span>' : '') + '</button>' : '<div title="' + esc(p.how) + '" style="border:2px dashed #fff3;border-radius:8px;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff8;text-align:center;padding:2px">🔒 ' + esc(p.how) + '</div>').join('') + '</div>' +
       (J.hist.length ? '<details><summary>完成の 記録</summary><div class="list">' + J.hist.slice(0, 15).map(h => '<div class="lt"><b>' + esc((P.find(p => p.id === h.pic) || {}).t || h.pic) + ' ・ ' + JG_LV[h.lv].t + '</b><small>' + h.d + ' ・ ' + h.t + '秒</small></div>').join('') + '</div></details>' : '') + '<button class="btn" data-act="back">もどる</button>');
     if (a === 'back') return;
-    if (a === 'resume') { for (;;) { const r = await jgPlay(J.cur); if (r !== 'reset') break; } continue; }
+    if (a.startsWith('r:')) { const c = sus[+a.slice(2)]; if (c) await run(c); continue; }
+    if (a.startsWith('x:')) { const c = sus[+a.slice(2)]; if (!c) continue; const pc = P.find(p => p.id === c.pic); if ((await waitAct('<h2>🗑 中断を 消す</h2><p>「' + esc(pc.t) + '」(' + JG_LV[c.lv].t + '・はまった ' + jgFixed(c) + ' / ' + JG_LV[c.lv].n + ')の 途中の 記録を 消しますか?</p><button class="btn primary" data-act="y">消す</button><button class="btn" data-act="n">やめる</button>')) === 'y') { jgDrop(c); save(); } continue; }
     const id = a.slice(2), pic = P.find(p => p.id === id); if (!pic) continue;
-    const b = await waitAct('<h2>🧩 ' + esc(pic.t) + '</h2><img src="' + pic.src + '" alt="" style="width:100%;border-radius:10px"><div class="list">' + JG_LV.map((l, i) => '<button class="btn" data-act="l:' + i + '"><b>' + esc(l.t) + ' ・ ' + l.n + 'ピース</b><small>' + (J.done[id + '|' + i] ? '⭐ 最短 ' + J.done[id + '|' + i] + '秒' : 'はじめて 完成で コイン +' + l.rw) + '</small></button>').join('') + '</div>' + (J.cur ? '<p class="note">⚠ はじめると、いま 途中の パズルは 消えます。</p>' : '') + '<button class="btn" data-act="back">もどる</button>');
-    if (b === 'back') continue; J.cur = jgNew(id, +b.slice(2)); save(); for (;;) { const r = await jgPlay(J.cur); if (r !== 'reset') break; } } }
+    const b = await waitAct('<h2>🧩 ' + esc(pic.t) + '</h2><img src="' + pic.src + '" alt="" style="width:100%;border-radius:10px"><div class="list">' + JG_LV.map((l, i) => '<button class="btn" data-act="l:' + i + '"><b>' + esc(l.t) + ' ・ ' + l.n + 'ピース</b><small>' + (J.done[id + '|' + i] ? '⭐ 最短 ' + J.done[id + '|' + i] + '秒' : 'はじめて 完成で コイン +' + l.rw) + '</small></button>').join('') + '</div>' + (sus.some(c => c.pic === id) ? '<p class="note">⏸ この 絵は 中断中の ものが あります(上の 一覧から つづきを 遊べます)。</p>' : '') + '<p class="note">中断は ' + J.sus.length + ' / ' + JG_SUSMAX + '。' + (J.sus.length >= JG_SUSMAX ? 'いっぱいなので、はじめると いちばん 古い 中断が 消えます。' : '「⏸ 保存して 中断」で 何枚でも 並行して 遊べます(5つまで)。') + '</p>' + '<button class="btn" data-act="back">もどる</button>');
+    if (b === 'back') continue; const c = jgNew(id, +b.slice(2)); while (J.sus.length >= JG_SUSMAX) J.sus.pop(); jgKeep(c); save(); await run(c); } }
 try { window.__jig = { hub: jgHub, pics: jgPics, S: jgS, edges: jgEdges, LV: JG_LV, now: () => window.__jgNow }; } catch (e) { }
 /* ==== 第2弾 E8: 再起動「再建モード ― 夜明けの 町」(DECISIONS E11) ====
    第2部 クリア後。セーブは 再起動の スロットの d.cv.rk に 足すだけ(本編の セーブは さわらない・talk() は 使わない)。
