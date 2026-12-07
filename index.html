@@ -25836,7 +25836,7 @@ const CV_M = [
     ans: { a: '40', b: '35', c: 'battery + solar', d: '"POWER:"', e: 'total' },
     cond: [['変数 battery に 40、solar に 35 を 入れる こと。', (c, r) => r.env.battery === 40 && r.env.solar === 35], ['合計は 計算で 出す こと(75 を そのまま 書かない)。', (c) => /total = (battery \+ solar|solar \+ battery)$/m.test(c)], ['POWER: 75 と 表示する こと。', (c, r) => rbSame(r.out, ['POWER: 75'])]],
     hint: ['"40" の ように " " で かこむと 数では なく 文字に なる。文字と 数は 足せない。', 'print("POWER:", total) の ように カンマで つなぐと 間に スペースが 1つ 入る。'], done: '発電機に 電力が もどった。基地の 照明が つく。' },
-  { id: 'water', fac: 'water', bg: 'water', t: '浄水装置の 起動', intro: [['gou', 'おお、明かりが ついたか。わしは 浄水係の ゴウ。'], ['gou', '浄水装置は フィルターを 1番から 5番まで 順に 点検せんと 動かん。同じ 命令を 5回 書くのは たいへんじゃ。']],
+  { id: 'water', fac: 'water', bg: 'water', t: '浄水装置の 起動', intro: [['noa', '電力が もどって、地下の 浄水室の ドアの ロックが はずれた。…中に 生体反応 1。'], ['', 'ドアが ひらくと、ランプを 持った 年配の 男が 目を ほそめて いた。'], ['gou', 'おお、明かりが ついたか! わしは この 基地の 浄水係、ゴウ。大停止の 夜から ずっと、地下の 浄水室に こもって おった。'], ['gou', '手回しの ポンプで 水を くんで 生きのびて きたが、もう 限界じゃ。電気が もどったなら、浄水装置を 動かせる。'], ['gou', 'じゃが 浄水装置は フィルターを 1番から 5番まで 順に 点検せんと 動かん。同じ 命令を 5回 書くのは たいへんじゃ。']],
     task: 'くりかえしを 使って、FILTER 1 OK から FILTER 5 OK まで 表示する プログラムを 組み立てよう。', show: ['FILTER 1 OK', 'FILTER 2 OK', 'FILTER 3 OK', 'FILTER 4 OK', 'FILTER 5 OK'],
     tpl: ['{a} i in {b}:', '    print({c}, {d}, {e})'], opt: { a: ['for', 'if', 'while'], b: ['range(1, 6)', 'range(5)', 'range(1, 5)'], c: ['"FILTER"', 'FILTER', '"i"'], d: ['i', '"i"', '1'], e: ['"OK"', 'OK', '"NG"'] },
     ans: { a: 'for', b: 'range(1, 6)', c: '"FILTER"', d: 'i', e: '"OK"' },
@@ -26042,7 +26042,7 @@ async function cvStep(api, C) {
   const d = api.d;
   if (C.st === 0) { await cvTalk([['', '…目を さますと、つめたい 床の 上だった。'], ['', 'ここは 文明が 止まって から 何年も たった 世界。電気も 水も 通信も 止まった まま。'], ['', '目の 前に、ほこりを かぶった 古い 端末が ある。']], 'wake'); C.st = 1; d.prog = 1; d.log.push('目覚め: 放棄された 基地で 目を さました'); api.save(); return true; }
   if (C.st === 1) { while (C.m < 3) { if (!(await cvMission(api, C, CV_M[C.m]))) return false; }
-    await cvTalk([['noa', '端末・電力・浄水が 復旧。この 基地で 生きのびられる。'], ['noa', '…生存者 反応 あり。'], ['rin', 'あなたも 生きのこり? わたしは リン。となりの 区画で かくれて いた。'], ['rin', 'ここを 直して くれたの? …ありがとう。']], cvHubBg(C)); C.st = 2; api.save(); return true; }
+    await cvTalk([['noa', '端末・電力・浄水が 復旧。この 基地で 生きのびられる。'], ['noa', '…生存者 反応 あり。'], ['rin', 'あなたも 生きのこり? わたしは リン。となりの 区画で かくれて いた。'], ['gou', 'リン! 無事 だったか。この 子が 目を さまして、端末も 電気も 水も 直して くれたんじゃ。'], ['rin', 'ゴウさんも 生きてた…! ここを 直して くれたの? …ありがとう。']], cvHubBg(C)); C.st = 2; api.save(); return true; }
   if (C.st === 2) { if (C.m < 4 && !(await cvMission(api, C, CV_M[3]))) return false;
     const card = (k, id) => '<button class="btn" data-act="w' + k + '" style="display:flex;align-items:center;gap:8px">' + cvImg('side_ch', id, 'width:52px;height:52px;border-radius:50%;background:#fff2;flex:none') + '<span>' + esc(CV_NAME[id]) + '</span></button>';
     for (;;) { const a = await waitAct(cvImg('side_bg', 'night') + '<h2>🔍 推理 ― 発電機を 止めたのは?</h2>' + rbOut({ out: CV_LOGS.filter(x => x.includes('GEN')), err: null }) + '<p class="note">ID-03 は 整備ロボ、ID-05 は 浄水係の ゴウ、ID-07 は 偵察係の リン。</p><div class="list">' + card(3, 'robo') + card(5, 'gou') + card(7, 'rin') + '</div>');
@@ -26056,7 +26056,7 @@ async function cvStep(api, C) {
     C.spy.plan = c; C.st = 4; C.ep = 2; C.es = 0; d.prog = Math.max(d.prog || 0, 2); d.log.push('第1話 完了(作戦: ' + c + ')'); api.save();
     await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🎉 第1話「目覚め」 クリア</h2>' + cvBase(C) + '<p>ミッションの ★ ' + cvStars(C) + ' / ' + CV_M.length + '</p><p class="note">えらんだ 作戦は 第2話「北の ゲート」に つながる。</p><button class="btn primary" data-act="n">基地へ</button>');
     return 'clr'; }
-  if (C.st >= 4) return C.ep > CV_P1 ? cvEp2(api, C) : cvEp(api, C);
+  if (C.st >= 4) { if (CV_RECAP[C.ep]) await cvOnce(api, C, 'rc' + C.ep, () => cvTalk([['', '📖 前回までの あらすじ']].concat(CV_RECAP[C.ep]), cvHubBg(C))); return C.ep > CV_P1 ? cvEp2(api, C) : cvEp(api, C); }
   return false;
 }
 /* ==== 第2話〜最終話(第5話)。C.ep = 話の 番号、C.o = 1回だけの 場面の きろく ==== */
@@ -26359,10 +26359,22 @@ const CV_PRO = [['', '― 大停止の 夜。'], ['', '世界じゅうの 機械
   ['', 'その 日、あなたは 北の 基地に 見学に 来て いた。ことばと 機械の 両方が 好きな、ふつうの 学生だった。'], ['', '基地の 明かりが 消え、白衣の 技師が あなたの 手を 引いた。'],
   ['', '技師「外は もう 危ない。この 部屋で ねむって。電気が もどったら、この 基地の AI が 起こして くれる」'], ['', 'ガラスの ふたが 閉じる 直前、技師は 端末に 何かを 打ちこんで いた。'],
   ['', '― それから、何年も。'], ['', '基地の 予備電源が、さいごの 力で 冷凍睡眠室の ふたを ひらいた。']];
+/* 話と 話を つなぐ「前回までの あらすじ」(各話の はじめに 1回。第2話〜) */
+const CV_RECAP = {
+  2: [['', '何年もの 冷凍睡眠から 目ざめた あなたは、基地の AI ノアと いっしょに 端末・電力・浄水を 直した。'], ['', '地下に こもって いた 浄水係の ゴウ、となりの 区画に かくれて いた 偵察係の リンと 出会い、夜中に 発電機を 止めた なぞも といた。'], ['', 'そして ひろった 無線は「DRONES AT NORTH GATE」。北の ゲートに ドローンが 集まって いる ―'], ['rin', 'えらんだ 作戦で、北の ゲートを まもろう。']],
+  3: [['', '北の ゲートで、見張り台・畑を 作り、ドローンが 5周で 帰る すきを 見つけた。'], ['', 'その すきに、ドローンに 追われて いた 女の人を たすけた。アークから にげて きた 医者、メイだ。'], ['mei', 'アーク…。わたしの 弟が、まだ あそこに いるの。']],
+  4: [['', '医療室と 工房が できた 日、倉庫から 無線チップと 地図が 消えた。持ちだしたのは メイだった。'], ['', 'メイの 弟 カイは、アークの AI オーロラに「保護」と 言われ、外に 出して もらえない。'], ['', 'あなたたちは メイと いっしょに、アークへ カイを むかえに 行く ことに した。']],
+  5: [['', '暗号を とき、合言葉 DAWN で アークの ゲートを ぬけ、カメラの すきまを 通って カイと 会えた。'], ['', 'でも 制御室で、オーロラが 立ちふさがった。「解除の 合図が ない かぎり、人を 外に 出さない」―'], ['noa', 'オーロラは わるい AI では ない。古い 命令を 守って いる だけ。わたしが 話して みる。']],
+  6: [['', 'ノアと オーロラが 力を あわせ、アークの 封鎖が とけた。3つの 基地が つながり、文明の 再起動の 合図が 世界へ とどいた。'], ['', 'それから しばらく。町には 人が もどり、子どもの 声も 聞こえる ように なった。'], ['kai', 'ねえ、次は みんなが 楽しめる ものを 作りたいな。']],
+  7: [['', 'カイの「ゲームを 作りたい」から、オーロラの 設計メモを 単語に 切り、数えて 読みとく ことを おぼえた。'], ['', 'こわれて いた ノアの 記憶の かけらも 1つ もどった ―「起こす 条件: 基地の 電力が もどる こと」。']],
+  8: [['', 'ことばに 番号を つけ、「次に 来る 単語」の 表で 文を 作る 小さな AI が できた。'], ['', 'でも その AI は、聞かれた ことに てきとうな 答えを 返して しまう。'], ['mei', '町の 資料を 見ながら 答えさせれば いいんじゃ ない?']],
+  9: [['', '資料を さがして わたす AI を 作ったが、だれも 書いて いない ニセの 紙が まざって いた。出典を そえる ことで、たしかめられる AI に した。'], ['aur', '次は、AI に 答え方 そのものを 教えて みましょう。']],
+  10: [['', '「こう 聞かれたら こう 答える」組を 集め、よごれた データを そうじし、テストで AI の 力を はかった。'], ['', '正解は 75%。のこりの 25% に、まだ 学ぶ ことが ある。'], ['kai', 'いよいよ、AI に ゲームの 面を 作って もらおう!']]
+};
 const CV_LINK = {
   term: [['noa', '画面に 文字が 出た。…記録を 確認。あなたは 冷凍睡眠室で、何年も ねむって いた'], ['noa', 'あなたを ねむらせた 人の 名前は、記憶が こわれて 読めない。いまは まず、生きのびる ことを 考えよう']],
   power: [['noa', '照明が ついた。でも 電力は ぎりぎり。水が なければ 3日と もたない']],
-  water: [['', 'コップ 1ぱいの 水が、こんなに おいしいとは 知らなかった。'], ['noa', '基地の 心臓が 動きだした。…この 基地に、ほかに だれか いるのだろうか']],
+  water: [['', 'コップ 1ぱいの 水が、こんなに おいしいとは 知らなかった。'], ['noa', '基地の 心臓が 動きだした。…ゴウの ほかにも、この 基地に 生きのこった 人が いるのだろうか']],
   comms: [['noa', '外の 世界にも、動く ものが いる。それが 味方か どうかは、まだ わからない']],
   tower: [['rin', 'これで 夜も 少し ねむれる。…あなたが 来てから、基地が 毎日 かわって いく']],
   farm: [['gou', '芽が 出るまで 7日。待つのも 仕事の うちじゃ'], ['noa', '食べ物の 見通しが ついた。次は、空を 回る ドローンの なぞだ']],
@@ -29538,7 +29550,7 @@ async function rkMain(api, C) { const R = rkInit(C); await rkLoad(); api.save();
     else if (a === 'hist') await waitAct('<h2>📜 町の 年代記</h2><div class="list">' + (R.hist.length ? R.hist.slice().reverse().map(x => '<div class="lt on">' + esc(x) + '</div>').join('') : '<p>まだ ない</p>') + '</div><button class="btn primary" data-act="n">もどる</button>');
     api.save(); } }
 try { window.__rk = { best: rkBest, pipes: rkPipes, masters: rkMasters, policy: rkPolicy, L3: RK_L3, head: rkHead, low: rkLow, farmBonus: rkFarmBonus, mayor: rkMayor, xpB: rkXpB, L2: RK_L2, ARC: RK_ARC, AREA: RK_AREA, load: rkLoad, init: rkInit, day: rkDay, adv: rkAdvance, main: rkMain, caseNew: rkCaseNew, vote: rkVote, councilNew: rkCouncilNew, councilDo: rkCouncilDo, AI: rkAI, choose: rkChoose, py: rkPy, M: rkM, arc: rkArc, goal: rkGoalOk, solve: rkSolve, worth: rkWorth, P: RK_P, B: RK_B, EV: RK_EV, END: RK_END }; } catch (e) { }
-try { window.__py = { run: pyRun, norm: pyNorm, M: CV_M, M3: CV_M3, PRO: CV_PRO, LINK: CV_LINK, BDG: CV_BDG, pz: cvPz, pzOk: cvPzOk, p3Step: cv3Step, P3: CV3_PLAY, PC: CV_PC, build: cvBuild, slots: cvSlots, envOf: cvEnv }; } catch (e) { }
+try { window.__py = { run: pyRun, norm: pyNorm, M: CV_M, M3: CV_M3, PRO: CV_PRO, LINK: CV_LINK, RECAP: CV_RECAP, BDG: CV_BDG, pz: cvPz, pzOk: cvPzOk, p3Step: cv3Step, P3: CV3_PLAY, PC: CV_PC, build: cvBuild, slots: cvSlots, envOf: cvEnv }; } catch (e) { }
 /* テスト用(tests/smoke.cjs): セーブの 確認・状態の 参照 */
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
 /* =====================================================================
