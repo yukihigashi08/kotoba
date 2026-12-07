@@ -14090,7 +14090,7 @@ function cardShop(role) {
       if (!alive) return; let b = '', f = '';
       if (view === 'home') {
         const reg = cgCurReg(g), st = D.stat[g]; b = tabs() + `<div class="card"><b>${G().ic} ${G().n}</b><div class="lg">${G().sub}<br>デッキ: メイン${G().deck}枚${G().ex ? ' + スペシャルサモンデッキ' + G().ex + '枚まで' : ''}(同名 ${G().cp}枚まで) ・ 戦績 ${st[0]}勝 ${st[1]}敗 ・ 持ちカード ${Object.values(D.coll[g]).reduce((a, x) => a + x, 0)}枚</div></div>
-        <div class="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button data-a="v_howto">📖 遊び方・チュートリアル</button><button data-a="v_packs">🎁 パックを買う</button><button data-a="v_singles">💱 シングルカード</button><button data-a="ev_meta">🏟 大会環境</button><button data-a="ev_deck">🏆 優勝デッキ</button><button data-a="ev_reg">⚖ レギュレーション</button><button data-a="ev_mkt">📈 相場</button><button data-a="v_decks">🗂 デッキを組む</button><button data-a="v_battle">⚔ 店で対戦</button><button data-a="v_tour">🏆 大会</button><button data-a="v_rules">📖 ルール図鑑</button><button data-a="v_info">📢 お知らせ</button><button data-a="v_goods">🛍 スリーブ・マット</button><button data-a="v_master">👑 マスターデッキ</button><button data-a="v_guide">📕 攻略本</button></div>
+        <div class="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button data-a="v_howto">📖 遊び方・チュートリアル</button><button data-a="v_packs">🎁 パックを買う</button><button data-a="v_singles">💱 シングルカード</button><button data-a="ev_meta">🏟 大会環境</button><button data-a="ev_deck">🏆 優勝デッキ</button><button data-a="ev_reg">⚖ レギュレーション</button><button data-a="ev_mkt">📈 相場</button><button data-a="v_decks">🗂 デッキを組む</button><button data-a="v_battle">⚔ 店で対戦</button><button data-a="v_tour">🏆 大会</button><button data-a="v_rules">📖 ルール図鑑</button><button data-a="v_info">📢 お知らせ</button><button data-a="v_goods">🛍 スリーブ・マット</button><button data-a="v_master">👑 マスターデッキ</button><button data-a="v_guide">📕 攻略本</button><button data-a="v_story" style="grid-column:1/-1;background:linear-gradient(90deg,#c22a1a,#ff8a2a);font-weight:900">🔥 ストーリー</button></div>
         <div class="card lg">${reg ? '現行レギュレーション(第' + reg.q + '期): ' + reg.msg.join(' / ') : '今は 規制なし(3か月ごとに 改訂)'}<br>パックは 現実の 毎月 シーズンパック(新テーマ)が 登場(主人公が Lv10/20/30/40/50 になると 記念パックも 解禁)。ルールは 最初に3つ、のこりは 半年ごとに 解禁(全6つ)。</div>` + (cgNpcWarm(role, g), cgNpcNewsHTML(g, esc)); f = '<button data-a="close">店を でる</button>';
       }
       else if (view === 'start') { cgEnvData = { meta: D.meta || [] }; b = tabs() + cgNewDecksHTML(g, esc) + (cgNpcWarm(role, g), cgNpcNewsHTML(g, esc)) + '<div class="card"><b>はじめて? まずは ルールを チェック!</b><div class="row" style="margin-top:4px"><button data-a="v_howto">📖 遊び方・チュートリアル</button></div></div><h3>はじめての テーマデッキ</h3><div class="card lg">' + esc(G().n) + ' を はじめよう! すきな テーマデッキを 1つ むりょうで もらえる(デッキも 自動でできる)。ほかの デッキは あとで ' + CG_THEMEDECK + '🪙で 買える。</div>' + CG_TH[g].slice(0, 8).map((t, i) => `<div class="card" style="display:flex;gap:8px;align-items:flex-start">${cgDeckBoxArt(g, i, 72)}<div style="flex:1;min-width:0"><b>${esc(t[0])}</b> <span class="lg">テーマ「${esc(t[1])}」</span>${cgThemeFeatHTML(g, i, esc)}<div style="margin-top:4px"><button data-a="td_${i}">${D.started[g] ? CG_THEMEDECK + '🪙で 買う' : 'これに する!'}</button> <button data-a="tl_${i}">カードリスト</button></div></div></div>`).join(''); f = '<button data-a="v_home">←もどる</button>'; }
@@ -14107,7 +14107,8 @@ function cardShop(role) {
       else if (view === 'tour') { const _fx = cgDeckFixHTML(g, D, esc); const sel = '<select id="bdk">' + D.decks[g].map((d, i) => `<option value="${i}" ${cgDeckErr(g, d, cgCurReg(g)) ? 'disabled' : ''}>${esc(d.name)}${cgDeckErr(g, d, cgCurReg(g)) ? '(つかえない)' : ''}</option>`).join('') + '</select>'; b = tabs() + _fx + cgTourHTML(D, role || { title: 'ことば市場', type: 'shop' }, g, M(), esc, sel); f = '<button data-a="v_home">←もどる</button>'; }
       else if (view === 'tour_old') { const t = D.tour[g], today = cgDayKey(); b = tabs() + '<h3>ショップ大会</h3><div class="card lg">8人の トーナメント(3回戦)。参加費 ' + CG_TOUR_FEE + '🪙。1回戦 +100 / 準決勝 +200 / 優勝 +800(合計1100)🪙。優勝すると 第' + Math.floor(M() / 3) + '期の 記念レアカードが もらえる(期に1枚)。<br>NPCたちは 店のうらでも 毎日 対戦していて、その結果が 規制に はんえいされる。1日1回まで。</div><div class="card"><div class="row">つかうデッキ <select id="bdk">' + D.decks[g].map((d, i) => `<option value="${i}" ${cgDeckErr(g, d, cgCurReg(g)) ? 'disabled' : ''}>${esc(d.name)}${cgDeckErr(g, d, cgCurReg(g)) ? '(つかえない)' : ''}</option>`).join('') + '</select><button data-a="tour" ' + (t.day === today ? 'disabled' : '') + '>' + (t.day === today ? '本日は 参加ずみ' : '参加する') + '</button></div></div>'; f = '<button data-a="v_home">←もどる</button>'; }
       else if (view === 'master') { b = tabs() + cgMdView(g, esc); f = '<button data-a="v_home">←もどる</button>'; }
-      else if (view === 'guide') { b = tabs() + cgGuideHTML(g, esc); f = '<button data-a="v_home">←もどる</button>'; }
+      else if (view === 'story') { b = tabs() + cgStoryView(g, esc, () => { if (alive && view === 'story') render(); }); f = '<button data-a="v_home">←もどる</button>'; }
+      else if (view === 'guide') { b = tabs() + cgGuideBookHTML(g, esc); f = '<button data-a="v_home">←もどる</button>'; }
       else if (view === 'goods') { b = tabs() + cgGoodsView(g, M(), esc); f = '<button data-a="v_home">←もどる</button>'; }
       else if (view === 'info') { b = tabs() + cgInfoView(g, M(), esc); f = '<button data-a="v_home">←もどる</button>'; }
       else if (view === 'howto') { b = tabs() + cgHowToHTML(g, esc); f = '<button data-a="v_home">←もどる</button>'; }
@@ -14160,6 +14161,7 @@ function cardShop(role) {
       if (a === 'esave') { const dn = $('#dnm'); if (dn) ed.name = dn.value.slice(0, 12) || 'デッキ'; if (edi >= 0) D.decks[g][edi] = ed; else if (D.decks[g].length < 8) D.decks[g].push(ed); else return toast('デッキは 8つまで'); save(); view = 'decks'; return render(); }
       if (a === 'tut_go') { await cgTutorial({ ov, popup, D, M: M(), role }, g); return render(); }
       if (a.startsWith('lesson_')) { await cgLesson({ ov, popup, D, M: M(), role }, g, decodeURIComponent(a.slice(7))); return render(); }
+      if (a.startsWith('cs_')) { const i = +a.slice(3), el = $('#sdk'), dk = el ? D.decks[g][+el.value] : null; if (!dk || cgDeckErr(g, dk, cgCurReg(g))) return toast('つかえる デッキを えらんでね'); await cgEnsureReg(g); await csPlay(ov, g, i, dk); return render(); }
       if (a.startsWith('ch_')) { const p = cgShopPlayers(role || { title: 'ことば市場', type: 'shop' })[+a.slice(3)], di = +$('#bdk').value, dk = D.decks[g][di]; if (!p || !dk || cgDeckErr(g, dk, cgCurReg(g))) return toast('つかえる デッキを えらんでね'); await cgEnsureReg(g); const od = cgPersonaDeck(g, p, M(), cgCurReg(g)), lv = p.lv || 0; const nm = p.n + '(' + cgDkName(g, od) + ' ・ ' + CG_STYLE_JA[p.style] + ')'; const r = await cgBattleUI(ov, g, dk, od, nm, [.45, .2, .05][lv]); if (r.abort) { return render(); } const win = r.win === 0, rw = win ? [100, 270, 540][lv] : 3; S.coins = coins() + rw; D.stat[g][win ? 0 : 1]++; cgHistAdd(g, { k: '指名', o: p.n, od: cgDkName(g, od), me: dk.name, w: win ? 1 : 0, tn: r.tn }); save(); await popup((win ? '<h3>🎉 ' + esc(p.n) + 'に 勝利!</h3>' : '<h3>' + esc(p.n) + 'に 敗北…</h3>') + rw + '🪙 を 手に入れた。<div class="lg">' + esc(p.n) + 'との 成績: ' + cgHistVs(g, p.n).join('勝') + '敗</div>'); return render(); }
       if (a === 'watch') { const PL = cgShopPlayers(role || { title: 'ことば市場', type: 'shop' }), A = PL[+$('#wa').value], B = PL[+$('#wb').value]; if (!A || !B || A === B) return toast('ちがう 2人を えらんでね'); await cgEnsureReg(g); const reg = cgCurReg(g), da = cgPersonaDeck(g, A, M(), reg), db = cgPersonaDeck(g, B, M(), reg); const r = await cgWatchUI(ov, g, A, B, da, db); if (r && !r.abort) { cgHistAdd(g, { k: '観戦', o: A.n + ' vs ' + B.n, od: cgDkName(g, da) + ' / ' + cgDkName(g, db), wn: [A.n, B.n][r.win], tn: r.tn }); save(); } return render(); }
       if (a.startsWith('bt_')) { const lv = +a.slice(3), di = +$('#bdk').value, dk = D.decks[g][di]; const reg = cgCurReg(g); await cgEnsureReg(g); const nt = cgThemesAt(g, M()), mt = D.meta && D.meta[g], ord = mt ? mt.map((w, i) => [w, i]).sort((x, y) => y[0] - x[0]).map(x => x[1]) : [...Array(nt).keys()]; const th = ord[Math.floor(Math.random() * Math.min(nt, 5 - lv))] || 0; const PL0 = cgShopPlayers(role || { title: 'ことば市場', type: 'shop' }), PL = PL0.filter(p => p.lv === lv), pp = PL[Math.floor(Math.random() * PL.length)] || PL0[0]; const od = cgPersonaDeck(g, pp, M(), cgCurReg(g), th); const nm = pp.n + '(' + CG_TH[g][th][0] + ' ・ ' + CG_STYLE_JA[pp.style] + ')'; const r = await cgBattleUI(ov, g, dk, od, nm, [.45, .2, .05][lv]); if (r.abort) { return render(); } const win = r.win === 0, rw = win ? [100, 270, 540][lv] : 3; S.coins = coins() + rw; D.stat[g][win ? 0 : 1]++; cgHistAdd(g, { k: ['ルーキー', 'エース', 'ヌシ'][lv], o: pp.n, od: cgDkName(g, od), me: dk.name, w: win ? 1 : 0, tn: r.tn }); save(); await popup((win ? '<h3>🎉 勝利!</h3>' : '<h3>敗北…</h3>') + rw + '🪙 を 手に入れた。'); return render(); }
@@ -14669,8 +14671,8 @@ function cgAiLoad(d) {
 try { fetch('public/data/cards.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(cgAiLoad).catch(() => { }); } catch (e) { }
 function cgAiSeasonLabel(k) { const t = k >= CG_AI_P0 ? cgAiPack(k) : CG_AI.themes[k - CG_AI_K0], m = t && /^(\d{4})-(\d{2})$/.exec(t.season || ''); return m ? m[1] + '年' + (+m[2]) + '月' : 'シーズン'; }
 function cgAiPackRows(g, packRow) {
-  const ps = cgAiPacks(g).slice().reverse(); if (!ps.length) return '';
-  return '<div class="lg" style="margin:6px 0 2px">✨ シーズンパック(1パックに 3テーマ ＋ 汎用・その他の カード。毎月 新テーマ登場)</div>' + ps.map(p => packRow(p.P)).join('');
+  const all = cgAiPacks(g).slice().reverse(), ps = all.filter(p => !p.cp), cp = all.filter(p => p.cp); if (!all.length) return '';
+  return (cp.length ? '<div class="lg" style="margin:6px 0 2px">⚡ キャラクターパック(🔥ストーリーの キャラが 使う シリーズ。年に 1回 発売)</div>' + cp.map(p => packRow(p.P)).join('') : '') + (ps.length ? '<div class="lg" style="margin:6px 0 2px">✨ シーズンパック(1パックに 3テーマ ＋ 汎用・その他の カード。毎月 新テーマ登場)</div>' + ps.map(p => packRow(p.P)).join('') : '');
 }
 const _cgSetBase = cgSet; cgSet = function (g, k) { if (k >= CG_AI_P0) { const p = cgAiPack(k); return p && p.g === g ? [].concat(...p.ks.concat(p.gen).map(x => CG_AI.sets[x] || [])).filter(c => !(c.ai && (c.ai.deckOnly || c.ai.md != null))) : []; } if (k >= CG_AI_K0) { const st = CG_AI.sets[k]; return (st && st[0] && st[0].g === g) ? st : []; } return _cgSetBase(g, k); };
 /* 自動生成シーズンパックの 番号一覧(5枚以上ある テーマ)。g を わたすと その ゲームの ものだけ */
@@ -14683,8 +14685,8 @@ let _cgAiPk = null, _cgAiPkN = -1;
 function cgAiPacks(g) {
   const n = Object.keys(CG_AI.byId).length; if (!_cgAiPk || _cgAiPkN !== n) { _cgAiPkN = n; const by = {}, legacy = {}, out = [];
     Object.keys(CG_AI.sets).map(Number).filter(k => k < CG_AI_P0 && CG_AI.sets[k].length).sort((a, b) => a - b).forEach(k => { const t = CG_AI.themes[k - CG_AI_K0] || {}, gg = CG_AI.sets[k][0].g;
-      if (t.pack_id != null) { const p = by[t.pack_id] = by[t.pack_id] || { ks: [], gen: [], season: t.season, g: gg, name: t.pack_title || '', en: t.pack_title_en || '' }; (cgAiIsGen(k) ? p.gen : p.ks).push(k); }
-      else if (!cgAiIsGen(k) && !t.deck && !t.master && CG_AI.sets[k].length >= 5) { const key = gg + ':' + (t.season || ''); (legacy[key] = legacy[key] || []).push(k); } });
+      if (t.pack_id != null) { const p = by[t.pack_id] = by[t.pack_id] || { ks: [], gen: [], season: t.season, g: gg, name: t.pack_title || '', en: t.pack_title_en || '' }; (cgAiIsGen(k) ? p.gen : p.ks).push(k); if (t.cpack) p.cp = t.cpack; /* D32: キャラクターパック */ }
+      else if (!cgAiIsGen(k) && !t.deck && !t.master && !t.cpack && CG_AI.sets[k].length >= 5) { const key = gg + ':' + (t.season || ''); (legacy[key] = legacy[key] || []).push(k); } });
     Object.values(by).forEach(p => { if (p.ks.length) out.push(p); });
     Object.keys(legacy).forEach(key => { const L = legacy[key]; for (let i = 0; i < L.length; i += 3) { const ks = L.slice(i, i + 3), t = CG_AI.themes[ks[0] - CG_AI_K0] || {}; out.push({ ks, gen: [], season: t.season, g: CG_AI.sets[ks[0]][0].g, vol: i / 3 + 1, name: '', en: '' }); } });
     out.forEach(p => { p.P = CG_AI_P0 + Math.min(...p.ks.concat(p.gen)) - CG_AI_K0; }); _cgAiPk = out.sort((a, b) => a.P - b.P); }
@@ -14709,7 +14711,7 @@ const _cgCardBase = cgCard; cgCard = function (id) {
   if (typeof id === 'string') { const p = id.split('-'); if (+p[1] >= CG_AI_K0) return CG_AI.byId[id] || Object.assign({ id, g: +p[0], k: +p[1], i: +p[2] || 0, r: 0, th: -1, tg: '*', art: 7, mo: 'spirit', h: [250, 260], ef: null, sy: 0 }, [{ t: 'm', lv: 1, atk: 100, df: 100 }, { t: 'c', co: 1, pw: 1000, civ: -1, kw: [] }, { t: 'u', co: 1, pw: 1 }][+p[0]] || {}, { n: CG_AI.ready ? '(終了したカード)' : '(読み込み中…)' }); }
   return _cgCardBase(id);
 };
-const _cgSetNameBase = cgSetName; cgSetName = function (g, k) { if (k >= CG_AI_P0) { const p = cgAiPack(k); return 'シーズンパック「' + (p ? cgAiPackTitle(p) : '???') + '」'; } if (k >= CG_AI_K0) { const t = CG_AI.themes[k - CG_AI_K0]; return 'シーズンパック「' + (t ? t.season_theme : '???') + '」'; } return _cgSetNameBase(g, k); };
+const _cgSetNameBase = cgSetName; cgSetName = function (g, k) { if (k >= CG_AI_P0) { const p = cgAiPack(k); return (p && p.cp ? 'キャラクターパック「' : 'シーズンパック「') + (p ? cgAiPackTitle(p) : '???') + '」'; } if (k >= CG_AI_K0) { const t = CG_AI.themes[k - CG_AI_K0]; return (t && t.cpack ? 'キャラクターパック「' : 'シーズンパック「') + (t ? t.season_theme : '???') + '」'; } return _cgSetNameBase(g, k); };
 const _cgTextBase = cgText; cgText = function (c) { const t = _cgTextBase(c); if (!t && c && CG_DESC[c.id]) return CG_DESC[c.id]; /* 効果の ない カード(バニラ)は モンスターの 説明文 */ return t || (c && c.ai ? (c.ai.desc || '効果なし') : t) /* 効果欄に セリフ(フレーバーテキスト)は 出さない */; };
 try { window.__cgText = c => cgText(c); } catch (e) { }
 window.__cgAI = { CG_AI, load: cgAiLoad, set: (g, k) => cgSet(g, k), card: id => cgCard(id), name: (g, k) => cgSetName(g, k), text: c => cgText(c), html: (c, o) => cgCardHTML(c, o), pack: (g, k) => cgOpenPack(g, k), rows: cgAiPackRows, label: cgAiSeasonLabel };
@@ -22453,7 +22455,7 @@ function cgMdBuy(g, n) { const M = cgMdDeck(g, n), D = cgData(); if ((S.coins ||
 { const _de = cgDeckErr; cgDeckErr = function (g, d, reg) { if (!d) return _de(g, d, reg); const nb = id => { if (typeof id === 'string' && /^\d-M/.test(id)) { const c = cgCard(id); return c && c.base || id; } return id; }; return _de(g, Object.assign({}, d, { main: d.main.map(nb), extra: (d.extra || []).map(nb) }), reg); }; }
 /* ---- V103: 攻略本 ---- */
 const CG_GB_PRICE = 80;
-function cgGuideHTML(g, esc) {
+function cgGuideBookHTML(g, esc) { /* 攻略本(B16: テーマ解説の cgGuideHTML と 名前が かぶって 上書きされていた) */
   const D = cgData(); D.gbook = D.gbook || {}; const G = CG_G[g], H = CG_HOWTO[g];
   if (!D.gbook[g]) return '<h3>📕 ' + esc(G.n) + ' 公式攻略本</h3><div class="card"><div class="lg">ルール・フェイズ・デッキの 組み方・シリーズ別の 戦い方・種族・隠れた 強カード・上級テクニックを まとめた 本。' + CG_GB_PRICE + '🪙。</div><button data-a="gbk">買う(' + CG_GB_PRICE + '🪙)</button></div>';
   const L = a => '<ul style="margin:4px 0 4px 18px;padding:0">' + a.map(x => '<li class="lg" style="margin:2px 0">' + x + '</li>').join('') + '</ul>', sec = (t, b) => '<div class="card"><b>' + t + '</b>' + b + '</div>';
@@ -26689,6 +26691,140 @@ async function lvHub() {
     if (F) await F();
   }
 }
+/* ==== D32: カードゲームの 🔥 ストーリーモード(3作 それぞれ 別の 物語・キャラ。development/DECISIONS.md D32)
+   - 物語・キャラ・キャラの シリーズ設定は public/data/card_story.json(Claude が 書いた もの)。絵は art.json の cstory(fal.ai で 生成。ない ときは 色つきの シルエット)
+   - 進み具合は カードの セーブ(S.cd.cs)に 足すだけ(追加の 欄。移行なし)
+   - キャラの デッキ: キャラクターパック(年1・毎年2月)の テーマが 出たら その シリーズで、出る までは 既存テーマの 仮デッキで 戦う */
+const CS = { d: null, p: null };
+function csLoad() { if (!CS.p) { try { CS.p = fetch('public/data/card_story.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => { CS.d = d; }).catch(() => { }); } catch (e) { CS.p = Promise.resolve(); } } return CS.p; }
+function csSave() { const D = cgData(); D.cs = D.cs || [{}, {}, {}]; for (let g = 0; g < 3; g++) { const s = D.cs[g] = D.cs[g] || {}; s.c = s.c | 0; s.w = s.w || {}; } return D.cs; }
+const csG = g => (CS.d && CS.d.games && CS.d.games[String(g)]) || null;
+const csMe = () => { try { return (typeof S !== 'undefined' && S.name) || 'きみ'; } catch (e) { return 'きみ'; } };
+const csTx = s => String(s || '').split('{me}').join(csMe());
+/* キャラクターパックの テーマ(cards.json の テーマに char = キャラの id・cpack = 発売年) */
+function csCharThemes(g, id) { try { return Object.values(CG_AI.themes || {}).filter(t => t && t.cpack && +t.game === g && (id == null || t.char === id) && (CG_AI.sets[CG_AI_K0 + t.theme_id] || []).length); } catch (e) { return []; } }
+function csPackNext() { const cp = (CS.d && CS.d.char_pack) || { month: 2, first: '2027-02' }; const j = cgJst(), y = j.getUTCFullYear(), m = j.getUTCMonth() + 1, f = String(cp.first || '').split('-').map(Number); let ny = m < cp.month ? y : y + 1; if (f[0] && (ny < f[0])) ny = f[0]; return ny + '年' + cp.month + '月'; }
+/* 相手の デッキ: キャラの シリーズが 出ていれば シリーズ特化、まだ なら 仮デッキ(既存テーマ) */
+function csFoeDeck(g, c) {
+  const tag = c.series && c.series.tag, real = tag && csCharThemes(g).some(t => t.tag === tag);
+  let dk = null; try { dk = real ? cgThemeDeckPro(g, c.prov | 0, tag) : cgThemeDeckPro(g, c.prov | 0); } catch (e) { console.error(e); }
+  const N = CG_G[g].deck; if (!dk || !dk.main) dk = { main: [], extra: [] };
+  if (dk.main.length < N) { /* シリーズの カードが まだ 少ない ときは 足りない ぶんを ふつうの デッキから 足す(シリーズの カードは のこす) */
+    const fb = cgBuildDeck(g, c.prov | 0, cgMonth(), cgCurReg(g)), m = dk.main.slice(), cnt = {}; m.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
+    for (const id of fb.main) { if (m.length >= N) break; if ((cnt[id] || 0) < Math.min(CG_G[g].cp, cgLimit(g, id, cgCurReg(g)))) { cnt[id] = (cnt[id] || 0) + 1; m.push(id); } }
+    dk = { main: m, extra: (dk.extra && dk.extra.length ? dk.extra : fb.extra) || [] }; }
+  return { deck: { main: dk.main, extra: dk.extra || [] }, real: !!real, label: real ? '「' + tag + '」デッキ' : '仮デッキ(' + ((CG_TH[g][c.prov | 0] || [''])[0]) + ')' };
+}
+/* 立ち絵: 生成した 絵 → なければ キャラの 色の シルエット(SVG) */
+function csPic(id, c, cls, cut) {
+  const u = (cut && artUrl('cstory', id + '_cut')) || artUrl('cstory', id) || (id === 'me' ? artUrl('chars', 'hero') : null);
+  if (u) return '<img class="' + cls + '" src="' + u + '" alt="">';
+  const col = (c && c.col) || '#8af', ch0 = ((c && c.n) || '?').replace(/^.*\s/, '').slice(0, 1);
+  return '<svg class="' + cls + '" viewBox="0 0 100 130"><defs><linearGradient id="csg' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + col + '"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></linearGradient></defs><circle cx="50" cy="38" r="24" fill="url(#csg' + id + ')"/><path d="M8 130 Q12 72 50 66 Q88 72 92 130Z" fill="url(#csg' + id + ')"/><text x="50" y="47" font-size="24" text-anchor="middle" fill="#fff" font-weight="900">' + ch0 + '</text></svg>';
+}
+const CS_CSS = `#cg .cs{position:absolute;inset:0;z-index:9;overflow:hidden;color:#fff;user-select:none;-webkit-user-select:none}
+#cg .cs .bgx{position:absolute;inset:0}#cg .cs .bgx::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 120%,#fff3,transparent 60%)}
+#cg .cs .por{position:absolute;bottom:120px;left:50%;transform:translateX(-50%);height:min(58vh,440px);max-width:92%;object-fit:contain;filter:drop-shadow(0 0 14px #000a);transition:transform .25s,opacity .25s}
+#cg .cs .por.in{animation:csIn .35s ease-out}
+@keyframes csIn{from{transform:translate(-30%,0);opacity:0}to{transform:translateX(-50%);opacity:1}}
+#cg .cs .tb{position:absolute;left:8px;right:8px;bottom:8px;min-height:104px;background:#000d;border:3px solid #ffd86a;border-radius:12px;padding:20px 12px 10px;font-size:17px;line-height:1.6;box-shadow:0 0 20px #000}
+#cg .cs .nm{position:absolute;top:-16px;left:12px;padding:2px 14px;border-radius:8px;font-weight:900;font-size:15px;border:2px solid #fff;text-shadow:0 1px 2px #000}
+#cg .cs .nx{position:absolute;right:12px;bottom:6px;font-size:12px;opacity:.8;animation:csBl 1s infinite}@keyframes csBl{50%{opacity:.2}}
+#cg .cs .skip{position:absolute;top:8px;right:8px;z-index:5;background:#0008;color:#fff;border:1px solid #fff8;border-radius:8px;padding:6px 10px;font:inherit;font-size:12px}
+#cg .cs .fx{position:absolute;inset:0;pointer-events:none}
+#cg .cs .speed{background:repeating-conic-gradient(from 0deg at 50% 45%,#fff0 0 2.2deg,#fff9 2.6deg,#fff0 3deg 7deg);mask-image:radial-gradient(circle at 50% 45%,transparent 22%,#000 60%);-webkit-mask-image:radial-gradient(circle at 50% 45%,transparent 22%,#000 60%);animation:csSp .25s steps(2) infinite}
+@keyframes csSp{50%{transform:rotate(3deg) scale(1.05)}}
+#cg .cs .flash{background:#fff;animation:csFl .5s ease-out forwards}@keyframes csFl{from{opacity:1}to{opacity:0}}
+#cg .cs .fire{background:radial-gradient(ellipse at 50% 110%,#ff6a00cc,#ff2a0055 40%,transparent 70%);animation:csFi .6s ease-in-out infinite alternate}@keyframes csFi{to{opacity:.55;transform:scaleY(1.08)}}
+#cg .cs .dark{background:radial-gradient(circle at 50% 40%,transparent 20%,#000c 80%)}
+#cg .cs.shake{animation:csSh .45s}@keyframes csSh{20%{transform:translate(-9px,4px)}40%{transform:translate(8px,-5px)}60%{transform:translate(-6px,3px)}80%{transform:translate(4px,-2px)}}
+#cg .cs .cut{position:absolute;left:-10%;right:-10%;top:24%;height:38%;transform:skewY(-8deg);overflow:hidden;border-top:5px solid #fff;border-bottom:5px solid #fff;animation:csCut 1.1s ease-out forwards;z-index:3}
+#cg .cs .cut img,#cg .cs .cut svg{position:absolute;right:12%;top:-10%;height:130%;transform:skewY(8deg);animation:csCi .5s ease-out}
+#cg .cs .cut b{position:absolute;left:14%;top:50%;transform:translateY(-50%) skewY(8deg);font-size:clamp(22px,6vw,44px);font-weight:900;font-style:italic;text-shadow:3px 3px 0 #000,-2px -2px 0 #000;max-width:55%;line-height:1.15}
+@keyframes csCut{0%{transform:skewY(-8deg) scaleY(0)}15%{transform:skewY(-8deg) scaleY(1)}85%{opacity:1}100%{opacity:0}}
+@keyframes csCi{from{transform:translateX(60%) skewY(8deg)}to{transform:translateX(0) skewY(8deg)}}
+#cg .cs .ttl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:4;background:#000a;animation:csTt 1.6s ease-out forwards}
+#cg .cs .ttl b{font-size:clamp(24px,7vw,46px);font-weight:900;letter-spacing:.06em;text-shadow:0 0 18px #ffd86a,3px 3px 0 #000;animation:csSl .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes csSl{from{transform:scale(3);opacity:0}to{transform:scale(1);opacity:1}}@keyframes csTt{80%{opacity:1}100%{opacity:0;visibility:hidden}}
+#cg .cs .vs{position:absolute;inset:0;z-index:6;display:flex;background:#000}
+#cg .cs .vs>div{flex:1;position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+#cg .cs .vs .L{background:linear-gradient(135deg,#1a5aff,#001a5a);clip-path:polygon(0 0,100% 0,82% 100%,0 100%);animation:csVl .5s ease-out}
+#cg .cs .vs .R{background:linear-gradient(225deg,#ff2a2a,#5a0000);clip-path:polygon(18% 0,100% 0,100% 100%,0 100%);margin-left:-12%;animation:csVr .5s ease-out}
+#cg .cs .vs img,#cg .cs .vs svg{height:78%;max-width:110%;object-fit:contain;filter:drop-shadow(0 0 10px #000)}
+#cg .cs .vs .n{position:absolute;top:10%;font-weight:900;font-size:clamp(16px,4.5vw,26px);text-shadow:2px 2px 0 #000}
+#cg .cs .vs .VS{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:clamp(56px,16vw,120px);font-weight:900;font-style:italic;color:#ffd86a;text-shadow:0 0 20px #f80,4px 4px 0 #000;animation:csSl .6s .35s cubic-bezier(.2,1.6,.4,1) both;z-index:2}
+#cg .cs .vs .dk{position:absolute;bottom:4%;font-size:12px;background:#000a;padding:2px 8px;border-radius:6px}
+@keyframes csVl{from{transform:translateX(-100%)}}@keyframes csVr{from{transform:translateX(100%)}}
+#cg .csv .chap{display:flex;gap:8px;align-items:center}#cg .csv .chap .pp{width:56px;height:64px;flex:none;border-radius:8px;background:#0006;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+#cg .csv .chap .pp img,#cg .csv .chap .pp svg{height:100%;object-fit:contain}#cg .csv .lock{opacity:.45}
+#cg .csv .hero{border-radius:12px;padding:14px 12px;color:#fff;text-shadow:0 2px 3px #000;position:relative;overflow:hidden}
+#cg .csv .hero b{font-size:21px;display:block}#cg .csv .cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}`;
+function csCss() { if (document.getElementById('cs-css')) return; const st = document.createElement('style'); st.id = 'cs-css'; st.textContent = CS_CSS; document.head.appendChild(st); }
+/* ストーリーの 画面(章の 一覧・キャラ・キャラクターパック) */
+function cgStoryView(g, esc, rerender) {
+  csCss(); const G0 = csG(g); if (!G0) { csLoad().then(() => { if (csG(g)) rerender(); }); return '<div class="card lg">ストーリーを よみこみ中…</div>'; }
+  const st = csSave()[g], D = cgData(), done = st.c | 0, cps = csCharThemes(g);
+  let h = '<div class="csv"><div class="hero" style="background:linear-gradient(135deg,' + G0.bg[0] + ',' + G0.bg[1] + ')"><b>🔥 ' + esc(G0.title) + '</b>' + esc(G0.sub) + '<div class="lg" style="color:#fff;margin-top:6px">' + esc(G0.intro) + '</div><div style="margin-top:6px">進み具合: ' + done + ' / ' + G0.chapters.length + '話' + (done >= G0.chapters.length ? ' ・ 🏆 第一部 制覇!' : '') + '</div></div>';
+  const ok = D.decks[g].map((d, i) => [d, i, cgDeckErr(g, d, cgCurReg(g))]);
+  h += '<div class="card"><div class="row">つかう デッキ <select id="sdk">' + ok.map(x => '<option value="' + x[1] + '" ' + (x[2] ? 'disabled' : '') + '>' + esc(x[0].name) + (x[2] ? '(つかえない)' : '') + '</option>').join('') + '</select></div>' + (ok.some(x => !x[2]) ? '' : '<div class="lg">⚠ つかえる デッキが ない。「🗂 デッキを組む」で 作ってね。</div>') + '</div>';
+  G0.chapters.forEach((c, i) => { const f = G0.chars[c.foe] || {}, lock = i > done, cl = i < done, w = st.w[c.id] | 0, fd = lock ? null : csFoeDeck(g, f);
+    h += '<div class="card chap' + (lock ? ' lock' : '') + '"><div class="pp">' + (lock ? '<span style="font-size:28px;align-self:center">🔒</span>' : csPic(c.foe, f, '')) + '</div><div style="flex:1;min-width:0"><b>' + esc(c.t) + '</b>' + (cl ? ' <span style="color:#7f7">✔ クリア</span>' : '') + '<div class="lg">' + (lock ? 'まえの 話を クリアすると 解放' : 'あいて: ' + esc(f.n) + '(' + esc(f.role) + ') ・ ' + esc(fd.label) + ' ・ ' + (cl ? 'くりかえし ' + Math.round(c.rw / 5) : c.rw) + '🪙' + (w ? ' ・ ' + w + '勝' : '')) + '</div></div>' + (lock ? '' : '<button data-a="cs_' + i + '">' + (cl ? 'もう一度' : '▶ はじめる') + '</button>') + '</div>'; });
+  h += '<h3>登場キャラクター</h3><div class="cast">' + Object.keys(G0.chars).filter(id => G0.chapters.some((c, i) => c.foe === id && i <= done)).map(id => { const c = G0.chars[id], s = c.series || {}, has = cps.some(t => t.char === id); return '<div class="card" style="display:flex;gap:6px"><div style="width:48px;height:58px;flex:none;display:flex;align-items:flex-end;justify-content:center;overflow:hidden">' + csPic(id, c, '').replace('<img ', '<img style="height:100%" ').replace('<svg ', '<svg style="height:100%" ') + '</div><div style="min-width:0"><b style="color:' + c.col + '">' + esc(c.n) + '</b><div class="lg">' + esc(c.role) + '<br>「' + esc(c.line) + '」<br>使う シリーズ: 「' + esc(s.tag) + '」' + (has ? ' ✨発売中' : '') + '<br>' + esc(s.playstyle || '') + '</div></div></div>'; }).join('') + '</div>';
+  const cpx = CS.d.char_pack || {}; h += '<div class="card lg">⚡ <b>キャラクターパック</b>: ストーリーの キャラが 使う シリーズの カードが 入った 特別な パック(シーズンパックとは 別)。年に 1回(毎年 ' + (cpx.month || 2) + '月)・1パック 発売。1パックに 入る キャラの シリーズは ' + (cpx.per_pack || 2) + 'つまで(ストーリーに 出てくる 順)。' + (cps.length ? ' 発売ずみの シリーズは 「🎁 パックを買う」で 買えるよ。その キャラの デッキも シリーズに なる。' : ' 第1弾は ' + csPackNext() + ' 発売予定。') + ' まだ シリーズが 出ていない キャラは 仮デッキで 戦うよ。全員 出そろったら、前に 出た シリーズから 新カードが 追加される。</div></div>';
+  return h;
+}
+/* 1話を 遊ぶ: 会話(立ち絵・カットイン・集中線 など)→ VS → 対戦 → 勝ち/負けの 会話 → ほうび */
+async function csPlay(ov, g, i, dk, helpers) {
+  await csLoad(); csCss(); const G0 = csG(g); if (!G0) return; const C = G0.chapters[i]; if (!C) return; const F = G0.chars[C.foe] || {};
+  const L = document.createElement('div'); L.className = 'cs'; ov.appendChild(L);
+  L.innerHTML = '<div class="bgx" style="background:linear-gradient(160deg,' + G0.bg[0] + ',' + G0.bg[1] + ')"></div><div class="stage"></div><div class="fxl"></div><button class="skip" data-cs="skip">スキップ ▶▶</button>';
+  const stage = L.querySelector('.stage'), fxl = L.querySelector('.fxl'); let skip = false, cur = '';
+  const esc2 = s => String(s).replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
+  const wait = ms => new Promise(r => setTimeout(r, skip ? 0 : ms));
+  const tap = () => new Promise(r => { const h = e => { if (e.target.closest('[data-cs="skip"]')) { skip = true; } L.removeEventListener('click', h); r(); }; L.addEventListener('click', h); });
+  function fx(k, txt, who) {
+    if (k === 'shake') { L.classList.remove('shake'); void L.offsetWidth; L.classList.add('shake'); }
+    else if (k === 'flash' || k === 'speed' || k === 'fire' || k === 'dark') { const d = document.createElement('div'); d.className = 'fx ' + k; fxl.appendChild(d); if (k === 'flash') setTimeout(() => d.remove(), 600); }
+    else if (k === 'cut') { const c = G0.chars[who] || {}, d = document.createElement('div'); d.className = 'cut'; d.style.background = 'linear-gradient(90deg,#000,' + (c.col || '#f80') + ' 60%,#fff)'; d.innerHTML = csPic(who, c, '', 1) + '<b>' + esc2(txt) + '</b>'; L.appendChild(d); setTimeout(() => d.remove(), 1150); const s = document.createElement('div'); s.className = 'fx speed'; fxl.appendChild(s); setTimeout(() => s.remove(), 1200); }
+    else if (k === 'title') { const d = document.createElement('div'); d.className = 'ttl'; d.innerHTML = '<b>' + esc2(C.t) + '</b>'; L.appendChild(d); setTimeout(() => d.remove(), 1700); }
+  }
+  async function line(x) {
+    const who = x[0], txt = csTx(x[1]), k = x[2] || '';
+    [...fxl.querySelectorAll('.speed,.fire,.dark')].forEach(e => { if (!(k === 'speed' || k === 'fire' || k === 'dark')) e.remove(); });
+    if (k === 'title' && !skip) { fx('title'); await wait(1500); }
+    if (k === 'cut' && !skip && G0.chars[who]) { fx('cut', txt, who); await wait(1100); }
+    if (k && k !== 'title' && k !== 'cut') fx(k);
+    const c = who === 'me' ? { n: csMe(), col: '#3a8aff' } : who === 'nar' ? null : who === 'crowd' ? { n: 'かんきゃく', col: '#777' } : G0.chars[who];
+    if (who !== cur) { cur = who; stage.innerHTML = (c && who !== 'crowd') ? csPic(who, c, 'por in') : ''; }
+    const box = document.createElement('div'); box.className = 'tb'; box.innerHTML = (c ? '<div class="nm" style="background:' + c.col + '">' + esc2(c.n) + '</div>' : '') + '<span class="tx"' + (c ? '' : ' style="font-style:italic;color:#ffe9a8"') + '></span><span class="nx">▼ タップ</span>';
+    const old = L.querySelector('.tb'); if (old) old.remove(); L.appendChild(box); const span = box.querySelector('.tx');
+    if (skip) { span.textContent = txt; return; }
+    let n = 0, full = false; const iv = setInterval(() => { n += 2; span.textContent = txt.slice(0, n); if (n >= txt.length) { clearInterval(iv); full = true; } }, 28);
+    await tap(); if (!full) { clearInterval(iv); span.textContent = txt; if (!skip) await tap(); }
+  }
+  async function scene(arr) { cur = ''; for (const x of arr || []) { if (skip) break; await line(x); } skip = false; }
+  try {
+    await scene(C.pre);
+    /* VS */
+    const fd = csFoeDeck(g, F); L.querySelectorAll('.tb,.cut,.ttl').forEach(e => e.remove()); stage.innerHTML = ''; fxl.innerHTML = '';
+    const vs = document.createElement('div'); vs.className = 'vs'; vs.innerHTML = '<div class="L">' + csPic('me', { n: csMe(), col: '#3a8aff' }, '') + '<span class="n">' + esc2(csMe()) + '</span><span class="dk">' + esc2(dk.name || '') + '</span></div><div class="R">' + csPic(C.foe, F, '', 1) + '<span class="n">' + esc2(F.n || '') + '</span><span class="dk">' + esc2(fd.label) + '</span></div><div class="VS">VS</div>';
+    L.appendChild(vs); await new Promise(r => setTimeout(r, 1700)); vs.remove();
+    L.style.display = 'none'; await cgEnsureReg(g);
+    const r = await cgBattleUI(ov, g, dk, fd.deck, F.n + '(' + fd.label + ')', C.ai);
+    L.style.display = '';
+    if (r.abort) return;
+    const win = r.win === 0, st = csSave()[g];
+    await scene(win ? C.win : C.lose);
+    const first = win && i >= (st.c | 0), rw = win ? (first ? C.rw : Math.round(C.rw / 5)) : 10;
+    if (win) { st.w[C.id] = (st.w[C.id] | 0) + 1; if (first) st.c = i + 1; }
+    S.coins = (S.coins || 0) + rw; const Dd = cgData(); Dd.stat[g][win ? 0 : 1]++; try { cgHistAdd(g, { k: 'ストーリー', o: F.n, od: fd.label, me: dk.name, w: win ? 1 : 0, tn: r.tn }); } catch (e) { } save();
+    const last = win && first && i === G0.chapters.length - 1;
+    const pz = document.createElement('div'); pz.className = 'ttl'; pz.style.animation = 'none'; pz.innerHTML = '<b>' + (win ? (last ? '🏆 第一部 制覇!' : '🔥 勝利!') : '敗北……') + '</b><div style="margin-top:10px;font-size:16px">' + rw + '🪙 ゲット' + (win && first && !last ? '<br>次の 話「' + esc2((G0.chapters[i + 1] || {}).t || '') + '」が 解放!' : '') + (last ? '<br>' + esc2(G0.title) + ' 第一部 クリア! つづきは キャラクターパックと ともに……' : '') + (!win ? '<br>デッキを 見なおして、もう 一度 挑もう!' : '') + '</div><div style="margin-top:14px;font-size:12px;opacity:.8">タップで もどる</div>';
+    L.appendChild(pz); fx(win ? 'flash' : 'dark'); await tap();
+  } finally { L.remove(); }
+}
+try { window.__cs = { load: csLoad, view: cgStoryView, play: csPlay, foe: csFoeDeck, themes: csCharThemes, save: csSave, next: csPackNext, CS }; } catch (e) { }
+
 /* ==== D30: くらし ― 🏗 マイホーム・🛠 DIY・🏬 ショッピングモール・🎬 映画館(development/DECISIONS.md D30)
    ・不動産屋で 土地を 坪で 買う → 間取りを マス目(1マス = 1帖 = 0.5坪)に 自分で ぬる → 注文 → 現実の 時間で 1〜3日の 工事 → 鍵の 引きわたし
    ・大工(間取り変更・増築・造作・床材・グレード)と 板金屋(屋根の 形と 材料・外壁・雨どい・飾り・色は 自由)に 依頼。工事は 現実の 時間で 進む
