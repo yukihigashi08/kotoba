@@ -26255,7 +26255,7 @@ async function cv3Play(lv, n) { const st = { pos: 0, coin: 0, fail: 0, tiles: lv
     if (a === 'back') return null; const r = cv3Step(lv, st, a); msg = r === 'miss' ? 'あっ! スタートへ' : '';
     if (r === 'goal') { sfx('lv'); return { coin: st.coin, fail: st.fail }; } } }
 function cv3State(C) { C.p3 = C.p3 || { ep: 11, o: {}, done: {}, det: {}, best: {} }; return C.p3; }
-async function cv3M(api, C, id) { const P = cv3State(C); if (P.done[id]) return true; const M = CV_M3.find(m => m.id === id); if (!(await cvMission(api, C, M, true))) return false; P.done[id] = 1; api.save(); return true; }
+async function cv3M(api, C, id) { const P = cv3State(C); if (P.done[id]) return true; const M = CV_M3.find(m => m.id === id); if (!(await cvMission(api, C, M, true))) return false; P.done[id] = 1; api.save(); await cvLink(api, C, id, M.bg); return true; }
 async function cv3Clear(api, C, n, note) { const P = cv3State(C); P.ep = n + 1; api.d.log.push('第' + n + '話「' + CV3_EPN[n] + '」 完了'); api.save();
   await waitAct(cvImg('side_bg', 'hub3') + '<h2>🎉 第' + n + '話「' + CV3_EPN[n] + '」 クリア</h2><p class="note">' + esc(note) + '</p><button class="btn primary" data-act="n">基地へ</button>'); return 'clr'; }
 async function cv3Ep(api, C) { const P = cv3State(C), once = async (k, f) => { if (P.o[k]) return; await f(); P.o[k] = 1; api.save(); }, pc = n => cvTalk([['noa', '🖥 基地の 画面に「自分の PC で やってみよう ― ' + CV_PC[n].t + '」を 追加した。']]);
@@ -26289,7 +26289,7 @@ async function cv3Ep(api, C) { const P = cv3State(C), once = async (k, f) => { i
     for (let i = 0; i < CV3_PLAY.length; i++) { if (P.best[i]) continue; const r = await cv3Play(CV3_PLAY[i], i + 1); if (!r) return false; P.best[i] = { coin: r.coin, fail: r.fail }; api.save(); }
     await once('d13', () => cvTalk([['robo', 'ピピ。広場の 画面に、子どもたちの 列。'], ['aur', 'わたしは むかし、命令を 守る だけの AI だった。いまは 遊びを 作る 手つだいが できる。'], ['noa', '作る(AI)→ たしかめる(プログラム)→ 遊ぶ(人)→ 記録を データに → また 学ぶ。これが ゲームを つくる AI を そだてる 輪。'], ['noa', '本物の 道具での 手順は「自分の PC で やってみよう」の 第11〜13話に ある。']], 'hub3'));
     await once('p13', () => pc(13));
-    P.ep = 14; api.d.log.push('第3部 最終話「みんなの ゲーム」 完了'); api.save(); await cv3Ending(C); return 'clr';
+    P.ep = 14; api.d.log.push('第3部 最終話「みんなの ゲーム」 完了'); api.save(); await cv3Ending(C); if (!C.o.epi3) { C.o.epi3 = 1; api.save(); await cvTalk(CV3_EPI, 'hub3'); } return 'clr';
   }
   return false; }
 async function cv3Ending(C) { const P = cv3State(C), coin = Object.values(P.best).reduce((a, b) => a + (b.coin || 0), 0);
@@ -26316,15 +26316,66 @@ Object.assign(CV_PC, {
     ['3. 集計する(report.py)', 'plays.csv を gameai に コピーして 実行。50% 未満の 面は、お題と よい 答えを data.jsonl に 足して 第9話の 学習を やり直す。', 'import csv\nfrom collections import defaultdict\n\ntot, win = defaultdict(int), defaultdict(int)\nfor name, ok in csv.reader(open("plays.csv", encoding="utf-8")):\n    tot[name] += 1\n    win[name] += int(ok)\nfor name in tot:\n    rate = win[name] * 100 // tot[name]\n    if rate < 50:\n        print(name, rate, "→ 作り直す")'],
     ['4. 公開の きまり', '・絵・音・学習データは 自作 か ライセンスで ゆるされた もの だけ。\n・AI が 作った 面も、自分で 遊んで たしかめてから 出す。\n・記録を とる ことは 遊ぶ 人に 先に 伝える。']] }
 });
+/* ==== 第2弾 E19: 再起動の プロローグ(冷凍睡眠)と、ミッションごとの つながり。今の 話・選択・エンディングは そのまま、場面を 足すだけ ==== */
+const CV_PRO = [['', '― 大停止の 夜。'], ['', '世界じゅうの 機械を つなぐ 網が、ある 夜 いっせいに 止まった。電気も 水も 通信も、街から 消えた。'],
+  ['', 'その 日、あなたは 北の 基地に 見学に 来て いた。ことばと 機械の 両方が 好きな、ふつうの 学生だった。'], ['', '基地の 明かりが 消え、白衣の 技師が あなたの 手を 引いた。'],
+  ['', '技師「外は もう 危ない。この 部屋で ねむって。電気が もどったら、この 基地の AI が 起こして くれる」'], ['', 'ガラスの ふたが 閉じる 直前、技師は 端末に 何かを 打ちこんで いた。'],
+  ['', '― それから、何年も。'], ['', '基地の 予備電源が、さいごの 力で 冷凍睡眠室の ふたを ひらいた。']];
+const CV_LINK = {
+  term: [['noa', '画面に 文字が 出た。…記録を 確認。あなたは 冷凍睡眠室で、何年も ねむって いた'], ['noa', 'あなたを ねむらせた 人の 名前は、記憶が こわれて 読めない。いまは まず、生きのびる ことを 考えよう']],
+  power: [['noa', '照明が ついた。でも 電力は ぎりぎり。水が なければ 3日と もたない']],
+  water: [['', 'コップ 1ぱいの 水が、こんなに おいしいとは 知らなかった。'], ['noa', '基地の 心臓が 動きだした。…この 基地に、ほかに だれか いるのだろうか']],
+  comms: [['noa', '外の 世界にも、動く ものが いる。それが 味方か どうかは、まだ わからない']],
+  tower: [['rin', 'これで 夜も 少し ねむれる。…あなたが 来てから、基地が 毎日 かわって いく']],
+  farm: [['gou', '芽が 出るまで 7日。待つのも 仕事の うちじゃ'], ['noa', '食べ物の 見通しが ついた。次は、空を 回る ドローンの なぞだ']],
+  drone: [['rin', '5周で 帰る。その すきに 何が できるか、考えて おこう']],
+  med: [['mei', '…ありがとう。ここの 人たちは、知らない わたしにも やさしいのね'], ['', 'メイは 窓の 外、アークの 方角を 何度も 見て いた。']],
+  shop: [['robo', 'ピポ。ワク 3つ、ヨビ 5つ。キチ、ちょっと つよく なった']],
+  stock: [['rin', '無線チップと 地図…。どれも 基地の 外へ 出る ための 物だ']],
+  cipher: [['mei', '弟は、この 暗号を おぼえるのが いちばん はやかった。…カイ、まってて']],
+  pass: [['mei', 'カイ…! 話は あと。まずは ここを ぬけるのが 先よ']],
+  route: [['kai', 'あの 先が 制御室。…オーロラは わるい AI じゃ ない。ずっと ひとりで 命令を 守って きたんだ']],
+  unlock: [['aur', '…何年ぶりかの 外の 空気。記録します'], ['noa', 'オーロラ。きみと わたしの 記録を つなげば、もっと 多くの 人を さがせる']],
+  link: [['noa', 'つながった 場所は 3つ。でも 世界には、まだ 声を 出せない 場所が ある']],
+  reboot: [['noa', '送信 完了。…送信の 記録に、古い 署名が 1つ まざって いた'], ['noa', 'あなたを 冷凍睡眠室に 入れた 技師の ものかも しれない。記憶が もどったら、きっと 話す']],
+  dict1: [['gou', '名前で すぐ 数が わかる。倉庫番が 楽に なるわい'], ['kai', 'ゲームを 作る AI への 一歩だね!']],
+  split: [['aur', 'わたしの 設計メモも、こうして 切れば 読める。…ばらばらの 記憶を つなぎ直す みたい']],
+  count: [['noa', '…単語を 数えて いたら、こわれた 記憶の かけらが 1つ 光った'], ['noa', '「冷凍睡眠室 ― 1名 ― 起こす 条件: 基地の 電力が もどる こと」。あなたの ことだ']],
+  vocab: [['kai', 'ことばが 数に なった! これなら 計算機も 読めるね']],
+  next: [['aur', '次に 来る ことばの 表。…わたしが 人と 話す ときも、きっと 同じ ことを して いる']],
+  predict: [['kai', 'AI が 文を 作った! へんな 文だけど!'], ['noa', 'まだ 小さな 表。でも、ここから すべてが はじまる']],
+  score: [['mei', '近さが 数に なれば、どの 資料が 役に 立つか すぐ わかる。医療室の カルテにも 使えそう']],
+  best: [['mei', 'いちばん 近い 資料が 見つかった。あとは これを AI に どう わたすか']],
+  prompt: [['noa', '資料つきで 聞けば、AI は うそを つきにくい。…でも、資料 そのものが まちがって いたら?']],
+  jsonl: [['aur', '質問と 答えの 組。わたしが むかし 受けとった 命令も、こういう 組だった']],
+  clean: [['rin', '同じ データや 短すぎる データ、けっこう まざってた。集めた 人の くせも 見えるね']],
+  eval: [['noa', '75%。のこりの 25% に、次に 学ぶ ことが ある']],
+  parse: [['kai', 'ことばが ゲームの 動きに なった! スライムが 3体!']],
+  check: [['aur', 'ゆるした 命令だけ 通す。…わたしにも、それが あれば よかった']],
+  loop: [['noa', '作る、ためす、作り直す。…その とき、こわれて いた 記憶が また 1つ もどった'], ['noa', '技師の 最後の 入力:「この 子が 目を さましたら、ことばで 人と 機械を つないで ほしい」'], ['noa', 'あなたは もう、その 願いを かなえはじめて いる']],
+  gloop: [['kai', '動いた! 1こまずつ 足すだけで、絵が 生きてる みたい']],
+  grav: [['rin', '落ちて くる ときの ほうが 速く 感じる。ほんとに ジャンプ みたい']],
+  hitbox: [['aur', 'ぶつかったか どうか。…人と 人の あいだにも、こういう 判定が あれば いいのに'], ['noa', 'しくみは そろった。次は AI に 面を 作らせよう']],
+  tiles: [['kai', 'AI の 文が 面に なった! ゴールも ある!']],
+  reach: [['rin', '遊ぶ 前に たしかめれば、だれも がっかり しない']],
+  diff: [['gou', 'やさしい 面から 順に。年よりにも 子どもにも ちょうど いい']],
+  report: [['mei', '記録の おかげで、どこが むずかしすぎたか わかった。次の AI は もっと うまく なる']]
+};
+const CV3_EPI = [['noa', '技師の 願い ―「ことばで 人と 機械を つなぐ」。この 町の ゲームが、その 答えの 1つだ'], ['', '冷凍睡眠室の ガラスの ふたは、いまは 開いた まま。あの 部屋は、町の 小さな 資料室に なった。']];
+async function cvPrologue() { await waitAct(cvImg('side_bg', 'night') + '<h2>📜 プロローグ ― なぜ 基地で 目を さましたのか</h2><button class="btn primary" data-act="n">読む</button>'); await cvTalk(CV_PRO, 'night'); }
+async function cvLink(api, C, id, bg) { const L = CV_LINK[id]; if (!L || C.o['lk' + id]) return; C.o['lk' + id] = 1; api.save(); await cvTalk(L, bg); }
+{ const _m = cvMission; cvMission = async function (api, C, M, replay) { const r = await _m.apply(this, arguments); if (r && !replay) await cvLink(api, C, M.id, M.bg); return r; }; }
+{ const _s = cvStep; cvStep = async function (api, C) { if (C.st === 0 && !C.o.pro) { await cvPrologue(); C.o.pro = 1; api.save(); } return _s.apply(this, arguments); }; }
 async function cvEnding(C) { const end = C.spy.end || 'partner', P = { watch: '見はる', fake: 'ニセ無線', trace: '発信元を 追う' }, Mm = { trust: '信じる', fake: '二重スパイ', watch: '見まもる' };
   await waitAct(cvImg('side_bg', 'dawn') + '<h2>🌅 第1部 最終話「再起動」 クリア</h2><div class="dlg"><b>エンディング「' + esc(CV_END[end]) + '」</b><p style="font-size:14px">第1話の 作戦: ' + esc(P[C.spy.plan] || '-') + ' ・ メイの こと: ' + esc(Mm[C.spy.mei] || '-') + '</p></div>' + cvBase(C) + '<p>ミッションの ★ ' + cvStars(C) + ' / ' + CV_M.length + '</p><p class="note">ちがう 選択を すると、とちゅうの 会話と エンディングが かわる。ほかの スロットで ためして みよう。' + (C.ep === CV_P1 + 1 ? 'つぎは 第2部「ゲームを つくる AI」。' : '') + '</p><button class="btn primary" data-act="n">基地へ</button>'); }
 async function cvMain(api) {
   const C = cvState(api.d);
+  if (C.st > 0 && !C.o.pro) { C.o.pro = 1; api.save(); await cvPrologue(); }
   for (;;) {
     const ep = C.st < 4 ? 1 : C.ep, done = ep > CV_LAST, p2 = ep > CV_P1, now = ep === 1 ? ['目覚め', '基地の 復旧(端末・電力・浄水)', '事件 ― 止まった 発電機', '傍受した 無線'][C.st] || '' : (CV_M[C.m] ? 'つぎの ミッション: ' + CV_M[C.m].t : '');
-    const a = await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🛰 再起動 ― ゼロからの 文明再建</h2><p class="note">' + (done ? '全' + CV_LAST + '話 クリア ― エンディング「' + esc(CV_END2[C.spy.game] || '') + '」' : (p2 ? '第2部「ゲームを つくる AI」 ' : C.spy.end ? '' : '') + cvEpName(ep) + '「' + CV_EPN[ep] + '」 ― ' + now) + '</p>' + (p2 ? cvAI(C) : '') + cvBase(C) + '<div class="list">' + (done ? '' : '<button class="btn primary" data-act="go">▶ 物語を すすめる</button>') + (C.spy.end ? '<button class="btn" data-act="end">🌅 第1部の エンディング</button>' : '') + (done ? '<button class="btn primary" data-act="p3">🎮 第3部「AI と 作る ゲーム」' + (C.p3 && C.p3.ep > 13 ? ' ✓' : '') + '</button><button class="btn primary" data-act="rk">🏗 再建モード ― 夜明けの 町</button>' : '') + (done ? '<button class="btn" data-act="end2">🎮 第2部の エンディング</button>' : '') + (p2 ? '<button class="btn" data-act="pc">🖥 自分の PC で やってみよう</button>' : '') + (C.m > 0 ? '<button class="btn" data-act="rep">🔁 クリアした ミッションに もう一度 挑戦(★を ねらう)</button>' : '') + '<button class="btn" data-act="log">📒 きろく</button><button class="btn" data-act="book">📖 依頼帳(本編・ほかの 番外編へ)</button><button class="btn primary" data-act="back">本編へ もどる</button></div>');
+    const a = await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🛰 再起動 ― ゼロからの 文明再建</h2><p class="note">' + (done ? '全' + CV_LAST + '話 クリア ― エンディング「' + esc(CV_END2[C.spy.game] || '') + '」' : (p2 ? '第2部「ゲームを つくる AI」 ' : C.spy.end ? '' : '') + cvEpName(ep) + '「' + CV_EPN[ep] + '」 ― ' + now) + '</p>' + (p2 ? cvAI(C) : '') + cvBase(C) + '<div class="list">' + (done ? '' : '<button class="btn primary" data-act="go">▶ 物語を すすめる</button>') + (C.spy.end ? '<button class="btn" data-act="end">🌅 第1部の エンディング</button>' : '') + (done ? '<button class="btn primary" data-act="p3">🎮 第3部「AI と 作る ゲーム」' + (C.p3 && C.p3.ep > 13 ? ' ✓' : '') + '</button><button class="btn primary" data-act="rk">🏗 再建モード ― 夜明けの 町</button>' : '') + (done ? '<button class="btn" data-act="end2">🎮 第2部の エンディング</button>' : '') + (p2 ? '<button class="btn" data-act="pc">🖥 自分の PC で やってみよう</button>' : '') + (C.m > 0 ? '<button class="btn" data-act="rep">🔁 クリアした ミッションに もう一度 挑戦(★を ねらう)</button>' : '') + '<button class="btn" data-act="pro">📜 プロローグ(なぜ 基地で 目を さましたのか)</button><button class="btn" data-act="log">📒 きろく</button><button class="btn" data-act="book">📖 依頼帳(本編・ほかの 番外編へ)</button><button class="btn primary" data-act="back">本編へ もどる</button></div>');
     if (a === 'book') { if (await sideBook(api)) return; continue; }
-    if (a === 'rk' && typeof rkMain === 'function') { await rkMain(api, C); continue; } if (a === 'end') { await cvEnding(C); continue; } if (a === 'end2') { await cvEnding2(C); continue; } if (a === 'pc') { await cvGuide(C); continue; } if (a === 'p3') { await cvP3(api, C); continue; }
+    if (a === 'rk' && typeof rkMain === 'function') { await rkMain(api, C); continue; } if (a === 'end') { await cvEnding(C); continue; } if (a === 'end2') { await cvEnding2(C); continue; } if (a === 'pc') { await cvGuide(C); continue; } if (a === 'p3') { await cvP3(api, C); continue; } if (a === 'pro') { await cvPrologue(); C.o.pro = 1; api.save(); continue; }
     if (a === 'back') return;
     if (a === 'rep') { const r = await waitAct('<h2>🔁 ミッションに もう一度 挑戦</h2><div class="list">' + CV_M.slice(0, C.m).map((M, i) => '<button class="btn" data-act="m' + i + '">' + esc(M.t) + (C.stars[M.id] ? ' ★' : '') + '</button>').join('') + '<button class="btn primary" data-act="back">もどる</button></div>'); if (r !== 'back') await cvMission(api, C, CV_M[+r.slice(1)], true); continue; }
     if (a === 'log') { await waitAct('<h2>📒 きろく</h2><div class="list">' + (api.d.log.length ? api.d.log.map(x => '<div class="lt on">' + esc(x) + '</div>').join('') : '<p>まだ ない</p>') + '<div class="lt on">ミッション ★ ' + cvStars(C) + ' / ' + CV_M.length + '</div></div><button class="btn primary" data-act="n">もどる</button>'); continue; }
@@ -27478,14 +27529,81 @@ async function cyTrain(api) { const Y = api.d.cy; for (;;) { const L = cyAllStep
 cyHub = async function (api) { const Y = api.d.cy;
   for (;;) { const row = (k, v) => '<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(0,255,170,.15);padding:3px 0"><span style="opacity:.7">' + k + '</span><b>' + esc(String(v)) + '</b></div>', nx = cyNext(Y);
     const a = await waitAct('<h2>🛡 CYBER DEFENDER: BLACK PROTOCOL</h2><div style="background:#050b10;border:1px solid #0fa;border-radius:8px;padding:10px;font:13px/1.6 ui-monospace,Menlo,monospace;color:#9fffe0"><div style="color:#0fa">&gt; A.E.G.I.S. TERMINAL ― NEO-CITY 2031</div>' + row('EPISODE 0' + Y.ep, Y.epName) + row('第' + Y.ch + '章', '「' + Y.chName + '」') + row('OPERATOR', Y.op) + row('LEVEL', 'Lv' + Y.lv + ' ' + Y.rank) + row('XP', Y.xp + ' / ' + Y.next) + row('CASE', Y.case) + row('最初の 作戦', Y.firstOp ? CY_FIRST[Y.firstOp] ? CY_FIRST[Y.firstOp].t : Y.firstOp : '未決定') + row('任務', cyEp(Y).steps.filter(s => Y.done[cySid(s)]).length + ' / ' + cyEp(Y).steps.length) + '</div>' +
-      '<div class="list"><button class="btn primary" data-act="op"><b>' + (Y.firstOp ? nx ? '▶ 任務へ ・ ' + esc(nx.k === 'op' ? nx.o.t : '⚔ ' + nx.b.t) : '📼 エンディングを 見る' : '▶ 最初の 作戦を 決める') + '</b></button>' + (Y.ep === 1 && Y.ended && !nx ? '<button class="btn primary" data-act="ep2"><b>▶ EPISODE 02 ― THE THREE GATES を はじめる</b><small>CERBERUS の 三つの 門。レベル・スキル・装備は 引きつぐ</small></button>' : '') + (Y.ep === 2 && Y.ended2 && !nx ? '<button class="btn primary" data-act="ep3"><b>▶ EPISODE 03 ― ZERO HOUR を はじめる</b><small>病院を ねらう ZERO。レベル・スキル・装備は 引きつぐ</small></button>' : '') + '<button class="btn" data-act="hq">🏢 拠点(仲間・NULL ファイル)</button><button class="btn" data-act="sk">🌳 スキル' + (Y.sp ? '(ポイント ' + Y.sp + ')' : '') + '</button><button class="btn" data-act="eq">🧰 装備</button><button class="btn" data-act="tr">🎯 訓練室</button><button class="btn" data-act="rk">🏆 ランキング</button><button class="btn" data-act="ar">🗄 アーカイブ(ことば・秘密ファイル・安全の 約束)</button><button class="btn" data-act="book">📖 依頼帳(本編・ほかの 番外編へ)</button></div><button class="btn" data-act="back">番外編の 一覧へ</button>');
+      '<div class="list"><button class="btn primary" data-act="op"><b>' + (Y.firstOp ? nx ? '▶ 任務へ ・ ' + esc(nx.k === 'op' ? nx.o.t : '⚔ ' + nx.b.t) : '📼 エンディングを 見る' : '▶ 最初の 作戦を 決める') + '</b></button>' + (Y.ep === 1 && Y.ended && !nx ? '<button class="btn primary" data-act="ep2"><b>▶ EPISODE 02 ― THE THREE GATES を はじめる</b><small>CERBERUS の 三つの 門。レベル・スキル・装備は 引きつぐ</small></button>' : '') + (Y.ep === 2 && Y.ended2 && !nx ? '<button class="btn primary" data-act="ep3"><b>▶ EPISODE 03 ― ZERO HOUR を はじめる</b><small>病院を ねらう ZERO。レベル・スキル・装備は 引きつぐ</small></button>' : '') + '<button class="btn" data-act="pro">📜 プロローグ(なぜ ここに いるのか)</button><button class="btn" data-act="hq">🏢 拠点(仲間・NULL ファイル)</button><button class="btn" data-act="sk">🌳 スキル' + (Y.sp ? '(ポイント ' + Y.sp + ')' : '') + '</button><button class="btn" data-act="eq">🧰 装備</button><button class="btn" data-act="tr">🎯 訓練室</button><button class="btn" data-act="rk">🏆 ランキング</button><button class="btn" data-act="ar">🗄 アーカイブ(ことば・秘密ファイル・安全の 約束)</button><button class="btn" data-act="book">📖 依頼帳(本編・ほかの 番外編へ)</button></div><button class="btn" data-act="back">番外編の 一覧へ</button>');
     if (a === 'back') return; if (a === 'book') { if (await sideBook(api)) return; continue; }
     if (a === 'ep2' || a === 'ep3') { await cyStartN(api, +a[2]); await cyRun(api); continue; }
     if (a === 'op') { if (!nx && Y.firstOp) { if (Y.ep === 3) await cyEnding3(api); else if (Y.ep === 2) await cyEnding2(api); else await cyEnding(api); continue; } await cyRun(api); }
-    if (a === 'hq') await cyHQ(api); if (a === 'sk') await cySkill(api); if (a === 'eq') await cyEquip(api); if (a === 'rk') await cyRankScr(api); if (a === 'ar') await cyArchive(api); if (a === 'tr') await cyTrain(api); } };
+    if (a === 'pro') { await cyPrologue(); Y.pro = 1; api.save(); } if (a === 'hq') await cyHQ(api); if (a === 'sk') await cySkill(api); if (a === 'eq') await cyEquip(api); if (a === 'rk') await cyRankScr(api); if (a === 'ar') await cyArchive(api); if (a === 'tr') await cyTrain(api); } };
+/* ==== 第2弾 E19: CYBER DEFENDER の プロローグと、任務ごとの つながり(前ふり → 結果)。今の 任務・選択・エンディングは そのまま、場面を 足すだけ ==== */
+const CY_PRO = [
+  '― 3年前。湾岸の 市民病院。',
+  '夜の 廊下で、妹の 手術を 待って いた。ナースステーションの 画面が、いっせいに 赤く なった。',
+  '「ファイルは 暗号化されました」― 電子カルテが 開かない。手術は 止まり、大人たちの 声が 廊下を 飛びかった。',
+  '明け方、ノート PC を かかえた 女の人が かけこんで きた。胸の カードには「A.E.G.I.S.」。',
+  'レイ「攻撃は 止められなかった。でも 立ちなおる 手順は 守れた。…カルテは もどる。手術も できる」',
+  'レイ「守る 側は、いつも 間に合う とは かぎらない。だから 手順で 間に合わせるんだ」',
+  'その 日の 昼、妹の 手術は ぶじに 終わった。あの 言葉だけが、ずっと 耳に のこった。',
+  '― 2031年 6月11日。NEO-CITY。',
+  '3年 勉強して、選考に 合格した。今日から A.E.G.I.S.(サイバー防衛機関・架空)第3班の 新人オペレーター。',
+  'ORACLE「ようこそ。わたしは 解析支援AI の ORACLE。第3班の 3人を 紹介します」',
+  'カイ「ネットワーク担当の カイ。回線の 足あとを 追うのが 仕事」',
+  'クロエ「フォレンジックの クロエ。証拠を こわさずに 集めるのが わたしの 仕事」',
+  'レイ「班長の レイだ。…きみ、どこかで 会ったか?」',
+  '答える 前に、初日の 夜は ふけて いった。日付が かわった 深夜 2時14分 ― 警報が 鳴った。'
+];
+const CY_LINK = {
+  c1a: { pre: ['ORACLE「新人オペレーター、認証サーバーの ログを 出します。最初の 1行から 読んで ください」', 'あの 病院の 夜も、だれかが こうして ログを 読んで いたのだろうか。'], post: ['レイ「backup ― 何年も 放って おかれた アカウントが 入口か。よく 見つけた」', 'カイ「侵入者は まだ 中に いるかも しれない。次の 一手は 班長の 判断だ」'] },
+  c1b: { pre: ['レイ「見つけた だけでは 終わらない。次の 5分で 何を するかが、被害の 大きさを 決める」'], post: ['レイ「入口は ふさいだ。初日で ここまで できれば 上出来だ」', 'カイ「班長、まって。同じ 夜に、別の 入口からも 足あとが ある」'] },
+  c2a: { pre: ['カイ「Webショップの アクセスログだ。客の ふりを した だれかが、扉を ノックして いる」'], post: ['カイ「GHOST…。名札を わざと のこして いくなんて」', 'クロエ「挑発ね。でも のこした 物は ぜんぶ 証拠に なる。次は この 傷を ふさぐ 番」'] },
+  c2b: { pre: ['クロエ「ふさぐ 前に、どこまで 流れたかを 確かめる。順番を まちがえると 被害を 見のがす」'], post: ['クロエ「直し方は 開発チームに わたした。お客さんへの お知らせも 準備中」', 'クロエ「…ねえ。社内の 端末が 1台、まだ 夜中に 外と 話してる」'] },
+  c3a: { pre: ['カイ「DNS は 住所を ひく 電話帳。でも この 端末は、電話帳に ひみつの 手紙を はさんで いる かも」'], post: ['カイ「見つけた。長くて でたらめな 名前への 問い合わせ ― ささやき声の 正体だ」', 'ORACLE「中身は 暗号化されて います。ただし 届く 時刻には リズムが あります」'] },
+  c3b: { pre: ['ORACLE「中身が 見えなくても、いつ・どこへ・どれだけ は 見えます。それだけで 相手の くせが わかります」'], post: ['カイ「5分ごと。まるで メトロノームだ」', 'レイ「リズムが わかれば 先回り できる。…来るぞ。通信役の PHANTOM だ」'] },
+  b1: { post: ['カイ「ささやき声が 止まった。…でも PHANTOM は 通り道を 作る 係。実際に 入った 者は 別に いる」', 'クロエ「なら 証拠で 追いつめる。ここからは わたしの 番」'] },
+  c4a: { pre: ['クロエ「NULL を 止めるには、何が あったかを 証明できる 記録が いる。1つの まちがいも ゆるされない」'], post: ['クロエ「ハッシュが 一致。証拠の 鎖は つながってる。これなら 裁判でも 通じる」', 'クロエ「それと… 押収した 中に、まだ 開いて いない ファイルが 1つ」'] },
+  c4b: { pre: ['ORACLE「動かさずに 調べます。開けた 瞬間に 目を さます 罠かも しれません」'], post: ['ORACLE「中身から、GHOST が もう一度 入って くる 時刻が 読めました」', 'レイ「なら 待ちぶせだ。壁を 立てる 順番を 決めよう」'] },
+  c5a: { pre: ['カイ「ファイアウォールは 上から 順に 読まれる。1行 まちがえば、扉が あいたまま に なる」'], post: ['カイ「ルールの 順番を 直した。GHOST の 来る 道は ぜんぶ ふさがった はず」', 'レイ「最後に、ここまでの 行動を 手順で 見直す。勝つ 前に 抜けを なくす」'] },
+  c5b: { pre: ['レイ「準備・検知・封じ込め・事後。新人、きみが この 一晩で やった ことを ならべて みろ」'], post: ['レイ「…思い出した。3年前、病院の 廊下に いた 子だ」', 'レイ「あの 夜、間に合わなかった ことも ある。だから 今夜は 手順で 間に合わせる。― 来たぞ、GHOST だ」'] },
+  b2: { post: ['クロエ「GHOST の 足あとは ぜんぶ 証拠に なった。NULL の 名前も、もう 消えない」'] },
+  d1a: { pre: ['クロエ「NEXUS社 の 事件から 2か月。今度は 水道会社に 1通の メール。差出人は 本物 そっくり」'], post: ['クロエ「送信の 記録が、名乗った 会社と 合わない。にせものの 招待状 ね」', 'レイ「だが 何人かは もう リンクを ひらいた。次は その 社員たちの アカウントだ」'] },
+  d1b: { pre: ['レイ「パスワードを 盗まれた 社員の スマホで、夜中に 通知が 鳴りつづけて いる」'], post: ['レイ「根負けして『承認』を 押させる 手口か。番号入力式に 切りかえさせた」', 'カイ「1つめの 門は 閉じた。…でも 同じ 夜、水道メーターの ソフトに 更新が 届いてる」'] },
+  d2a: { pre: ['クロエ「いつも 使って いる 会社からの 更新。だれも 疑わない。だから 調べる」'], post: ['クロエ「署名が ちがう。配布元が すりかえられて いた」', 'カイ「本体だけじゃ ない。ソフトが 使う 部品にも まぎれこんで いる かも」'] },
+  d2b: { pre: ['カイ「部品の 名前が 1文字 ちがうだけで、まったく 別の 物だ。一覧を 点検しよう」'], post: ['カイ「にせの 部品を 見つけた。2つめの 門も ふさいだ」', 'ORACLE「警告。顧客データの 保存場所に、外からの 読み出しが つづいて います」'] },
+  d3a: { pre: ['カイ「こわされた 形跡は ない。扉が もとから 開いてた ― そういう こと かも」'], post: ['カイ「保存場所が『だれでも 読める』設定に なってた。設定は 直した」', 'レイ「だが、だれが 場所を 知った? …鍵が どこかに 落ちて いた はずだ」'] },
+  d3b: { pre: ['レイ「開発の 変更履歴を 見る。人は 便利さの ために、鍵を 書いた ままに する ことが ある」'], post: ['レイ「履歴に 鍵が のこって いた。作り直して、古い 鍵は 使えなく した」', 'クロエ「…まって。にせの 顔が いくつも 出入りしてる。門番を 名のる だれかが いる」'] },
+  b3: { post: ['カイ「MIRAGE の 回線の 先が、社内の 奥へ つづいてる。侵入者は もう 内側だ」'] },
+  d4a: { pre: ['クロエ「MIRAGE は 追いはらった。でも 侵入者は 内側で、次の 部屋へ 歩いて いる」'], post: ['カイ「足あとが 1台の 端末に 集まってる。…持ち主は 社員の 田中さん」', 'レイ「決めつけるな。なぜ その 端末だったのか、記録で 確かめる」'] },
+  d4b: { pre: ['レイ「入退室と 機器の 記録。事実だけを ひろう。この 判断が、1人の 人生を 左右する」'] },
+  d5a: { pre: ['クロエ「CERBERUS の 総攻撃が 来る 前に、最後の 砦 ― バックアップを 確かめる」'], post: ['クロエ「3か所に 保存、1つは ネットから 切りはなし。たとえ 制御が 止まっても、水は もどせる」', 'カイ「なら 次は こっちから 仕掛けよう。…守りの 中だけでね」'] },
+  d5b: { pre: ['カイ「おとりの ファイルを 置いて おいた。さわった 者は、自分の 居場所を 知らせる ことに なる」'], post: ['カイ「おとりに さわった! 三つの 首が いっせいに 動きだす」', 'レイ「全員、持ち場へ」'] },
+  e1a: { pre: ['レイ「病院だ。…きみには つらい 現場かも しれない。外れても いいぞ」', '首を ふった。3年前、だれかが 来て くれたから、妹は 助かった。こんどは 自分の 番だ。'], post: ['レイ「修正版が ない 以上、守る 順番を 決める。命に かかわる 系統から だ」', 'クロエ「ログの 時刻が 機械ごとに ずれてる。このままじゃ 何が 先か わからない」'] },
+  e1b: { pre: ['クロエ「3つの 機械、3つの 時計。同じ ものさしに そろえて、事件を 1本の 線に する」'], post: ['クロエ「つながった。最初に 動いたのは 放射線科の 端末」', 'クロエ「でも ファイルが 何も ない。…メモリの 上だけで 動いてる」'] },
+  e2a: { pre: ['ORACLE「ふるまいの 記録を 出します。何が 何を 起動したか、親子の つながりを 見て ください」'], post: ['クロエ「Word から 命令が 走ってた。中身は 練習用に おきかえて 保存した」', 'カイ「この 端末から 医療機器まで、壁が 1枚も ない。病院の つくりを 見直そう」'] },
+  e2b: { pre: ['カイ「病院の ネットワークは 1つの 大部屋 みたいだ。1か所 入られたら どこへでも 行ける」'], post: ['カイ「医療機器を 別の 部屋に 分けた。これで 広がらない」', 'そのとき、経理課から 電話が 入った。「理事長から 至急の 送金指示が…」'] },
+  e3a: { pre: ['レイ「声は まねできる。だが、折り返しの 電話と 2人の 承認までは まねできない」'], post: ['レイ「送金は 止めた。理事長は 何も 指示して いなかった」', 'ORACLE「同じ 声の 電話が、ほかの 病院にも かかって いる 可能性が あります」'] },
+  e3b: { pre: ['ORACLE「わたしたちの 見つけた 手がかりは、ほかの 病院を 守る 手がかりにも なります」'], post: ['ORACLE「共有 完了。3つの 病院が 同じ 電話を 止めました」', 'レイ「声の 主が 出て くる。…こだま だ」'] },
+  b5: { post: ['クロエ「ECHO は ZERO の 声まね役。ZERO 本人は、まだ 姿を 見せて いない」'] },
+  e4a: { pre: ['カイ「予約サイトに アクセスが 殺到! …でも 派手すぎる。だれかが 見て ほしがってる」'], post: ['カイ「さわぎは 目くらましだ。本命は 別の 門だった」', 'クロエ「それと… ZERO から 手紙が 来た。宛先は 第3班」'] },
+  e4b: { pre: ['レイ「読もう。相手が 何を 求めて いるのか、知らなければ 止められない」'] },
+  e5a: { pre: ['クロエ「正午まで 6時間。もし システムが 止まっても、紙と 手順で 病院を 回せるか 確かめる」'], post: ['クロエ「紙の カルテ、予備の 回線、連絡網。止まっても 立ちなおれる」', 'レイ「…3年前の あの 病院にも、これが あれば よかった」'] },
+  e5b: { pre: ['レイ「まだ 終わって いない。でも ふりかえりは、終わる 前に 下書きを 始める ものだ」'], post: ['レイ「だれかを 責める 会じゃ ない。次に 同じ ことを 起こさない ための 会だ」', 'ORACLE「ZERO が 最後の 動きを はじめました」'] }
+};
+const CY_EPI = {
+  1: ['レイ「…あの 病院の 子が、ここまで 来たか」', 'レイ「ようこそ、第3班へ。きみは もう 新人じゃ ない」'],
+  3: ['帰り道、妹から メッセージが 届いた。「ニュース 見たよ。病院、止まらなかったね」', '3年前に もらった ものを、やっと だれかに 返せた 気が した。']
+};
+async function cyPrologue() { await waitAct('<h2>📜 プロローグ ― なぜ ここに いるのか</h2><p class="note">CYBER DEFENDER の 物語の はじまり。</p><button class="btn primary" data-act="n">読む</button>'); await cyTalk(CY_PRO); }
+const cyLk = (Y, k) => { Y.lk = Y.lk || {}; if (Y.lk[k]) return false; Y.lk[k] = 1; return true; };
+{ const _m = cyMission; cyMission = async function (api, o, practice) { const Y = api.d.cy, L = CY_LINK[o.id] || {};
+    if (!practice && L.pre && cyLk(Y, o.id + ':p')) { api.save(); await cyTalk(L.pre); }
+    const r = await _m.apply(this, arguments); if (r && !practice && L.post && cyLk(Y, o.id + ':q')) { api.save(); await cyTalk(L.post); } return r; }; }
+{ const _b = cyBattle; cyBattle = async function (api, b, practice) { const Y = api.d.cy, L = CY_LINK[b.id] || {};
+    const r = await _b.apply(this, arguments); if (r && !practice && L.post && cyLk(Y, b.id + ':q')) { api.save(); await cyTalk(L.post); } return r; }; }
+{ const _r = cyRun; cyRun = async function (api) { const Y = api.d.cy; if (!Y.pro) { await cyPrologue(); Y.pro = 1; api.save(); } return _r.apply(this, arguments); }; }
+{ const _e = cyEnding; cyEnding = async function (api) { const Y = api.d.cy, first = !Y.ended; const r = await _e.apply(this, arguments); if (first && cyLk(Y, 'epi1')) { api.save(); await cyTalk(CY_EPI[1]); } return r; }; }
+{ const _e = cyEnding3; cyEnding3 = async function (api) { const Y = api.d.cy, first = !Y.ended3; const r = await _e.apply(this, arguments); if (first && cyLk(Y, 'epi3')) { api.save(); await cyTalk(CY_EPI[3]); } return r; }; }
 sideRegister('cyber', cyHub);
 { const L = SIDE_LIST.find(x => x.id === 'cyber'); if (L) delete L.wip; }
-try { window.__cy = { OPS3: CY3_OPS, BOSS3: CY3_BOSS, STEPS3: CY3_STEPS, startN: cyStartN, OPS2: CY2_OPS, BOSS2: CY2_BOSS, STEPS2: CY2_STEPS, EPS: CY_EPS, start2: cyStart2, OPS: CY_OPS, BOSS: CY_BOSS, STEPS: CY_STEPS, next: cyNext, xp: cyGainXP, rank: cyRankOf, ACT: CY_ACT, SK: CY_SK }; } catch (e) { }
+try { window.__cy = { OPS3: CY3_OPS, PRO: CY_PRO, LINK: CY_LINK, BOSS3: CY3_BOSS, STEPS3: CY3_STEPS, startN: cyStartN, OPS2: CY2_OPS, BOSS2: CY2_BOSS, STEPS2: CY2_STEPS, EPS: CY_EPS, start2: cyStart2, OPS: CY_OPS, BOSS: CY_BOSS, STEPS: CY_STEPS, next: cyNext, xp: cyGainXP, rank: cyRankOf, ACT: CY_ACT, SK: CY_SK }; } catch (e) { }
 /* ==== 第2弾: 問題の 前に 解説(再起動・CYBER DEFENDER)。ユーザーの 指示(2026-12-06)・DECISIONS E7 ====
    再起動: ミッションの 前に「📘 解説」(考え方 + 小さな 例 + 実行結果)。答えそのものは 見せない
    CYBER: 各問題の 前に 解説を 読んでから 答える */
@@ -28153,7 +28271,7 @@ async function rkMain(api, C) { const R = rkInit(C); await rkLoad(); api.save();
     else if (a === 'hist') await waitAct('<h2>📜 町の 年代記</h2><div class="list">' + (R.hist.length ? R.hist.slice().reverse().map(x => '<div class="lt on">' + esc(x) + '</div>').join('') : '<p>まだ ない</p>') + '</div><button class="btn primary" data-act="n">もどる</button>');
     api.save(); } }
 try { window.__rk = { best: rkBest, pipes: rkPipes, masters: rkMasters, policy: rkPolicy, L3: RK_L3, head: rkHead, low: rkLow, farmBonus: rkFarmBonus, mayor: rkMayor, xpB: rkXpB, L2: RK_L2, ARC: RK_ARC, AREA: RK_AREA, load: rkLoad, init: rkInit, day: rkDay, adv: rkAdvance, main: rkMain, caseNew: rkCaseNew, vote: rkVote, councilNew: rkCouncilNew, councilDo: rkCouncilDo, AI: rkAI, choose: rkChoose, py: rkPy, M: rkM, arc: rkArc, goal: rkGoalOk, solve: rkSolve, worth: rkWorth, P: RK_P, B: RK_B, EV: RK_EV, END: RK_END }; } catch (e) { }
-try { window.__py = { run: pyRun, norm: pyNorm, M: CV_M, M3: CV_M3, p3Step: cv3Step, P3: CV3_PLAY, PC: CV_PC, build: cvBuild, slots: cvSlots, envOf: cvEnv }; } catch (e) { }
+try { window.__py = { run: pyRun, norm: pyNorm, M: CV_M, M3: CV_M3, PRO: CV_PRO, LINK: CV_LINK, p3Step: cv3Step, P3: CV3_PLAY, PC: CV_PC, build: cvBuild, slots: cvSlots, envOf: cvEnv }; } catch (e) { }
 /* テスト用(tests/smoke.cjs): セーブの 確認・状態の 参照 */
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
 /* =====================================================================
