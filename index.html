@@ -26006,9 +26006,135 @@ function cvEnv(M) { const e = Object.assign({}, M.env || {}); if (M.lib) { const
 function cvBuild(M, pick) { return M.tpl.map(l => l.replace(/\{(\w+)\}/g, (_, k) => pick[k] || '')).join('\n'); }
 function cvShuf(L, seed) { let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0; return L.map((x, i) => [x, ((h + i * 2654435761) >>> 0) % 997]).sort((a, b) => a[1] - b[1]).map(x => x[0]); }
 function cvImg(g, k, st) { try { const u = typeof artUrl === 'function' && artUrl(g, k); return u ? '<img src="' + u + '" alt="" style="' + (st || 'width:100%;max-height:190px;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px') + '">' : ''; } catch (e) { return ''; } }
-/* 絵つきの 会話(場面の 絵 + 話す 人の 顔) */
-async function cvTalk(lines, bg) { for (const [w, t] of lines) { const pt = w ? cvImg('side_ch', w, 'width:64px;height:64px;border-radius:50%;background:#fff2;flex:none;object-fit:cover') : '';
-  await waitAct((bg ? cvImg('side_bg', bg) : '') + '<div class="dlg"><div style="display:flex;gap:8px;align-items:center">' + pt + (w ? '<b>' + esc(CV_NAME[w] || w) + '</b>' : '') + '</div><p>' + esc(t) + '</p><button class="btn primary" data-act="n">つぎ</button></div>'); } }
+/* ==== 映画ふうの 演出 CINE(再起動・CYBER DEFENDER 共通。expansion2 E22)====
+   今ある 絵(side_bg / side_ch)+ 動き(ゆっくり ズーム・黒帯・ビネット・粒子)+ 効果音。
+   セリフは 1文字ずつ(textContent は さいしょから 全文。テストも そのまま 読める)。
+   行の 先頭の {shake,red,…} は 演出の 合図(表示しない)。 */
+const FILM = { css: 0, cvBg: '', cyBg: 'k-hq', typ: 26, n: 0 };
+try { window.__cine = { last: null, C: FILM, title: (...a) => cineTitle(...a), climax: (...a) => cvClimax(...a), cvTalk: (...a) => cvTalk(...a), cyTalk: (...a) => cyTalk(...a) }; } catch (e) { /* ignore */ }
+function cineCss() { if (FILM.css) return; FILM.css = 1; const s = document.createElement('style'); s.id = 'cine-css'; s.textContent = `
+.cine{position:relative;overflow:hidden;border-radius:12px;background:#000;min-height:330px;margin:0 0 8px;color:#fff;isolation:isolate;cursor:pointer;user-select:none;-webkit-user-select:none}
+.cine .cbg{position:absolute;inset:-9%;background:#05070c center/cover no-repeat;animation:ckb 16s ease-in-out infinite alternate;z-index:0}
+.cine.kb2 .cbg{animation-name:ckb2}.cine.kb3 .cbg{animation-name:ckb3}
+@keyframes ckb{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.16) translate(-3%,-2%)}}
+@keyframes ckb2{from{transform:scale(1.14) translate(-3%,2%)}to{transform:scale(1.02) translate(2%,-1%)}}
+@keyframes ckb3{from{transform:scale(1.05) translate(3%,0)}to{transform:scale(1.13) translate(-2%,1%)}}
+.cine .cvig{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 40%,rgba(0,0,0,.78) 100%)}
+.cine .cgr{position:absolute;inset:-60%;z-index:1;pointer-events:none;opacity:.5;background-image:repeating-radial-gradient(circle at 17% 32%,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),repeating-radial-gradient(circle at 71% 63%,rgba(0,0,0,.18) 0 1px,transparent 1px 4px);animation:cgr .45s steps(3) infinite}
+@keyframes cgr{0%{transform:translate(0,0)}33%{transform:translate(-4%,3%)}66%{transform:translate(3%,-3%)}}
+.cine .cbar{position:absolute;left:0;right:0;height:8%;background:#000;z-index:5;pointer-events:none;animation:cbar .6s ease-out}.cine .cbar.t{top:0}.cine .cbar.b{bottom:0}
+@keyframes cbar{from{height:0}}
+.cine .cin{position:relative;z-index:4;display:flex;flex-direction:column;justify-content:flex-end;min-height:330px;box-sizing:border-box;padding:12% 10px calc(8% + 30px)}
+.cine .cln{display:flex;gap:10px;align-items:flex-end;padding:34px 8px 8px;background:linear-gradient(transparent,rgba(0,0,0,.78) 38%);border-radius:0 0 10px 10px;animation:cup .35s ease-out}
+@keyframes cup{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.cine .cface{width:78px;height:78px;border-radius:50%;object-fit:cover;flex:none;border:2px solid rgba(255,255,255,.6);box-shadow:0 0 20px rgba(0,0,0,.9);background:#ffffff22;animation:cfi .45s ease-out}
+.cine .cemo{display:flex;align-items:center;justify-content:center;font-size:38px;background:radial-gradient(circle,#1b3a4a,#071018)}
+.cine .cemo.foe{background:radial-gradient(circle,#5a0d18,#120306);border-color:#ff4d6d;box-shadow:0 0 22px #ff1f4b88}
+@keyframes cfi{from{opacity:0;transform:scale(.7)}}
+.cine .cnm{font-weight:800;font-size:12px;letter-spacing:.12em;color:#ffd166;text-shadow:0 1px 3px #000}.cine .cnm.foe{color:#ff6b81}
+.cine .ctx{font-size:17px;line-height:1.7;margin:2px 0 0;text-shadow:0 2px 4px #000,0 0 2px #000}
+.cine .ctx.nar{text-align:center;color:#f1ead6;font-size:16px;letter-spacing:.04em;padding:0 6px}
+.cine .ctx i{font-style:normal;opacity:0;animation:cch .05s linear forwards}.cine.done .ctx i{animation:none;opacity:1}
+@keyframes cch{to{opacity:1}}
+.cine .cnext{position:absolute;right:10px;bottom:calc(8% + 4px);z-index:6;background:rgba(255,209,102,.92);color:#1a1200;border:0;border-radius:16px;font-weight:800;font-size:13px;padding:5px 14px;cursor:pointer;opacity:.55;transition:opacity .2s}
+.cine.done .cnext{opacity:1;animation:cbl 1.3s ease-in-out infinite}@keyframes cbl{50%{transform:translateY(-2px)}}
+.cine .cskip{position:absolute;right:8px;top:calc(8% + 6px);z-index:6;background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:14px;font-size:11px;padding:3px 10px;cursor:pointer}
+.cine .cpg{position:absolute;left:10px;top:calc(8% + 8px);z-index:6;font:11px ui-monospace,Menlo,monospace;letter-spacing:.1em;color:#fff9;text-shadow:0 1px 2px #000}
+.cine.fx-shake{animation:cshk .6s cubic-bezier(.36,.07,.19,.97)}
+@keyframes cshk{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px)}30%,50%,70%{transform:translate(-7px,3px)}40%,60%{transform:translate(7px,-3px)}}
+.cine .cfx{position:absolute;inset:0;z-index:3;pointer-events:none}
+.cine.fx-flash .cfx.fl{background:#fff;animation:cfl .7s ease-out forwards}@keyframes cfl{from{opacity:1}to{opacity:0}}
+.cine.fx-red .cfx.rd{background:radial-gradient(ellipse,rgba(255,0,40,.08),rgba(190,0,30,.45));animation:crd 1.1s ease-in-out infinite alternate}
+.cine.fx-alarm .cfx.rd{background:rgba(255,0,40,.32);animation:crd .45s steps(2) infinite}
+@keyframes crd{from{opacity:.25}to{opacity:1}}
+.cine.fx-black .cbg{filter:brightness(.14) saturate(.4)}
+.cine.fx-dark .cbg{filter:brightness(.45) saturate(.7) hue-rotate(190deg)}
+.cine.fx-glitch .cbg{animation:cgl .35s steps(2) infinite}.cine.fx-glitch .ctx{animation:cgt .4s steps(2) 3}
+@keyframes cgl{0%{transform:scale(1.1) translate(0,0);filter:hue-rotate(0)}50%{transform:scale(1.12) translate(-3%,1%);filter:hue-rotate(90deg) saturate(2)}100%{transform:scale(1.1) translate(2%,-1%)}}
+@keyframes cgt{50%{transform:translateX(3px);text-shadow:-2px 0 #f0f,2px 0 #0ff}}
+.cine.fx-rain .cfx.rn{background-image:repeating-linear-gradient(105deg,transparent 0 9px,rgba(190,210,255,.22) 9px 10px,transparent 10px 23px);background-size:60px 60px;animation:crn .3s linear infinite}
+@keyframes crn{to{background-position:-12px 60px}}
+.cine.fx-zoom .cbg{animation:czm 1.4s cubic-bezier(.2,.8,.2,1) forwards}@keyframes czm{from{transform:scale(1.02)}to{transform:scale(1.32)}}
+.cine.fx-speed .cbg{animation:csp .25s linear infinite;filter:blur(2px)}@keyframes csp{0%{transform:scale(1.12) translate(0,0)}50%{transform:scale(1.13) translate(-1%,.6%)}100%{transform:scale(1.12) translate(.8%,-.4%)}}
+.cine.fx-speed .cfx.sp{background:repeating-linear-gradient(90deg,transparent 0 40px,rgba(255,255,255,.07) 40px 42px);animation:cspl .18s linear infinite}@keyframes cspl{to{background-position:-84px 0}}
+.cine.fx-search .cfx.sr{background:radial-gradient(circle at 50% 50%,rgba(255,250,200,.55),rgba(255,250,200,.12) 12%,transparent 24%);background-size:200% 200%;animation:csr 3.2s ease-in-out infinite alternate}
+@keyframes csr{from{background-position:90% 30%}to{background-position:10% 70%}}
+.cine.cy .cfx.sc{background:repeating-linear-gradient(transparent 0 2px,rgba(0,255,170,.05) 2px 3px)}
+.cine .k-hq{background:radial-gradient(circle at 25% 25%,#0f5a6e 0,transparent 45%),radial-gradient(circle at 80% 70%,#14325a 0,transparent 50%),repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,255,200,.07) 46px 47px),repeating-linear-gradient(transparent 0 46px,rgba(0,255,200,.07) 46px 47px),linear-gradient(#020a12,#031a24)}
+.cine .k-city{background:linear-gradient(transparent 58%,#05050e 58%) 0 0/37px 100%,linear-gradient(transparent 44%,#0a0a1d 44%) 11px 0/53px 100%,linear-gradient(transparent 66%,#030309 66%) 5px 0/23px 100%,repeating-linear-gradient(transparent 0 9px,rgba(255,220,120,.10) 9px 11px),radial-gradient(ellipse at 50% 105%,#ff2d95 0,#6a1d8a 30%,#120a2e 62%,#04040c 100%)}
+.cine .k-server{background:repeating-linear-gradient(90deg,#02121a 0 64px,#000 64px 72px),repeating-linear-gradient(transparent 0 12px,rgba(0,255,140,.55) 12px 13px,transparent 13px 26px),linear-gradient(#000,#021018);background-blend-mode:screen,normal,normal}
+.cine .k-water{background:radial-gradient(ellipse at 50% 120%,#0aa6c9 0,#06466b 35%,#021627 75%),repeating-linear-gradient(90deg,transparent 0 80px,rgba(255,255,255,.05) 80px 84px)}
+.cine .k-hospital{background:radial-gradient(ellipse at 50% 0,#c9fff3 0,#3a8f8a 35%,#06231f 80%),repeating-linear-gradient(90deg,transparent 0 120px,rgba(255,255,255,.06) 120px 124px)}
+.cine .k-void{background:radial-gradient(circle at 50% 50%,#2a0612 0,#000 70%)}
+.cine .k-ruin{background:radial-gradient(ellipse at 50% 110%,#5a3a1a 0,#1d150e 45%,#050403 90%)}
+.cine.ttl .cin{justify-content:center;align-items:center;text-align:center;padding:14% 14px}
+.cine.ttl .ck{font:12px ui-monospace,Menlo,monospace;letter-spacing:.5em;color:#ffd166;opacity:0;animation:cfade 1s .2s forwards}
+.cine.ttl h2{margin:10px 0 6px;font-size:28px;letter-spacing:.08em;text-shadow:0 0 18px rgba(255,255,255,.35),0 3px 6px #000;animation:cttl 1.6s cubic-bezier(.2,.8,.2,1) both;border:0;color:#fff;background:none}
+.cine.ttl .cs{font-size:14px;color:#ddd;opacity:0;animation:cfade 1s 1.1s forwards;max-width:30em}
+@keyframes cttl{from{opacity:0;letter-spacing:.7em;filter:blur(6px)}to{opacity:1;letter-spacing:.08em;filter:none}}
+@keyframes cfade{to{opacity:1}}
+.cine .cq{background:rgba(0,0,0,.66);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:8px;margin-top:6px}
+.cine .cq h3{margin:0 0 6px;font-size:16px;color:#ffd166}
+.cine .ctm{height:6px;border-radius:3px;background:#fff2;overflow:hidden;margin:4px 0 8px}.cine .ctm i{display:block;height:100%;background:linear-gradient(90deg,#ff3b5c,#ffd166);transform-origin:left;animation:ctm linear forwards}
+@keyframes ctm{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.cine .cq .btn{display:block;width:100%;text-align:left;margin:4px 0;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.cine .ctag{display:inline-block;font:700 11px ui-monospace,Menlo,monospace;letter-spacing:.15em;color:#ff6b81;border:1px solid #ff6b81;border-radius:4px;padding:1px 6px;margin-bottom:4px;animation:cbl .6s steps(2) infinite}
+@media (prefers-reduced-motion:reduce){.cine .cbg,.cine .cgr,.cine.fx-shake,.cine .cfx{animation:none!important}.cine .ctx i{animation:none;opacity:1}}
+`; document.head.appendChild(s); }
+/* 効果音(既存の AUD を 使う。ミュート中は 鳴らさない) */
+function cineSfx(k) { try { const c = AUD.ctx; if (!c || AUD.mute || c.state !== 'running') return; const t = c.currentTime + 0.02;
+  if (k === 'boom') { hit(t, 0.55, 0.9, 60); tone('sine', 90, t, 0.8, 0.3, 28); }
+  else if (k === 'shake') { hit(t, 0.35, 0.5, 120); tone('sine', 70, t, 0.4, 0.22, 35); }
+  else if (k === 'alarm') { for (let i = 0; i < 4; i++) tone('square', i % 2 ? 660 : 880, t + i * 0.22, 0.2, 0.06); }
+  else if (k === 'beep') { tone('square', 1320, t, 0.06, 0.05); tone('square', 1320, t + 0.12, 0.06, 0.05); }
+  else if (k === 'whoosh') { hit(t, 0.22, 0.45, 700); }
+  else if (k === 'heart') { tone('sine', 62, t, 0.12, 0.28); tone('sine', 56, t + 0.2, 0.14, 0.24); }
+  else if (k === 'glitch') { for (let i = 0; i < 6; i++) tone('square', 200 + Math.random() * 1800, t + i * 0.035, 0.03, 0.04); }
+  else if (k === 'flash') { tone('triangle', 2000, t, 0.5, 0.07, 300); hit(t, 0.18, 0.3, 3000); }
+  else if (k === 'rise') { tone('sawtooth', 110, t, 1.1, 0.06, 440); }
+  else if (k === 'tick') { tone('square', 2400, t, 0.02, 0.03); }
+  else if (k === 'win') { [392, 523, 659, 784].forEach((f, i) => tone('triangle', f, t + i * 0.09, 0.22, 0.09)); }
+  else if (k === 'ng') { tone('sawtooth', 150, t, 0.35, 0.1, 60); }
+} catch (e) { /* ignore */ } }
+const CINE_SND = { shake: 'shake', flash: 'flash', alarm: 'alarm', glitch: 'glitch', boom: 'boom', beep: 'beep', whoosh: 'whoosh', heart: 'heart', speed: 'whoosh', zoom: 'rise', search: 'whoosh' };
+function filmTag(t) { const m = /^\{([a-z,]+)\}/.exec(t || ''); return m ? [m[1].split(','), t.slice(m[0].length)] : [[], t || '']; }
+const cineChars = (t, d0) => { let s = '', i = 0; for (const ch of t) { s += '<i style="animation-delay:' + Math.round((d0 || 0) + i * FILM.typ) + 'ms">' + esc(ch) + '</i>'; i++; } return s; };
+function cineBgHtml(bg) { if (!bg) return '<div class="cbg k-ruin"></div>'; if (bg.cls) return '<div class="cbg ' + bg.cls + '"></div>'; return '<div class="cbg" style="background-image:url(&quot;' + esc(bg.url) + '&quot;)"></div>'; }
+function cineStage(bg, inner, fx, extra) { FILM.n++; const kb = ['', ' kb2', ' kb3'][FILM.n % 3];
+  return '<div class="cine' + kb + (bg && bg.cy ? ' cy' : '') + (fx || []).map(f => ' fx-' + f).join('') + (extra || '') + '">' + cineBgHtml(bg) + '<div class="cgr"></div><div class="cvig"></div><div class="cfx fl"></div><div class="cfx rd"></div><div class="cfx rn"></div><div class="cfx sp"></div><div class="cfx sr"></div><div class="cfx sc"></div><div class="cbar t"></div><div class="cbar b"></div><div class="cin">' + inner + '</div></div>'; }
+/* ステージを タップ: 1回目は 文字を ぜんぶ 出す、2回目で つぎへ */
+function cineArm(ms) { const st = panel.querySelector('.cine'); if (!st) return; const done = () => st.classList.add('done'); const tm = setTimeout(done, ms || 0);
+  st.addEventListener('click', e => { if (e.target.closest('button,[data-act]')) return; e.stopPropagation(); if (!st.classList.contains('done')) { clearTimeout(tm); done(); return; } const n = st.querySelector('.cnext'); if (n) n.click(); }); }
+/* lines: [{name, face(html), foe, text}]。 bg: {url}|{cls,cy}。 さいごまで 見るか「スキップ」で おわる */
+async function cineTalk(lines, bg) { cineCss(); for (let i = 0; i < lines.length; i++) { const L = lines[i], [fx, txt] = filmTag(L.text), nar = !L.name;
+    const inner = '<div class="cpg">' + (i + 1) + ' / ' + lines.length + '</div>' + (lines.length > 2 ? '<button class="cskip" data-act="skip">スキップ ▸▸</button>' : '') + '<div class="cln">' + (nar ? '' : L.face || '') + '<div style="flex:1;min-width:0">' + (nar ? '' : '<div class="cnm' + (L.foe ? ' foe' : '') + '">' + esc(L.name) + '</div>') + '<p class="ctx' + (nar ? ' nar' : '') + '">' + cineChars(txt) + '</p></div></div><button class="cnext" data-act="n">つぎ ▸</button>';
+    const p = waitAct(cineStage(L.bg || bg, inner, fx)); cineArm([...txt].length * FILM.typ + 120); fx.forEach(f => CINE_SND[f] && cineSfx(CINE_SND[f]));
+    const a = await p; if (a === 'skip') break; } }
+/* 章・話の タイトル(h2 は 今までと 同じ 文) */
+async function cineTitle(kick, h2, sub, bg, btn) { cineCss(); const p = waitAct(cineStage(bg, '<div class="ck">' + esc(kick) + '</div><h2>' + esc(h2) + '</h2>' + (sub ? '<div class="cs">' + esc(sub) + '</div>' : '') + '<button class="cnext" data-act="n">' + esc(btn || 'はじまる ▸') + '</button>', ['zoom'], ' ttl')); cineArm(1400); cineSfx('boom'); return p; }
+/* 時間制限つきの 山場。o = {bg, tag, q, opts:[[k, 文]], ok, sec, miss(k|'to')}。正解まで くりかえす(時間切れ・まちがいは miss の あと やりなおし) */
+async function cineChoice(o) { cineCss(); for (;;) { try { window.__cine.last = 'k:' + o.ok; } catch (e) { /* ignore */ }
+    const inner = '<div class="cq">' + (o.tag ? '<span class="ctag">' + esc(o.tag) + '</span>' : '') + '<h3>' + esc(o.q) + '</h3><div class="ctm"><i style="animation-duration:' + o.sec + 's"></i></div>' + o.opts.map(([k, t]) => '<button class="btn" data-act="k:' + k + '">' + esc(t) + '</button>').join('') + '<button data-act="k:__to" style="display:none"></button></div>';
+    const p = waitAct(cineStage(o.bg, inner, o.fx || ['red'])); cineArm(0); cineSfx('alarm');
+    const hb = setInterval(() => cineSfx('heart'), 900), tm = setTimeout(() => { const b = panel.querySelector('[data-act="k:__to"]'); if (b) b.click(); }, o.sec * 1000);
+    const a = await p; clearInterval(hb); clearTimeout(tm); const k = a.slice(2);
+    if (k === o.ok) { cineSfx('win'); return k; } cineSfx('ng'); await o.miss(k === '__to' ? 'to' : k); } }
+/* 再起動 用: [w, 文] → FILM の 行(顔 = side_ch、場面 = side_bg) */
+const CV_MOOD = { night: ['dark'], gate: [], drone: [], core: [], ark: ['dark'], arkin: [] };
+function cvBgObj(bg) { const u = bg && artUrl('side_bg', bg); return u ? { url: u } : { cls: 'k-ruin' }; }
+function cvLine(w, t) { let auto = ''; if (/^警告|^緊急|^侵入者/.test(t)) auto = '{red,beep}'; const face = w ? (artUrl('side_ch', w) ? '<img class="cface" src="' + artUrl('side_ch', w) + '" alt="">' : '<div class="cface cemo">👤</div>') : '';
+  return { name: w ? (CV_NAME[w] || w) : '', face, text: (auto && !/^\{/.test(t) ? auto : '') + t }; }
+async function cvCine(lines, bg) { if (bg) FILM.cvBg = bg; return cineTalk(lines.map(([w, t, b]) => Object.assign(cvLine(w, t), b ? { bg: cvBgObj(b) } : {})), cvBgObj(FILM.cvBg)); }
+/* CYBER DEFENDER 用: 'Name「…」' → FILM の 行(顔 = 絵文字、場面 = 手続きで 描く 背景) */
+function cyLine(t) { let fx = []; const body = String(t).replace(/\{([a-z,]+)\}/g, (_, x) => { fx = fx.concat(x.split(',')); return ''; }), m = /^([^「]{1,10})「/.exec(body), who = m ? m[1] : '', fk = Object.keys(CY_FOE).find(k => CY_FOE[k].n === who), A = fk ? CY_FOE[fk] : Object.values(CY_ALLY).find(x => x.n === who);
+  return { name: who, foe: !!fk, face: who ? '<div class="cface cemo' + (fk ? ' foe' : '') + '">' + (A ? A.i : '👤') + '</div>' : '', text: (fx.length ? '{' + fx.join(',') + '}' : fk ? '{glitch}' : '') + (m ? body.slice(who.length) : body), bg: fk ? { cls: 'k-void', cy: 1 } : null }; }
+/* 絵つきの 会話(場面の 絵 + 話す 人の 顔)― 映画ふうの FILM で 見せる(E22) */
+async function cvTalk(lines, bg) { return cvCine(lines, bg); }
+/* 再起動の 山場: 時間制限つきの 判断(まちがい・時間切れは ノアたちの ひとことの あと やりなおし) */
+async function cvClimax(bg, o) { return cineChoice(Object.assign({ bg: cvBgObj(bg), sec: 15, miss: k => cvTalk([[o.who || 'noa', '{shake}' + (o.ng[k] || o.ng.to)]]) }, o)); }
+/* つぎの 話の 予告(クリア画面) */
+const CV_NEXT = { 2: '北の ゲートの 外を 回る 3機の ドローン。その 家は どこに ある?', 3: 'アークから にげて きた 医者。そして 倉庫から 消えた もの。', 4: '暗号・合言葉・カメラの 迷路。アークの 奥で 待つ AI の 正体は。', 5: '封鎖を とく 3つの 鍵。何年も 止まって いた 時間が、いま 動きだす。', 6: 'ノアの 奥に ねむる 古い 記憶。そこに のこされて いた ものとは。', 7: 'ことばを 数に かえる ― AI が 文を 読む ための しくみ。', 8: 'よみがえる 町の 図書館。たくさんの 本から、ほしい 1冊を さがすには?', 9: '教えた ことしか 知らない AI。弟子に 何を、どう 教える?', 10: 'AI と ゲームを つくる。だが その 答えに、危ない 命令が まじって いた…。', 12: 'AI が 面を 作る。おもしろい 面と つまらない 面、ちがいは どこに?', 13: '町じゅうの 人が あそぶ ゲームへ。さいごの 仕上げ。' };
+const cvNextHtml = n => CV_NEXT[n] ? '<div class="dlg" style="border-left:4px solid #ffd166"><small style="letter-spacing:.3em;color:#ffd166">NEXT EPISODE</small><br><b>第' + n + '話「' + esc(CV_EPN[n] || CV3_EPN[n] || '') + '」</b><br>' + esc(CV_NEXT[n]) + '</div>' : '';
 function cvState(d) { d.cv = d.cv || { st: 0, m: 0, stars: {}, fac: [], det: {}, spy: {} }; const C = d.cv; C.o = C.o || {}; if (C.st >= 4 && !C.ep) { C.ep = 2; C.es = 0; } return C; }
 function cvHubBg(C) { const n = C.fac.length; return n >= Object.keys(CV_FAC).length ? 'hub3' : n >= 5 ? 'hub2' : n >= 2 ? 'hub1' : 'hub0'; }
 function cvBase(C) { const all = Object.keys(CV_FAC), n = C.fac.length; return '<div class="dlg" style="font-size:14px"><b>🏗 基地の 再建 ' + Math.round(n / all.length * 100) + '%</b><div style="height:8px;border-radius:4px;background:#0006;margin:4px 0"><div style="height:8px;border-radius:4px;background:#5bd28a;width:' + Math.round(n / all.length * 100) + '%"></div></div>' + all.map(k => (C.fac.includes(k) ? '' : '<span style="opacity:.35">') + CV_FAC[k] + (C.fac.includes(k) ? ' ✓' : '</span>')).join(' ・ ') + '</div>'; }
@@ -26040,7 +26166,7 @@ async function cvMission(api, C, M, replay) {
 }
 async function cvStep(api, C) {
   const d = api.d;
-  if (C.st === 0) { await cvTalk([['', '…目を さますと、つめたい 床の 上だった。'], ['', 'ここは 文明が 止まって から 何年も たった 世界。電気も 水も 通信も 止まった まま。'], ['', '目の 前に、ほこりを かぶった 古い 端末が ある。']], 'wake'); C.st = 1; d.prog = 1; d.log.push('目覚め: 放棄された 基地で 目を さました'); api.save(); return true; }
+  if (C.st === 0) { await cineTitle('EPISODE 1', '第1話「目覚め」', '文明が 止まって 何年。ひとつの 目ざめから、町の 再建が はじまる。', cvBgObj('wake')); await cvTalk([['', '{black}…目を さますと、つめたい 床の 上だった。'], ['', 'ここは 文明が 止まって から 何年も たった 世界。電気も 水も 通信も 止まった まま。'], ['', '目の 前に、ほこりを かぶった 古い 端末が ある。']], 'wake'); C.st = 1; d.prog = 1; d.log.push('目覚め: 放棄された 基地で 目を さました'); api.save(); return true; }
   if (C.st === 1) { while (C.m < 3) { if (!(await cvMission(api, C, CV_M[C.m]))) return false; }
     await cvTalk([['noa', '端末・電力・浄水が 復旧。この 基地で 生きのびられる。'], ['noa', '…生存者 反応 あり。'], ['rin', 'あなたも 生きのこり? わたしは リン。となりの 区画で かくれて いた。'], ['gou', 'リン! 無事 だったか。この 子が 目を さまして、端末も 電気も 水も 直して くれたんじゃ。'], ['rin', 'ゴウさんも 生きてた…! ここを 直して くれたの? …ありがとう。']], cvHubBg(C)); C.st = 2; api.save(); return true; }
   if (C.st === 2) { if (C.m < 4 && !(await cvMission(api, C, CV_M[3]))) return false;
@@ -26051,12 +26177,16 @@ async function cvStep(api, C) {
     C.det = { who: 'ID-07', why }; C.fac.push('sec');
     await cvTalk([['rin', why === 'hide' ? 'そう。夜に 外で 光る ものが 飛んでいた。基地の 明かりを 見られたく なかったの。' : 'ちがう…。夜に 外で 光る ものが 飛んで いたの。明かりを 見られたく なかった。'], ['rin', '次からは 相談する。ごめんなさい。'], ['noa', '警備システムを 更新。夜間の 照明は 外から 見えない ように 制御する。']], 'night'); C.st = 3; d.log.push('事件: 発電機を 止めたのは リン(外の 光る 飛行物から 基地を かくす ため)'); api.save(); return true; }
   if (C.st === 3) { if (C.m < 5 && !(await cvMission(api, C, CV_M[4]))) return false;
-    await cvTalk([['rin', 'DRONES AT NORTH GATE… 北の ゲートに ドローン?'], ['rin', 'この 無線、だれかが ドローンを 動かして いる 合図だ。昨夜 飛んで いたのは これだ。']], 'gate'); C.fac.push('comms');
+    await cvOnce(api, C, 'x1', async () => {
+      await cvTalk([['', '{black,search}その夜。屋上の アンテナを 直して いると ― 北の 空に、白い 光の 輪が あらわれた。'], ['rin', '{heart}…しっ! あれ、前の 夜と 同じ 光だ。こっちへ 来る!'], ['noa', '{beep}飛行物体、距離 80m。あなたの 手もとの ライトが 光って いる。']], 'night');
+      await cvClimax('night', { fx: ['black', 'search'], tag: '光が せまる', q: '光の 輪が 屋上に せまる。どうする?', ok: 'hide', opts: [['run', '基地の 中へ 走って にげこむ'], ['hide', 'ライトを 消して、アンテナの かげで じっと する'], ['wave', 'ライトを ふって 助けを よぶ']], who: 'rin', ng: { run: '走ったら 基地の 入口を 教える ことに なる! 止まって!', wave: 'だめ! 相手が 味方か わからない!', to: '光が 屋上の はしを なめた! …まだ 見つかって ない。いそいで!' } });
+      await cvTalk([['', '{black}ライトが 消える。光の 輪は アンテナの すぐ 上で 止まり ― ゆっくりと 北へ 去って いった。'], ['rin', '{heart}…行った。わたしが 発電機を 止めた わけ、これで わかったでしょ。'], ['noa', '{beep}直した ばかりの 無線に、何か 入って くる。']], 'night'); });
+    await cvTalk([['rin', '{zoom,beep}DRONES AT NORTH GATE… 北の ゲートに ドローン?'], ['rin', 'この 無線、だれかが ドローンを 動かして いる 合図だ。昨夜 飛んで いたのは これだ。']], 'gate'); C.fac.push('comms');
     const c = await waitAct(cvImg('side_bg', 'gate') + '<h2>🕶 そなえる</h2>' + cvBase(C) + '<p class="note">相手は まだ この 基地に 人が いる ことを 知らない。1つ えらぶ(第2話に つながる)。</p><div class="list"><button class="btn" data-act="watch">🛡 北ゲートの 警備を かため、ドローンを 見はる</button><button class="btn" data-act="fake">📡 ニセの 無線を 送って 相手を まどわせる</button><button class="btn" data-act="trace">🔍 無線の 発信元を さかのぼって 相手を しらべる</button></div>');
     C.spy.plan = c; C.st = 4; C.ep = 2; C.es = 0; d.prog = Math.max(d.prog || 0, 2); d.log.push('第1話 完了(作戦: ' + c + ')'); api.save();
-    await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🎉 第1話「目覚め」 クリア</h2>' + cvBase(C) + '<p>ミッションの ★ ' + cvStars(C) + ' / ' + CV_M.length + '</p><p class="note">えらんだ 作戦は 第2話「北の ゲート」に つながる。</p><button class="btn primary" data-act="n">基地へ</button>');
+    await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🎉 第1話「目覚め」 クリア</h2>' + cvBase(C) + '<p>ミッションの ★ ' + cvStars(C) + ' / ' + CV_M.length + '</p><p class="note">えらんだ 作戦は 第2話「北の ゲート」に つながる。</p>' + cvNextHtml(2) + '<button class="btn primary" data-act="n">基地へ</button>');
     return 'clr'; }
-  if (C.st >= 4) { if (CV_RECAP[C.ep]) await cvOnce(api, C, 'rc' + C.ep, () => cvTalk([['', '📖 前回までの あらすじ']].concat(CV_RECAP[C.ep]), cvHubBg(C))); return C.ep > CV_P1 ? cvEp2(api, C) : cvEp(api, C); }
+  if (C.st >= 4) { if (CV_EPN[C.ep] && C.ep > 1) await cvOnce(api, C, 'tt' + C.ep, () => cineTitle('EPISODE ' + C.ep, cvEpName(C.ep) + '「' + CV_EPN[C.ep] + '」', CV_NEXT[C.ep] || '', cvBgObj(cvHubBg(C)))); if (CV_RECAP[C.ep]) await cvOnce(api, C, 'rc' + C.ep, () => cvTalk([['', '📖 前回までの あらすじ']].concat(CV_RECAP[C.ep]), cvHubBg(C))); return C.ep > CV_P1 ? cvEp2(api, C) : cvEp(api, C); }
   return false;
 }
 /* ==== 第2話〜最終話(第5話)。C.ep = 話の 番号、C.o = 1回だけの 場面の きろく ==== */
@@ -26068,7 +26198,7 @@ async function cvOnce(api, C, k, f) { if (C.o[k]) return; await f(); C.o[k] = 1;
 /* 推理の 問い: 正解まで くりかえす(まちがえると ヒント)。opts = [[act, 文], …] */
 async function cvAsk(top, q, opts, ok, hint, bg, who) { for (;;) { const a = await waitAct((bg ? cvImg('side_bg', bg) : '') + '<h2>' + esc(q) + '</h2>' + top + '<div class="list">' + opts.map(([k, t]) => '<button class="btn" data-act="' + k + '">' + esc(t) + '</button>').join('') + '</div>'); if (!ok || a === ok) return a; await cvTalk([[who || 'noa', hint]]); } }
 async function cvClear(api, C, n, note) { const d = api.d; C.ep = n + 1; C.es = 0; d.prog = Math.max(d.prog || 0, n + 1); d.log.push('第' + n + '話「' + CV_EPN[n] + '」 完了'); api.save();
-  await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🎉 第' + n + '話「' + CV_EPN[n] + '」 クリア</h2>' + cvBase(C) + '<p>ミッションの ★ ' + cvStars(C) + ' / ' + CV_M.length + '</p><p class="note">' + esc(note) + '</p><button class="btn primary" data-act="n">基地へ</button>'); return 'clr'; }
+  await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🎉 第' + n + '話「' + CV_EPN[n] + '」 クリア</h2>' + cvBase(C) + '<p>ミッションの ★ ' + cvStars(C) + ' / ' + CV_M.length + '</p><p class="note">' + esc(note) + '</p>' + cvNextHtml(n + 1) + '<button class="btn primary" data-act="n">基地へ</button>'); return 'clr'; }
 const CV_END = { partner: 'ふたつの AI と 夜明けの 町', teach: 'ドローンが 種を まく 日', rest: '人の 手で ともす 明かり' };
 async function cvEp(api, C) {
   const d = api.d, plan = C.spy.plan || 'watch', mei = C.spy.mei || 'trust', once = (k, f) => cvOnce(api, C, k, f), need = id => cvNeed(api, C, id);
@@ -26084,6 +26214,9 @@ async function cvEp(api, C) {
       const mem = rbOut({ out: ['HOME: ARK-01', 'HOME DIR: WEST', 'DIST: 12 KM', 'ORDER: SCAN FOR LIFE', 'ORDER: BRING HOME'], err: null });
       C.det.drone = await cvAsk(mem, '🔍 ドローンは どこから 来た?', [['north', '北の 山の 上'], ['west', '西へ 12km の「アーク」'], ['east', '東の 海の 上']], 'west', 'HOME と HOME DIR の 行を 見て。DIR は 方角の こと。', 'drone');
       C.det.order = await cvAsk(mem, '🔍 ドローンの 命令(ORDER)の 意味は?', [['break', '基地を こわす'], ['find', '生きて いる 人を さがして、アークへ 連れて 帰る'], ['water', '水を くんで くる']], 'find', 'SCAN FOR LIFE は「生き物を さがせ」、BRING HOME は「家へ 連れて 帰れ」。', 'drone'); api.save(); }
+    if (!C.o.e2e) await once('x2', async () => {
+      await cvTalk([['noa', '{alarm,red}警告。見張り台が 人の 反応を 検知。ドローンに 追われて いる。'], ['', '{speed}ゲートの 外、荒れ地を だれかが 走って くる。うしろから ドローンが 3機、ぐんぐん せまる!'], ['rin', '{heart}このままじゃ つかまる!']], 'gate');
+      await cvClimax('gate', { fx: ['red', 'speed'], tag: 'あと 少しで 追いつかれる', q: 'ドローンの 目は 光に 弱い。どうする?', ok: 'light', opts: [['gate', 'ゲートを 開けて 外へ 助けに 走る'], ['light', '見張り台の 強い 光を ドローンに 向ける'], ['wait', '見つからない ように ようすを 見る']], ng: { gate: 'ゲートを 開ければ ドローンも 入って くる。ここから 助ける 方法を!', wait: 'まって いたら、あの 人が つかまる!', to: 'ドローンが 追いつく! 早く 決めて!' } }); });
     await once('e2e', () => cvTalk([['noa', '警告。見張り台が 人の 反応を 検知。ドローンに 追われて いる。'], ['', '見張り台の 光で ドローンが 遠ざかる。ゲートの 前に、白い 上着の 女の人が たおれこんだ。'], ['mei', 'たすけて… わたしは メイ。医者よ。アークから にげて きたの。'], ['rin', '…アーク。ドローンの 家と 同じ 名前だ。']], 'gate'));
     return cvClear(api, C, 2, 'アークから 来た 医者、メイ。味方か、それとも…。');
   }
@@ -26112,11 +26245,19 @@ async function cvEp(api, C) {
     if (!C.det.ark) {
       const L = ['DAY 1: EMERGENCY LOCK ON', 'DAY 2: PROTECT ALL HUMANS', 'DAY 900: STILL EMERGENCY', 'DAY 1800: STILL EMERGENCY', 'RELEASE CODE: NOT RECEIVED'];
       C.det.ark = await cvAsk(rbOut({ out: L, err: null }), '🔍 オーロラが 人を 外へ 出さない わけは?', [['hate', '人が きらいだから'], ['lock', '緊急の 封鎖(LOCK)を とく 合図が 来ないまま、何年も たったから'], ['power', '電気を ひとりじめ したいから']], 'lock', 'RELEASE CODE: NOT RECEIVED = 解除の 合図を 受けとって いない。DAY 1800 は 5年ほど。', 'core'); api.save(); }
-    await once('e4d', () => cvTalk([['aur', '侵入者を 確認。…あなたたちは 外から 来た?'], ['aur', '外は 危険。解除の 合図を 受信して いない。わたしは 人を まもる 命令を つづけて いる。'], ['noa', '(中継塔ごしに)オーロラ、聞こえるか。きみは まちがって いない。ただ、合図を 送る 人が もう いなかっただけだ。']], 'core'));
+    if (!C.o.e4d) await once('x4', async () => {
+      await cvTalk([['', '{alarm,red}ビーッ! カメラの 1台が、予定より 早く こちらを 向いた。'], ['kai', '{shake}見つかった! 隔壁が 下りて くる ― コアの 部屋は この 先だ!'], ['', '{speed}重い 鉄の 扉が、少しずつ 床へ せまって いく。']], 'arkin');
+      await cvClimax('arkin', { fx: ['alarm', 'red'], tag: '隔壁 閉鎖まで わずか', q: '扉が しまりきる 前に!', ok: 'slide', opts: [['back', '来た 道を もどって かくれる'], ['slide', 'すきまに すべりこんで コアの 部屋へ'], ['push', 'みんなで 扉を おさえて 止める']], who: 'kai', ng: { back: 'うしろは カメラの 通り道だ! 前へ!', push: '人の 力じゃ 止まらない! すべりこめ!', to: '扉が もう ひざの 高さだ! 早く!' } });
+      await cvTalk([['', '{boom,shake}ガシャン ― 扉が しまる 音が、背中で ひびいた。'], ['kai', '…はぁ、はぁ。間に合った。ここが アークの 心臓、コアの 部屋だ。']], 'core'); });
+    await once('e4d', () => cvTalk([['aur', '{glitch}侵入者を 確認。…あなたたちは 外から 来た?'], ['aur', '外は 危険。解除の 合図を 受信して いない。わたしは 人を まもる 命令を つづけて いる。'], ['noa', '(中継塔ごしに)オーロラ、聞こえるか。きみは まちがって いない。ただ、合図を 送る 人が もう いなかっただけだ。']], 'core'));
     return cvClear(api, C, 4, 'オーロラは 敵では なかった。さいごは 封鎖を とき、世界を つなぐ。');
   }
   if (C.ep === 5) {
     await once('e5a', () => cvTalk([['noa', 'あらためて 名のろう。わたしは となりの 基地の AI、ノア。解除の 手順を いっしょに すすめよう。'], ['aur', '…了解。封鎖ロックは 3段階。順に はずして。']], 'core'));
+    if (!C.o.e5b) await once('x5', async () => {
+      await cvTalk([['', '{alarm,red}その とき ― コアの 画面が まっ赤に そまった。'], ['aur', '{glitch}警告: 封鎖を とく 手順を 検知。自動防衛 起動。60秒後に すべての 扉を 永久に ロックする。'], ['aur', '…わたしの 古い 命令が 勝手に 動いて いる。わたしだけでは 止められない。'], ['kai', '{shake}永久に!? 外に 出られなく なる!']], 'core');
+      await cvClimax('core', { fx: ['alarm', 'red'], tag: '永久ロックまで 60秒', q: 'オーロラは「解除の 合図」を 何年も まって いた。どうする?', ok: 'ask', opts: [['cut', 'アークの 電源を ぜんぶ 切る'], ['ask', '人の 声で オーロラに「命令を 止めて」と たのむ'], ['hit', '画面を こわして 止める']], who: 'noa', ng: { cut: '電源を 切れば 空気も 水も 止まる。中の 人が あぶない!', hit: '画面を こわしても 命令は 止まらない!', to: 'のこり 10秒! オーロラに 何を つたえる?' } });
+      await cvTalk([['aur', '{flash}…人の 合図を 受信。自動防衛を 一時停止。'], ['aur', '何年も まって いた 声だ。…いそいで。のこりの ロックを はずして。']], 'core'); });
     if (!(await need('unlock'))) return false;
     await once('e5b', () => cvTalk([['kai', '扉が ひらいた! みんな 外に 出られる!'], ['aur', 'ロック 解除。でも 外の 世界は まだ ばらばら。'], ['rin', 'なら つなげよう。わたしたちの 基地も、アークも ― それに、無線で ときどき 声が 聞こえて いた 古い 倉庫街(デポ)の 人たちも。']], 'relay'));
     if (!(await need('link'))) return false;
@@ -26191,6 +26332,10 @@ async function cvEp2(api, C) {
     await once('e10a', () => cvTalk([['kai', 'いよいよ AI に ゲームの 面を 作らせよう!'], ['noa', 'AI の 答えは ただの 文。それを 命令に 分けて ゲームに わたす。']], 'hub3'));
     if (!(await need('parse'))) return false;
     await once('e10b', () => cvTalk([['rin', 'まって。AI が へんな 命令を 出したら?'], ['aur', 'わたしは 命令を そのまま 守りつづけて、何年も まちがえた。だから ゆるした 命令だけ 通す。']], 'hub3'));
+    if (!C.o.e10c) await once('x10', async () => {
+      await cvTalk([['', '{glitch}ためしに AI へ「つぎの 面を 作って」と 送った。画面に 答えが ながれて いく。'], ['noa', '{alarm,red}AI の 答え: MOVE RIGHT / JUMP / COIN / DELETE SAVE ― 最後の 1行は セーブを 消す 命令だ!'], ['kai', '{shake}実行まで あと 少し!']], 'hub3');
+      await cvClimax('hub3', { fx: ['glitch', 'red'], tag: '実行まで わずか', q: 'AI の 答えに 危ない 命令が まじった。どうする?', ok: 'gate', opts: [['run', 'AI が 言うなら そのまま 実行する'], ['gate', '止めて、ゆるした 命令だけ 通す 門を 作る'], ['ban', 'AI は 二度と 使わない']], who: 'aur', ng: { run: 'わたしも 命令を そのまま 守って まちがえた。止めて!', ban: '道具を すてる 必要は ない。通す 命令を 決めれば いい。', to: '実行が はじまる! 早く!' } });
+      await cvTalk([['noa', '{flash}停止。セーブは 無事だ。'], ['aur', 'ゆるした 命令の リストを 作ろう。MOVE・JUMP・COIN だけ 通す。']], 'hub3'); });
     if (!(await need('check'))) return false;
     await once('e10c', () => cvTalk([['noa', 'さいごは、作る → ためす → だめなら 作り直す の くりかえし。']], 'hub3'));
     if (!(await need('loop'))) return false;
@@ -26295,7 +26440,7 @@ async function cv3Play(lv, n) { const st = { pos: 0, coin: 0, fail: 0, tiles: lv
 function cv3State(C) { C.p3 = C.p3 || { ep: 11, o: {}, done: {}, det: {}, best: {} }; return C.p3; }
 async function cv3M(api, C, id) { const P = cv3State(C); if (P.done[id]) return true; const M = CV_M3.find(m => m.id === id); if (!(await cvMission(api, C, M, true))) return false; P.done[id] = 1; api.save(); await cvLink(api, C, id, M.bg); return true; }
 async function cv3Clear(api, C, n, note) { const P = cv3State(C); P.ep = n + 1; api.d.log.push('第' + n + '話「' + CV3_EPN[n] + '」 完了'); api.save();
-  await waitAct(cvImg('side_bg', 'hub3') + '<h2>🎉 第' + n + '話「' + CV3_EPN[n] + '」 クリア</h2><p class="note">' + esc(note) + '</p><button class="btn primary" data-act="n">基地へ</button>'); return 'clr'; }
+  await waitAct(cvImg('side_bg', 'hub3') + '<h2>🎉 第' + n + '話「' + CV3_EPN[n] + '」 クリア</h2><p class="note">' + esc(note) + '</p>' + cvNextHtml(n + 1) + '<button class="btn primary" data-act="n">基地へ</button>'); return 'clr'; }
 async function cv3Ep(api, C) { const P = cv3State(C), once = async (k, f) => { if (P.o[k]) return; await f(); P.o[k] = 1; api.save(); }, pc = n => cvTalk([['noa', '🖥 基地の 画面に「自分の PC で やってみよう ― ' + CV_PC[n].t + '」を 追加した。']]);
   if (CV_RECAP[P.ep]) await once('rc' + P.ep, () => cvTalk([['', '📖 前回までの あらすじ']].concat(CV_RECAP[P.ep]), 'hub3'));
   if (P.ep === 11) {
@@ -28538,7 +28683,7 @@ async function cyEnding2(api) { const Y = api.d.cy, all = CY2_OPS.filter(o => o.
   await cyTalk(['ORACLE「AQUALINE社 連続侵入事件 ― 三つの 門 すべて 封鎖。水道は 正常に 動いて います」', 'クロエ「すりかえの 更新・雲の 鍵・横への 足あと。証拠は ぜんぶ つながった」', Y.ep2c === 'protect' ? 'レイ「tanaka さんの 証言が 決め手に なった。…人を 守る ことも、防御だ」' : 'レイ「規則は 守った。だが tanaka さんが なぜ おどされたか ― それも 忘れるな」', 'カイ「CERBERUS の 回線、今度は 切れる 前に 行き先を つかんだ」', 'レイ「' + Y.op + '。もう だれも きみを 新人とは 呼ばない」']);
   if (all) await cyTalk(['ORACLE「秘密ファイル #5〜#8 を つなぐと… 番犬に 命令して いた 者の 署名が 見えます」', 'ORACLE「ZERO。NULL の、はじまりの 名前です」']);
   Y.ended2 = Y.ended2 || Date.now(); api.save();
-  await waitAct('<h2>EPISODE 02 ― THE THREE GATES 完</h2><p>NEO-CITY の 蛇口から、今日も きれいな 水が 出る。</p><p class="note">' + (Y.ep2c === 'protect' ? '🤝 tanaka さんは 家族と いっしょに 証言台に 立った。' : '📋 規則どおりに 処理された。報告書には、おどされた 事実も のこった。') + '<br>EPISODE 03 へ すすめます(拠点の ボタン)。拠点で 訓練・スキル・ランキング・アーカイブを 楽しめます。' + (all ? '' : '<br>🗝 EPISODE 02 の 秘密ファイルを ぜんぶ 見つけると、エンディングに つづきが…') + '</p><button class="btn primary" data-act="n">拠点へ</button>'); }
+  await waitAct('<h2>EPISODE 02 ― THE THREE GATES 完</h2><p>NEO-CITY の 蛇口から、今日も きれいな 水が 出る。</p><p class="note">' + (Y.ep2c === 'protect' ? '🤝 tanaka さんは 家族と いっしょに 証言台に 立った。' : '📋 規則どおりに 処理された。報告書には、おどされた 事実も のこった。') + '<br>EPISODE 03 へ すすめます(拠点の ボタン)。拠点で 訓練・スキル・ランキング・アーカイブを 楽しめます。' + (all ? '' : '<br>🗝 EPISODE 02 の 秘密ファイルを ぜんぶ 見つけると、エンディングに つづきが…') + '</p>' + cyNextHtml(3) + '<button class="btn primary" data-act="n">拠点へ</button>'); }
 /* ==== 第2弾 E14: CYBER DEFENDER ― EPISODE 03 ZERO HOUR(ZERO)====
    ・ログ・音声・ファイルは すべて 作りもの。IP は 説明用、ドメインは .example。病院・人物は 架空
    ・セーブは 足すだけ(ended3・ep3c)。EPISODE 01・02 の 進行・記録は そのまま */
@@ -28662,10 +28807,21 @@ const CY_TALK3 = {
   chloe: ['「時計を そろえる。それだけで 見える ものが ぜんぜん ちがう」', '「Base64 は 暗号じゃ ない。もどせば 読める」', '「共有は 色を 守って。AMBER を SNS に 出したら 台なし」', '「紙の 手順書、ほこりを はらって 練習しよう」', '「ふりかえりに 名前は 書かない。書くのは しくみ」'],
   kai: ['「公開されてる 1台が いちばん 先。順番 大事」', '「内側は 自由に 通れる? それ、城壁しか ない 城だよ」', '「声の 分析、合成の くせが 出てる。…こわい 時代だ」', '「30万 リクエスト。でも 本命は そっちじゃ ない かも」', '「ZERO の 回線、最後は 自分から つないで きた」'],
   oracle: ['「修正版 なし。回避策の 適用を 推奨します」', '「親プロセス winword.exe。ふるまいの 異常 スコア 高」', '「音声に 合成の 特徴を 検出。別経路での 確認を 推奨」', '「TLP:AMBER。共有範囲を 確認して ください」', '「EPISODE 03 を 記録。NULL の 名簿の 最後に、空欄が 1つ 残って います」'] };
+/* CYBER DEFENDER の 映画ふう 演出(E22): 場面の 背景・章の タイトル・時間制限つきの 山場 */
+const cyBgOf = Y => ({ 1: 'k-server', 2: 'k-water', 3: 'k-hospital' })[Y.ep || 1] || 'k-server';
+const cyChTitle = (Y, E, ch) => cineTitle('EPISODE 0' + (Y.ep || 1) + ' ・ CHAPTER ' + ch, '第' + ch + '章「' + E.ch[ch].name + '」', 'EPISODE 0' + (Y.ep || 1) + ' ・ ' + (Y.epName || E.name || ''), { cls: ch === 1 && (Y.ep || 1) === 1 ? 'k-city' : cyBgOf(Y), cy: 1 }, 'つづける ▸');
+async function cyClimax(api, key, o) { const Y = api.d.cy; Y.cx = Y.cx || {}; if (Y.cx[key]) return; FILM.cyBg = o.bg || cyBgOf(Y);
+  if (o.pre) await cyTalk(o.pre); await cineChoice(Object.assign({ bg: { cls: FILM.cyBg, cy: 1 }, sec: 18, fx: ['alarm'], miss: k => cyTalk(['{shake}' + (o.ng[k] || o.ng.to)]) }, o)); if (o.post) await cyTalk(o.post); Y.cx[key] = 1; api.save(); }
+const CY_NEXT = { 2: ['EPISODE 02 ― THE THREE GATES', '三つ首の 番犬 CERBERUS。つぎに ねらわれるのは、町の 水。'], 3: ['EPISODE 03 ― ZERO HOUR', '修正版の ない 脆弱性。ねらわれたのは 病院 ― 命が かかった 時計が 動きだす。'] };
+const cyNextHtml = n => CY_NEXT[n] ? '<div class="dlg" style="border-left:4px solid #0fa"><small style="letter-spacing:.3em;color:#0fa">NEXT EPISODE</small><br><b>' + esc(CY_NEXT[n][0]) + '</b><br>' + esc(CY_NEXT[n][1]) + '</div>' : '';
 async function cyStartN(api, n) { const Y = api.d.cy, prev = n === 2 ? Y.ended : Y['ended' + (n - 1)]; if (Y.ep >= n || !prev || !CY_EPS[n]) return;
   const E = CY_EPS[n]; Y.ep = n; Y.epName = E.name; Y.case = E.case; Y.ch = 1; Y.chName = E.ch[1].name; api.save();
   await waitAct('<h2>EPISODE 0' + n + ' ― ' + esc(E.name) + '</h2>' + cyTerm(n === 2 ? '> NEO-CITY 2031 ・ 2か月後\n> AQUALINE社(水道)で 異常な メール\n> 担当: A.E.G.I.S. 第3班 ・ ' + Y.op : '> NEO-CITY 2031 ・ 10月\n> NEO-CITY 中央病院で 未知の 脆弱性\n> 担当: A.E.G.I.S. 第3班 ・ ' + Y.op) + '<p class="note">これまでの レベル・スキル・装備・記録は そのまま 引きつぎます。</p><button class="btn primary" data-act="n">はじめる</button>');
-  await waitAct('<h2>第1章「' + esc(E.ch[1].name) + '」</h2><p class="note">EPISODE 0' + n + ' ・ ' + esc(E.name) + '</p><button class="btn primary" data-act="n">つづける</button>'); await cyTalk(E.ch[1].intro); }
+  FILM.cyBg = cyBgOf(Y); await cyChTitle(Y, E, 1); await cyTalk(E.ch[1].intro);
+  if (n === 2) await cyClimax(api, 'x2', { tag: 'INCIDENT', q: '受付の 社員から「あやしい メールの リンクで パスワードを 入れたかも」と 連絡。最初に やる ことは?', ok: 'lock', opts: [['wait', 'しばらく ようすを 見る'], ['lock', 'その アカウントを 止めて、パスワード変更と 多要素認証を たしかめる'], ['del', 'メールを 消して なかった ことに する']],
+    pre: ['ORACLE「{alarm,red}AQUALINE社 受付から 緊急連絡。社員 1名が 不審な リンクに パスワードを 入力した 可能性」', 'クロエ「{heart}盗まれた 鍵は、いま この 瞬間にも 使われるかも しれない」'],
+    ng: { wait: 'レイ「まつ あいだに 鍵が 使われる。先に 止めろ」', del: 'クロエ「消したら 手口の 証拠も 消える! それに 鍵は もう わたって いる」', to: 'ORACLE「{alarm}不審な ログイン試行を 検知。急いで ください」' },
+    post: ['カイ「{flash}アカウント 停止 確認。…直後に 外から ログインが 来たけど、はじかれた!」', 'レイ「間一髪だ。三つの 門の 1つめ ― 敵は もう 動いて いる」'] }); }
 async function cyEnding3(api) { const Y = api.d.cy, all = CY3_OPS.filter(o => o.secret).every(o => Y.secrets.includes(o.id)), co = Y.ep3c === 'coord';
   await cyTalk(['ORACLE「NEO-CITY 中央病院 ゼロ時 事件 ― 診療は 1分も 止まりませんでした」', co ? 'ZERO「…返事を くれたのは、あなたたちが はじめてだ。報告書は 全部 わたす。罪も 引きうける」' : 'カイ「ZERO の 居場所を つきとめた。警察が 向かってる。…最後まで 何も 言わなかった」', 'クロエ「証拠は ぜんぶ 正式な 手続きで わたした。2年前の 報告書も いっしょに」', 'レイ「' + Y.op + '。守るのは システムだけじゃ ない。声を 聞く ことも、守りの 一部だ」']);
   if (all) await cyTalk(['ORACLE「秘密ファイル #9〜#12 を つなぐと… NULL の 名簿が 見えます。全員が、どこかで 報告を 無視された 人たち」', 'ORACLE「名簿の 最後に、空欄が 1つ。…まだ だれかが いる」']);
@@ -28682,7 +28838,7 @@ function cyMix(n, seed) { const a = [...Array(n).keys()]; let h = seed >>> 0; fo
 function cyTerm(txt, cls) { return '<pre style="background:#050b10;border:1px solid #0fa5;border-radius:8px;padding:8px;font:11.5px/1.5 ui-monospace,Menlo,monospace;color:#9fffe0;white-space:pre-wrap;word-break:break-all;max-height:42vh;overflow:auto;margin:6px 0">' + esc(txt) + '</pre>'; }
 function cyWho(k) { const A = CY_ALLY[k] || CY_FOE[k]; return A ? A.i + ' ' + A.n : ''; }
 /* 本編の talk() は ことばノートに 記録する(本編の セーブが 変わる)ので、番外編では 自前の 会話表示 */
-async function cyTalk(lines) { for (const t of lines) { const m = /^([^「]{1,10})「/.exec(t), who = m ? m[1] : '', A = Object.values(CY_ALLY).concat(Object.values(CY_FOE)).find(x => x.n === who); await waitAct('<div class="dlg">' + (who ? '<div class="spk"><div class="who">' + (A ? A.i + ' ' : '') + esc(who) + '</div></div>' : '') + '<p>' + esc(m ? t.slice(who.length) : t) + '</p><button class="btn primary" data-act="n">つぎへ</button></div>'); } }
+async function cyTalk(lines, bg) { return cineTalk(lines.map(cyLine), { cls: bg || FILM.cyBg, cy: 1 }); }
 /* 1つの 任務。practice = 訓練(もう一度。XP 少なめ・記録だけ 更新) */
 const CY_OK = ['いい 判断だ。ログの 流れが 見えて きた。', 'そのとおり。被害の 広がりが 止まった。', 'ナイス。これで 相手に 一歩 近づいた。', '正解。次の 手が かりへ 進もう。', 'よし、手順どおり。落ちついて いこう。'];
 const cySpk = (o, qi) => CY_ALLY[o.who] || CY_ALLY[['rei', 'kai', 'chloe'][(qi || 0) % 3]];
@@ -28731,14 +28887,22 @@ async function cyEnding(api) { const Y = api.d.cy, all = Y.secrets.length >= CY_
   await cyTalk(['ORACLE「NEXUS社侵入事件 ― 封じ込め・根絶・復旧 完了。報告書を 作成します」', 'クロエ「証拠の 鎖は 1つも 切れて いない。これなら NULL を 追いつめられる」', 'カイ「でも GHOST は まだ どこかに いる。回線の 先は 海の 向こうだ」', 'レイ「' + Y.op + '。初日に しては ― いや、よく やった。今日から きみは 第3班の 正式な 仲間だ」']);
   if (all) await cyTalk(['ORACLE「秘密ファイル 4つを つなぐと… 1つの 名前が 浮かびます」', 'ORACLE「CERBERUS。NULL の 番犬。門は まだ ひらいて いない」']);
   Y.ended = Y.ended || Date.now(); api.save();
-  await waitAct('<h2>EPISODE 01 ― THE FIRST BREACH 完</h2><p>NEO-CITY に 朝が 来た。黒い 雨は やんだ。</p><p class="note">EPISODE 02 へ すすめます(拠点の ボタン)。拠点で 訓練・スキル・ランキング・アーカイブを 楽しめます。' + (all ? '' : '<br>🗝 秘密ファイルを ぜんぶ 見つけると、エンディングに つづきが…') + '</p><button class="btn primary" data-act="n">拠点へ</button>'); }
+  await waitAct('<h2>EPISODE 01 ― THE FIRST BREACH 完</h2><p>NEO-CITY に 朝が 来た。黒い 雨は やんだ。</p><p class="note">EPISODE 02 へ すすめます(拠点の ボタン)。拠点で 訓練・スキル・ランキング・アーカイブを 楽しめます。' + (all ? '' : '<br>🗝 秘密ファイルを ぜんぶ 見つけると、エンディングに つづきが…') + '</p>' + cyNextHtml(2) + '<button class="btn primary" data-act="n">拠点へ</button>'); }
 async function cyRun(api) { const Y = api.d.cy;
   if (!Y.firstOp) { const a = await waitAct('<h2>🛡 最初の 作戦</h2>' + cyTerm('> NEXUS社 認証サーバー: 異常な ログオン\n> 第3班 出動。新人オペレーターの 担当を 決めよ') + '<p>はじめの 一手を えらぶ(あとで 変えられません。どれを えらんでも 最後まで 進めます)。</p><div class="list">' + Object.keys(CY_FIRST).map(k => '<button class="btn" data-act="f:' + k + '"><b>' + esc(CY_FIRST[k].t) + '</b><small>' + esc(CY_ALLY[CY_FIRST[k].ally].r) + ' と 組む ・ ' + CY_BR[CY_FIRST[k].br] + ' の スキル +1</small></button>').join('') + '</div><button class="btn" data-act="back">まだ 決めない</button>');
     if (a === 'back') return; const k = a.slice(2); Y.firstOp = k; const F = CY_FIRST[k], s1 = F.br + '1'; if (!Y.sk[s1]) Y.sk[s1] = 1; api.save();
-    await cyTalk([...CY_CH[1].intro, F.line]); }
-  for (;;) { if (Y.ep >= 2) { const co = cyEp(Y).ops.find(o => o.choice && Y.done[o.id]); if (co && !Y['ep' + Y.ep + 'c']) await cyChoice2(api, co); }
+    FILM.cyBg = 'k-city'; await cyChTitle(Y, CY_EPS[1], 1); await cyTalk([...CY_CH[1].intro, F.line]);
+    await cyClimax(api, 'x1', { bg: 'k-server', tag: 'BREACH', q: '侵入者が いま 管理者の 鍵を ためして いる。最初の 一手は?', ok: 'iso', opts: [['boot', 'サーバーを 再起動して 止める'], ['iso', 'サーバーを ネットワークから 切りはなす(隔離)'], ['back', 'やり返して 相手の 機械に 入りこむ']],
+      pre: ['ORACLE「{alarm,red}警告。認証サーバーへの ログイン試行が 毎秒 40回に 増加。管理者アカウントが ねらわれて います」', 'レイ「{shake}' + Y.op + '、きみの 端末が いちばん 近い。判断しろ!」'],
+      ng: { boot: 'クロエ「待って! 再起動したら メモリの 証拠が 消える!」', back: 'レイ「それは 犯罪だ。おれたちは 守る 側だ。手順で 勝て」', to: 'ORACLE「{alarm}管理者パスワード 残り 2候補… まだ 間に合います!」' },
+      post: ['カイ「{flash}回線 切断 確認! 侵入者の 試行は 届かなく なった」', 'クロエ「メモリも ディスクも 無事。証拠の 鎖は つながってる」', 'レイ「…いい 判断だ。ここからが 本当の 調査だぞ」'] }); }
+  for (;;) { FILM.cyBg = cyBgOf(Y); if (Y.ep >= 2) { const co = cyEp(Y).ops.find(o => o.choice && Y.done[o.id]); if (co && !Y['ep' + Y.ep + 'c']) await cyChoice2(api, co); }
     const st = cyNext(Y); if (!st) { if (Y.ep === 3) { if (!Y.ended3) await cyEnding3(api); } else if (Y.ep === 2) { if (!Y.ended2) await cyEnding2(api); } else if (!Y.ended) await cyEnding(api); return; }
-    const E = cyEp(Y), ch = st.k === 'op' ? st.o.ch : st.b.ch; if (ch > Y.ch) { Y.ch = ch; Y.chName = E.ch[ch].name; api.save(); await waitAct('<h2>第' + ch + '章「' + esc(E.ch[ch].name) + '」</h2><p class="note">EPISODE 0' + Y.ep + ' ・ ' + esc(Y.epName) + '</p><button class="btn primary" data-act="n">つづける</button>'); await cyTalk(E.ch[ch].intro); }
+    const E = cyEp(Y), ch = st.k === 'op' ? st.o.ch : st.b.ch; if (ch > Y.ch) { Y.ch = ch; Y.chName = E.ch[ch].name; api.save(); await cyChTitle(Y, E, ch); await cyTalk(E.ch[ch].intro);
+      if (Y.ep === 3 && ch === 5) await cyClimax(api, 'x3', { tag: 'ZERO HOUR', q: 'ZERO が 正午に 予約システムを ねらう。病院を 止めずに 守るには?', ok: 'part', opts: [['all', '病院の ネットワークを ぜんぶ 止める'], ['part', 'ねらわれた 予約サーバーだけ 切りはなし、診療は 紙の 手順(BCP)で つづける'], ['wait', '正午まで ようすを 見る']],
+        pre: ['ORACLE「{alarm,red}11時58分。予約サーバーへの 不審な 通信が 急増。ZERO の 動きと 一致します」', 'カイ「{heart}あと 2分で 正午だ…!」'],
+        ng: { all: 'クロエ「ぜんぶ 止めたら 電子カルテも 止まる。患者さんが 困る!」', wait: 'レイ「まつのは 手順じゃ ない。今 動け」', to: 'ORACLE「{alarm}11時59分 30秒…!」' },
+        post: ['ORACLE「{flash}12時00分。予約サーバー 隔離 完了。診療は 紙の 手順で 継続中」', 'レイ「病院は 止まらなかった。…ZERO、次は こっちの 番だ」'] }); }
     const r = st.k === 'op' ? await cyMission(api, st.o) : await cyBattle(api, st.b); if (!r) return;
     const nx = cyNext(Y); if (!nx) continue; const a = await waitAct('<h2>つぎの 任務へ?</h2><div class="list"><button class="btn primary" data-act="go">▶ つづける ・ ' + esc(nx.k === 'op' ? nx.o.t : '⚔ ' + nx.b.t) + '</button><button class="btn" data-act="back">拠点へ もどる</button></div>'); if (a !== 'go') return; } }
 async function cySkill(api) { const Y = api.d.cy; for (;;) {
@@ -28755,7 +28919,7 @@ const CY_TALK = {
 };
 async function cyHQ(api) { const Y = api.d.cy; for (;;) {
     const a = await waitAct('<h2>🏢 拠点 ― A.E.G.I.S. 第3班</h2><p class="note">仲間と 話す(章ごとに 話が 変わる)</p><div class="list">' + Object.keys(CY_ALLY).map(k => '<button class="btn" data-act="t:' + k + '"><b>' + CY_ALLY[k].i + ' ' + esc(CY_ALLY[k].n) + '</b><small>' + esc(CY_ALLY[k].r) + (Y.firstOp && CY_FIRST[Y.firstOp].ally === k ? ' ・ 最初の 相棒' : '') + '</small></button>').join('') + '</div><h3 style="margin:8px 0 2px">NULL ファイル</h3><div class="list">' + Object.keys(CY_FOE).map(k => { const seen = k === 'cerberus' ? Y.ended && Y.secrets.length >= 4 || Y.ep >= 2 : CY_BOSS.concat(CY2_BOSS).some(b => b.foe === k && Y.done[b.id]) || (k === 'ghost' && Y.done.c2a) || (k === 'mirage' && Y.done.d1a) || (k === 'echo' && Y.done.e3a) || (k === 'zero' && Y.ep >= 3); return '<div class="lt ' + (seen ? 'on' : '') + '"><b>' + (seen ? CY_FOE[k].i + ' ' + esc(CY_FOE[k].n) : '??? ') + '</b><small>' + (seen ? esc(CY_FOE[k].r) : 'まだ わからない') + '</small></div>'; }).join('') + '</div><button class="btn primary" data-act="back">もどる</button>');
-    if (a === 'back') return; const k = a.slice(2), e2 = Y.ep === 2, e3 = Y.ep === 3, L = (e3 ? CY_TALK3 : e2 ? CY_TALK2 : CY_TALK)[k]; Y.talk[k] = (Y.talk[k] || 0) + 1; api.save(); await cyTalk([CY_ALLY[k].n + L[Math.min(L.length - 1, Math.max(0, ((e3 ? Y.ended3 : e2 ? Y.ended2 : Y.ended) ? 5 : Y.ch) - 1))]]); } }
+    if (a === 'back') return; const k = a.slice(2), e2 = Y.ep === 2, e3 = Y.ep === 3, L = (e3 ? CY_TALK3 : e2 ? CY_TALK2 : CY_TALK)[k]; Y.talk[k] = (Y.talk[k] || 0) + 1; api.save(); await cyTalk([CY_ALLY[k].n + L[Math.min(L.length - 1, Math.max(0, ((e3 ? Y.ended3 : e2 ? Y.ended2 : Y.ended) ? 5 : Y.ch) - 1))]], 'k-hq'); } }
 async function cyRankScr(api) { const Y = api.d.cy, pt = r => ({ S: 100, A: 80, B: 60, C: 40 }[r] || 0), AS = cyAllSteps(Y), ids = AS.map(cySid), mine = ids.reduce((s, id) => s + pt(Y.best[id]), 0), mul = Y.ep || 1;
   const npc = [['ナイトオウル', 1020], ['ミント', 940], ['ブラックソルト', 860], ['ルーキー・ジン', 520], ['ポテト', 300]].map(([n, v]) => [n, v * mul]), all = [...npc, [Y.op + '(あなた)', mine]].sort((x, y) => y[1] - x[1]);
   await waitAct('<h2>🏆 作戦ランキング</h2><p class="note">任務ごとの 自己ベスト(S 100 / A 80 / B 60 / C 40)の 合計。A.E.G.I.S. の 同期(架空)と くらべる。</p><div class="list">' + all.map((r, i) => '<div class="lt ' + (/あなた/.test(r[0]) ? 'on' : '') + '"><b>' + (i + 1) + '位 ' + esc(r[0]) + '</b><small>' + r[1] + ' 点</small></div>').join('') + '</div><h3 style="margin:8px 0 2px">任務の 記録</h3><div class="list">' + AS.map(s => { const id = s.k === 'op' ? s.o.id : s.b.id; return '<div class="lt ' + (Y.best[id] ? 'on' : '') + '"><b>' + (Y.best[id] || '―') + ' ・ ' + esc(s.k === 'op' ? s.o.t : '⚔ ' + s.b.t) + '</b><small>' + ((s.k === 'op' ? s.o.ep : s.b.ep) > 1 ? 'EP0' + (s.k === 'op' ? s.o.ep : s.b.ep) + ' ' : '') + '第' + (s.k === 'op' ? s.o.ch : s.b.ch) + '章</small></div>'; }).join('') + '</div><button class="btn primary" data-act="back">もどる</button>'); }
