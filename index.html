@@ -6683,7 +6683,7 @@ function newMon(spId, lv, o) {
   else pool.forEach(id => { if (mv.length < 4) mv.push(id); });
   return { uid: o.temp ? 0 : MS().uid++, sp: spId, nick: o.nick || '', lv, build: o.build != null ? o.build : ri(BUILDS.length), rk: o.rk || 0, moves: mv, named: o.named || 0 };
 }
-const mstat = m => { const sp = spById(m.sp), b = BUILDS[m.build % BUILDS.length][1], rb = 1 + m.rk * 0.06 + Math.min(30, m.plus || 0) * 0.01, L = m.lv, f = (v, k) => Math.floor(v * 2 * k * L / 100 * rb) + 5, t = k => (m.tr ? 1 + Math.min(10, m.tr[k] || 0) * 0.02 : 1); return { hp: Math.floor((Math.floor(sp.base.hp * 2 * b[0] * L / 100 * rb) + L + 20) * t('hp')), atk: Math.floor(f(sp.base.atk, b[1]) * t('atk')), spa: Math.floor(f(sp.base.spa, b[2]) * t('spa')), def: Math.floor(f(sp.base.def, b[3]) * t('def')), spd: Math.floor(f(sp.base.spd, b[4]) * t('spd')) }; };
+const mstat = m => { const sp = spById(m.sp), b = BUILDS[m.build % BUILDS.length][1], rb = 1 + m.rk * 0.06 + Math.min(30, m.plus || 0) * 0.01, L = m.lv, f = (v, k) => Math.floor(v * 2 * k * L / 100 * rb) + 5; return { hp: Math.floor(sp.base.hp * 2 * b[0] * L / 100 * rb) + L + 20, atk: f(sp.base.atk, b[1]), spa: f(sp.base.spa, b[2]), def: f(sp.base.def, b[3]), spd: f(sp.base.spd, b[4]) }; };
 const randFoe = (lv, o) => { o = o || {}; const s = SPECIES[ri(SPECIES.length)]; return newMon(s.id, Math.max(1, lv + ri(3) - 1), Object.assign({ temp: 1, rk: o.rk != null ? o.rk : Math.min(4, Math.floor(lv / 22) + (Math.random() < 0.3 ? 1 : 0)) }, o)); };
 const bossTeamOld = (n, lv, seed) => { const out = [], tops = SPECIES.filter(s => s.rank >= 3); for (let i = 0; i < n; i++) { const s = tops[(seed * 37 + i * 101 + ri(7)) % tops.length]; out.push(newMon(s.id, lv, { temp: 1, rk: 4, strong: 1, build: [0, 2, 5, 9, 11, 7][i % 6] })); } return out; };
 /* ---- 戦闘計算 ---- */
@@ -6693,7 +6693,7 @@ function mdmg(a, d, mv, A, D, ast, dst) {
   const stab = (mv.type >= 0 && (mv.type === sa.type || mv.type === sa.type2)) ? 1.3 : 1;
   const crit = Math.random() < (mv.eff === 'c' ? 0.22 : 0.06) ? 1.5 : 1;
   const at = Math.max(1, (isPhys(mv) ? A.atk : A.spa) * (1 + 0.25 * (ast || 0))), df = Math.max(1, D.def * (1 + 0.25 * (dst || 0)));
-  let dmg = ((2 * a.lv / 5 + 2) * mv.pow * (a.mup ? 1 + 0.1 * Math.min(3, a.mup[mv.id] || 0) : 1) * at / df) / 50 + 2;
+  let dmg = ((2 * a.lv / 5 + 2) * mv.pow * at / df) / 50 + 2;
   dmg = eff === 0 ? 0 : Math.max(1, Math.floor(dmg * stab * eff * crit * (0.85 + Math.random() * 0.15)));
   return { dmg, eff, crit: crit > 1 };
 }
@@ -6916,10 +6916,10 @@ async function pickTeam(n, label) {
 async function baHub() {
   const M = MS();
   for (;;) {
-    const a = await waitAct('<h2>ことだまスタジアム</h2><p class="note">クリアごの 大きな 対戦施設。' + '<br>記録: タワー ' + M.bt.tower + '戦 / センター ' + M.bt.center + '戦 / スウェード 第' + M.bt.suede + '迷路</p><div class="list"><button class="btn primary" data-act="tower">ことだまの塔<small>自分の モンスター 6対6 ・ 50れんせん</small></button><button class="btn primary" data-act="center">おまかせ道場<small>かりた 3体で 3対3 ・ 50れんせん</small></button><button class="btn primary" data-act="suede">めいろ闘技場<small>めいろの 6対6 ダブルバトル ・ 全10めいろ</small></button><button class="btn" data-act="gym">育成ジム<small>とっくん(能力 +20%まで)・わざの 強化(いりょく +30%まで)</small></button><button class="btn" data-act="fuse">合成所<small>2体を 合成して 強い 子を うむ</small></button><button class="btn" data-act="store">あずかり所<small>(' + M.store.length + ' / 60)</small></button><button class="btn" data-act="equip">もちものを もたせる<small>アリーナの 中だけ こうかが ある(30しゅるい)</small></button><button class="btn" data-act="exch">アリーナ こうかんじょ<small>アリーナポイント ' + (M.ap || 0) + 'pt ・ もちものと こうかん</small></button></div><button class="btn" data-act="back">もどる</button>');
+    const a = await waitAct('<h2>ことだまスタジアム</h2><p class="note">クリアごの 大きな 対戦施設。' + '<br>記録: タワー ' + M.bt.tower + '戦 / センター ' + M.bt.center + '戦 / スウェード 第' + M.bt.suede + '迷路</p><div class="list"><button class="btn primary" data-act="tower">ことだまの塔<small>自分の モンスター 6対6 ・ 50れんせん</small></button><button class="btn primary" data-act="center">おまかせ道場<small>かりた 3体で 3対3 ・ 50れんせん</small></button><button class="btn primary" data-act="suede">めいろ闘技場<small>めいろの 6対6 ダブルバトル ・ 全10めいろ</small></button><button class="btn" data-act="fuse">合成所<small>2体を 合成して 強い 子を うむ</small></button><button class="btn" data-act="store">あずかり所<small>(' + M.store.length + ' / 60)</small></button><button class="btn" data-act="equip">もちものを もたせる<small>アリーナの 中だけ こうかが ある(30しゅるい)</small></button><button class="btn" data-act="exch">アリーナ こうかんじょ<small>アリーナポイント ' + (M.ap || 0) + 'pt ・ もちものと こうかん</small></button></div><button class="btn" data-act="back">もどる</button>');
     if (a === 'back') return;
     if (a === 'tower') await towerRun(); else if (a === 'center') await centerRun(); else if (a === 'suede') await suedeRun();
-    else if (a === 'gym') await gymHub(); else if (a === 'fuse') await fuseScreen(); else if (a === 'store') await storeScreen(); else if (a === 'equip') await itemEquip(); else if (a === 'exch') await itemExchange(); else if (a === 'contest') await contestHub();
+    else if (a === 'fuse') await fuseScreen(); else if (a === 'store') await storeScreen(); else if (a === 'equip') await itemEquip(); else if (a === 'exch') await itemExchange(); else if (a === 'contest') await contestHub();
     musicFor('map'); save();
   }
 }
@@ -9437,44 +9437,6 @@ async function itemExchange() {
 async function arenaPoints(n) {
   const M = MS(); itemStartInit(); const p = (n / 10) * 3 + (n >= 50 ? 5 : 0);
   M.ap = (M.ap || 0) + p; save(); await talk([{ who: '', text: n + 'れんしょう クリア! アリーナポイント ' + p + 'pt を もらった。(ごうけい ' + M.ap + 'pt ・ アリーナの こうかんじょで つかえる)' }]);
-}
-/* ---- 育成ジム(第2弾 E16): とっくん(m.tr)・わざの 強化(m.mup)。どちらも 足すだけの 欄(ない 子は 今まで どおり)---- */
-const TR_K = ['hp', 'atk', 'spa', 'def', 'spd'], TR_N = { hp: 'HP', atk: 'こうげき', spa: 'とくこう', def: 'ぼうぎょ', spd: 'すばやさ' }, TR_MAX = 10, TR_TOT = 30;
-const MUP_COST = [300, 600, 1000], MUP_LV = [15, 30, 45];
-const trTot = m => TR_K.reduce((a, k) => a + ((m.tr && m.tr[k]) || 0), 0);
-const trCost = m => 120 + 40 * trTot(m);
-function trAdd(m, k, n) { if (!TR_K.includes(k)) return 0; m.tr = m.tr || {}; const room = Math.max(0, Math.min(TR_MAX - (m.tr[k] || 0), TR_TOT - trTot(m))), g = Math.min(room, n); if (g > 0) m.tr[k] = (m.tr[k] || 0) + g; return g; }
-const mupLv = (m, id) => Math.min(3, (m.mup && m.mup[id]) || 0);
-function mupCan(m, id) { const l = mupLv(m, id); if (l >= 3) return { ok: 0, why: 'もう 最大(+3)' }; if (m.lv < MUP_LV[l]) return { ok: 0, why: 'Lv' + MUP_LV[l] + ' から' }; if ((S.coins || 0) < MUP_COST[l]) return { ok: 0, why: MUP_COST[l] + 'コイン ひつよう' }; return { ok: 1, cost: MUP_COST[l] }; }
-function mupDo(m, id) { const c = mupCan(m, id); if (!c.ok || !m.moves.includes(id)) return false; S.coins -= c.cost; m.mup = m.mup || {}; m.mup[id] = mupLv(m, id) + 1; return true; }
-const trLine = m => TR_K.map(k => TR_N[k] + ' ' + '■'.repeat((m.tr && m.tr[k]) || 0) + '□'.repeat(TR_MAX - ((m.tr && m.tr[k]) || 0))).join('<br>');
-async function gymMon(m) {
-  for (;;) {
-    const st = mstat(m), mvs = m.moves.map((id, i) => { const mv = MOVES[id], l = mupLv(m, id), c = mupCan(m, id); return '<button class="btn" data-act="u' + i + '"' + (c.ok ? '' : ' disabled') + '>' + esc(mv.name) + (l ? ' <b>+' + l + '</b>' : '') + ' <small>いりょく ' + mv.pow + (l ? ' → ' + Math.round(mv.pow * (1 + 0.1 * l)) : '') + ' ・ ' + (c.ok ? 'つぎ +' + (l + 1) + ': ' + c.cost + 'コイン' : c.why) + '</small></button>'; }).join('');
-    const a = await waitAct('<h2>育成ジム: ' + esc(mname(m)) + ' Lv' + m.lv + '</h2><p class="note">とっくん ' + trTot(m) + ' / ' + TR_TOT + '(1つの 能力は ' + TR_MAX + 'まで。1こ +2%)・ ことばコイン ' + (S.coins || 0) + '</p><div class="rew" style="font-size:12px">' + trLine(m) + '<br>いまの 能力: HP ' + st.hp + ' ・ こうげき ' + st.atk + ' ・ とくこう ' + st.spa + ' ・ ぼうぎょ ' + st.def + ' ・ すばやさ ' + st.spd + '</div>'
-      + '<h3>とっくん</h3><div class="list"><button class="btn primary" data-act="spar">スパーリング<small>同じ くらいの 相手と 1対1。勝つと えらんだ 能力 +2(ただ)</small></button><button class="btn" data-act="pay">コインで とっくん<small>えらんだ 能力 +1 ・ ' + trCost(m) + 'コイン</small></button></div>'
-      + '<h3>わざの 強化</h3><p class="note">1つの わざを +3まで(1段 いりょく +10%)。わざを 入れかえても 強化は のこる。</p><div class="list">' + mvs + '</div><button class="btn" data-act="back">もどる</button>');
-    if (a === 'back') return;
-    if (a[0] === 'u') { const id = m.moves[+a.slice(1)]; if (mupDo(m, id)) { sfx('lv'); save(); await talk([{ who: '', text: MOVES[id].name + ' が +' + mupLv(m, id) + ' に なった!' }]); } continue; }
-    if (trTot(m) >= TR_TOT) { await talk([{ who: '', text: 'とっくんは もう いっぱい(' + TR_TOT + ')。' }]); continue; }
-    const ks = TR_K.filter(k => ((m.tr && m.tr[k]) || 0) < TR_MAX); if (!ks.length) continue;
-    const b = await waitAct('<h2>どの 能力を きたえる?</h2><div class="list">' + ks.map(k => '<button class="btn" data-act="k' + k + '">' + TR_N[k] + '<small>いま ' + ((m.tr && m.tr[k]) || 0) + ' / ' + TR_MAX + '</small></button>').join('') + '</div><button class="btn" data-act="back">やめる</button>');
-    if (b === 'back') continue; const k = b.slice(1);
-    if (a === 'pay') { const c = trCost(m); if ((S.coins || 0) < c) { await talk([{ who: '', text: 'ことばコインが たりない(' + c + 'コイン)。' }]); continue; } S.coins -= c; trAdd(m, k, 1); sfx('lv'); save(); await talk([{ who: '', text: TR_N[k] + ' が あがった!(' + m.tr[k] + ' / ' + TR_MAX + ')' }]); continue; }
-    const foe = [randFoe(m.lv, { rk: Math.min(4, m.rk) })];
-    const won = await monBattle({ you: [m], foe, title: '育成ジム スパーリング', items: true, track: 'ba_center', foeName: 'ジムの コーチ' });
-    if (won) { const g = trAdd(m, k, 2); save(); await talk([{ who: 'ジムの コーチ', text: 'いい うごきだ! ' + TR_N[k] + ' +' + g + '(' + m.tr[k] + ' / ' + TR_MAX + ')' }]); }
-    else await talk([{ who: 'ジムの コーチ', text: 'おしい。わざの 相性を 見なおして、また おいで。' }]);
-    musicFor('map');
-  }
-}
-async function gymHub() {
-  const M = MS();
-  for (;;) {
-    const all = M.team.concat(M.store);
-    const a = await waitAct('<h2>育成ジム</h2><p class="note">とっくんで 能力を(1つ +20%まで)、コインで わざを(+30%まで)きたえる。きたえた 分は 本編の 戦闘・闘技場・スタジアム どこでも 生きる。</p><div class="list">' + (all.length ? all.map((m, i) => '<button class="btn" data-act="m' + i + '">' + monCard(m) + '<small>とっくん ' + trTot(m) + '/' + TR_TOT + ' ・ 強化わざ ' + m.moves.filter(id => mupLv(m, id)).length + '</small></button>').join('') : '<div class="lt"><small>まだ 仲間が いない。</small></div>') + '</div><button class="btn" data-act="back">もどる</button>');
-    if (a === 'back') return; const m = all[+a.slice(1)]; if (m) await gymMon(m);
-  }
 }
 /* ---- セーブ ---- */
 async function saveScreen() {
@@ -26424,8 +26386,8 @@ sideRegister('cyber', cyHub);
 try { window.__act = { log: actLog, read: actRead, today: actToday, day: actDay, screen: actScreen, travel: travelRead, left: () => window.__travelLeft || null }; } catch (e) { }
 /* 版7: 第2弾の 枠(世界史・パズル・くらし・お金・デイリー)。中身は 各 PHASE で 入れる */
 MIG.push({ to: 7, name: '第2弾の 枠(世界史・パズル・くらし・お金・デイリー)', run() { ['wh', 'jig', 'life', 'money', 'daily'].forEach(k => { if (!S[k] || typeof S[k] !== 'object') S[k] = {}; }); save(); } });
-/* 版8: モンスターの とっくん(m.tr)・わざの 強化(m.mup)。足すだけの 欄なので 中身は さわらない(E16)*/
-MIG.push({ to: 8, name: 'モンスターの 育成ジム(とっくん・わざの 強化)の 欄・ことばの 出会いの 記録と 因果の 予約を 分ける(B14)', run() { kqFix(); S.karq = S.karq || []; save(); } });
+/* 版8: ことばの 出会いの 記録と 因果の 予約を 分ける(B14)。※ 育成ジム(E16)は ユーザー指示で とりやめ。むかしの セーブに m.tr・m.mup が のこっても 使わない */
+MIG.push({ to: 8, name: 'ことばの 出会いの 記録と 因果の 予約を 分ける(B14)', run() { kqFix(); S.karq = S.karq || []; save(); } });
 /* ==== 第2弾 PHASE 2: くらし・経済(development/expansion2/PHASE0_REPORT.md 8・9章、DECISIONS E1・E3) ====
    ・お金 = ことばコイン(S.coins)。出入りは save() の たびに 差を とって 分類(いまの 場所 = MNY_CTX)ごとに S.money へ 記録。くらしの 買い物は lvPay で 分類つき
    ・🏠 くらし: 商店街(服・家具/家電・趣味・推し活・プレゼント)・自宅(家具の 配置)・クローゼット(コーデ → 見た目に 出る)・趣味・推し活・
@@ -28821,7 +28783,7 @@ requestAnimationFrame(loop);
   for (;;) { if (await title()) await exploreLoop(); }
 })();
 
-window.__kotoba = { MON: { casinoHub, bossRematch, GC, fxTest: (ty, ph, du, nm) => { sc.mfx = { t0: performance.now() - (du || 0), dur: 1000, name: nm || '', type: ty, phys: ph, self: '', x0: 78, y0: 110, x1: 238, y1: 70 }; }, monHub, monBattle, newMon, randFoe, MS, smartTeam, contestRun, towerRun, suedeRun, centerRun, fuseScreen, arenaScreen, baHub, gymHub, gymMon, trAdd, trTot, mupDo, mupCan, mupLv, mstat, mdmg, NAMED, mkMaze, monAssist, SPECIES, drawMon, monImg, MOVES, typeEff, TYPES, setG: c => { const p = g; g = c; return p; } }, CRX: () => CROSTER, PROF: () => PROFILES, PH: () => PHRASES, pickPhrase, noteAdd, noteScreen, extraScreen, fragRewards, secretBoss, GENX: () => GEN, startChapterG, epilogueG, stageShot, travelChapter, battleTrackName, STAGESF: () => STAGES, S: () => S, GENW, qById, pickQuestion, QS: () => Q, HOUSESF: () => HOUSES, PATHF: () => PATH, SPAWNF: () => SPAWN, ENTF: () => ENT, blockedAt, hitSolid, noteScreen, factionScreen, factionFlow, noteAdd, FACS, ENVOYS, bagScreen, formScreen, recruitFlow, joinCompanion, activeIds, hgRead, CROSTER, party, menuScreen, ask, Q, VIL, villainFlow, critRoll, vDocks, goTown, worldMapScreen, dockMenu, SEA_H, seaLand, vGates, travelChapter, worldGate, vLineClear, CHESTS: () => CHESTS, NPCS: () => NPCS, SIGNS: () => SIGNS, ENT: () => ENT, HOUSES: () => HOUSES, VR, townAreas, MAPX: () => MAP, vehScreen, vehCustom, trainScreen, vStations, vDismount, ensureVeh, vPreview, VAMB, P, AUD, trackOf, SPECS, music, mapTrackName, setMode, sceneHall, sceneLib, sceneKing, startChapter3, epilogue3, enterHouse, RM, qHook, battle: st => battle(st), THEMESF: () => THEMES, cine: x => cine(x), prologueShots: () => PROLOGUE_SHOTS(), talk: l => talk(l), stages: () => STAGES, menu: () => menuScreen(false), fate: fateAfterStage, secretBook, questBook, lifeBook, sysAfterRest, joinRina, rinaChoice, questTalk, newsLines, endingNote, SECRETS, QUESTS, revealSecret, party: () => party(), sysI: sysAfterInteract, HOUSES, enterHouse, RM, setChapter, startChapter2, epilogue2, buyScreen, STG: () => STAGES, CHN: () => CHN,
+window.__kotoba = { MON: { casinoHub, bossRematch, GC, fxTest: (ty, ph, du, nm) => { sc.mfx = { t0: performance.now() - (du || 0), dur: 1000, name: nm || '', type: ty, phys: ph, self: '', x0: 78, y0: 110, x1: 238, y1: 70 }; }, monHub, monBattle, newMon, randFoe, MS, smartTeam, contestRun, towerRun, suedeRun, centerRun, fuseScreen, arenaScreen, baHub, NAMED, mkMaze, monAssist, SPECIES, drawMon, monImg, MOVES, typeEff, TYPES, setG: c => { const p = g; g = c; return p; } }, CRX: () => CROSTER, PROF: () => PROFILES, PH: () => PHRASES, pickPhrase, noteAdd, noteScreen, extraScreen, fragRewards, secretBoss, GENX: () => GEN, startChapterG, epilogueG, stageShot, travelChapter, battleTrackName, STAGESF: () => STAGES, S: () => S, GENW, qById, pickQuestion, QS: () => Q, HOUSESF: () => HOUSES, PATHF: () => PATH, SPAWNF: () => SPAWN, ENTF: () => ENT, blockedAt, hitSolid, noteScreen, factionScreen, factionFlow, noteAdd, FACS, ENVOYS, bagScreen, formScreen, recruitFlow, joinCompanion, activeIds, hgRead, CROSTER, party, menuScreen, ask, Q, VIL, villainFlow, critRoll, vDocks, goTown, worldMapScreen, dockMenu, SEA_H, seaLand, vGates, travelChapter, worldGate, vLineClear, CHESTS: () => CHESTS, NPCS: () => NPCS, SIGNS: () => SIGNS, ENT: () => ENT, HOUSES: () => HOUSES, VR, townAreas, MAPX: () => MAP, vehScreen, vehCustom, trainScreen, vStations, vDismount, ensureVeh, vPreview, VAMB, P, AUD, trackOf, SPECS, music, mapTrackName, setMode, sceneHall, sceneLib, sceneKing, startChapter3, epilogue3, enterHouse, RM, qHook, battle: st => battle(st), THEMESF: () => THEMES, cine: x => cine(x), prologueShots: () => PROLOGUE_SHOTS(), talk: l => talk(l), stages: () => STAGES, menu: () => menuScreen(false), fate: fateAfterStage, secretBook, questBook, lifeBook, sysAfterRest, joinRina, rinaChoice, questTalk, newsLines, endingNote, SECRETS, QUESTS, revealSecret, party: () => party(), sysI: sysAfterInteract, HOUSES, enterHouse, RM, setChapter, startChapter2, epilogue2, buyScreen, STG: () => STAGES, CHN: () => CHN,
   Q, state: () => S, camp: si => runCamp(si), cliff: () => runCliff(), prof: () => friendsScreen(), objs: () => MAP.objs, AUD, sfx, partyS: () => partyScreen(), P, get ENT() { return ENT; }, tp: (x, y) => { P.x = x; P.y = y; P.hist = []; },
   mapURL: () => { const c = document.createElement('canvas'); c.width = MW * T; c.height = MH * T; c.getContext('2d').drawImage(MAP.cv, 0, 0, c.width, c.height); return c.toDataURL('image/png'); },
   sheet: () => { setMode('map'); sc.mode = 'sheet'; },
