@@ -1,0 +1,1818 @@
+{
+ "version": 1,
+ "char_pack": {
+  "month": 2,
+  "first": "2027-02",
+  "cards_new": 12,
+  "cards_add": 8,
+  "pack_title": {
+   "0": "熱闘伝 紋章の戦士",
+   "1": "流星伝 星の継承者",
+   "2": "疾風伝 三本線の覇者"
+  }
+ },
+ "games": {
+  "0": {
+   "title": "アルカナ・グリフ 熱闘伝",
+   "sub": "― 第七の 紋章と 黒蝕団 ―",
+   "bg": [
+    "#2a0d0d",
+    "#7a1d10"
+   ],
+   "intro": "伝説の カードゲーム「アルカナ・グリフ」。世界に 7枚 しか ない「紋章カード」を めぐって、いま 熱い 戦いが はじまる!",
+   "chars": {
+    "retsu": {
+     "n": "炎堂 レツ",
+     "role": "ライバル",
+     "col": "#ff5a2a",
+     "line": "燃えてきたぜ! 全力で こいよ!",
+     "look": "a hot-blooded teenage boy card duelist with spiky red hair, a black headband, a red jacket with flame patterns over a white t-shirt, fingerless gloves, a confident grin",
+     "cut": "the same boy throwing a card forward with a shout, flames swirling around his arm, hair blown back, speed lines",
+     "ace": "焔牙の王 ブレイズファング",
+     "series": {
+      "tag": "焔牙",
+      "name": "焔牙の獄炎獣",
+      "name_en": "Blazing Fangs",
+      "desc": "燃える 牙を もつ 獣たちの シリーズ。炎の 中で 生まれた 幻獣が 群れで 戦う",
+      "playstyle": "攻撃力の 高い 幻獣を 手札・デッキから 次々 特殊召喚し、1ターンで 一気に 押しきる 速攻",
+      "race": "炎族・獣族",
+      "civ": "fire",
+      "motif": "volcanic canyon with flowing lava rivers and burning embers in the air",
+      "palette": "crimson, orange and black"
+     },
+     "prov": 0
+    },
+    "shion": {
+     "n": "白峰 シオン",
+     "role": "天才 デュエリスト",
+     "col": "#7ad8ff",
+     "line": "計算どおりだ。きみの 動きは すべて 読めている",
+     "look": "a calm genius teenage boy card duelist with silver hair over one eye, a long white coat with ice-blue trim, a high collar, holding cards between two fingers, cool expression",
+     "cut": "the same boy with eyes glowing ice-blue, frost crystals bursting around him, coat flowing, holding up one card",
+     "ace": "氷刃の舞姫 グラシエラ",
+     "series": {
+      "tag": "氷刃",
+      "name": "氷刃の剣舞",
+      "name_en": "Frost Blade Dance",
+      "desc": "氷の 刃を まとう 剣士たちの シリーズ。静かな 雪原で 舞う ように 戦う",
+      "playstyle": "伏札で 相手の 動きを 止め、そのすきに 素材を そろえて 切り札を 呼ぶ カウンター型",
+      "race": "水族・戦士族",
+      "civ": "water",
+      "motif": "silent snowfield under a pale moon with floating ice blades",
+      "palette": "ice blue, silver and white"
+     },
+     "prov": 1
+    },
+    "genji": {
+     "n": "鉄雄 ゲンジ",
+     "role": "カードショップの 店主(師匠)",
+     "col": "#c9a25a",
+     "line": "負けを 知った やつほど 強くなる。立て、若いの",
+     "look": "an old wise card shop owner with a white beard tied in a short braid, round glasses, a brown work apron over a dark kimono-style jacket, strong arms, warm but sharp eyes",
+     "cut": "the same old man slamming a card on the table, golden gear-shaped aura behind him, glasses shining",
+     "ace": "刻鎧の大将軍 クロノガード",
+     "series": {
+      "tag": "刻鎧",
+      "name": "刻鎧の守護兵団",
+      "name_en": "Clockwork Guard",
+      "desc": "時を 刻む 歯車の 鎧を まとった 兵士たちの シリーズ。何度 倒れても 立ち上がる",
+      "playstyle": "墓地の 刻鎧を 何度も 呼びもどし、倒されても 倒されても 盤面を 立て直す 粘り強い 守り",
+      "race": "機械族・戦士族",
+      "civ": "light",
+      "motif": "ancient clockwork fortress with giant brass gears and warm lamplight",
+      "palette": "brass, bronze and deep green"
+     },
+     "prov": 4
+    },
+    "volg": {
+     "n": "ヴォルグ",
+     "role": "黒蝕団の 幹部",
+     "col": "#8b5cf6",
+     "line": "おまえの エースは もらった! 弱いやつに カードを 持つ 資格は ない!",
+     "look": "a menacing tall young man villain with purple slicked-back hair, a black armored long coat with insect-wing shaped shoulder plates, a dark purple scarf, a cruel smile, glowing violet eyes",
+     "cut": "the same villain spreading his arms with dark purple insect swarm aura behind him, evil laugh",
+     "ace": "蝕甲皇 ヴォルガイスト",
+     "series": {
+      "tag": "蝕甲",
+      "name": "蝕甲の侵略軍",
+      "name_en": "Eclipse Carapace",
+      "desc": "黒い 甲殻を もつ 虫の 軍団の シリーズ。ほかの 力を 食べて 大きくなる",
+      "playstyle": "相手の 幻獣を 奪い、それを 素材に して 大型の 蝕甲を 呼ぶ 略奪戦術",
+      "race": "昆虫族・悪魔族",
+      "civ": "dark",
+      "motif": "dark hive cavern with glowing violet crystals and swarming shadows",
+      "palette": "violet, black and toxic green"
+     },
+     "prov": 11
+    },
+    "mirage": {
+     "n": "ミラージュ",
+     "role": "黒蝕団の 幹部",
+     "col": "#ff7ad9",
+     "line": "うふふ。見えている ものが 本物とは かぎらないわ",
+     "look": "a mysterious teenage girl villain with long pink and purple gradient hair, a theatrical masquerade half-mask, a dark magician dress with star decorations, holding a hand mirror, playful smile",
+     "cut": "the same girl with many mirror shards floating around her reflecting her, pink magic circles, hand stretched forward",
+     "ace": "幻鏡の座長 ファンタズマ",
+     "series": {
+      "tag": "幻鏡",
+      "name": "幻鏡の夢幻座",
+      "name_en": "Mirror Phantasm",
+      "desc": "鏡の 中の 劇団の シリーズ。うつった 姿が 本物に なる",
+      "playstyle": "手札と 墓地を 入れかえ、相手の 予想を 外して 一気に 展開する 奇襲型",
+      "race": "魔法使い族・星霊族",
+      "civ": "dark",
+      "motif": "a moonlit mirror theater stage with floating shattered mirrors and velvet curtains",
+      "palette": "pink, violet and silver"
+     },
+     "prov": 5
+    },
+    "zenon": {
+     "n": "ゼノン",
+     "role": "黒蝕団の 総帥",
+     "col": "#3b2a6b",
+     "line": "紋章は 7つ そろった とき、世界を 書きかえる。じゃまを するな、小僧",
+     "look": "a powerful adult villain leader with long black hair with a white streak, a black and gold royal coat with a high collar, a dragon-shaped gauntlet on one arm, cold piercing golden eyes",
+     "cut": "the same villain leader raising the dragon gauntlet as a giant dark dragon silhouette roars behind him, black lightning",
+     "ace": "冥皇竜 ゼノヴァルス",
+     "series": {
+      "tag": "冥皇",
+      "name": "冥皇の終焉竜",
+      "name_en": "Netherking Dragon",
+      "desc": "冥府を 支配する 竜の 皇帝の シリーズ。仲間を 力に 変えて めざめる",
+      "playstyle": "自分の 幻獣を 墓地に 送るほど 強くなる 切り札で 盤面を まるごと 制圧する",
+      "race": "竜族・悪魔族",
+      "civ": "dark",
+      "motif": "a throne hall in the underworld with black flames and a colossal dragon skeleton",
+      "palette": "black, gold and deep purple"
+     },
+     "prov": 2
+    }
+   },
+   "chapters": [
+    {
+     "id": "c1",
+     "t": "第1話 燃える 出会い",
+     "foe": "retsu",
+     "ai": 0.45,
+     "rw": 300,
+     "pre": [
+      [
+       "nar",
+       "カードショップ「ゲンジ堂」。きょうも 店の 奥の 対戦台は 熱気で いっぱいだ。",
+       "title"
+      ],
+      [
+       "retsu",
+       "おい! そこの おまえ! 新顔だな?",
+       "shake"
+      ],
+      [
+       "me",
+       "え、ぼく? うん、きょう デッキを 組んだ ばかりで……"
+      ],
+      [
+       "retsu",
+       "オレは 炎堂 レツ! この 店で いちばん 熱い デュエリストだ! 新顔は まず オレと 勝負する 決まりなんだよ!",
+       "fire"
+      ],
+      [
+       "genji",
+       "ほっほ。レツ、また 勝手な 決まりを 作りおって。……だが いい 目を しとる。やってみい。"
+      ],
+      [
+       "me",
+       "……よし! 受けて 立つよ!",
+       "speed"
+      ],
+      [
+       "retsu",
+       "そうこなくっちゃ! いくぜ、焔牙の 獣たち! 燃えあがれぇぇ!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "retsu",
+       "うそだろ……オレの 焔牙が……!",
+       "shake"
+      ],
+      [
+       "retsu",
+       "……へへっ。おまえ、おもしれぇ! 次は 負けねぇからな! 名前、覚えたぜ、{me}!"
+      ],
+      [
+       "genji",
+       "ほう。初めての 対戦で レツに 勝つとは。……おまえさん、何か 持っとるな。"
+      ],
+      [
+       "nar",
+       "そのとき、{me}の デッキケースが かすかに 光った――。",
+       "flash"
+      ]
+     ],
+     "lose": [
+      [
+       "retsu",
+       "へへっ、オレの 勝ち! でも 悪くなかったぜ。もう 一回 やるか?"
+      ]
+     ]
+    },
+    {
+     "id": "c2",
+     "t": "第2話 氷の 天才",
+     "foe": "shion",
+     "ai": 0.35,
+     "rw": 400,
+     "pre": [
+      [
+       "nar",
+       "町の 大会「グリフ・ランブル」予選。会場は 子どもたちの 声で ゆれていた。",
+       "title"
+      ],
+      [
+       "crowd",
+       "見ろ! 白峰 シオンだ! 去年の 大会で 一度も 負けなかった 天才だぞ!"
+      ],
+      [
+       "shion",
+       "……きみが {me}か。レツに 勝ったと 聞いた。"
+      ],
+      [
+       "me",
+       "うん。きみも 強いんだって?"
+      ],
+      [
+       "shion",
+       "強い 弱いは 計算の 結果に すぎない。きみの 勝ちは ただの 偶然だ。それを 証明しよう。",
+       "dark"
+      ],
+      [
+       "retsu",
+       "{me}! シオンの 伏札には 気をつけろ! あいつは 相手の 一手を ぜんぶ 止めてくる!"
+      ],
+      [
+       "me",
+       "止められても、何度でも 動けば いい! いくよ!",
+       "speed"
+      ],
+      [
+       "shion",
+       "凍てつけ。氷刃の 剣舞――開幕だ。",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "shion",
+       "……計算が、合わない。きみの 一手は、ぼくの 読みの 外に あった。",
+       "flash"
+      ],
+      [
+       "shion",
+       "偶然では ない、か。……{me}、きみに 興味が わいた。"
+      ],
+      [
+       "retsu",
+       "やったな! シオンに 勝つ やつ、初めて 見たぜ!"
+      ]
+     ],
+     "lose": [
+      [
+       "shion",
+       "予想どおりだ。……だが、きみの 目は まだ 死んでいない。もう 一度 来い。"
+      ]
+     ]
+    },
+    {
+     "id": "c3",
+     "t": "第3話 黒蝕団、襲来",
+     "foe": "volg",
+     "ai": 0.28,
+     "rw": 500,
+     "pre": [
+      [
+       "nar",
+       "予選の 帰り道。空が とつぜん 紫色に くもった。",
+       "dark"
+      ],
+      [
+       "retsu",
+       "うわぁっ! オレの デッキが……!",
+       "shake"
+      ],
+      [
+       "volg",
+       "ククク……「焔牙の王」の カード、たしかに いただいた。",
+       "cut"
+      ],
+      [
+       "me",
+       "なにするんだ! それは レツの 大事な エースだぞ!"
+      ],
+      [
+       "volg",
+       "オレたちは 黒蝕団。強い カードは 強い 者が 持つ。弱いやつに カードを 持つ 資格は ない!"
+      ],
+      [
+       "volg",
+       "取りかえしたければ「封印デュエル」で 勝て。負ければ……おまえの カードも ぜんぶ いただく。",
+       "dark"
+      ],
+      [
+       "retsu",
+       "{me}……すまねぇ……オレの かわりに……!"
+      ],
+      [
+       "me",
+       "まかせて。レツの 魂の カード、ぜったいに 取りかえす!!",
+       "fire"
+      ],
+      [
+       "volg",
+       "いい 度胸だ! 喰らいつくせ、蝕甲の 軍勢!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "volg",
+       "ば、ばかな……オレの 蝕甲が 食いやぶられる だと……!?",
+       "shake"
+      ],
+      [
+       "nar",
+       "封印が とけ、「焔牙の王」の カードが レツの 手に もどった!",
+       "flash"
+      ],
+      [
+       "retsu",
+       "{me}……ありがとな。この 借りは ぜったい 返す!"
+      ],
+      [
+       "volg",
+       "おぼえていろ……総帥ゼノン様が「第七の 紋章」を 手に したとき、おまえらは 終わりだ……!"
+      ]
+     ],
+     "lose": [
+      [
+       "volg",
+       "ククク、弱い 弱い! ……だが 封印デュエルは 何度でも 受けて やる。もっと 強くなって 来い!"
+      ]
+     ]
+    },
+    {
+     "id": "c4",
+     "t": "第4話 師の 試練",
+     "foe": "genji",
+     "ai": 0.22,
+     "rw": 600,
+     "pre": [
+      [
+       "nar",
+       "ゲンジ堂の 地下。そこには 古い 対戦台が ひとつ。",
+       "title"
+      ],
+      [
+       "genji",
+       "黒蝕団……やつらは「紋章カード」を 集めておる。世界に 7枚。そして 第七の 紋章は――。"
+      ],
+      [
+       "genji",
+       "{me}。おまえさんの デッキケースが 光ったのは、紋章に 選ばれた しるしじゃ。",
+       "flash"
+      ],
+      [
+       "me",
+       "ぼくが……紋章に……?"
+      ],
+      [
+       "genji",
+       "ゼノンと 戦うには 今の ままでは 足りん。この ワシを 越えてみせい。",
+       "dark"
+      ],
+      [
+       "retsu",
+       "マジかよ……ゲンジじいさんが 本気で デッキを 出すの、初めて 見るぜ……!"
+      ],
+      [
+       "genji",
+       "刻鎧よ、時を 刻め。倒れても 倒れても 立ち上がる 意地を 見せてやる!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "genji",
+       "……見事じゃ。ワシの 刻鎧が 起き上がる すきを 与えんとは。",
+       "flash"
+      ],
+      [
+       "genji",
+       "負けを 知って なお 前へ 出る。それが 本物の 強さじゃよ。行け、{me}!"
+      ],
+      [
+       "me",
+       "ありがとう、ゲンジさん! ぼく、もっと 強くなる!",
+       "speed"
+      ]
+     ],
+     "lose": [
+      [
+       "genji",
+       "まだまだ! 負けを 知った やつほど 強くなる。立て、若いの!"
+      ]
+     ]
+    },
+    {
+     "id": "c5",
+     "t": "第5話 幻の 迷宮",
+     "foe": "mirage",
+     "ai": 0.16,
+     "rw": 700,
+     "pre": [
+      [
+       "nar",
+       "黒蝕団の アジト「黒曜の 塔」。中は 鏡で できた 迷宮だった。",
+       "dark"
+      ],
+      [
+       "mirage",
+       "いらっしゃい、紋章の 子。迷子に ならない ように ね?",
+       "cut"
+      ],
+      [
+       "shion",
+       "{me}、ここは ぼくも 行く。……迷宮の 出口は 計算できる。"
+      ],
+      [
+       "mirage",
+       "あら、氷の 坊やも いっしょ? でも 見えている ものが 本物とは かぎらないわ。"
+      ],
+      [
+       "nar",
+       "鏡の 中から 無数の {me}が こちらを 見ている――!",
+       "shake"
+      ],
+      [
+       "me",
+       "まどわされない……! ぼくの カードは ここに ある!",
+       "fire"
+      ],
+      [
+       "mirage",
+       "うふふ、いいわ。幻鏡の 夢幻座、開演よ!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "mirage",
+       "うそ……わたしの 幻が、ぜんぶ 割れた……!",
+       "flash"
+      ],
+      [
+       "mirage",
+       "……あなたなら、総帥を 止められる かもね。最上階よ。……気を つけて。"
+      ],
+      [
+       "shion",
+       "{me}。きみの 一手は 鏡より まっすぐだ。行こう。"
+      ]
+     ],
+     "lose": [
+      [
+       "mirage",
+       "迷子さん、もう 一度 遊んで あげる。今度は 出口が 見つかる かしら?"
+      ]
+     ]
+    },
+    {
+     "id": "c6",
+     "t": "第6話 ライバルの 誓い",
+     "foe": "retsu",
+     "ai": 0.12,
+     "rw": 800,
+     "pre": [
+      [
+       "nar",
+       "最上階の 手前。燃えるような 赤い 扉の 前で、レツが 待っていた。",
+       "title"
+      ],
+      [
+       "retsu",
+       "{me}。ここから 先は ゼノンだ。……その前に、オレと 勝負しろ。"
+      ],
+      [
+       "me",
+       "レツ……?"
+      ],
+      [
+       "retsu",
+       "おまえに 助けられて ばっかりじゃ、オレの 炎が おさまらねぇんだよ! 取りもどした「焔牙の王」と、全力の オレを 見せてやる!",
+       "fire"
+      ],
+      [
+       "retsu",
+       "オレに 勝てねぇ やつが、ゼノンに 勝てる わけ ねぇだろ!",
+       "shake"
+      ],
+      [
+       "me",
+       "……わかった。全力で 来い、レツ! ぼくも 全力で いく!!",
+       "speed"
+      ],
+      [
+       "retsu",
+       "燃えろ燃えろ燃えろぉぉ! 焔牙の王、降臨だぁぁ!!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "retsu",
+       "へへ……やっぱ 強ぇな、おまえ。",
+       "flash"
+      ],
+      [
+       "retsu",
+       "行けよ、{me}。オレの 炎も 持っていけ!"
+      ],
+      [
+       "nar",
+       "レツの 熱い 手が、{me}の 背中を 強く 押した――!",
+       "speed"
+      ]
+     ],
+     "lose": [
+      [
+       "retsu",
+       "そんなもんか! ゼノンは オレより ずっと 強いぞ! 立て、{me}!"
+      ]
+     ]
+    },
+    {
+     "id": "c7",
+     "t": "最終話 第七の 紋章",
+     "foe": "zenon",
+     "ai": 0.06,
+     "rw": 1500,
+     "pre": [
+      [
+       "nar",
+       "塔の 頂上。黒い 炎の 玉座に、総帥ゼノンが 座っていた。",
+       "dark"
+      ],
+      [
+       "zenon",
+       "来たか、紋章の 子。6つの 紋章は すでに ワシの 手に ある。",
+       "cut"
+      ],
+      [
+       "zenon",
+       "最後の 一つ、第七の 紋章は……おまえの デッキの 中だ。",
+       "flash"
+      ],
+      [
+       "me",
+       "ぼくの……デッキに……!?"
+      ],
+      [
+       "zenon",
+       "7つ そろえば 世界中の カードは ワシの もの。弱い者が カードを 持つ ことも なくなる。"
+      ],
+      [
+       "me",
+       "ちがう! カードは 強い人だけの ものじゃない! 楽しいから、くやしいから、もっと 強くなりたいから 戦うんだ!",
+       "fire"
+      ],
+      [
+       "retsu",
+       "そうだ! いけぇ、{me}!!"
+      ],
+      [
+       "shion",
+       "きみの 勝つ 確率は――計算する 必要も ない。"
+      ],
+      [
+       "genji",
+       "見せてやれ、おまえさんの デッキを!"
+      ],
+      [
+       "zenon",
+       "ならば 終焉の 竜で 焼きつくしてやろう! めざめよ、冥皇竜!!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "zenon",
+       "ぐ……ぐおぉぉぉ! ワシの 冥皇竜が……!",
+       "shake"
+      ],
+      [
+       "nar",
+       "{me}の デッキから 第七の 紋章が 光を 放ち、6つの 紋章が 持ち主たちの もとへ 飛んでいった!",
+       "flash"
+      ],
+      [
+       "zenon",
+       "……カードは、楽しいから 戦う、か。……忘れて いたな。"
+      ],
+      [
+       "retsu",
+       "やったぁぁ! {me}、おまえは 最高の ライバルだぜ!!",
+       "speed"
+      ],
+      [
+       "nar",
+       "こうして 黒蝕団の 野望は くだかれた。だが 世界には まだ 見ぬ 強敵が いる――。熱闘伝、第一部 完!",
+       "title"
+      ]
+     ],
+     "lose": [
+      [
+       "zenon",
+       "それが 紋章の 子の 力か? ……もう 一度 来るが いい。何度でも 焼きつくしてやる。"
+      ]
+     ]
+    }
+   ]
+  },
+  "1": {
+   "title": "星脈クロニクル 流星伝",
+   "sub": "― 星を 喰らう 者たち ―",
+   "bg": [
+    "#0a1030",
+    "#1d3f8a"
+   ],
+   "intro": "夜空を 走る 光の 線「星脈」。その 力を 借りて 眷属を 呼ぶ カードバトル。だが ある日、星脈が 一本ずつ 消えはじめた――。",
+   "chars": {
+    "kanata": {
+     "n": "蒼井 カナタ",
+     "role": "ライバル",
+     "col": "#3aa0ff",
+     "line": "守りを かためて、最後に 必ず 勝つ。それが オレの 流儀だ",
+     "look": "a determined teenage boy card duelist with messy dark blue hair, a navy hooded jacket with wave patterns, a silver pendant shaped like a water drop, serious eyes",
+     "cut": "the same boy raising a card as a giant wave rises behind him, blue light, wind blowing his jacket",
+     "ace": "蒼潮の大騎士 マリンガード",
+     "series": {
+      "tag": "蒼潮",
+      "name": "蒼潮の深海騎士",
+      "name_en": "Azure Tide Knights",
+      "desc": "深い 海の 底を 守る 騎士たちの シリーズ。潮の 満ち引きと ともに 力を ためる",
+      "playstyle": "結界を 厚く 守りながら 手札を ため、最後に 大型の 眷属を 連続で 出して 決める",
+      "race": "水族・戦士族",
+      "civ": "water",
+      "motif": "deep blue ocean depths with glowing coral castles and light rays from above",
+      "palette": "deep blue, teal and pearl white"
+     },
+     "prov": 1
+    },
+    "gai": {
+     "n": "獅堂 ガイ",
+     "role": "豪腕 デュエリスト",
+     "col": "#5bbf3a",
+     "line": "ガハハ! 細かい ことは いい! デカいので ぶっ壊す!",
+     "look": "a big strong teenage boy card duelist with wild green-brown hair like a lion mane, a sleeveless green vest, bandaged forearms, a huge confident grin",
+     "cut": "the same big boy roaring with a giant lion-like beast spirit behind him, rocks flying, green aura",
+     "ace": "剛牙の覇獣 ガイアレオ",
+     "series": {
+      "tag": "剛牙",
+      "name": "剛牙の大地獣",
+      "name_en": "Titan Fang Beasts",
+      "desc": "大地を ゆらす 巨大な 獣たちの シリーズ。星脈を 一気に 広げて 目覚める",
+      "playstyle": "星脈を 一気に 増やし、巨大な 眷属で 結界を まとめて 割る パワー型",
+      "race": "獣族・岩石族",
+      "civ": "nature",
+      "motif": "vast primeval savanna with giant rock pillars and thundering herds",
+      "palette": "earth green, ochre and stone gray"
+     },
+     "prov": 2
+    },
+    "amane": {
+     "n": "星守 アマネ",
+     "role": "星守の 巫女(師匠)",
+     "col": "#ffe27a",
+     "line": "星は いつも 見ているわ。あなたが あきらめない かぎり",
+     "look": "a gentle young woman shrine keeper with long white hair tied with a golden ribbon, a white and gold priestess outfit with star embroidery, holding a staff with a star ornament",
+     "cut": "the same young woman lifting her star staff as feathered light wings unfold behind her, golden stars swirling",
+     "ace": "天護の大天翼 セレスティア",
+     "series": {
+      "tag": "天護",
+      "name": "天護の聖翼隊",
+      "name_en": "Heaven Guard Wings",
+      "desc": "星を 守る 光の 翼の 戦士たちの シリーズ。仲間が 傷つくと 光で つつむ",
+      "playstyle": "相手ターンに 結界が 破られた とき 発動する 守りの 詠唱で、ピンチを 逆転に 変える",
+      "race": "天使族・鳥族",
+      "civ": "light",
+      "motif": "a sacred observatory above the clouds with golden starlight and floating feathers",
+      "palette": "gold, white and soft sky blue"
+     },
+     "prov": 3
+    },
+    "crow": {
+     "n": "クロウ",
+     "role": "虚星会の 幹部",
+     "col": "#6b5a8a",
+     "line": "消えた 星は もどらない。おまえの 希望も な",
+     "look": "a gloomy young man villain with black feathered hair, a long tattered black cloak with crow feathers on the collar, a silver mask covering the lower face, dark red eyes",
+     "cut": "the same villain spreading his cloak like black wings, a flock of shadow crows bursting out, red eyes glowing",
+     "ace": "黒翼の夜王 ナイトレイヴン",
+     "series": {
+      "tag": "黒翼",
+      "name": "黒翼の夜鴉団",
+      "name_en": "Black Wing Crows",
+      "desc": "夜に 舞う 黒い 鴉と 亡霊の シリーズ。何度 倒れても 夜の 中から もどる",
+      "playstyle": "墓地から 何度も 眷属を よみがえらせ、相手の 手札を 少しずつ 削る",
+      "race": "鳥族・不死族",
+      "civ": "dark",
+      "motif": "a ruined night cathedral with broken stained glass and swirling black feathers",
+      "palette": "black, dark violet and blood red"
+     },
+     "prov": 4
+    },
+    "nova": {
+     "n": "ノヴァ",
+     "role": "虚星会の 幹部",
+     "col": "#ff7a2a",
+     "line": "燃えて 燃えて 燃えつきても、あたしは 何度でも よみがえる!",
+     "look": "an energetic teenage girl villain with flame-orange twin tails, a red and gold combat outfit with phoenix feather motifs, a clock-shaped hair ornament, fierce wild grin",
+     "cut": "the same girl surrounded by a blazing phoenix of fire and clock-hand shaped flames, hair flying upward",
+     "ace": "刻炎の不死王 クロノフェニクス",
+     "series": {
+      "tag": "刻炎",
+      "name": "刻炎の不死鳥",
+      "name_en": "Chrono Flame Phoenix",
+      "desc": "時を 燃やして よみがえる 炎の 鳥の シリーズ。燃えつきるたびに 強くなる",
+      "playstyle": "破壊されると 墓地から 戻る 不死の 眷属で、止まらずに 攻め続ける",
+      "race": "炎族・鳥族",
+      "civ": "fire",
+      "motif": "a burning clock tower in a twilight sky with phoenix flames and floating gears",
+      "palette": "flame orange, gold and crimson"
+     },
+     "prov": 10
+    },
+    "orcus": {
+     "n": "オルクス",
+     "role": "虚星会の 首領",
+     "col": "#2a1a4a",
+     "line": "星脈は すべて ワタシが 喰らう。夜空は 闇だけで いい",
+     "look": "a towering mysterious villain leader with a dark crown of floating black stars, a cosmic night-sky robe with constellations, long silver hair, pale skin, glowing white eyes",
+     "cut": "the same villain opening his hands as a black hole forms behind him swallowing stars, cosmic purple light",
+     "ace": "虚冠の星喰王 オルクス・ヴォイド",
+     "series": {
+      "tag": "虚冠",
+      "name": "虚冠の星喰い",
+      "name_en": "Void Crown Devourers",
+      "desc": "星を 喰らう 虚無の 王冠の シリーズ。相手の 力を 吸って 大きくなる",
+      "playstyle": "相手の 星脈を 奪い、ゲームの 流れを 少しずつ 支配して 押しつぶす",
+      "race": "星霊族・悪魔族",
+      "civ": "dark",
+      "motif": "an empty void with a crown of black stars devouring a galaxy",
+      "palette": "void black, cosmic purple and silver"
+     },
+     "prov": 15
+    }
+   },
+   "chapters": [
+    {
+     "id": "c1",
+     "t": "第1話 流れ星の 夜",
+     "foe": "kanata",
+     "ai": 0.45,
+     "rw": 300,
+     "pre": [
+      [
+       "nar",
+       "流星群の 夜。星見ヶ丘の 公園で、{me}は 一枚の 光る カードを ひろった。",
+       "title"
+      ],
+      [
+       "kanata",
+       "……その カード、星脈が 宿っているな。おまえ、星脈クロニクルを やるのか?"
+      ],
+      [
+       "me",
+       "まだ 始めた ばかりだけど……きみは?"
+      ],
+      [
+       "kanata",
+       "蒼井 カナタ。この 丘で いちばん 星脈を 読める デュエリストだ。"
+      ],
+      [
+       "kanata",
+       "その カードに 選ばれた 実力、見せてもらう。結界を 5枚 割れるか?",
+       "speed"
+      ],
+      [
+       "me",
+       "やってみなきゃ わからない! 勝負だ!",
+       "fire"
+      ],
+      [
+       "kanata",
+       "潮よ、満ちろ。蒼潮の 騎士たち、出陣!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "kanata",
+       "オレの 結界が……ぜんぶ 割られた……!",
+       "shake"
+      ],
+      [
+       "kanata",
+       "おまえ、名前は? ……{me}か。おぼえておく。次は オレが 勝つ。"
+      ],
+      [
+       "nar",
+       "そのとき、夜空の 星脈が 一本、ふっと 消えた――。",
+       "dark"
+      ]
+     ],
+     "lose": [
+      [
+       "kanata",
+       "守りが あまい。だが 攻めは 悪くない。もう 一度 来い。"
+      ]
+     ]
+    },
+    {
+     "id": "c2",
+     "t": "第2話 大地を ゆらす 男",
+     "foe": "gai",
+     "ai": 0.35,
+     "rw": 400,
+     "pre": [
+      [
+       "nar",
+       "星脈が 消えた うわさで 町は もちきり。{me}と カナタは 調べに 出た。",
+       "title"
+      ],
+      [
+       "gai",
+       "ガハハハ! おまえらが 星脈を 調べてる って 子どもか!",
+       "shake"
+      ],
+      [
+       "kanata",
+       "獅堂 ガイ……となり町の 豪腕 デュエリストだ。"
+      ],
+      [
+       "gai",
+       "消えた 星脈の 手がかり、オレも 持ってるぜ。ほしけりゃ オレに 勝ってみな!"
+      ],
+      [
+       "me",
+       "わかった! 手がかりは いただくよ!"
+      ],
+      [
+       "gai",
+       "細けぇ 作戦は いらねぇ! デカいので 結界ごと ぶっ壊す!!",
+       "fire"
+      ],
+      [
+       "gai",
+       "うなれ大地! 剛牙の 獣ども、暴れまわれぇ!!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "gai",
+       "ぐはーっ! オレの 剛牙が パワー負け だと!? ガハハ、気に入った!",
+       "flash"
+      ],
+      [
+       "gai",
+       "約束だ。星脈を 消してるのは「虚星会」って 連中だ。黒い 羽の 男を 見たぜ。"
+      ],
+      [
+       "kanata",
+       "虚星会……星を 喰らう 者たち、か。"
+      ]
+     ],
+     "lose": [
+      [
+       "gai",
+       "ガハハ! まだまだ パワーが 足りねぇな! 飯 食って 出直してこい!"
+      ]
+     ]
+    },
+    {
+     "id": "c3",
+     "t": "第3話 黒い 羽の 男",
+     "foe": "crow",
+     "ai": 0.28,
+     "rw": 500,
+     "pre": [
+      [
+       "nar",
+       "古い 天文台。消えかけの 星脈の 下に、黒い マントの 男が 立っていた。",
+       "dark"
+      ],
+      [
+       "crow",
+       "……星脈を 追ってきたか。ムダな ことを。",
+       "cut"
+      ],
+      [
+       "me",
+       "星脈を 消してるのは きみたち だな!"
+      ],
+      [
+       "crow",
+       "消すのでは ない。喰らうのだ。首領オルクス様の ために。"
+      ],
+      [
+       "kanata",
+       "ふざけるな! 星脈が 消えたら、だれも 眷属を 呼べなく なるんだぞ!"
+      ],
+      [
+       "crow",
+       "それで いい。光など 要らない。……おまえの 希望も、ここで 消してやる。",
+       "dark"
+      ],
+      [
+       "me",
+       "消させない! ぼくの 星脈は まだ 光ってる!!",
+       "fire"
+      ],
+      [
+       "crow",
+       "夜よ、舞え。黒翼の 夜鴉団……何度でも 闇から もどれ。",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "crow",
+       "……ばかな。夜が、明けた……だと。",
+       "flash"
+      ],
+      [
+       "nar",
+       "天文台の 星脈が 一本、ふたたび 光を とりもどした!",
+       "speed"
+      ],
+      [
+       "crow",
+       "首領は……おまえたちの 想像を こえている……。"
+      ]
+     ],
+     "lose": [
+      [
+       "crow",
+       "闇は 何度でも もどる。……おまえも、何度でも 来るが いい。"
+      ]
+     ]
+    },
+    {
+     "id": "c4",
+     "t": "第4話 星守の 試練",
+     "foe": "amane",
+     "ai": 0.22,
+     "rw": 600,
+     "pre": [
+      [
+       "nar",
+       "雲の 上の 星守神社。そこで {me}たちを 待っていたのは、白い 髪の 巫女だった。",
+       "title"
+      ],
+      [
+       "amane",
+       "ようこそ。あなたが 流れ星の カードに 選ばれた子ね。わたしは 星守 アマネ。"
+      ],
+      [
+       "amane",
+       "虚星会の 首領 オルクスは、すべての 星脈を 喰らって 夜空を 闇に しようと しているの。"
+      ],
+      [
+       "me",
+       "止めなきゃ! どうすれば いいの?"
+      ],
+      [
+       "amane",
+       "ピンチの ときこそ、星は 力を くれる。結界が 割れた その 瞬間を 力に 変える 戦い方を 教えるわ。"
+      ],
+      [
+       "amane",
+       "わたしの 結界を 越えてみて。手加減は しないわよ?",
+       "flash"
+      ],
+      [
+       "amane",
+       "天よ、護りたまえ。天護の 聖翼隊!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "amane",
+       "……すばらしいわ。わたしの 守りを、真正面から 越えるなんて。",
+       "flash"
+      ],
+      [
+       "amane",
+       "この 力を 持っていって。星脈の 加護が、きっと あなたを 守る。"
+      ],
+      [
+       "gai",
+       "ガハハ! これで 虚星会なんか こわくねぇな!"
+      ]
+     ],
+     "lose": [
+      [
+       "amane",
+       "あせらないで。結界が 割れる ときは、反撃の 合図よ。"
+      ]
+     ]
+    },
+    {
+     "id": "c5",
+     "t": "第5話 よみがえる 炎",
+     "foe": "nova",
+     "ai": 0.16,
+     "rw": 700,
+     "pre": [
+      [
+       "nar",
+       "虚星会の 本拠地「虚ろの 星城」。入り口を 炎の 壁が ふさいでいた。",
+       "dark"
+      ],
+      [
+       "nova",
+       "あはははっ! 来た来た! あんたが うわさの 流れ星の 子ね!",
+       "cut"
+      ],
+      [
+       "nova",
+       "あたしは ノヴァ! 燃えて 燃えて 燃えつきても、何度でも よみがえるんだから!",
+       "fire"
+      ],
+      [
+       "kanata",
+       "{me}、こいつの 眷属は 倒しても 墓地から もどってくる。長期戦に なるぞ。"
+      ],
+      [
+       "me",
+       "なら、もどる 前に 決めるだけだ!",
+       "speed"
+      ],
+      [
+       "nova",
+       "いいね いいね! 燃えてきたぁ! 刻炎の 不死鳥、はばたけぇぇ!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "nova",
+       "うそでしょ……あたしの 炎が、よみがえる ひまも ない なんて……!",
+       "shake"
+      ],
+      [
+       "nova",
+       "……ちぇっ。あんた、かっこいいじゃん。首領は 最上階。……負けんなよ。"
+      ],
+      [
+       "nar",
+       "炎の 壁が 消え、城の 奥への 道が ひらいた!",
+       "flash"
+      ]
+     ],
+     "lose": [
+      [
+       "nova",
+       "あはは! まだまだ 燃えたりないよ! もう 一回 やろ!"
+      ]
+     ]
+    },
+    {
+     "id": "c6",
+     "t": "第6話 蒼き 潮の 誓い",
+     "foe": "kanata",
+     "ai": 0.12,
+     "rw": 800,
+     "pre": [
+      [
+       "nar",
+       "最上階への 階段。カナタが 足を 止めた。",
+       "title"
+      ],
+      [
+       "kanata",
+       "{me}。オルクスの 前に……オレと もう 一度 戦ってくれ。"
+      ],
+      [
+       "me",
+       "カナタ?"
+      ],
+      [
+       "kanata",
+       "最初の 夜から ずっと、オレは おまえの 背中を 追ってきた。このまま 決戦に 行ったら、オレは 一生 おまえに 追いつけない!",
+       "fire"
+      ],
+      [
+       "gai",
+       "ガハハ……男には 引けねぇ 勝負が あるってもんだ。見とどけてやるぜ!"
+      ],
+      [
+       "me",
+       "わかった。全力で 来て、カナタ! ぼくも 全力で 応える!!",
+       "speed"
+      ],
+      [
+       "kanata",
+       "満ちろ、満ちろ、蒼き 潮! 大騎士マリンガード、出陣だぁぁ!!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "kanata",
+       "……へっ。やっぱり 遠いな、おまえの 背中は。",
+       "flash"
+      ],
+      [
+       "kanata",
+       "だが いい。オレの 潮の 力、全部 おまえに たくす。行け、{me}!"
+      ],
+      [
+       "nar",
+       "カナタの 星脈が、{me}の デッキに 青い 光を そそいだ――!",
+       "speed"
+      ]
+     ],
+     "lose": [
+      [
+       "kanata",
+       "オレに 負けて どうする! オルクスは もっと 強い! 立て!"
+      ]
+     ]
+    },
+    {
+     "id": "c7",
+     "t": "最終話 星喰いの 王",
+     "foe": "orcus",
+     "ai": 0.06,
+     "rw": 1500,
+     "pre": [
+      [
+       "nar",
+       "城の 頂上。夜空に ぽっかりと 黒い 穴が あき、星が 吸いこまれていく。",
+       "dark"
+      ],
+      [
+       "orcus",
+       "よく 来た、流れ星の 子。最後の 星脈は……おまえの その カードだ。",
+       "cut"
+      ],
+      [
+       "orcus",
+       "星の 光は 争いを 生む。すべて 喰らえば、夜空は 静かな 闇に なる。",
+       "dark"
+      ],
+      [
+       "me",
+       "ちがう! 星脈が あるから、ぼくたちは 出会えたんだ! カナタとも、ガイとも、アマネさんとも!",
+       "fire"
+      ],
+      [
+       "kanata",
+       "やれ、{me}!!"
+      ],
+      [
+       "gai",
+       "ぶちかませぇぇ!!"
+      ],
+      [
+       "amane",
+       "星は、あなたを 見ているわ!"
+      ],
+      [
+       "orcus",
+       "ならば その 光ごと 喰らってやろう! 虚冠よ、すべてを のみこめ!!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "orcus",
+       "ば、ばかな……光が……ワタシの 虚無を……!",
+       "shake"
+      ],
+      [
+       "nar",
+       "{me}の カードから 放たれた 光が 黒い 穴を つらぬき、消えた 星脈が 夜空に もどっていく!",
+       "flash"
+      ],
+      [
+       "orcus",
+       "……星は、こんなにも……まぶしかった のか……。"
+      ],
+      [
+       "kanata",
+       "やったな、{me}! ……次は オレが 勝つからな!",
+       "speed"
+      ],
+      [
+       "nar",
+       "夜空には ふたたび 無数の 星脈が かがやいた。流星伝、第一部 完!",
+       "title"
+      ]
+     ],
+     "lose": [
+      [
+       "orcus",
+       "まだ 光が 弱い。……もう 一度 来い。今度こそ 喰らってやろう。"
+      ]
+     ]
+    }
+   ]
+  },
+  "2": {
+   "title": "ラインバトル 疾風伝",
+   "sub": "― 三本線の 反逆者 ―",
+   "bg": [
+    "#0d1f12",
+    "#1f6b3a"
+   ],
+   "intro": "3本の ラインで ぶつかりあう カードバトル「ラインバトル」。町の 大会を 買いしめる 巨大企業「鉄冠カンパニー」に、ひとりの 少年が 立ち向かう!",
+   "chars": {
+    "hayato": {
+     "n": "早瀬 ハヤト",
+     "role": "ライバル",
+     "col": "#3ad6c0",
+     "line": "遅い 遅い! オレの スピードに ついてこれるか!",
+     "look": "a fast-talking teenage boy card duelist with short teal hair swept back, a sporty white and teal track jacket, goggles on his forehead, running shoes, cocky smile",
+     "cut": "the same boy dashing forward with a card in hand, teal wind streaks and feathers flying around him",
+     "ace": "疾翔の天馬王 ゲイルペガサス",
+     "series": {
+      "tag": "疾翔",
+      "name": "疾翔の天馬隊",
+      "name_en": "Gale Riders",
+      "desc": "風を 切って 走る 天馬と 騎兵の シリーズ。だれよりも 先に 攻める",
+      "playstyle": "低コストの ユニットを 次々 並べ、3本の ラインを 同時に 攻める 速攻",
+      "race": "鳥族・戦士族",
+      "civ": "",
+      "motif": "windy highland racetrack with winged horses galloping through clouds",
+      "palette": "teal, white and sky blue"
+     },
+     "prov": 0
+    },
+    "goki": {
+     "n": "鉄城 ゴウキ",
+     "role": "鉄壁の 番長",
+     "col": "#8a8f9a",
+     "line": "……オレの ラインは、一歩も 通さん",
+     "look": "a huge quiet teenage boy card duelist with a buzz cut, a long dark school coat worn like a cape, a steel chain accessory, scar on the cheek, arms crossed, stern face",
+     "cut": "the same huge boy slamming his fist down as giant steel walls rise behind him, sparks flying",
+     "ace": "鉄塁の巨城兵 ギガフォート",
+     "series": {
+      "tag": "鉄塁",
+      "name": "鉄塁の要塞軍",
+      "name_en": "Iron Bastion",
+      "desc": "鋼の 城壁と 岩の 巨兵の シリーズ。動かず 守り、時が 来たら 押し返す",
+      "playstyle": "高パワーの 壁を 置いて 相手の 攻めを 止め、まとめて 一気に 押し返す",
+      "race": "機械族・岩石族",
+      "civ": "",
+      "motif": "massive steel fortress walls on a rocky mountain pass under storm clouds",
+      "palette": "steel gray, rust orange and dark blue"
+     },
+     "prov": 4
+    },
+    "minato": {
+     "n": "潮見 ミナト",
+     "role": "先輩(師匠)",
+     "col": "#3a7aff",
+     "line": "ラインは 3本。相手が いちばん 弱い ところを 見ぬけ",
+     "look": "a cheerful older teenage girl card duelist with short wavy navy hair, a captain-style blue coat with gold buttons over a striped shirt, a tricorn hat pin, confident wink",
+     "cut": "the same girl pointing forward with a card as a pirate ship silhouette and big waves rise behind her",
+     "ace": "潮騎の大船長 キャプテンタイド",
+     "series": {
+      "tag": "潮騎",
+      "name": "潮騎の海賊船団",
+      "name_en": "Tide Raiders",
+      "desc": "海を かける 騎兵と 海賊の シリーズ。ラインを 自由に 移り 攻める",
+      "playstyle": "ユニットを ライン間で 動かし、相手の いちばん 弱い ラインを 突いて 勝つ",
+      "race": "水族・戦士族",
+      "civ": "",
+      "motif": "a sunny open sea with pirate ships riding giant waves and seagulls",
+      "palette": "ocean blue, gold and white"
+     },
+     "prov": 1
+    },
+    "rin": {
+     "n": "影縫 リン",
+     "role": "鉄冠カンパニーの 幹部",
+     "col": "#a03aff",
+     "line": "あなたの ユニット、ちょっと 借りるね。返さないけど",
+     "look": "a sly teenage girl villain with a black bob haircut and one purple streak, a dark ninja-like corporate outfit with a crown emblem, a long purple scarf, sharp mischievous eyes",
+     "cut": "the same girl appearing from shadows with purple shadow threads stretching from her fingers, sly smile",
+     "ace": "影縫の怪盗王 シャドウステッチ",
+     "series": {
+      "tag": "影縫",
+      "name": "影縫の夜盗団",
+      "name_en": "Shadow Stitchers",
+      "desc": "影を 縫いとめる 盗賊たちの シリーズ。相手の 力を 盗んで 使う",
+      "playstyle": "相手の ユニットを 奪ったり 手札に 戻したり して、ラインを かく乱する",
+      "race": "悪魔族・獣族",
+      "civ": "",
+      "motif": "a neon-lit night city rooftop with long purple shadows and hidden thieves",
+      "palette": "purple, black and neon pink"
+     },
+     "prov": 13
+    },
+    "blaze": {
+     "n": "ブレイズ",
+     "role": "鉄冠カンパニーの 幹部",
+     "col": "#ff3a2a",
+     "line": "勝つためなら 仲間も 燃料だ! ハッハァ!",
+     "look": "a wild young man villain with a red mohawk, a black leather jacket with flame decals and a crown emblem, heavy boots, explosive laughter, sharp teeth grin",
+     "cut": "the same villain in the middle of a huge explosion of fire, arms spread wide, laughing",
+     "ace": "爆炎の火山王 ヴォルカノン",
+     "series": {
+      "tag": "爆炎",
+      "name": "爆炎の火山兵団",
+      "name_en": "Blast Volcano",
+      "desc": "火山から 生まれた 爆発の 兵士たちの シリーズ。燃えつきるほど 強くなる",
+      "playstyle": "自分の ユニットを 犠牲に して 大型を 呼び、ラインを まとめて 焼きはらう",
+      "race": "炎族・岩石族",
+      "civ": "",
+      "motif": "an erupting volcano battlefield with lava rivers and explosive smoke",
+      "palette": "fire red, black and molten orange"
+     },
+     "prov": 12
+    },
+    "gran": {
+     "n": "グラン",
+     "role": "鉄冠カンパニーの 総帥",
+     "col": "#d4a020",
+     "line": "すべての 大会は 鉄冠の もの。勝者は ワタシが 決める",
+     "look": "an imposing adult villain business leader with slicked-back golden hair, a white suit with a golden crown emblem and a cape, a golden dragon-head cane, cold confident smile",
+     "cut": "the same villain raising the dragon-head cane as a giant golden armored sky dragon roars behind him, golden light",
+     "ace": "天覇の竜帝 グランドラグーン",
+     "series": {
+      "tag": "天覇",
+      "name": "天覇の天空竜艦隊",
+      "name_en": "Sky Sovereign Fleet",
+      "desc": "空を 支配する 竜と 天空艦隊の シリーズ。ターンごとに 強くなる",
+      "playstyle": "ターンが 進むほど 強くなる 竜を 中心に、3本の ラインを すべて 制圧する",
+      "race": "竜族・機械族",
+      "civ": "",
+      "motif": "a golden sky armada of airships escorted by armored dragons above the clouds",
+      "palette": "gold, white and royal blue"
+     },
+     "prov": 8
+    }
+   },
+   "chapters": [
+    {
+     "id": "c1",
+     "t": "第1話 疾風の 少年",
+     "foe": "hayato",
+     "ai": 0.45,
+     "rw": 300,
+     "pre": [
+      [
+       "nar",
+       "町の カードショップ。でも 大会の ポスターには ぜんぶ「鉄冠カンパニー主催」の 文字。",
+       "title"
+      ],
+      [
+       "hayato",
+       "よう! おまえ、見ない 顔だな。ラインバトル、やるんだろ?"
+      ],
+      [
+       "me",
+       "うん! きょう デビュー するんだ!"
+      ],
+      [
+       "hayato",
+       "オレは 早瀬 ハヤト! 町いちばんの スピードスターだ! デビュー戦の 相手、してやるよ!",
+       "speed"
+      ],
+      [
+       "hayato",
+       "ルールは かんたん。3本の ラインで ぶつかって、先に 相手を くずした ほうが 勝ち!"
+      ],
+      [
+       "me",
+       "よーし、いくぞ!",
+       "fire"
+      ],
+      [
+       "hayato",
+       "遅い 遅い! 疾翔の 天馬隊、全速前進!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "hayato",
+       "はぁ!? オレより 速い やつが いる なんて!",
+       "shake"
+      ],
+      [
+       "hayato",
+       "へへっ、気に入った! おまえ、鉄冠の 大会に 出るんだろ? オレと 組もうぜ!"
+      ],
+      [
+       "nar",
+       "その様子を、黒い 車の 中から 見ている 影が あった――。",
+       "dark"
+      ]
+     ],
+     "lose": [
+      [
+       "hayato",
+       "へへっ、オレの 勝ち! でも 筋は いいぜ。もう 一回 な!"
+      ]
+     ]
+    },
+    {
+     "id": "c2",
+     "t": "第2話 鉄壁の 番長",
+     "foe": "goki",
+     "ai": 0.35,
+     "rw": 400,
+     "pre": [
+      [
+       "nar",
+       "となり町の 学校の 裏。最強の 守りを もつ と うわさの 番長が いた。",
+       "title"
+      ],
+      [
+       "hayato",
+       "あいつが 鉄城 ゴウキ。鉄冠の 大会で 一度も ラインを 割られた ことが ないんだ。"
+      ],
+      [
+       "goki",
+       "……鉄冠の 犬か?"
+      ],
+      [
+       "me",
+       "ちがう! ぼくたちは 鉄冠の 大会を 変えたいんだ! 勝手に 決まる 勝ち負けじゃ なくて!"
+      ],
+      [
+       "goki",
+       "……口では 何とでも 言える。オレの ラインを 一本でも 割ってみろ。",
+       "shake"
+      ],
+      [
+       "goki",
+       "鉄塁、起動。……一歩も 通さん。",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "goki",
+       "……割られた、か。",
+       "flash"
+      ],
+      [
+       "goki",
+       "おまえの 目は 本物だ。……鉄冠の やつら、大会の 結果を 金で 買っている。オレも 手を 貸そう。"
+      ],
+      [
+       "hayato",
+       "やったぜ! 最強の 盾が 仲間に なった!"
+      ]
+     ],
+     "lose": [
+      [
+       "goki",
+       "……まだ だ。もっと 重い 一撃を 持ってこい。"
+      ]
+     ]
+    },
+    {
+     "id": "c3",
+     "t": "第3話 影の 盗賊",
+     "foe": "rin",
+     "ai": 0.28,
+     "rw": 500,
+     "pre": [
+      [
+       "nar",
+       "鉄冠カンパニー主催「スプリングカップ」。決勝の 相手は 見たことの ない 少女だった。",
+       "title"
+      ],
+      [
+       "rin",
+       "はじめまして。鉄冠カンパニー 幹部、影縫 リン。あなたの デッキ、いただきに 来たの。",
+       "cut"
+      ],
+      [
+       "hayato",
+       "なんだと!?"
+      ],
+      [
+       "rin",
+       "総帥は 強い デュエリストの カードを 集めてるの。そして 鉄冠の 選手に 配る。そうすれば 大会は ぜんぶ 鉄冠の もの。"
+      ],
+      [
+       "me",
+       "そんなの ずるい! カードは 自分で 組んで、自分で 強くなる ものだ!",
+       "fire"
+      ],
+      [
+       "rin",
+       "ふふ、かわいい。じゃあ……あなたの ユニット、ちょっと 借りるね。返さないけど。",
+       "dark"
+      ],
+      [
+       "rin",
+       "影よ、縫いとめろ。影縫の 夜盗団!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "rin",
+       "うそ……わたしが 盗む 前に、ラインを 突破された……!",
+       "shake"
+      ],
+      [
+       "rin",
+       "……あなた、変な 子。でも……ちょっと かっこいい かも。"
+      ],
+      [
+       "nar",
+       "{me}は スプリングカップで 優勝! 鉄冠の 選手を 破った ことで、町は 大さわぎに なった!",
+       "flash"
+      ]
+     ],
+     "lose": [
+      [
+       "rin",
+       "あーあ、もう 少しだったのに。また 挑戦して いいよ? 何度でも 盗んであげる。"
+      ]
+     ]
+    },
+    {
+     "id": "c4",
+     "t": "第4話 先輩の 特訓",
+     "foe": "minato",
+     "ai": 0.22,
+     "rw": 600,
+     "pre": [
+      [
+       "nar",
+       "港の 古い 倉庫。そこは 伝説の デュエリスト、潮見 ミナトの 練習場だった。",
+       "title"
+      ],
+      [
+       "minato",
+       "やあ! きみが 鉄冠に ケンカを 売った 子だね? いいね、そういうの 大好き!"
+      ],
+      [
+       "minato",
+       "でも 次は 幹部の ブレイズ。あいつは 仲間の ユニットを 燃やしてでも 勝ちに 来る。"
+      ],
+      [
+       "minato",
+       "ラインは 3本。相手が いちばん 弱い ところを 見ぬけ。それが 勝負の すべてさ!"
+      ],
+      [
+       "me",
+       "ミナト先輩、教えて ください!"
+      ],
+      [
+       "minato",
+       "口で 教えるより、戦った ほうが 早い! 帆を 上げろ、潮騎の 海賊船団!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "minato",
+       "おー! あたしの 船団の すきを 一発で 見ぬいたね!",
+       "flash"
+      ],
+      [
+       "minato",
+       "きみなら いける。鉄冠の 総帥グラン……あいつを 倒して、大会を みんなの 手に 返して!"
+      ],
+      [
+       "goki",
+       "……行くぞ。"
+      ]
+     ],
+     "lose": [
+      [
+       "minato",
+       "おしい! 弱い ラインを 見つけたら、迷わず 突っこむんだよ!"
+      ]
+     ]
+    },
+    {
+     "id": "c5",
+     "t": "第5話 爆炎の 男",
+     "foe": "blaze",
+     "ai": 0.16,
+     "rw": 700,
+     "pre": [
+      [
+       "nar",
+       "鉄冠タワーの 前。巨大な 爆発音が ひびいた。",
+       "shake"
+      ],
+      [
+       "blaze",
+       "ハッハァ! よく 来たな、ガキども! ここから 先は 通行止めだ!",
+       "cut"
+      ],
+      [
+       "blaze",
+       "勝つためなら 仲間も 燃料だ! ユニットなんざ、燃やして ナンボよ!",
+       "fire"
+      ],
+      [
+       "hayato",
+       "仲間を 燃料って……そんな 戦い方、ぜったい まちがってる!"
+      ],
+      [
+       "me",
+       "ハヤト、ここは ぼくに まかせて。……ブレイズ、ぼくが 勝ったら 道を あけろ!"
+      ],
+      [
+       "blaze",
+       "いいねぇ! 燃えつきるまで 遊ぼうぜ! 爆炎の 火山兵団、噴火だぁぁ!!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "blaze",
+       "ぐおぉっ! オレの 爆炎が、ぜんぶ 消された……!",
+       "shake"
+      ],
+      [
+       "blaze",
+       "……ちっ。おまえの ユニット、最後まで 一体も 見捨てなかったな。……行けよ。"
+      ],
+      [
+       "nar",
+       "タワーの 扉が ひらいた。最上階で 総帥が 待っている!",
+       "flash"
+      ]
+     ],
+     "lose": [
+      [
+       "blaze",
+       "ハッハァ! 燃やし足りねぇ! もっと 熱いのを 持ってこい!"
+      ]
+     ]
+    },
+    {
+     "id": "c6",
+     "t": "第6話 疾風の 約束",
+     "foe": "hayato",
+     "ai": 0.12,
+     "rw": 800,
+     "pre": [
+      [
+       "nar",
+       "タワーの エレベーター。上がっていく 数字を、ハヤトは じっと 見ていた。",
+       "title"
+      ],
+      [
+       "hayato",
+       "{me}。最上階に 着く 前に……オレと 本気で 勝負してくれ。"
+      ],
+      [
+       "me",
+       "ハヤト……?"
+      ],
+      [
+       "hayato",
+       "オレは ずっと 町いちばん 速いって いばってた。でも おまえに 会って、本当の 速さが わかった。",
+       "fire"
+      ],
+      [
+       "hayato",
+       "だから 確かめたいんだ。オレの スピードが、おまえに どこまで 届くのか!",
+       "speed"
+      ],
+      [
+       "me",
+       "……わかった。全力で 来い、ハヤト!!"
+      ],
+      [
+       "hayato",
+       "風よ、もっと 速く! 天馬王ゲイルペガサス、全速前進だぁぁ!!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "hayato",
+       "……届かなかった、か。へへっ、でも 最高に 楽しかったぜ!",
+       "flash"
+      ],
+      [
+       "hayato",
+       "オレの 風、全部 持っていけ! グランなんか 置き去りに してやれ!"
+      ],
+      [
+       "nar",
+       "チーン――。エレベーターが 最上階に 着いた。",
+       "dark"
+      ]
+     ],
+     "lose": [
+      [
+       "hayato",
+       "どうした! そんな スピードじゃ グランに 追いつけねぇぞ!"
+      ]
+     ]
+    },
+    {
+     "id": "c7",
+     "t": "最終話 天空の 覇者",
+     "foe": "gran",
+     "ai": 0.06,
+     "rw": 1500,
+     "pre": [
+      [
+       "nar",
+       "鉄冠タワー 最上階。ガラスの 向こうに 町が 一望できる 部屋で、総帥グランが 笑っていた。",
+       "dark"
+      ],
+      [
+       "gran",
+       "ようこそ、反逆者くん。きみの 活躍は 見ていたよ。……どうだ、鉄冠の 選手に ならないか?",
+       "cut"
+      ],
+      [
+       "gran",
+       "最高の カード、最高の 舞台。勝ちは すべて 約束しよう。"
+      ],
+      [
+       "me",
+       "いらない! 約束された 勝ちなんて、ぜんぜん 楽しくない! ぼくは、みんなと 本気で ぶつかる ラインバトルが したいんだ!!",
+       "fire"
+      ],
+      [
+       "hayato",
+       "言ってやれ、{me}!!"
+      ],
+      [
+       "goki",
+       "……行け。"
+      ],
+      [
+       "minato",
+       "全ラインで ぶちかませ!"
+      ],
+      [
+       "rin",
+       "……がんばって。"
+      ],
+      [
+       "gran",
+       "ならば 力で 教えてやろう。勝者は ワタシが 決める! 天覇の 竜艦隊、発進!!",
+       "cut"
+      ]
+     ],
+     "win": [
+      [
+       "gran",
+       "ばかな……ワタシの 竜艦隊が……3本 すべての ラインで……!",
+       "shake"
+      ],
+      [
+       "nar",
+       "{me}の ユニットが、3本の ラインを すべて 突破した!",
+       "flash"
+      ],
+      [
+       "gran",
+       "……約束されない 勝ち、か。……ワタシも 昔は、それが 楽しかった はずだった……。"
+      ],
+      [
+       "hayato",
+       "やったぁぁ! これで 大会は みんなの ものだ!!",
+       "speed"
+      ],
+      [
+       "nar",
+       "鉄冠カンパニーは 大会から 手を 引き、町に 本物の ラインバトルが もどった。疾風伝、第一部 完!",
+       "title"
+      ]
+     ],
+     "lose": [
+      [
+       "gran",
+       "それが 限界かね? ……いいだろう、何度でも 挑みたまえ。勝者は ワタシだがね。"
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

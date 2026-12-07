@@ -26784,7 +26784,7 @@ const HM_PAL = ['#f4f1ea', '#e8d6b0', '#c8a070', '#8a5a3a', '#4a3a2a', '#e0443e'
 
 function hmS() { const L = lvS(), H = L.hm && typeof L.hm === 'object' ? L.hm : (L.hm = {});
   H.items = H.items || []; H.uid = H.uid || 0; H.log = H.log || []; H.news = H.news || []; H.rs = H.rs || {}; H.diy = H.diy || {}; H.mat = H.mat || {}; H.dx = H.dx || { lv: 1, xp: 0, n: 0 };
-  H.ext = H.ext || { rs: 'kiri', rm: 'galva', rc: '#4a5560', wm: 'siding', wc: '#e8e0d0', gut: 'std', dc: '#7a4a2a', x: {} }; H.ext.x = H.ext.x || {}; return H; }
+  H.ext = H.ext || { rs: 'kiri', rm: 'galva', rc: '#c25a4a', wm: 'siding', wc: '#f6ecd6', gut: 'std', dc: '#8a5a3a', x: {} }; H.ext.x = H.ext.x || {}; return H; }
 function hmCR(H) { const c = H.land.cols; return { cols: c, rows: Math.ceil(H.land.cells / c) }; }
 function hmInfo(id) { if (HM_IT[id]) return HM_IT[id]; const H = hmS();
   if (H.diy[id]) { const d = H.diy[id]; return { id, n: d.n, ser: '', cat: 'diy', w: d.w, h: d.h, ly: d.ly, p: 0, cf: d.cf, rom: d.rom, pra: d.pra, em: d.em, rm: d.rm || [], d: 'DIYで 作った ' + (d.k || '') + '(★' + d.q + ')', col: d.c }; }
@@ -26867,43 +26867,182 @@ function hmAuto(H) { const { cols, rows } = hmCR(H), cells = H.land.cells, P = A
   if (bh >= 4 && bw - sx >= 3) for (let x = sx; x < bw; x++) set(x, bh - 2, 'hall');
   return { f: [P, Array(cells).fill('')] }; }
 /* ---- 描画: 外観(SVG)と 間取り(マス目) ---- */
-function hmExt(H, W) { W = W || 320; const Hh = Math.round(W * .56), E = H.ext, J = H.job, hr = new Date().getHours(), night = hr >= 19 || hr < 5, eve = hr >= 16 && hr < 19;
-  const sky = night ? ['#0e1530', '#2a2f5a'] : eve ? ['#f0a060', '#ffd8a0'] : ['#8ec8f0', '#d8f0ff'], gy = Hh - 22;
-  let s = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" width="100%" style="display:block;border-radius:10px;max-width:420px;margin:0 auto 6px"><defs><linearGradient id="hmsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + sky[0] + '"/><stop offset="1" stop-color="' + sky[1] + '"/></linearGradient></defs><rect width="' + W + '" height="' + Hh + '" fill="url(#hmsky)"/>';
-  if (night) for (let i = 0; i < 14; i++) s += '<circle cx="' + ((i * 53) % W) + '" cy="' + ((i * 29) % (gy - 40)) + '" r="1" fill="#fff" opacity=".8"/>';
-  s += '<rect y="' + gy + '" width="' + W + '" height="22" fill="' + (H.land && H.land.area === 'sea' ? '#c8b088' : '#5a8a3a') + '"/>';
-  if (H.land && H.land.area === 'sea') s += '<rect y="' + (gy - 8) + '" width="' + W + '" height="8" fill="#3a7ac8" opacity=".7"/>'; if (H.land && H.land.area === 'forest') for (let i = 0; i < 5; i++) s += '<path d="M' + (12 + i * 14) + ' ' + gy + ' l8 -30 l8 30z" fill="#2a5a2a"/>'; if (H.land && H.land.area === 'hill') s += '<path d="M0 ' + gy + ' Q' + W * .2 + ' ' + (gy - 40) + ' ' + W * .45 + ' ' + gy + 'z" fill="#4a7a3a"/>';
-  if (!H.land) return s + '<text x="' + W / 2 + '" y="' + (gy - 30) + '" text-anchor="middle" font-size="14" fill="#fff">まだ 土地が ない</text></svg>';
-  const plan = (J && J.k === 'new') ? J.ap.plan : H.plan; if (!plan) return s + '<rect x="' + (W * .3) + '" y="' + (gy - 30) + '" width="4" height="30" fill="#8a5a2a"/><rect x="' + (W * .3 - 20) + '" y="' + (gy - 34) + '" width="44" height="14" fill="#fff"/><text x="' + (W * .3 + 2) + '" y="' + (gy - 24) + '" text-anchor="middle" font-size="9">売約ずみ</text></svg>';
-  const cols = H.land.cols, bc = new Set(); plan.f[0].forEach((c, i) => { if (c) bc.add(i % cols); }); const two = (plan.f[1] || []).some(Boolean), bwC = Math.max(3, bc.size);
-  const bw = Math.min(W * .62, 60 + bwC * 14), fh = 42, x0 = W * .48 - bw / 2, top = gy - fh * (two ? 2 : 1), st = J && J.k === 'new' ? hmStage(J).r : 1;
-  const wc = E.wc || '#e8e0d0', rc = (E.rm === 'copper' && E.rAt && Date.now() - E.rAt > 30 * 864e5) ? '#4f9a86' : (E.rc || '#4a5560'), gc = (HM_GUT[E.gut] || HM_GUT.std)[4];
-  s += '<rect x="' + (x0 - 4) + '" y="' + (gy - 4) + '" width="' + (bw + 8) + '" height="6" fill="#8a8a8a"/>';
-  if (st < .32) return s + '<text x="' + W / 2 + '" y="' + (gy - 30) + '" text-anchor="middle" font-size="13" fill="#fff">🚧 ' + hmStage(J).nm + '</text></svg>';
-  if (st < .55) { for (let k = 0; k <= 6; k++) s += '<rect x="' + (x0 + k * bw / 6 - 1) + '" y="' + top + '" width="3" height="' + (gy - top) + '" fill="#c8a070"/>'; s += '<rect x="' + x0 + '" y="' + top + '" width="' + bw + '" height="3" fill="#c8a070"/>' + (two ? '<rect x="' + x0 + '" y="' + (gy - fh) + '" width="' + bw + '" height="3" fill="#c8a070"/>' : ''); return s + '<text x="' + W / 2 + '" y="' + (top - 8) + '" text-anchor="middle" font-size="12" fill="#fff">🚧 上棟!</text></svg>'; }
-  const pat = { siding: k => '<path d="M' + x0 + ' ' + (top + k * 6) + ' h' + bw + '" stroke="#0002"/>', galva: k => '<path d="M' + (x0 + k * 6) + ' ' + top + ' v' + (gy - top) + '" stroke="#0003"/>', brick: k => '<path d="M' + x0 + ' ' + (top + k * 5) + ' h' + bw + '" stroke="#0003"/>', wood: k => '<path d="M' + (x0 + k * 8) + ' ' + top + ' v' + (gy - top) + '" stroke="#0004"/>', tile: k => '<path d="M' + x0 + ' ' + (top + k * 8) + ' h' + bw + 'M' + (x0 + k * 8) + ' ' + top + ' v' + (gy - top) + '" stroke="#0002"/>', plaster: () => '' }[E.wm] || (() => '');
-  s += '<rect x="' + x0 + '" y="' + top + '" width="' + bw + '" height="' + (gy - top) + '" fill="' + wc + '"/>'; for (let k = 0; k < 40; k++) s += pat(k);
-  const win = (x, y) => '<rect x="' + x + '" y="' + y + '" width="16" height="14" fill="' + (night ? '#ffd86a' : '#9ad0f0') + '" stroke="#5a4a3a" stroke-width="2"/>';
-  const nW = Math.max(1, Math.floor(bw / 40)); for (let fl = 0; fl < (two ? 2 : 1); fl++) for (let k = 0; k < nW; k++) { const wx = x0 + 12 + k * (bw - 24) / Math.max(1, nW - (fl ? 0 : 0)), wy = gy - fh * (fl + 1) + 12; if (!(fl === 0 && k === 0)) s += win(wx, wy); }
-  if (E.x.bay) s += '<path d="M' + (x0 + bw - 34) + ' ' + (gy - fh + 8) + ' h24 l-3 -6 h-18z" fill="' + rc + '"/>'; if (E.x.bal && two) s += '<path d="M' + (x0 + 6) + ' ' + (gy - fh - 2) + ' h' + (bw * .4) + '" stroke="#3a3a3a" stroke-width="3"/>' + Array.from({ length: 8 }, (_, k) => '<path d="M' + (x0 + 8 + k * bw * .05) + ' ' + (gy - fh - 2) + ' v-8" stroke="#3a3a3a"/>').join('');
-  s += '<rect x="' + (x0 + 10) + '" y="' + (gy - 26) + '" width="14" height="26" rx="2" fill="' + (E.dc || '#7a4a2a') + '"/><circle cx="' + (x0 + 21) + '" cy="' + (gy - 13) + '" r="1.5" fill="#ffd86a"/>';
-  if (st < .78) return s + '<text x="' + W / 2 + '" y="' + (top - 8) + '" text-anchor="middle" font-size="12" fill="#fff">🚧 屋根・外壁</text></svg>';
-  const ov = 8, L = x0 - ov, R = x0 + bw + ov, rh = 34; let roof = '';
-  if (E.rs === 'flat') roof = '<rect x="' + (x0 - 3) + '" y="' + (top - 8) + '" width="' + (bw + 6) + '" height="8" fill="' + rc + '"/>';
-  else if (E.rs === 'kata') roof = '<path d="M' + L + ' ' + top + ' L' + R + ' ' + (top - rh) + ' L' + R + ' ' + (top - rh + 6) + ' L' + L + ' ' + (top + 6) + 'z" fill="' + rc + '"/>';
-  else if (E.rs === 'yose') roof = '<path d="M' + L + ' ' + top + ' L' + (x0 + bw * .25) + ' ' + (top - rh) + ' L' + (x0 + bw * .75) + ' ' + (top - rh) + ' L' + R + ' ' + top + 'z" fill="' + rc + '"/>';
-  else if (E.rs === 'tower') roof = '<path d="M' + L + ' ' + top + ' L' + (x0 + bw / 2) + ' ' + (top - rh) + ' L' + R + ' ' + top + 'z" fill="' + rc + '"/><rect x="' + (x0 + bw - 30) + '" y="' + (top - 30) + '" width="22" height="30" fill="' + wc + '"/><path d="M' + (x0 + bw - 34) + ' ' + (top - 30) + ' L' + (x0 + bw - 19) + ' ' + (top - 70) + ' L' + (x0 + bw - 4) + ' ' + (top - 30) + 'z" fill="' + rc + '"/>';
-  else roof = '<path d="M' + L + ' ' + top + ' L' + (x0 + bw / 2) + ' ' + (top - rh) + ' L' + R + ' ' + top + 'z" fill="' + rc + '"/>';
-  if (E.rm === 'solar' && E.rs !== 'flat') roof += '<path d="M' + (x0 + bw * .55) + ' ' + (top - 6) + ' l' + (bw * .25) + ' -' + (rh * .45) + '" stroke="#6a8ad8" stroke-width="5" opacity=".8"/>';
-  s += roof; const peakX = E.rs === 'kata' ? R - 6 : x0 + bw / 2, peakY = E.rs === 'flat' ? top - 8 : top - rh;
-  if (E.x.chim) s += '<rect x="' + (x0 + bw * .7) + '" y="' + (top - rh * .8) + '" width="10" height="' + (rh * .6) + '" fill="#b8733a"/>' + (hr % 2 ? '<circle cx="' + (x0 + bw * .7 + 6) + '" cy="' + (top - rh * .9) + '" r="5" fill="#fff" opacity=".5"/>' : '');
-  if (E.x.vane) s += '<path d="M' + peakX + ' ' + peakY + ' v-16" stroke="#333" stroke-width="1.5"/><text x="' + (peakX - 7) + '" y="' + (peakY - 14) + '" font-size="12">🐓</text>';
-  if (E.x.bell) s += '<text x="' + (peakX - 8) + '" y="' + (peakY + 18) + '" font-size="14">🔔</text>';
-  if (E.x.snow && E.rs !== 'flat') for (let k = 1; k < 6; k++) s += '<rect x="' + (L + k * (R - L) / 6) + '" y="' + (top - 3) + '" width="4" height="3" fill="#ddd"/>';
-  s += '<path d="M' + L + ' ' + (top + 1) + ' H' + R + '" stroke="' + gc + '" stroke-width="2.5"' + (E.gut === 'chain' ? ' stroke-dasharray="2 2"' : '') + '/><path d="M' + (R - 2) + ' ' + top + ' V' + gy + '" stroke="' + gc + '" stroke-width="2"' + (E.gut === 'chain' ? ' stroke-dasharray="2 3"' : '') + '/>';
-  const gi = H.items.filter(o => { const sp = hmInfo(o.id); return sp && sp.ly === 2; }).slice(0, 6); gi.forEach((o, k) => { const sp = hmInfo(o.id), gx = k < 3 ? 8 + k * 20 : R + 6 + (k - 3) * 20; if (gx < W - 14) s += '<text x="' + gx + '" y="' + (gy + 14) + '" font-size="15">' + sp.em + '</text>'; });
-  if (H.nm) s += '<rect x="' + (x0 + 28) + '" y="' + (gy - 22) + '" width="' + Math.min(80, 10 + H.nm.length * 9) + '" height="12" rx="2" fill="#f4ecd8" stroke="#5a4a3a"/><text x="' + (x0 + 32) + '" y="' + (gy - 13) + '" font-size="8" fill="#3a2a1a">' + esc(H.nm.slice(0, 8)) + '</text>';
-  if (J && J.k !== 'new') s += '<text x="' + W / 2 + '" y="16" text-anchor="middle" font-size="11" fill="#fff">🚧 ' + esc(J.nm) + '</text>';
+/* ==== D31: マイホームを 立体で(アイソメトリックの ジオラマ風 SVG)。外観は 浮かぶ 島の 上の 家、中は 手前の 壁を 切った ドールハウス。
+   視点は 4方向に 回せる。新しい 絵・生成AI・有料API は 使わない(追加課金 禁止)。 ==== */
+const HM3_HT = { bed: .42, sofa: .55, table: .55, store: 1.3, light: 1.15, deco: .5, plant: .85, hobby: .8, kitchen: .95, life: .85, av: .7, garden: .45, built: 1, wear: 1.1, diy: .6, pm: .1, book: .12 };
+function hm3C(c, k) { let h = String(c || '#888888').replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); if (!/^[0-9a-f]{6}/i.test(h)) h = '888888';
+  return '#' + [0, 2, 4].map(i => { const v = parseInt(h.substr(i, 2), 16), w = k > 1 ? v + (255 - v) * (k - 1) : v * k; return Math.max(0, Math.min(255, Math.round(w))).toString(16).padStart(2, '0'); }).join(''); }
+/* 視点 r(0〜3)で 区画の 座標を 回す。見る 側は いつも u・v の 大きい 方(手前) */
+function hm3Grid(H, plan, r) { r = ((r || 0) % 4 + 4) % 4; const cols = H.land.cols, rows = Math.ceil(H.land.cells / cols), nU = r % 2 ? rows : cols, nV = r % 2 ? cols : rows;
+  const pt = (px, py) => r === 0 ? [px, py] : r === 1 ? [rows - py, px] : r === 2 ? [cols - px, rows - py] : [py, cols - px];
+  const cell = (x, y) => { const a = pt(x, y), b = pt(x + 1, y + 1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1])]; };
+  const rect = (x, y, w, h) => { const a = pt(x, y), b = pt(x + w, y + h); return [Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])]; };
+  const VG = new Int32Array(nU * nV).fill(-1); for (let i = 0; i < H.land.cells; i++) { const c = cell(i % cols, Math.floor(i / cols)); VG[c[1] * nU + c[0]] = i; }
+  const at = (u, v) => u < 0 || v < 0 || u >= nU || v >= nV ? -1 : VG[v * nU + u];
+  const lv = (u, v) => { const i = at(u, v); if (i < 0 || !plan) return 0; return plan.f[0][i] ? ((plan.f[1] || [])[i] ? 2 : 1) : 0; };
+  return { r, cols, rows, nU, nV, pt, cell, rect, at, lv }; }
+const hm3Proj = (s, ox, oy) => (u, v, z) => [ox + (u - v) * s * .866, oy + (u + v) * s * .5 - z * s];
+const hm3Poly = (P, a, fill, ex, sk) => '<path d="M' + a.map(p => { const q = P(p[0], p[1], p[2]); return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L') + 'Z" fill="' + fill + '" stroke="' + (sk || hm3C(fill, .62)) + '" stroke-width="1" stroke-linejoin="round"' + (ex || '') + '/>';
+const hm3Line = (P, a, b, col, w, ex) => { const p = P(a[0], a[1], a[2]), q = P(b[0], b[1], b[2]); return '<path d="M' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ' L' + q[0].toFixed(1) + ' ' + q[1].toFixed(1) + '" stroke="' + col + '" stroke-width="' + (w || 1) + '" stroke-linecap="round"' + (ex || '') + '/>'; };
+/* 面の 上の 四角(o: 始点・d: 向き・a: 横の 位置・z: 高さ) */
+const hm3F = (o, d, a0, a1, z0, z1) => [[o[0] + d[0] * a0, o[1] + d[1] * a0, z0], [o[0] + d[0] * a1, o[1] + d[1] * a1, z0], [o[0] + d[0] * a1, o[1] + d[1] * a1, z1], [o[0] + d[0] * a0, o[1] + d[1] * a0, z1]];
+function hm3Box(P, u0, u1, v0, v1, z0, z1, col, ex) {
+  return hm3Poly(P, [[u0, v1, z0], [u1, v1, z0], [u1, v1, z1], [u0, v1, z1]], hm3C(col, .9), ex) + hm3Poly(P, [[u1, v0, z0], [u1, v1, z0], [u1, v1, z1], [u1, v0, z1]], hm3C(col, .72), ex) + hm3Poly(P, [[u0, v0, z1], [u1, v0, z1], [u1, v1, z1], [u0, v1, z1]], hm3C(col, 1.12), ex); }
+const hm3Txt = (P, u, v, z, t, fs, ex) => { const p = P(u, v, z); return '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + fs * .35).toFixed(1) + '" font-size="' + fs.toFixed(1) + '" text-anchor="middle"' + (ex || '') + '>' + t + '</text>'; };
+/* 玄関が 見える 向き */
+function hm3AutoR(H, plan) { if (!plan) return 0; for (let r = 0; r < 4; r++) { const G = hm3Grid(H, plan, r); for (let u = 0; u < G.nU; u++) for (let v = 0; v < G.nV; v++) { const i = G.at(u, v); if (i >= 0 && plan.f[0][i] === 'ent' && (!G.lv(u + 1, v) || !G.lv(u, v + 1))) return r; } } return 0; }
+/* 屋根の 高さ(区画の 外わくの 中で) */
+function hm3RoofF(bb, st, low) { const [u0, u1, v0, v1] = bb, du = u1 - u0, dv = v1 - v0, alongU = du >= dv, half = Math.max(.5, (alongU ? dv : du) / 2), rh = low ? Math.min(.5, half * .6) : Math.min(1.35, half * .95);
+  const cl = (u, v) => [Math.max(u0, Math.min(u1, u)), Math.max(v0, Math.min(v1, v))];
+  let f; if (st === 'flat') f = () => .08; else if (st === 'kata') f = (u, v) => rh * (alongU ? (v1 - v) / dv : (u1 - u) / du);
+  else if (st === 'yose') f = (u, v) => Math.max(0, Math.min(rh, rh / half * Math.min(u - u0, u1 - u, v - v0, v1 - v)));
+  else f = (u, v) => Math.max(0, rh * (1 - Math.abs(alongU ? v - (v0 + v1) / 2 : u - (u0 + u1) / 2) / half));
+  const g = (u, v) => { const c = cl(u, v); return f(c[0], c[1]); }; g.rh = st === 'flat' ? .08 : rh; g.alongU = alongU; return g; }
+/* ---- 外観 ---- */
+function hmExt(H, W, planO, rO) { W = W || 320; const Hh = Math.round(W * .66), E = H.ext, J = H.job, hr = new Date().getHours(), night = hr >= 19 || hr < 5, eve = hr >= 16 && hr < 19, ar = H.land ? H.land.area : 'town';
+  const sky = night ? ['#0e1530', '#2a2f5a'] : eve ? ['#f0a060', '#ffd8a0'] : ['#8ec8f0', '#e2f4ff'], hz = Hh * .42;
+  let s = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" width="100%" style="display:block;border-radius:12px;max-width:440px;margin:0 auto 6px"><defs><linearGradient id="hm3sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + sky[0] + '"/><stop offset="1" stop-color="' + sky[1] + '"/></linearGradient><radialGradient id="hm3glow"><stop offset="0" stop-color="#ffe08a" stop-opacity=".8"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient></defs><rect width="' + W + '" height="' + Hh + '" fill="url(#hm3sky)"/>';
+  if (night) for (let i = 0; i < 18; i++) s += '<circle cx="' + ((i * 53 + 11) % W) + '" cy="' + ((i * 29) % (hz - 10)) + '" r="' + (i % 3 ? 1 : 1.6) + '" fill="#fff" opacity=".85"/>';
+  else s += [[.18, .16], [.7, .1], [.86, .24]].map(c => '<g fill="#fff" opacity=".85"><ellipse cx="' + W * c[0] + '" cy="' + Hh * c[1] + '" rx="22" ry="8"/><ellipse cx="' + (W * c[0] + 12) + '" cy="' + (Hh * c[1] - 5) + '" rx="13" ry="8"/></g>').join('');
+  /* 遠景(地区ごと) */
+  if (ar === 'sea') s += '<rect y="' + hz + '" width="' + W + '" height="' + (Hh - hz) + '" fill="' + (night ? '#1a3a6a' : '#4a9ad8') + '"/>' + Array.from({ length: 7 }, (_, k) => '<path d="M' + ((k * 61) % W) + ' ' + (hz + 12 + (k * 23) % (Hh - hz - 20)) + ' q6 -3 12 0" stroke="#fff" stroke-width="1.2" fill="none" opacity=".6"/>').join('');
+  else { s += '<rect y="' + hz + '" width="' + W + '" height="' + (Hh - hz) + '" fill="' + (night ? '#1e3a2a' : '#9ccf7a') + '"/>';
+    if (ar === 'hill') s += '<path d="M0 ' + hz + ' Q' + W * .25 + ' ' + (hz - 34) + ' ' + W * .5 + ' ' + hz + ' Q' + W * .75 + ' ' + (hz - 22) + ' ' + W + ' ' + hz + 'Z" fill="' + (night ? '#244a30' : '#7ab45a') + '"/>';
+    if (ar === 'forest') for (let k = 0; k < 11; k++) s += '<circle cx="' + (k * W / 10) + '" cy="' + (hz - 6 + (k % 2) * 4) + '" r="' + (14 + (k % 3) * 3) + '" fill="' + (night ? '#173a22' : (k % 2 ? '#3a7a3a' : '#2f6a34')) + '"/>';
+    if (ar === 'lake') s += '<ellipse cx="' + W * .8 + '" cy="' + (hz + 16) + '" rx="' + W * .3 + '" ry="12" fill="' + (night ? '#2a4a7a' : '#7ac0e8') + '"/>';
+    if (ar === 'town') for (let k = 0; k < 9; k++) { const bw = 18 + (k % 3) * 6, bh = 14 + (k * 7) % 22; s += '<rect x="' + (k * W / 9) + '" y="' + (hz - bh) + '" width="' + bw + '" height="' + bh + '" rx="2" fill="' + (night ? '#2a3050' : '#b8c8d8') + '"/>' + (night ? '<rect x="' + (k * W / 9 + 5) + '" y="' + (hz - bh + 4) + '" width="3" height="3" fill="#ffd86a"/>' : ''); } }
+  if (!H.land) return s + '<ellipse cx="' + W / 2 + '" cy="' + Hh * .72 + '" rx="' + W * .3 + '" ry="' + Hh * .12 + '" fill="#7a5a3a"/><ellipse cx="' + W / 2 + '" cy="' + Hh * .68 + '" rx="' + W * .3 + '" ry="' + Hh * .11 + '" fill="#8ccf5a"/><text x="' + W / 2 + '" y="' + Hh * .7 + '" text-anchor="middle" font-size="13" fill="#2a3a1a">まだ 土地が ない</text></svg>';
+  const plan = planO || ((J && J.k === 'new') ? J.ap.plan : H.plan), r = rO != null ? rO : E.cam != null ? E.cam : hm3AutoR(H, plan), G = hm3Grid(H, plan, r), nU = G.nU, nV = G.nV;
+  const sc = Math.min(W * .86 / ((nU + nV) * .866), Hh * .8 / ((nU + nV) * .5 + 4.6)), ox = W / 2 - (nU - nV) * .866 * sc / 2, oy = Hh * .95 - (nU + nV) * .5 * sc - .5 * sc, P = hm3Proj(sc, ox, oy);
+  const sand = ar === 'sea', g1 = night ? '#2f5a34' : sand ? '#e8d4a0' : '#8ccf5a', g2 = night ? '#2a5230' : sand ? '#e0c890' : '#82c452', dirt = '#8a6040';
+  /* 島(土台) */
+  s += '<ellipse cx="' + P(nU / 2, nV / 2, 0)[0].toFixed(1) + '" cy="' + (P(nU, nV, 0)[1] + sc * .7).toFixed(1) + '" rx="' + ((nU + nV) * .45 * sc).toFixed(1) + '" ry="' + (sc * .7).toFixed(1) + '" fill="#000" opacity=".14"/>';
+  s += hm3Poly(P, [[0, nV, -.5], [nU, nV, -.5], [nU, nV, 0], [0, nV, 0]], hm3C(dirt, .95)) + hm3Poly(P, [[nU, 0, -.5], [nU, nV, -.5], [nU, nV, 0], [nU, 0, 0]], hm3C(dirt, .75));
+  s += hm3Poly(P, [[0, nV, -.12], [nU, nV, -.12], [nU, nV, 0], [0, nV, 0]], hm3C(g1, .85), '', 'none') + hm3Poly(P, [[nU, 0, -.12], [nU, nV, -.12], [nU, nV, 0], [nU, 0, 0]], hm3C(g1, .7), '', 'none');
+  for (let u = 0; u < nU; u++) for (let v = 0; v < nV; v++) s += hm3Poly(P, [[u, v, 0], [u + 1, v, 0], [u + 1, v + 1, 0], [u, v + 1, 0]], (u + v) % 2 ? g1 : g2, '', 'none');
+  if (!plan) { const p = P(nU / 2, nV / 2, 0); return s + '<rect x="' + (p[0] - 2) + '" y="' + (p[1] - 30) + '" width="3" height="30" fill="#8a5a2a"/><rect x="' + (p[0] - 24) + '" y="' + (p[1] - 36) + '" width="48" height="15" rx="3" fill="#fff" stroke="#8a5a2a"/><text x="' + p[0] + '" y="' + (p[1] - 25) + '" text-anchor="middle" font-size="9">売約ずみ</text></svg>'; }
+  const st = J && J.k === 'new' && !planO ? hmStage(J).r : 1, fh = 1.3, wc = E.wc || '#e8e0d0', dc = E.dc || '#7a4a2a', rc = (E.rm === 'copper' && E.rAt && Date.now() - E.rAt > 30 * 864e5) ? '#4f9a86' : (E.rc || '#4a5560'), gc = (HM_GUT[E.gut] || HM_GUT.std)[4];
+  /* 玄関の 位置 */
+  let door = null; for (let u = 0; u < nU && !door; u++) for (let v = 0; v < nV && !door; v++) { const i = G.at(u, v); if (i >= 0 && plan.f[0][i] === 'ent') { if (!G.lv(u, v + 1)) door = [u, v, 'v']; else if (!G.lv(u + 1, v)) door = [u, v, 'u']; } }
+  /* 玄関から 島の 端まで 飛び石 */
+  if (door && st >= .78) { let u = door[0] + (door[2] === 'u' ? 1 : 0), v = door[1] + (door[2] === 'v' ? 1 : 0); for (let k = 0; k < 6 && u < nU && v < nV && !G.lv(u, v); k++) { const p = P(u + .5, v + .5, 0); s += '<ellipse cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" rx="' + (sc * .34).toFixed(1) + '" ry="' + (sc * .18).toFixed(1) + '" fill="#d8d0c0" stroke="#a89880"/>'; if (door[2] === 'u') u++; else v++; } }
+  /* 家の 影 */
+  for (let u = 0; u < nU; u++) for (let v = 0; v < nV; v++) if (G.lv(u, v)) s += hm3Poly(P, [[u + .3, v + .3, 0], [u + 1.3, v + .3, 0], [u + 1.3, v + 1.3, 0], [u + .3, v + 1.3, 0]], '#000', ' opacity=".13"', 'none');
+  const ops = [], add = (k, t) => ops.push([k, t]);
+  /* 庭の もの・木 */
+  const gl = new Set(); H.items.filter(o => o.f === 0).forEach(o => { const sp = hmInfo(o.id); if (!sp || sp.ly !== 2) return; const [w, h] = hmSz(sp, o.r), b = G.rect(o.x, o.y, w, h); for (let u = b[0]; u < b[1]; u++) for (let v = b[2]; v < b[3]; v++) gl.add(u + ',' + v);
+    const cu = (b[0] + b[1]) / 2, cv = (b[2] + b[3]) / 2, fs = sc * .95 * Math.min(2, Math.min(w, h)), p = P(cu, cv, 0); add(b[1] + b[3] - 1.5, '<ellipse cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" rx="' + (fs * .45).toFixed(1) + '" ry="' + (fs * .2).toFixed(1) + '" fill="#000" opacity=".18"/>' + hm3Txt(P, cu, cv, .4, sp.em, fs)); });
+  [[0, 0], [nU - 1, 0], [0, nV - 1]].forEach(([u, v], k) => { if (G.lv(u, v) || gl.has(u + ',' + v) || G.at(u, v) < 0 || (door && u === door[0] && v === door[1])) return; const p = P(u + .5, v + .5, 0), leaf = night ? '#2a5a34' : ['#4aa04a', '#5ab05a', '#3f9446'][k];
+    add(u + v - .2, '<ellipse cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" rx="' + (sc * .35).toFixed(1) + '" ry="' + (sc * .17).toFixed(1) + '" fill="#000" opacity=".18"/><rect x="' + (p[0] - sc * .07).toFixed(1) + '" y="' + (p[1] - sc * .7).toFixed(1) + '" width="' + (sc * .14).toFixed(1) + '" height="' + (sc * .7).toFixed(1) + '" fill="#8a5a3a"/><circle cx="' + p[0].toFixed(1) + '" cy="' + (p[1] - sc * 1.05).toFixed(1) + '" r="' + (sc * .5).toFixed(1) + '" fill="' + leaf + '" stroke="' + hm3C(leaf, .7) + '"/><circle cx="' + (p[0] - sc * .15).toFixed(1) + '" cy="' + (p[1] - sc * 1.2).toFixed(1) + '" r="' + (sc * .16).toFixed(1) + '" fill="#fff" opacity=".25"/>'); });
+  /* 屋根の かたち(2階 / 1階だけの 部分) */
+  const two = []; for (let u = 0; u < nU; u++) for (let v = 0; v < nV; v++) if (G.lv(u, v)) two.push([u, v, G.lv(u, v)]);
+  const sets = [2, 1].map(L => { const c = two.filter(x => x[2] === L); if (!c.length) return null; const bb = [Math.min(...c.map(x => x[0])), Math.max(...c.map(x => x[0])) + 1, Math.min(...c.map(x => x[1])), Math.max(...c.map(x => x[1])) + 1]; return { L, c, bb, f: hm3RoofF(bb, E.rs === 'tower' ? 'kiri' : E.rs, L === 1 && two.some(x => x[2] === 2)) }; }).filter(Boolean);
+  const setOf = (u, v) => sets.find(S2 => S2.L === G.lv(u, v)), inS = (S2, u, v) => G.lv(u, v) === S2.L;
+  const pat = (o, d, z0, z1, col) => { let t = ''; const ln = (a, b) => t += hm3Line(P, a, b, hm3C(col, .82), .7);
+    if (E.wm === 'siding' || E.wm === 'brick') for (let z = z0 + .22; z < z1; z += .22) ln([o[0], o[1], z], [o[0] + d[0], o[1] + d[1], z]);
+    if (E.wm === 'wood' || E.wm === 'galva') for (let a = .2; a < 1; a += .2) ln([o[0] + d[0] * a, o[1] + d[1] * a, z0], [o[0] + d[0] * a, o[1] + d[1] * a, z1]);
+    if (E.wm === 'tile') { for (let z = z0 + .33; z < z1; z += .33) ln([o[0], o[1], z], [o[0] + d[0], o[1] + d[1], z]); ln([o[0] + d[0] * .5, o[1] + d[1] * .5, z0], [o[0] + d[0] * .5, o[1] + d[1] * .5, z1]); } return t; };
+  let bays = 0, bals = 0, lamp = null;
+  for (const [u, v, L] of two) { let t = '';
+    if (st < .32) { t += hm3Box(P, u, u + 1, v, v + 1, 0, .15, '#b8b8b0'); add(u + v, t); continue; }
+    if (st < .55) { for (let k = 0; k < L; k++) { const z0 = k * fh, z1 = z0 + fh; t += hm3Poly(P, [[u, v, z0 + .02], [u + 1, v, z0 + .02], [u + 1, v + 1, z0 + .02], [u, v + 1, z0 + .02]], '#e0c8a0');
+        [[u + 1, v + 1], [u + 1, v], [u, v + 1]].forEach(c => { t += hm3Line(P, [c[0], c[1], z0], [c[0], c[1], z1], '#b08050', 2.2); }); if (k === L - 1) { if (!G.lv(u, v + 1) || G.lv(u, v + 1) < L) t += hm3Line(P, [u, v + 1, z1], [u + 1, v + 1, z1], '#b08050', 2); if (!G.lv(u + 1, v) || G.lv(u + 1, v) < L) t += hm3Line(P, [u + 1, v, z1], [u + 1, v + 1, z1], '#b08050', 2); } }
+      add(u + v, t); continue; }
+    const S2 = setOf(u, v), base = L * fh;
+    for (let k = 0; k < L; k++) { const z0 = k * fh, z1 = z0 + fh;
+      [['v', [u, v + 1], [1, 0], G.lv(u, v + 1) <= k, .92], ['u', [u + 1, v], [0, 1], G.lv(u + 1, v) <= k, .74]].forEach(([dir, o, d, vis, sh]) => { if (!vis) return; const col = hm3C(wc, sh);
+        t += hm3Poly(P, hm3F(o, d, 0, 1, z0, z1), col) + pat(o, d, z0, z1, col);
+        if (k === L - 1 && st >= .78 && E.rs !== 'flat') { const h0 = S2.f(o[0], o[1]), h1 = S2.f(o[0] + d[0], o[1] + d[1]); if (h0 > .02 || h1 > .02) t += hm3Poly(P, [[o[0], o[1], z1], [o[0] + d[0], o[1] + d[1], z1], [o[0] + d[0], o[1] + d[1], z1 + h1], [o[0], o[1], z1 + h0]], col, '', hm3C(col, .7)); }
+        const isDoor = door && k === 0 && door[0] === u && door[1] === v && door[2] === dir, nrm = dir === 'v' ? [0, .22] : [.22, 0];
+        if (isDoor) { t += hm3Poly(P, hm3F(o, d, .28, .72, 0, .82), dc) + hm3Poly(P, hm3F(o, d, .33, .67, .08, .74), hm3C(dc, 1.15), '', hm3C(dc, .7)); const kp = P(o[0] + d[0] * .62, o[1] + d[1] * .62, .4); t += '<circle cx="' + kp[0].toFixed(1) + '" cy="' + kp[1].toFixed(1) + '" r="' + (sc * .05 + .6).toFixed(1) + '" fill="#ffd86a"/>';
+          t += hm3Poly(P, [[o[0] + d[0] * .2, o[1] + d[1] * .2, .95], [o[0] + d[0] * .8, o[1] + d[1] * .8, .95], [o[0] + d[0] * .8 + nrm[0], o[1] + d[1] * .8 + nrm[1], .85], [o[0] + d[0] * .2 + nrm[0], o[1] + d[1] * .2 + nrm[1], .85]], rc);
+          if (H.nm && !planO) { const np = P(o[0] + d[0] * .9 + nrm[0] * .5, o[1] + d[1] * .9 + nrm[1] * .5, .6); t += '<g><rect x="' + (np[0] - 2).toFixed(1) + '" y="' + (np[1] - 7).toFixed(1) + '" width="' + Math.min(70, 8 + H.nm.length * 7) + '" height="10" rx="2" fill="#f4ecd8" stroke="#5a4a3a" stroke-width=".7"/><text x="' + (np[0] + 2).toFixed(1) + '" y="' + (np[1] + .5).toFixed(1) + '" font-size="7" fill="#3a2a1a">' + esc(H.nm.slice(0, 8)) + '</text></g>'; }
+          lamp = P(o[0] + d[0] * .15, o[1] + d[1] * .15, .9); }
+        else if (st >= .78 && (u * 3 + v * 5 + k) % 2 === 0) { const gl2 = night ? '#ffd86a' : '#a8dcf4'; t += hm3Poly(P, hm3F(o, d, .26, .74, z0 + .36, z0 + .94), gl2, '', '#ffffff') + hm3Line(P, [o[0] + d[0] * .5, o[1] + d[1] * .5, z0 + .36], [o[0] + d[0] * .5, o[1] + d[1] * .5, z0 + .94], '#fff', 1.2) + hm3Line(P, [o[0] + d[0] * .26, o[1] + d[1] * .26, z0 + .65], [o[0] + d[0] * .74, o[1] + d[1] * .74, z0 + .65], '#fff', 1.2);
+          if (!night) t += hm3Poly(P, hm3F(o, d, .3, .44, z0 + .7, z0 + .88), '#ffffff', ' opacity=".55"', 'none');
+          t += hm3Poly(P, [[o[0] + d[0] * .22, o[1] + d[1] * .22, z0 + .34], [o[0] + d[0] * .78, o[1] + d[1] * .78, z0 + .34], [o[0] + d[0] * .78 + nrm[0] * .5, o[1] + d[1] * .78 + nrm[1] * .5, z0 + .31], [o[0] + d[0] * .22 + nrm[0] * .5, o[1] + d[1] * .22 + nrm[1] * .5, z0 + .31]], '#ffffff');
+          if (E.x.bay && k === 0 && bays < 2) { bays++; t += hm3Poly(P, [[o[0] + d[0] * .18, o[1] + d[1] * .18, z0 + 1.02], [o[0] + d[0] * .82, o[1] + d[1] * .82, z0 + 1.02], [o[0] + d[0] * .82 + nrm[0] * 1.3, o[1] + d[1] * .82 + nrm[1] * 1.3, z0 + .9], [o[0] + d[0] * .18 + nrm[0] * 1.3, o[1] + d[1] * .18 + nrm[1] * 1.3, z0 + .9]], rc); } }
+        if (E.x.bal && k === 1 && bals < 4) { bals++; const zr = fh + .4; t += hm3Poly(P, [[o[0], o[1], fh], [o[0] + d[0], o[1] + d[1], fh], [o[0] + d[0] + nrm[0] * 1.5, o[1] + d[1] + nrm[1] * 1.5, fh], [o[0] + nrm[0] * 1.5, o[1] + nrm[1] * 1.5, fh]], '#b8a888');
+          t += hm3Line(P, [o[0] + nrm[0] * 1.5, o[1] + nrm[1] * 1.5, zr], [o[0] + d[0] + nrm[0] * 1.5, o[1] + d[1] + nrm[1] * 1.5, zr], '#3a3a3a', 1.4); for (let a = 0; a <= 1; a += .25) t += hm3Line(P, [o[0] + d[0] * a + nrm[0] * 1.5, o[1] + d[1] * a + nrm[1] * 1.5, fh], [o[0] + d[0] * a + nrm[0] * 1.5, o[1] + d[1] * a + nrm[1] * 1.5, zr], '#3a3a3a', 1); }
+      }); }
+    if (st < .78) { t += hm3Poly(P, [[u, v, base], [u + 1, v, base], [u + 1, v + 1, base], [u, v + 1, base]], '#d8c0a0') + ((u + v) % 3 ? '' : hm3Line(P, [u + 1, v + 1, 0], [u + 1, v + 1, base + .3], '#9a9a9a', 1.2)); add(u + v, t); continue; }
+    /* 屋根(高さの 面を マスごとに。外がわの 角は 軒先として 外へ 出す) */
+    const ov = .2, cn = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([di, dj]) => { const cu = u + di, cv = v + dj, pu = di ? (inS(S2, u + 1, v) ? 0 : ov) : (inS(S2, u - 1, v) ? 0 : -ov), pv = dj ? (inS(S2, u, v + 1) ? 0 : ov) : (inS(S2, u, v - 1) ? 0 : -ov), h = S2.f(cu, cv);
+      return { p: [cu + pu, cv + pv, base + h - (pu || pv ? .1 : 0)], h }; });
+    const gu = ((cn[1].h + cn[2].h) - (cn[0].h + cn[3].h)) / 2, gv = ((cn[3].h + cn[2].h) - (cn[0].h + cn[1].h)) / 2, rk = Math.max(.6, Math.min(1.22, .95 - .3 * gv + .26 * gu)), rcol = hm3C(rc, rk);
+    t += hm3Poly(P, cn.map(c => c.p), rcol, '', hm3C(rc, .55));
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], q = cn.map(c => c.p);
+    if (E.rs !== 'flat') { if (S2.f.alongU) { t += hm3Line(P, mid(q[0], q[3]), mid(q[1], q[2]), hm3C(rc, .6), .8, ' opacity=".6"'); } else t += hm3Line(P, mid(q[0], q[1]), mid(q[3], q[2]), hm3C(rc, .6), .8, ' opacity=".6"'); }
+    if (E.rm === 'solar' && E.rs !== 'flat' && rk > .9) t += hm3Poly(P, [mid(q[0], mid(q[0], q[2])), mid(q[1], mid(q[1], q[3])), mid(q[2], mid(q[2], q[0])), mid(q[3], mid(q[3], q[1]))], '#3a5aa8', '', '#9ab0e8');
+    /* 軒の 厚み・雨どい・雪止め */
+    [[2, 3, !inS(S2, u, v + 1)], [1, 2, !inS(S2, u + 1, v)]].forEach(([a, b, vis]) => { if (!vis) return; const A = q[a], B = q[b]; t += hm3Poly(P, [A, B, [B[0], B[1], B[2] - .14], [A[0], A[1], A[2] - .14]], hm3C(rc, .5));
+      if (Math.abs(A[2] - B[2]) < .05 && E.rs !== 'flat') { t += hm3Line(P, [A[0], A[1], A[2] - .16], [B[0], B[1], B[2] - .16], gc, 1.8, E.gut === 'chain' ? ' stroke-dasharray="2 2"' : ''); if (E.x.snow) t += hm3Line(P, [A[0], A[1], A[2] + .06], [B[0], B[1], B[2] + .06], '#ffffff', 1.4, ' stroke-dasharray="1.5 3"'); } });
+    add(u + v, t); }
+  /* 煙突・塔・風見鶏・鐘 */
+  if (st >= .78 && sets.length) { const S2 = sets[0], cs2 = S2.c.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), base = S2.L * fh, top = base + S2.f.rh;
+    if (E.x.chim) { const [u, v] = cs2[Math.floor(cs2.length * .7)], h0 = base + S2.f(u + .5, v + .5); add(u + v + .6, hm3Box(P, u + .32, u + .64, v + .32, v + .64, h0 - .2, top + .45, '#b8733a') + (hr % 2 ? [0, 1, 2].map(k => { const p = P(u + .5, v + .5, top + .7 + k * .35); return '<circle cx="' + (p[0] + k * 3).toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (sc * (.18 + k * .06)).toFixed(1) + '" fill="#fff" opacity="' + (.6 - k * .15) + '"/>'; }).join('') : '')); }
+    if (E.rs === 'tower') { const [u, v] = cs2.slice().sort((a, b) => (b[0] + b[1]) - (a[0] + a[1]))[0], z0 = base - .2, z1 = top + .7; let t = hm3Box(P, u + .15, u + .85, v + .15, v + .85, z0, z1, wc);
+      const ap = [u + .5, v + .5, z1 + 1.2]; t += hm3Poly(P, [[u + .05, v + .95, z1], [u + .95, v + .95, z1], ap], hm3C(rc, 1.05)) + hm3Poly(P, [[u + .95, v + .05, z1], [u + .95, v + .95, z1], ap], hm3C(rc, .75));
+      const wp = P(u + .5, v + .85, z1 - .4); t += '<circle cx="' + wp[0].toFixed(1) + '" cy="' + wp[1].toFixed(1) + '" r="' + (sc * .14).toFixed(1) + '" fill="' + (night ? '#ffd86a' : '#a8dcf4') + '" stroke="#fff"/>'; add(u + v + .7, t); }
+    const pk = cs2.slice().sort((a, b) => S2.f(b[0] + .5, b[1] + .5) - S2.f(a[0] + .5, a[1] + .5) || (a[0] + a[1]) - (b[0] + b[1]))[0], pz = base + S2.f(pk[0] + .5, pk[1] + .5);
+    if (E.x.vane) add(pk[0] + pk[1] + .8, hm3Line(P, [pk[0] + .5, pk[1] + .5, pz], [pk[0] + .5, pk[1] + .5, pz + .7], '#333', 1.2) + hm3Txt(P, pk[0] + .5, pk[1] + .5, pz + .95, '🐓', sc * .7));
+    if (E.x.bell) add(pk[0] + pk[1] + .8, hm3Txt(P, pk[0] + .5, pk[1] + .5, pz + .35, '🔔', sc * .6)); }
+  ops.sort((a, b) => a[0] - b[0]).forEach(o => s += o[1]);
+  if (night && lamp) s += '<circle cx="' + lamp[0].toFixed(1) + '" cy="' + lamp[1].toFixed(1) + '" r="' + (sc * .9).toFixed(1) + '" fill="url(#hm3glow)"/>';
+  if (st < .78) s += '<text x="' + W / 2 + '" y="18" text-anchor="middle" font-size="12" fill="#fff" stroke="#0006" stroke-width="3" paint-order="stroke">🚧 ' + esc(hmStage(J).nm) + '</text>';
+  if (J && J.k !== 'new') s += '<text x="' + W / 2 + '" y="18" text-anchor="middle" font-size="11" fill="#fff" stroke="#0006" stroke-width="3" paint-order="stroke">🚧 ' + esc(J.nm) + '</text>';
+  return s + '</svg>'; }
+/* ---- 部屋の 中(手前の 壁を 切った ドールハウス) ---- */
+function hmRoom3D(H, f, o) { o = o || {}; const G = hm3Grid(H, H.plan, H.cam3 || 0), nU = G.nU, nV = G.nV, P0 = H.plan.f[0] || [], Pf = H.plan.f[f] || [], { R, at } = hmRegions(H, f), hr = new Date().getHours(), night = hr >= 19 || hr < 5;
+  const W = 340, wh = 1.45, sc = Math.min(36, W * .94 / ((nU + nV) * .866)), ox = W / 2 - (nU - nV) * .866 * sc / 2, oy = wh * sc + 14, Hh = Math.ceil(oy + (nU + nV) * .5 * sc + sc * .6 + 8), P = hm3Proj(sc, ox, oy);
+  const code = (u, v) => { const i = G.at(u, v); return i < 0 ? '' : Pf[i] || ''; }, rsOf = i => { const g = at[i] >= 0 ? R[at[i]] : null; return g ? H.rs[g.key] || {} : {}; };
+  let s = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" width="100%" style="display:block;max-width:440px;margin:0 auto 6px;border-radius:12px;background:' + (night ? '#141a2a' : '#26324a') + ';touch-action:manipulation"><defs><radialGradient id="hm3lg"><stop offset="0" stop-color="#ffe4a0" stop-opacity=".75"/><stop offset="1" stop-color="#ffe4a0" stop-opacity="0"/></radialGradient></defs>';
+  const tap = i => o.click ? ' data-act="c:' + i + '" style="cursor:pointer"' : '';
+  /* 床 */
+  for (let u = 0; u < nU; u++) for (let v = 0; v < nV; v++) { const i = G.at(u, v); if (i < 0) continue; const c = Pf[i], tile = [[u, v, 0], [u + 1, v, 0], [u + 1, v + 1, 0], [u, v + 1, 0]];
+    if (c) { const fc = hmFlCol(rsOf(i).fl) || HM_RM[c][2]; s += '<g' + tap(i) + '>' + hm3Poly(P, tile, fc, '', hm3C(fc, .86));
+      if (c === 'jp') s += hm3Line(P, [u + .5, v, 0], [u + .5, v + 1, 0], hm3C(fc, .75), .7); else if (/^(bath|kit|wash|wc)$/.test(c)) s += hm3Line(P, [u + .5, v, 0], [u + .5, v + 1, 0], '#fff', .6, ' opacity=".6"') + hm3Line(P, [u, v + .5, 0], [u + 1, v + .5, 0], '#fff', .6, ' opacity=".6"'); else s += hm3Line(P, [u, v + .33, 0], [u + 1, v + .33, 0], hm3C(fc, .88), .5) + hm3Line(P, [u, v + .66, 0], [u + 1, v + .66, 0], hm3C(fc, .88), .5);
+      s += '</g>'; }
+    else if (f === 0) s += '<g' + tap(i) + '>' + hm3Poly(P, tile, (u + v) % 2 ? '#7ab84e' : '#72b048', '', '#5f9a3e') + '</g>';
+    else if (P0[i]) s += '<g' + tap(i) + '>' + hm3Poly(P, tile, hm3C(H.ext.rc || '#4a5560', .9), ' opacity=".55"', 'none') + '</g>'; }
+  const ops = [], add = (k, t) => ops.push([k, t]), ne = ' pointer-events="none"';
+  /* 壁: 奥(-u・-v)の 外壁は 高く、部屋の しきりは 低く、手前は 切りくち */
+  for (let u = 0; u < nU; u++) for (let v = 0; v < nV; v++) { const c = code(u, v); if (!c) continue; const i = G.at(u, v), rs = rsOf(i), wcol = hmWpCol(rs.wp) || '#f4f1ea';
+    if (c === 'st') { let t = ''; for (let k = 0; k < 3; k++) t += hm3Box(P, u + .1, u + .9, v + k * .3, v + .9, 0, .2 + (2 - k) * .2, '#a0784a', ne); add(u + v + .3, t); }
+    [['u', [u, v], [0, 1], code(u - 1, v)], ['v', [u, v], [1, 0], code(u, v - 1)]].forEach(([dir, oo, d, nb]) => { if (nb === c) return; let t = '';
+      if (!nb) { const col = hm3C(wcol, dir === 'u' ? .8 : .95); t += hm3Poly(P, hm3F(oo, d, 0, 1, 0, wh), col, ne) + hm3Poly(P, hm3F(oo, d, 0, 1, 0, .1), hm3C(wcol, .62), ne, 'none');
+        const k2 = rs.wp && rs.wp[0] !== '#' ? rs.wp : '';
+        if (k2 === 'stripe' || k2 === 'wood') for (let a = .25; a < 1; a += .25) t += hm3Line(P, [oo[0] + d[0] * a, oo[1] + d[1] * a, .1], [oo[0] + d[0] * a, oo[1] + d[1] * a, wh], hm3C(col, .8), .8, ne);
+        if (k2 === 'brick' || k2 === 'wave') for (let z = .3; z < wh; z += .25) t += hm3Line(P, [oo[0], oo[1], z], [oo[0] + d[0], oo[1] + d[1], z], hm3C(col, k2 === 'wave' ? 1.2 : .8), .8, ne);
+        if (k2 === 'star' || k2 === 'flower') [[.3, .5], [.7, .95], [.45, 1.2]].forEach(([a, z]) => { const p = P(oo[0] + d[0] * a, oo[1] + d[1] * a, z); t += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="1.6" fill="' + (k2 === 'star' ? '#ffe680' : '#fff0f4') + '"' + ne + '/>'; });
+        if ((u + v) % 3 === 1 && c !== 'bath' && c !== 'wc') t += hm3Poly(P, hm3F(oo, d, .25, .75, .55, 1.15), night ? '#2a3a6a' : '#bfe6fa', ne, '#ffffff') + hm3Line(P, [oo[0] + d[0] * .5, oo[1] + d[1] * .5, .55], [oo[0] + d[0] * .5, oo[1] + d[1] * .5, 1.15], '#fff', 1, ne);
+        t += hm3Poly(P, hm3F(oo, d, 0, 1, wh, wh + .05), hm3C(wcol, .6), ne, 'none'); }
+      else t += hm3Poly(P, hm3F(oo, d, 0, 1, 0, .32), hm3C(wcol, dir === 'u' ? .78 : .9), ne);
+      add(u + v - .45, t); });
+    [['u', [u + 1, v], [0, 1], code(u + 1, v)], ['v', [u, v + 1], [1, 0], code(u, v + 1)]].forEach(([dir, oo, d, nb]) => { if (nb) return; add(u + v + .95, hm3Poly(P, hm3F(oo, d, 0, 1, 0, .2), hm3C(wcol, dir === 'u' ? .7 : .86), ne)); }); }
+  /* 家具 */
+  const base0 = {}; H.items.filter(q => q.f === f).forEach(q => { const sp = hmInfo(q.id); if (!sp || sp.ly !== 0) return; const [w, h] = hmSz(sp, q.r); for (let y = q.y; y < q.y + h; y++) for (let x = q.x; x < q.x + w; x++) base0[y * G.cols + x] = Math.max(base0[y * G.cols + x] || 0, HM3_HT[sp.cat] || .6); });
+  H.items.filter(q => q.f === f).forEach(q => { const sp = hmInfo(q.id); if (!sp) return; const [w, h] = hmSz(sp, q.r), [u0, u1, v0, v1] = G.rect(q.x, q.y, w, h), col = q.c || sp.col || (sp.ser ? HM_SER[sp.ser][1] : '#b08a5a'), cu = (u0 + u1) / 2, cv = (v0 + v1) / 2, on = o.selU === q.u;
+    let t = '<g data-act="i:' + q.u + '" style="cursor:pointer' + (o.pass ? ';pointer-events:none' : '') + (on ? ';filter:drop-shadow(0 0 2px #ffd166) drop-shadow(0 0 4px #ffd166)' : '') + '"><title>' + esc(sp.n) + '</title>';
+    const sh = (a, b) => { const p = P(cu, cv, 0); return '<ellipse cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" rx="' + (sc * a).toFixed(1) + '" ry="' + (sc * b).toFixed(1) + '" fill="#000" opacity=".18"/>'; };
+    if (sp.ly === 2) { const fs = sc * .9 * Math.min(2, Math.min(w, h)); t += sh(fs / sc * .45, fs / sc * .2) + hm3Txt(P, cu, cv, .45, sp.em, fs); }
+    else if (sp.ly === 1) { const z0 = base0[q.y * G.cols + q.x] || 0, ht = HM3_HT[sp.cat] != null && HM3_HT[sp.cat] < .2 ? HM3_HT[sp.cat] : .18; t += hm3Box(P, cu - .2, cu + .2, cv - .2, cv + .2, z0, z0 + ht, col) + hm3Txt(P, cu, cv, z0 + ht + .3, sp.em, sc * .62); }
+    else { const ht = HM3_HT[sp.cat] || .6, i0 = .06, a0 = u0 + i0, a1 = u1 - i0, b0 = v0 + i0, b1 = v1 - i0, longU = a1 - a0 >= b1 - b0;
+      t += sh(Math.max(a1 - a0, b1 - b0) * .5, Math.min(a1 - a0, b1 - b0) * .3);
+      if (sp.cat === 'bed') { t += hm3Box(P, a0, a1, b0, b1, 0, .26, hm3C(col, .8)) + hm3Box(P, a0 + .04, a1 - .04, b0 + .04, b1 - .04, .26, .4, '#f4f0ea');
+        t += longU ? hm3Box(P, a0 + .3, a1 - .04, b0 + .04, b1 - .04, .4, .44, col) + hm3Box(P, a0 + .06, a0 + .26, b0 + .12, b1 - .12, .4, .5, '#ffffff') : hm3Box(P, a0 + .04, a1 - .04, b0 + .3, b1 - .04, .4, .44, col) + hm3Box(P, a0 + .12, a1 - .12, b0 + .06, b0 + .26, .4, .5, '#ffffff'); }
+      else if (sp.cat === 'sofa') { t += longU ? hm3Box(P, a0, a1, b0, b0 + .25, 0, .66, col) + hm3Box(P, a0, a1, b0 + .25, b1, 0, .32, hm3C(col, 1.05)) : hm3Box(P, a0, a0 + .25, b0, b1, 0, .66, col) + hm3Box(P, a0 + .25, a1, b0, b1, 0, .32, hm3C(col, 1.05)); }
+      else if (sp.cat === 'table') { [[a0 + .04, b0 + .04], [a1 - .1, b0 + .04], [a0 + .04, b1 - .1], [a1 - .1, b1 - .1]].forEach(([x, y]) => { t += hm3Box(P, x, x + .06, y, y + .06, 0, .46, hm3C(col, .7)); }); t += hm3Box(P, a0, a1, b0, b1, .46, .56, col); }
+      else if (sp.cat === 'light') { t += hm3Box(P, cu - .05, cu + .05, cv - .05, cv + .05, 0, .95, '#6a6a6a') + hm3Box(P, cu - .22, cu + .22, cv - .22, cv + .22, .9, 1.15, night ? '#ffe9a8' : hm3C(col, 1.3)); }
+      else if (sp.cat === 'plant') { t += hm3Box(P, cu - .17, cu + .17, cv - .17, cv + .17, 0, .3, '#b8643a'); const p = P(cu, cv, .72); t += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (sc * .36).toFixed(1) + '" fill="#4aa04a" stroke="#2f7a34"/><circle cx="' + (p[0] - sc * .1).toFixed(1) + '" cy="' + (p[1] - sc * .12).toFixed(1) + '" r="' + (sc * .1).toFixed(1) + '" fill="#fff" opacity=".3"/>'; }
+      else t += hm3Box(P, a0, a1, b0, b1, 0, ht, col);
+      if (sp.cat !== 'plant') { const tall = ht > .9, fs = sc * (tall ? .55 : .62) * Math.min(1.6, Math.min(a1 - a0, b1 - b0) + .3); t += tall ? hm3Txt(P, cu, b1, ht * .55, sp.em, fs) : hm3Txt(P, cu, cv, (sp.cat === 'bed' ? .5 : sp.cat === 'sofa' ? .66 : ht) + .22, sp.em, fs); } }
+    add(u1 + v1 - 1 + (sp.ly === 1 ? .6 : .5), t + '</g>'); });
+  ops.sort((a, b) => a[0] - b[0]).forEach(x => s += x[1]);
+  /* 部屋の 名前 */
+  R.forEach(g => { if (g.cells.length < 2) return; let best = null; g.cells.forEach(i => { const c = G.cell(i % G.cols, Math.floor(i / G.cols)); if (!best || c[0] + c[1] < best[0] + best[1]) best = c; });
+    const p = P(best[0] + .5, best[1] + .5, 0), nm = (H.rs[g.key] && H.rs[g.key].nm) || HM_RM[g.code][0]; s += '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 3).toFixed(1) + '" font-size="9" text-anchor="middle" fill="#fff" stroke="#000a" stroke-width="2.5" paint-order="stroke"' + ne + '>' + HM_RM[g.code][1] + esc(nm) + '</text>'; });
+  if (night) { s += '<rect width="' + W + '" height="' + Hh + '" fill="#0a1430" opacity=".28"' + ne + '/>'; H.items.filter(q => q.f === f).forEach(q => { const sp = hmInfo(q.id); if (!sp || sp.cat !== 'light') return; const [w, h] = hmSz(sp, q.r), b = G.rect(q.x, q.y, w, h), p = P((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, .9); s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (sc * 1.8).toFixed(1) + '" fill="url(#hm3lg)"' + ne + '/>'; }); }
   return s + '</svg>'; }
 const hmCS = cols => Math.max(16, Math.min(34, Math.floor(336 / cols)));
 const hmFlCol = v => !v ? null : v[0] === '#' ? v : (HM_FLOOR[v] || [])[1];
@@ -26933,12 +27072,13 @@ async function hmEditor(H, plan, o) { let f = 0, ty = 'liv', A = null, note = ''
     const a = await hmAct('<h2>📐 ' + esc(o.title) + '</h2><p class="note">1マス = 1帖(0.5坪)。部屋の 種類を えらび、<b>マスを 2回 タップ</b>(角と 角)で 四角く ぬる。同じ マスを 2回で 1マス。' + (A != null ? '<br>▶ 角を えらんだ。もう 1つの 角を タップ。' : '') + '</p>' +
       '<div style="display:flex;gap:4px;margin-bottom:4px"><button class="btn' + (f === 0 ? ' primary' : '') + '" data-act="f:0" style="flex:1">1階</button><button class="btn' + (f === 1 ? ' primary' : '') + '" data-act="f:1" style="flex:1">2階</button></div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px">' + pal + '</div>' + hmPlanHTML(H, plan, f, { click: 1, mode: 'edit', A, items: false }) +
-      (note ? '<p class="note" style="color:#ffb0a0">' + esc(note) + '</p>' : '') +
+      (note ? '<p class="note" style="color:#ffb0a0">' + esc(note) + '</p>' : '') + (n0 ? '<details' + (H.pv3 ? ' open' : '') + '><summary data-act="pv3">🧊 立体で 見る(できあがりの イメージ)</summary>' + (H.pv3 ? hmExt(H, 300, plan) : '') + '</details>' : '') +
       '<div class="lt"><b>1階 ' + n0 + ' / ' + max + '帖(建ぺい率 ' + Math.round(n0 / H.land.cells * 100) + '%)・2階 ' + n1 + '帖 ・ 延べ床 ' + (n0 + n1) / 2 + '坪</b><small>' + (bad.length ? '⚠ ' + bad.map(esc).join(' / ') : '✔ この 間取りで 建てられる') + '<br>' + esc(est) + '</small></div>' +
       '<div class="list">' + (o.auto ? '<button class="btn" data-act="auto">🪄 おまかせ 間取り(1階)から はじめる</button>' : '') + '<button class="btn" data-act="clr">🧽 この 階を ぜんぶ けす</button><button class="btn primary" data-act="ok"' + (bad.length ? ' disabled' : '') + '>' + esc(o.okLabel || 'この 間取りに 決める') + '</button><button class="btn" data-act="back">' + esc(o.backLabel || 'もどる') + '</button></div>', true);
     note = '';
     if (a === 'back') return false; if (a === 'ok') return true;
     if (a.startsWith('f:')) { f = +a.slice(2); A = null; if (f === 1 && HM_RM[ty][4]) ty = 'bed'; continue; } if (a.startsWith('t:')) { ty = a.slice(2); A = null; continue; }
+    if (a === 'pv3') { H.pv3 = !H.pv3; continue; }
     if (a === 'auto') { const p = hmAuto(H); if (p) { plan.f = p.f; f = 0; } else note = '土地が 小さくて おまかせ できない。自分で ぬって みよう'; continue; }
     if (a === 'clr') { plan.f[f] = plan.f[f].map(() => ''); if (f === 0) plan.f[1] = plan.f[1].map(() => ''); continue; }
     if (a.startsWith('c:')) { const i = +a.slice(2); if (A == null) { A = i; continue; } const x0 = Math.min(A % cols, i % cols), x1 = Math.max(A % cols, i % cols), y0 = Math.min(Math.floor(A / cols), Math.floor(i / cols)), y1 = Math.max(Math.floor(A / cols), Math.floor(i / cols)); A = null;
@@ -26950,7 +27090,7 @@ async function hmNews() { hmTick(); const H = hmS(); if (H.news.length) { const 
 function hmJobHTML(H) { const J = H.job; if (!J) return ''; const r = Math.min(1, (Date.now() - J.t0) / (J.t1 - J.t0)); return '<div class="lt on"><b>🚧 ' + esc(J.nm) + '(' + esc(J.who) + ')</b><small>' + (J.k === 'new' ? hmStage(J).nm + ' ・ ' : '') + 'のこり ' + hmLeft(J) + '</small><div style="height:8px;background:#0006;border-radius:4px;margin-top:4px;overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(r * 100) + '%;background:linear-gradient(90deg,#ffd166,#f08a3a)"></i></div></div>'; }
 async function hmHub() { lvS();
   for (;;) { await hmNews(); const H = hmS(), sc = hmScore(H);
-    const a = await waitAct('<h2>🏗 マイホーム</h2>' + lvCoins() + hmExt(H) + hmJobHTML(H) + '<p class="note">' + (H.built ? '🏠 ' + esc(H.nm || 'わが家') + ' ― ' + esc(sc.title) + '(居心地 ' + sc.cf + ' ・ ロマン ' + sc.rom + ' ・ 実用 ' + sc.pra + ')' : !H.land ? 'まずは 不動産屋で 土地を 買おう(坪で 買う)。間取りは 自分で 決めて 注文できる。' : H.job ? '工事中。現実の 時間で 進むよ。' : '土地は ある。不動産屋で 間取りを 決めて 注文しよう。') + '</p><div class="list">' +
+    const a = await waitAct('<h2>🏗 マイホーム</h2>' + lvCoins() + hmExt(H) + (H.land ? '<div style="text-align:right;margin:-2px 0 4px"><button class="btn" data-act="ecam" style="display:inline-block;width:auto;padding:3px 10px;font-size:12px">🔄 外観を 回す</button></div>' : '') + hmJobHTML(H) + '<p class="note">' + (H.built ? '🏠 ' + esc(H.nm || 'わが家') + ' ― ' + esc(sc.title) + '(居心地 ' + sc.cf + ' ・ ロマン ' + sc.rom + ' ・ 実用 ' + sc.pra + ')' : !H.land ? 'まずは 不動産屋で 土地を 買おう(坪で 買う)。間取りは 自分で 決めて 注文できる。' : H.job ? '工事中。現実の 時間で 進むよ。' : '土地は ある。不動産屋で 間取りを 決めて 注文しよう。') + '</p><div class="list">' +
       (H.built ? '<button class="btn primary" data-act="house">🏠 わが家に 入る<small>家具・家電・服を 自由に 置く ・ 部屋の 名前・床・壁紙</small></button>' : '') +
       '<button class="btn" data-act="re">🏢 不動産屋「みどり不動産」<small>' + (H.land ? '土地 ' + H.land.T + '坪(' + esc(HM_AREA[H.land.area].n) + ')・' + (H.built ? '土地の 買い足し' : '間取りと 新築の 注文') : '土地を 坪で 買う') + '</small></button>' +
       (H.built ? '<button class="btn" data-act="carp">🔨 大工「木組み工務店」<small>間取り変更・増築・造作・床の 張りかえ・グレード</small></button><button class="btn" data-act="sheet">🔩 板金屋「ミナト板金」<small>屋根の 形と 材料・外壁・雨どい・飾り・色は 自由</small></button>' : '') +
@@ -26958,7 +27098,7 @@ async function hmHub() { lvS();
       '<button class="btn" data-act="hc">🧰 ホームセンター「DIYランド」<small>木材・ねじ・ペンキ・壁紙・床シート・タイル・レンガ・工具</small></button>' +
       '<button class="btn" data-act="zk">🎀 雑貨屋「こもれび堂」<small>布・ビーズ・小びん・ドライフラワー・小物</small></button>' +
       (H.log.length ? '<button class="btn" data-act="log">📜 家の きろく<small>' + H.log.length + '件</small></button>' : '') + '</div>' + lvBack);
-    if (a === 'back') return; const F = { house: hmHouse, re: hmRE, carp: hmCarp, sheet: hmSheet, diy: hmDIY, hc: () => hmShop('hc'), zk: () => hmShop('zk') }[a];
+    if (a === 'back') return; if (a === 'ecam') { const E = H.ext; E.cam = ((E.cam != null ? E.cam : hm3AutoR(H, (H.job && H.job.k === 'new') ? H.job.ap.plan : H.plan)) + 1) % 4; save(); continue; } const F = { house: hmHouse, re: hmRE, carp: hmCarp, sheet: hmSheet, diy: hmDIY, hc: () => hmShop('hc'), zk: () => hmShop('zk') }[a];
     if (a === 'log') { await waitAct('<h2>📜 家の きろく</h2><div class="list">' + H.log.map(l => '<div class="lt"><b>' + esc(l.x) + '</b><small>' + new Date(l.t).toLocaleDateString() + '</small></div>').join('') + '</div>' + lvBack); continue; }
     if (F) await F(); } }
 /* ---- 🏢 不動産屋 ---- */
@@ -27025,14 +27165,16 @@ async function hmSheet() { const who = 'ミナト板金の ミナト';
 async function hmHouse() { let f = 0, sel = null, selU = null, rot = 0, mv = false, note = '';
   for (;;) { await hmNews(); const H = hmS(); if (!H.built) return; const sc = hmScore(H), two = (H.plan.f[1] || []).some(Boolean), inv = Object.keys(lvS().own).filter(id => hmInfo(id) && hmFree(id) > 0), sp = lvSpouse();
     const q = selU != null ? H.items.find(o => o.u === selU) : null, qs = q && hmInfo(q.id);
-    const bar = sel ? '<div class="lt on"><b>' + hmInfo(sel).em + ' ' + esc(hmInfo(sel).n) + ' を 置く</b><small>マスを タップ(左上が その マスに なる)。大きさ ' + hmSz(hmInfo(sel), rot).join('×') + '</small></div><div style="display:flex;gap:4px"><button class="btn" data-act="rot" style="flex:1">🔄 向き</button><button class="btn" data-act="cancel" style="flex:1">やめる</button></div>'
+    const bar = sel ? '<div class="lt on"><b>' + hmInfo(sel).em + ' ' + esc(hmInfo(sel).n) + ' を 置く</b><small>' + (H.v2d ? 'マスを タップ(左上が その マスに なる)' : '置きたい 床を タップ') + '。大きさ ' + hmSz(hmInfo(sel), rot).join('×') + '</small></div><div style="display:flex;gap:4px"><button class="btn" data-act="rot" style="flex:1">🔄 向き</button><button class="btn" data-act="cancel" style="flex:1">やめる</button></div>'
       : q ? '<div class="lt on"><b>' + qs.em + ' ' + esc(qs.n) + '</b><small>' + esc(qs.d || '') + (qs.ser ? ' ・ 〔' + HM_SER[qs.ser][0] + '〕' : '') + ' ・ 居心地 ' + qs.cf + ' ・ ロマン ' + qs.rom + ' / 実用 ' + qs.pra + (mv ? '<br>▶ 動かす 先の マスを タップ' : '') + '</small></div><div style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn" data-act="qrot" style="flex:1">🔄 回す</button><button class="btn" data-act="qmv" style="flex:1">✋ 動かす</button><button class="btn" data-act="qcol" style="flex:1">🎨 ぬる</button><button class="btn" data-act="qin" style="flex:1">📦 しまう</button><button class="btn" data-act="cancel" style="flex:1">✕</button></div>' : '';
     const a = await hmAct('<h2>🏠 ' + esc(H.nm || 'わが家') + '</h2>' + hmExt(H) + '<p class="note">' + esc(sc.title) + ' ・ 居心地 ' + sc.cf + ' ・ ロマン ' + sc.rom + ' ・ 実用 ' + sc.pra + (sp ? '<br>💞 ' + esc(sp.n) + '「' + lvSpLine(sp) + '」' : '') + '</p>' + (sc.notes.length ? '<details><summary>✨ シリーズ ボーナス ' + sc.notes.length + '</summary><div class="note">' + sc.notes.map(esc).join('<br>') + '</div></details>' : '') +
       (two ? '<div style="display:flex;gap:4px;margin:4px 0"><button class="btn' + (f === 0 ? ' primary' : '') + '" data-act="f:0" style="flex:1">1階</button><button class="btn' + (f === 1 ? ' primary' : '') + '" data-act="f:1" style="flex:1">2階</button></div>' : '') +
-      hmPlanHTML(H, H.plan, f, { click: 1, selU, pass: !!(sel || mv) }) + (note ? '<p class="note" style="color:#ffb0a0">' + esc(note) + '</p>' : '') + bar +
+      '<div style="display:flex;gap:4px;margin:4px 0"><button class="btn" data-act="v3" style="flex:1;padding:5px;font-size:12px">' + (H.v2d ? '🧊 立体で 見る' : '🗺 見取り図で 見る') + '</button>' + (H.v2d ? '' : '<button class="btn" data-act="cam" style="flex:1;padding:5px;font-size:12px">🔄 視点を 回す</button>') + '</div>' +
+      (H.v2d ? hmPlanHTML(H, H.plan, f, { click: 1, selU, pass: !!(sel || mv) }) : hmRoom3D(H, f, { click: 1, selU, pass: !!(sel || mv) })) + (note ? '<p class="note" style="color:#ffb0a0">' + esc(note) + '</p>' : '') + bar +
       (sel || q ? '' : '<p class="note">家具を タップ → 回す・動かす・ぬる・しまう。部屋の 床を タップ → 部屋の 名前・床・壁紙。</p><div class="list"><button class="btn primary" data-act="put">🛋 置く(しまって ある もの ' + inv.length + '種)</button><button class="btn" data-act="nm">🏷 表札(家の 名前)<small>' + esc(H.nm || 'まだ ない') + '</small></button><button class="btn" data-act="rest">☕ 家で ゆっくり する</button></div>') + lvBack, true);
     note = ''; if (a === 'back') return;
     if (a.startsWith('f:')) { f = +a.slice(2); continue; } if (a === 'cancel') { sel = null; selU = null; mv = false; continue; } if (a === 'rot') { rot ^= 1; continue; }
+    if (a === 'v3') { H.v2d = !H.v2d; save(); continue; } if (a === 'cam') { H.cam3 = ((H.cam3 || 0) + 1) % 4; save(); continue; }
     if (a === 'nm') { const v = await hmAskName('🏷 表札', H.nm, 10); if (v) { H.nm = v; save(); } continue; }
     if (a === 'rest') { if (!lvDay('hmrest', 1)) { await lvSay(['今日は もう ゆっくり した。']); continue; } lvMem('マイホームで ゆっくり した(居心地 ' + sc.cf + ')'); try { actLog('main', 'life'); } catch (e) { } save();
       const it = H.items.length ? hmInfo(H.items[Math.floor(Math.random() * H.items.length)].id) : null; await lvSay([sc.cf >= 90 ? 'お気に入りに かこまれた わが家。心から くつろいだ。' : sc.cf >= 40 ? '自分の 家で ひと息。いい 時間だ。' : 'まだ 広々と した 家。家具を ふやすと もっと いいかも。', it ? it.em + ' ' + it.n + ' を ながめて、なんだか うれしく なった。' : null].filter(Boolean).concat(sp ? [{ who: sp.n, text: lvSpLine(sp) }] : [])); continue; }
@@ -27041,7 +27183,8 @@ async function hmHouse() { let f = 0, sel = null, selU = null, rot = 0, mv = fal
     if (q && a === 'qrot') { const e = hmFits(H, qs, q.f, q.x, q.y, q.r ^ 1, q.u); if (e) note = e; else { q.r ^= 1; save(); } continue; }
     if (q && a === 'qmv') { mv = true; continue; } if (q && a === 'qin') { H.items = H.items.filter(o => o !== q); selU = null; save(); continue; }
     if (q && a === 'qcol') { if ((H.mat.paint || 0) < 1) { await lvSay(['ペンキが ない。ホームセンターで 買える(1かんで 家具 1つ)。']); continue; } const c = await hmPickColor('🎨 ' + qs.n + ' を ぬる', q.c); if (c) { q.c = c; H.mat.paint--; H.dx.xp++; save(); sfx('ok'); } continue; }
-    if (a.startsWith('c:')) { const i = +a.slice(2), { cols } = hmCR(H), x = i % cols, y = Math.floor(i / cols);
+    if (a.startsWith('c:')) { const i = +a.slice(2), { cols } = hmCR(H); let x = i % cols, y = Math.floor(i / cols);
+      const ctr = sp => { if (H.v2d || !sp) return; const [w, h] = hmSz(sp, sel ? rot : q.r); x = Math.max(0, x - Math.floor((w - 1) / 2)); y = Math.max(0, y - Math.floor((h - 1) / 2)); }; if (sel) ctr(hmInfo(sel)); else if (q && mv) ctr(qs);
       if (sel) { let e = hmFits(H, hmInfo(sel), f, x, y, rot); if (!e) { e = hmPlace(sel, f, x, y, rot); } if (e) note = e; else { sfx('ok'); if (hmFree(sel) <= 0) sel = null; save(); } continue; }
       if (q && mv) { const e = hmFits(H, qs, f, x, y, q.r, q.u); if (e) note = e; else { q.f = f; q.x = x; q.y = y; mv = false; save(); } continue; }
       if (q) { selU = null; continue; } const { R, at } = hmRegions(H, f); if (at[i] < 0) { note = f === 0 ? 'ここは 庭。庭の もの(花だん・噴水 など)を 置ける' : ''; continue; } await hmRoomMenu(H, R[at[i]]); } } }
@@ -27376,7 +27519,7 @@ async function mvWatch(f) { const M = mvS(), day = lvDate().day;
   const p = await waitAct('<h2>📘 パンフレット</h2><p class="note">「' + esc(f.t) + '」の パンフレット。監督 インタビューと 名場面 つき。マイホームに かざれる。</p><div style="display:flex;justify-content:center;margin:8px">' + mvPoster(f, 110) + '</div><button class="btn primary" data-act="y">40枚で 買う' + (lvS().own['pm_' + f.id] ? '(もう 1冊 もって いる)' : '') + '</button><button class="btn" data-act="n">買わない</button>');
   if (p === 'y') { if (lvPay('D', 40, 'パンフ「' + f.t + '」')) { lvGive('pm_' + f.id); R.pm = 1; sfx('ok'); save(); } else await lvSay(['ことばコインが たりない。']); }
 }
-try { window.__hm = { S: hmS, info: hmInfo, fits: hmFits, place: hmPlace, score: hmScore, tick: hmTick, ff: () => { const H = hmS(); if (H.job) H.job.t1 = Date.now() - 1; return hmTick(); }, auto: hmAuto, check: hmCheck, cost: hmCost, ext: hmExt, regions: hmRegions, hub: () => hmHub(), shop: k => hmShop(k), diy: () => hmDIY(hmS()), mall: () => mlMall(), price: mlPrice, sale: mlSale, cinema: () => mvCinema(), films: MV_FILMS, play: mvPlay, MV, game: hmGame }; } catch (e) { }
+try { window.__hm = { S: hmS, info: hmInfo, fits: hmFits, place: hmPlace, score: hmScore, tick: hmTick, ff: () => { const H = hmS(); if (H.job) H.job.t1 = Date.now() - 1; return hmTick(); }, auto: hmAuto, check: hmCheck, cost: hmCost, ext: hmExt, regions: hmRegions, hub: () => hmHub(), shop: k => hmShop(k), diy: () => hmDIY(hmS()), room: (H, f, o) => hmRoom3D(H, f, o || {}), ids: () => Object.keys(HM_IT), mall: () => mlMall(), price: mlPrice, sale: mlSale, cinema: () => mvCinema(), films: MV_FILMS, play: mvPlay, MV, game: hmGame }; } catch (e) { }
 /* ==== D28: くらし ― 🏫 学校・🏢 会社・🏙 街の 社会。住人は ルールで 自分で くらす 自律 AI(生成 AI は 使わない。D22・D23・D25)。
    1日(現実) = 街の 1か月。仕事・研究・試合・選挙・恋愛・結婚・誕生・発明・記録が 自然に 起こり、ニュースと 年鑑に のこる。
    名前・会社・大会・賞は すべて 架空。セーブは S.life.soc に 追加の み(lvS と 同じ 遅延初期化) ==== */
