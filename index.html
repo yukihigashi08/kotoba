@@ -1237,12 +1237,12 @@ function loop(now) {
 const popup = (x, y, text, color) => sc.pops.push({ x, y, text: String(text), color, life: 45 });
 
 /* ---------- audio (speech) ---------- */
-function speak(text, lang, rate) {
+function speak(text, lang, rate, vo) {
   try {
     if (!('speechSynthesis' in window)) return false;
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = LCODE[lang]; u.rate = rate || 0.9;
-    const v = (speechSynthesis.getVoices() || []).find(v => String(v.lang).replace('_', '-').toLowerCase().indexOf(LCODE[lang].slice(0, 2)) === 0);
+    u.lang = LCODE[lang]; u.rate = rate || 0.9; if (vo && vo.p) u.pitch = vo.p;
+    const vs = (speechSynthesis.getVoices() || []).filter(v => String(v.lang).replace('_', '-').toLowerCase().indexOf(LCODE[lang].slice(0, 2)) === 0), v = vs.length ? vs[vo && vo.i != null ? vo.i % vs.length : 0] : null;
     if (v) u.voice = v;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
     return true;
@@ -3866,6 +3866,7 @@ async function houseMenu(role, h) {
     const a = await waitAct('<div class="dlg cin"><p>' + esc(role.who || role.title) + (nmId ? ' ' + nmBadge(nmGet(nmId)) : '') + '</p><div class="list">' + btns + (nmId ? nmFavBtn(nmGet(nmId)) : '') + (role.who ? '<button class="btn" data-act="talk">はなす</button>' : '') + '<button class="btn" data-act="out">もどる</button></div></div>');
     if (a === 'out') { NPC_CUR = null; save(); return; }
     if (a === 'kq') { await kqRun(CHN); continue; }
+    if (a === 'kq2') { await kqRun(CHN, 2); continue; }
     if (a === 'fav') { await nmFavor(nmGet(nmId)); continue; }
     if (a === 'rest') {
       party().forEach(c => { c.hp = maxHp(c); c.mp = maxMp(c); c.guard = 0; }); if (nmId) nmEv(nmId, 'rest'); save(); sfx('heal');
@@ -6682,7 +6683,7 @@ function newMon(spId, lv, o) {
   else pool.forEach(id => { if (mv.length < 4) mv.push(id); });
   return { uid: o.temp ? 0 : MS().uid++, sp: spId, nick: o.nick || '', lv, build: o.build != null ? o.build : ri(BUILDS.length), rk: o.rk || 0, moves: mv, named: o.named || 0 };
 }
-const mstat = m => { const sp = spById(m.sp), b = BUILDS[m.build % BUILDS.length][1], rb = 1 + m.rk * 0.06 + Math.min(30, m.plus || 0) * 0.01, L = m.lv, f = (v, k) => Math.floor(v * 2 * k * L / 100 * rb) + 5; return { hp: Math.floor(sp.base.hp * 2 * b[0] * L / 100 * rb) + L + 20, atk: f(sp.base.atk, b[1]), spa: f(sp.base.spa, b[2]), def: f(sp.base.def, b[3]), spd: f(sp.base.spd, b[4]) }; };
+const mstat = m => { const sp = spById(m.sp), b = BUILDS[m.build % BUILDS.length][1], rb = 1 + m.rk * 0.06 + Math.min(30, m.plus || 0) * 0.01, L = m.lv, f = (v, k) => Math.floor(v * 2 * k * L / 100 * rb) + 5, t = k => (m.tr ? 1 + Math.min(10, m.tr[k] || 0) * 0.02 : 1); return { hp: Math.floor((Math.floor(sp.base.hp * 2 * b[0] * L / 100 * rb) + L + 20) * t('hp')), atk: Math.floor(f(sp.base.atk, b[1]) * t('atk')), spa: Math.floor(f(sp.base.spa, b[2]) * t('spa')), def: Math.floor(f(sp.base.def, b[3]) * t('def')), spd: Math.floor(f(sp.base.spd, b[4]) * t('spd')) }; };
 const randFoe = (lv, o) => { o = o || {}; const s = SPECIES[ri(SPECIES.length)]; return newMon(s.id, Math.max(1, lv + ri(3) - 1), Object.assign({ temp: 1, rk: o.rk != null ? o.rk : Math.min(4, Math.floor(lv / 22) + (Math.random() < 0.3 ? 1 : 0)) }, o)); };
 const bossTeamOld = (n, lv, seed) => { const out = [], tops = SPECIES.filter(s => s.rank >= 3); for (let i = 0; i < n; i++) { const s = tops[(seed * 37 + i * 101 + ri(7)) % tops.length]; out.push(newMon(s.id, lv, { temp: 1, rk: 4, strong: 1, build: [0, 2, 5, 9, 11, 7][i % 6] })); } return out; };
 /* ---- 戦闘計算 ---- */
@@ -6692,7 +6693,7 @@ function mdmg(a, d, mv, A, D, ast, dst) {
   const stab = (mv.type >= 0 && (mv.type === sa.type || mv.type === sa.type2)) ? 1.3 : 1;
   const crit = Math.random() < (mv.eff === 'c' ? 0.22 : 0.06) ? 1.5 : 1;
   const at = Math.max(1, (isPhys(mv) ? A.atk : A.spa) * (1 + 0.25 * (ast || 0))), df = Math.max(1, D.def * (1 + 0.25 * (dst || 0)));
-  let dmg = ((2 * a.lv / 5 + 2) * mv.pow * at / df) / 50 + 2;
+  let dmg = ((2 * a.lv / 5 + 2) * mv.pow * (a.mup ? 1 + 0.1 * Math.min(3, a.mup[mv.id] || 0) : 1) * at / df) / 50 + 2;
   dmg = eff === 0 ? 0 : Math.max(1, Math.floor(dmg * stab * eff * crit * (0.85 + Math.random() * 0.15)));
   return { dmg, eff, crit: crit > 1 };
 }
@@ -6915,10 +6916,10 @@ async function pickTeam(n, label) {
 async function baHub() {
   const M = MS();
   for (;;) {
-    const a = await waitAct('<h2>ことだまスタジアム</h2><p class="note">クリアごの 大きな 対戦施設。' + '<br>記録: タワー ' + M.bt.tower + '戦 / センター ' + M.bt.center + '戦 / スウェード 第' + M.bt.suede + '迷路</p><div class="list"><button class="btn primary" data-act="tower">ことだまの塔<small>自分の モンスター 6対6 ・ 50れんせん</small></button><button class="btn primary" data-act="center">おまかせ道場<small>かりた 3体で 3対3 ・ 50れんせん</small></button><button class="btn primary" data-act="suede">めいろ闘技場<small>めいろの 6対6 ダブルバトル ・ 全10めいろ</small></button><button class="btn" data-act="fuse">合成所<small>2体を 合成して 強い 子を うむ</small></button><button class="btn" data-act="store">あずかり所<small>(' + M.store.length + ' / 60)</small></button><button class="btn" data-act="equip">もちものを もたせる<small>アリーナの 中だけ こうかが ある(30しゅるい)</small></button><button class="btn" data-act="exch">アリーナ こうかんじょ<small>アリーナポイント ' + (M.ap || 0) + 'pt ・ もちものと こうかん</small></button></div><button class="btn" data-act="back">もどる</button>');
+    const a = await waitAct('<h2>ことだまスタジアム</h2><p class="note">クリアごの 大きな 対戦施設。' + '<br>記録: タワー ' + M.bt.tower + '戦 / センター ' + M.bt.center + '戦 / スウェード 第' + M.bt.suede + '迷路</p><div class="list"><button class="btn primary" data-act="tower">ことだまの塔<small>自分の モンスター 6対6 ・ 50れんせん</small></button><button class="btn primary" data-act="center">おまかせ道場<small>かりた 3体で 3対3 ・ 50れんせん</small></button><button class="btn primary" data-act="suede">めいろ闘技場<small>めいろの 6対6 ダブルバトル ・ 全10めいろ</small></button><button class="btn" data-act="gym">育成ジム<small>とっくん(能力 +20%まで)・わざの 強化(いりょく +30%まで)</small></button><button class="btn" data-act="fuse">合成所<small>2体を 合成して 強い 子を うむ</small></button><button class="btn" data-act="store">あずかり所<small>(' + M.store.length + ' / 60)</small></button><button class="btn" data-act="equip">もちものを もたせる<small>アリーナの 中だけ こうかが ある(30しゅるい)</small></button><button class="btn" data-act="exch">アリーナ こうかんじょ<small>アリーナポイント ' + (M.ap || 0) + 'pt ・ もちものと こうかん</small></button></div><button class="btn" data-act="back">もどる</button>');
     if (a === 'back') return;
     if (a === 'tower') await towerRun(); else if (a === 'center') await centerRun(); else if (a === 'suede') await suedeRun();
-    else if (a === 'fuse') await fuseScreen(); else if (a === 'store') await storeScreen(); else if (a === 'equip') await itemEquip(); else if (a === 'exch') await itemExchange(); else if (a === 'contest') await contestHub();
+    else if (a === 'gym') await gymHub(); else if (a === 'fuse') await fuseScreen(); else if (a === 'store') await storeScreen(); else if (a === 'equip') await itemEquip(); else if (a === 'exch') await itemExchange(); else if (a === 'contest') await contestHub();
     musicFor('map'); save();
   }
 }
@@ -9436,6 +9437,44 @@ async function itemExchange() {
 async function arenaPoints(n) {
   const M = MS(); itemStartInit(); const p = (n / 10) * 3 + (n >= 50 ? 5 : 0);
   M.ap = (M.ap || 0) + p; save(); await talk([{ who: '', text: n + 'れんしょう クリア! アリーナポイント ' + p + 'pt を もらった。(ごうけい ' + M.ap + 'pt ・ アリーナの こうかんじょで つかえる)' }]);
+}
+/* ---- 育成ジム(第2弾 E16): とっくん(m.tr)・わざの 強化(m.mup)。どちらも 足すだけの 欄(ない 子は 今まで どおり)---- */
+const TR_K = ['hp', 'atk', 'spa', 'def', 'spd'], TR_N = { hp: 'HP', atk: 'こうげき', spa: 'とくこう', def: 'ぼうぎょ', spd: 'すばやさ' }, TR_MAX = 10, TR_TOT = 30;
+const MUP_COST = [300, 600, 1000], MUP_LV = [15, 30, 45];
+const trTot = m => TR_K.reduce((a, k) => a + ((m.tr && m.tr[k]) || 0), 0);
+const trCost = m => 120 + 40 * trTot(m);
+function trAdd(m, k, n) { if (!TR_K.includes(k)) return 0; m.tr = m.tr || {}; const room = Math.max(0, Math.min(TR_MAX - (m.tr[k] || 0), TR_TOT - trTot(m))), g = Math.min(room, n); if (g > 0) m.tr[k] = (m.tr[k] || 0) + g; return g; }
+const mupLv = (m, id) => Math.min(3, (m.mup && m.mup[id]) || 0);
+function mupCan(m, id) { const l = mupLv(m, id); if (l >= 3) return { ok: 0, why: 'もう 最大(+3)' }; if (m.lv < MUP_LV[l]) return { ok: 0, why: 'Lv' + MUP_LV[l] + ' から' }; if ((S.coins || 0) < MUP_COST[l]) return { ok: 0, why: MUP_COST[l] + 'コイン ひつよう' }; return { ok: 1, cost: MUP_COST[l] }; }
+function mupDo(m, id) { const c = mupCan(m, id); if (!c.ok || !m.moves.includes(id)) return false; S.coins -= c.cost; m.mup = m.mup || {}; m.mup[id] = mupLv(m, id) + 1; return true; }
+const trLine = m => TR_K.map(k => TR_N[k] + ' ' + '■'.repeat((m.tr && m.tr[k]) || 0) + '□'.repeat(TR_MAX - ((m.tr && m.tr[k]) || 0))).join('<br>');
+async function gymMon(m) {
+  for (;;) {
+    const st = mstat(m), mvs = m.moves.map((id, i) => { const mv = MOVES[id], l = mupLv(m, id), c = mupCan(m, id); return '<button class="btn" data-act="u' + i + '"' + (c.ok ? '' : ' disabled') + '>' + esc(mv.name) + (l ? ' <b>+' + l + '</b>' : '') + ' <small>いりょく ' + mv.pow + (l ? ' → ' + Math.round(mv.pow * (1 + 0.1 * l)) : '') + ' ・ ' + (c.ok ? 'つぎ +' + (l + 1) + ': ' + c.cost + 'コイン' : c.why) + '</small></button>'; }).join('');
+    const a = await waitAct('<h2>育成ジム: ' + esc(mname(m)) + ' Lv' + m.lv + '</h2><p class="note">とっくん ' + trTot(m) + ' / ' + TR_TOT + '(1つの 能力は ' + TR_MAX + 'まで。1こ +2%)・ ことばコイン ' + (S.coins || 0) + '</p><div class="rew" style="font-size:12px">' + trLine(m) + '<br>いまの 能力: HP ' + st.hp + ' ・ こうげき ' + st.atk + ' ・ とくこう ' + st.spa + ' ・ ぼうぎょ ' + st.def + ' ・ すばやさ ' + st.spd + '</div>'
+      + '<h3>とっくん</h3><div class="list"><button class="btn primary" data-act="spar">スパーリング<small>同じ くらいの 相手と 1対1。勝つと えらんだ 能力 +2(ただ)</small></button><button class="btn" data-act="pay">コインで とっくん<small>えらんだ 能力 +1 ・ ' + trCost(m) + 'コイン</small></button></div>'
+      + '<h3>わざの 強化</h3><p class="note">1つの わざを +3まで(1段 いりょく +10%)。わざを 入れかえても 強化は のこる。</p><div class="list">' + mvs + '</div><button class="btn" data-act="back">もどる</button>');
+    if (a === 'back') return;
+    if (a[0] === 'u') { const id = m.moves[+a.slice(1)]; if (mupDo(m, id)) { sfx('lv'); save(); await talk([{ who: '', text: MOVES[id].name + ' が +' + mupLv(m, id) + ' に なった!' }]); } continue; }
+    if (trTot(m) >= TR_TOT) { await talk([{ who: '', text: 'とっくんは もう いっぱい(' + TR_TOT + ')。' }]); continue; }
+    const ks = TR_K.filter(k => ((m.tr && m.tr[k]) || 0) < TR_MAX); if (!ks.length) continue;
+    const b = await waitAct('<h2>どの 能力を きたえる?</h2><div class="list">' + ks.map(k => '<button class="btn" data-act="k' + k + '">' + TR_N[k] + '<small>いま ' + ((m.tr && m.tr[k]) || 0) + ' / ' + TR_MAX + '</small></button>').join('') + '</div><button class="btn" data-act="back">やめる</button>');
+    if (b === 'back') continue; const k = b.slice(1);
+    if (a === 'pay') { const c = trCost(m); if ((S.coins || 0) < c) { await talk([{ who: '', text: 'ことばコインが たりない(' + c + 'コイン)。' }]); continue; } S.coins -= c; trAdd(m, k, 1); sfx('lv'); save(); await talk([{ who: '', text: TR_N[k] + ' が あがった!(' + m.tr[k] + ' / ' + TR_MAX + ')' }]); continue; }
+    const foe = [randFoe(m.lv, { rk: Math.min(4, m.rk) })];
+    const won = await monBattle({ you: [m], foe, title: '育成ジム スパーリング', items: true, track: 'ba_center', foeName: 'ジムの コーチ' });
+    if (won) { const g = trAdd(m, k, 2); save(); await talk([{ who: 'ジムの コーチ', text: 'いい うごきだ! ' + TR_N[k] + ' +' + g + '(' + m.tr[k] + ' / ' + TR_MAX + ')' }]); }
+    else await talk([{ who: 'ジムの コーチ', text: 'おしい。わざの 相性を 見なおして、また おいで。' }]);
+    musicFor('map');
+  }
+}
+async function gymHub() {
+  const M = MS();
+  for (;;) {
+    const all = M.team.concat(M.store);
+    const a = await waitAct('<h2>育成ジム</h2><p class="note">とっくんで 能力を(1つ +20%まで)、コインで わざを(+30%まで)きたえる。きたえた 分は 本編の 戦闘・闘技場・スタジアム どこでも 生きる。</p><div class="list">' + (all.length ? all.map((m, i) => '<button class="btn" data-act="m' + i + '">' + monCard(m) + '<small>とっくん ' + trTot(m) + '/' + TR_TOT + ' ・ 強化わざ ' + m.moves.filter(id => mupLv(m, id)).length + '</small></button>').join('') : '<div class="lt"><small>まだ 仲間が いない。</small></div>') + '</div><button class="btn" data-act="back">もどる</button>');
+    if (a === 'back') return; const m = all[+a.slice(1)]; if (m) await gymMon(m);
+  }
 }
 /* ---- セーブ ---- */
 async function saveScreen() {
@@ -16046,7 +16085,7 @@ const LC_REACT = {
 };
 const lcComp = () => party().map(c => c.id).filter(id => id !== 'hero' && LC_P[id]);
 const lcKey = (a, b) => [a, b].sort().join('|');
-function lcEnsure() { ensureSys(); S.lc = S.lc || { n: 0, cr: {}, arc: {}, frag: {}, log: [], seenCr: {} }; S.kq = S.kq || []; S.klog = S.klog || []; return S.lc; }
+function lcEnsure() { ensureSys(); S.lc = S.lc || { n: 0, cr: {}, arc: {}, frag: {}, log: [], seenCr: {} }; kqFix(); S.karq = S.karq || []; S.klog = S.klog || []; return S.lc; }
 const lcBond = (id, d) => { S.bond[id] = clamp((S.bond[id] || 0) + d, 0, 10); };
 const lcLog = t => { const L = lcEnsure(); L.log.unshift({ ch: CHN, t }); L.log = L.log.slice(0, 40); };
 
@@ -16258,11 +16297,11 @@ const KTXT = {
 };
 function karma(d, kind) {
   const L = lcEnsure(), f = KTXT[d.kind + '_' + kind]; if (!f) return;
-  S.kq.push({ id: d.id, k: d.kind + '_' + kind, due: L.n + 2 + ri(3), dueCh: CHN + 1, shown: 0 });
+  S.karq.push({ id: d.id, k: d.kind + '_' + kind, due: L.n + 2 + ri(3), dueCh: CHN + 1, shown: 0 });
 }
 async function karmaTick() {
-  const L = lcEnsure(); if (!S.kq.length) return;
-  const it = S.kq.find(x => !x.done && (L.n >= x.due || CHN >= x.dueCh)); if (!it) return;
+  const L = lcEnsure(); if (!S.karq.length) return;
+  const it = S.karq.find(x => x && !x.done && (L.n >= x.due || CHN >= x.dueCh)); if (!it) return;
   const d = VIL2.find(x => x.id === it.id); if (!d) { it.done = 1; return; }
   const e = KTXT[it.k](d); it.done = 1;
   S.klog.unshift({ ch: CHN, t: e.news }); S.klog = S.klog.slice(0, 30);
@@ -25016,7 +25055,7 @@ function drawGearOn(key, k, scale, t, o, layer) {
    ・起動時に 全キーを 点検(JSON が こわれて いないか)。こわれて いたら 自動バックアップから もどすか 聞く(もどすまで 自動バックアップは 止める)
    ・移行を 足す ときは MIG に { to: 版, name, run() } を 追加し、SAVE_VER を 上げる(development/DECISIONS.md にも 記録)
    ===================================================================== */
-const SAVE_VER = 7, SAVE_META = 'kotoba~meta';
+const SAVE_VER = 8, SAVE_META = 'kotoba~meta';
 const MIG = [
   { to: 2, name: '版番号の 導入(データの 形は そのまま)', run() { } },
 ];
@@ -25332,27 +25371,105 @@ const KQ = {
     outro: [['影の 子', 'ありがとう。ぼくは、ミレーナに ことばを もらった 最後の 子。玉座で、ミレーナが まってる。'], ['ソラ', '3つの ことばが、ひとつの 声に なった…。行こう、みんな。']] }
 };
 const KQ_LANG = (K, t) => t[5] || K.lang;
-function kqQ(ch, i) { const K = KQ[ch], t = K && K.turns[i]; if (!t) return null; const lang = KQ_LANG(K, t); return { id: 'c:' + ch + ':' + i, lang, tier: ch <= 4 ? 1 : ch <= 8 ? 2 : 3, type: 'read', q: t[0], ch: t[3].map(o => o[0]), a: 0, why: t[4] + '(相手:「' + t[2] + '」)', kana: '', say: t[3][0][0], big: false }; }
-function kqById(id) { const m = /^c:(\d+):(\d)$/.exec(String(id)); return m ? kqQ(+m[1], +m[2]) : null; }
-function kqBtn() { const K = KQ[CHN]; if (!K) return ''; const d = (S.kq || {})[CHN]; return '<button class="btn' + (d ? '' : ' primary') + '" data-act="kq"><b>🗣 ' + esc(K.who) + (d ? ' ✓' : '') + '</b><small>' + (d ? 'もう一度 話す(' + '★'.repeat(d.st || 0) + ')' : (K.lang === 'mix' ? '3つの ことば' : LANG[K.lang]) + 'で 話しかける ― こまって いる みたいだ') + '</small></button>'; }
-function kqBookRow() { const K = KQ[CHN]; if (!K) return ''; const d = (S.kq || {})[CHN]; return '<div class="lt ' + (d ? 'on' : '') + '"><b>🗣 ことばの 出会い ― ' + esc(K.who) + (d ? ' ✓' : '') + '</b><small>' + (d ? 'この 章の 出会いは すんだ。' : 'この 章の 宿に、' + (K.lang === 'mix' ? '3つの ことば' : LANG[K.lang]) + 'しか 話せない 人が いる。') + '</small></div>'; }
-async function kqRun(ch) {
-  const K = KQ[ch]; if (!K) return; S.kq = S.kq || {}; const again = !!S.kq[ch]; let miss = 0;
+/* E17: 章ごとの 2人目の「ことばの 出会い」(S.kq2)。1人目と ちがう ことばで、1人目を 助けた あと 宿の 外に あらわれる */
+const KQ2 = {
+  1: { lang: 'es', who: 'パブロ(パン売りの 青年)', intro: '宿の 外で、パンの かごを かかえた 青年が 手を ふって いる。', turns: [
+    ['¡Hola! ¿Cómo estás?', 'オラ! コモ エスタス?', 'やあ! 元気?', [['Estoy bien, gracias.', '元気だよ、ありがとう'], ['Son las dos.', '2時です'], ['Me llamo pan.', 'ぼくの 名前は パン']], '¿Cómo estás? には Estoy bien(元気)で こたえる。'],
+    ['¿Quieres pan?', 'キエレス パン?', 'パン いる?', [['Sí, por favor.', 'うん、おねがい'], ['No, soy de aquí.', 'いいえ、ここの 出身'], ['Adiós, mamá.', 'さよなら、ママ']], 'Sí, por favor. =「はい、おねがいします」。'],
+    ['Toma. ¡Buen viaje!', 'トマ。ブエン ビアヘ!', 'はい どうぞ。よい 旅を!', [['¡Muchas gracias! Adiós.', 'ほんとに ありがとう! さようなら'], ['Tengo sueño.', 'ねむい'], ['¿Cuántos años tienes?', '何さい?']], 'Buen viaje =「よい 旅を」。Muchas gracias で 大きな ありがとう。']],
+    outro: [['パブロ', 'この パン、森の 鳥たちも 大好きだった。さいきん 歌が 聞こえなくて、パンくずが のこって いるんだ。'], ['ソラ', '鳥の 歌まで…。森で 何かが おきてる。']] },
+  2: { lang: 'ko', who: 'ハヌル(船乗りの 少年)', intro: '宿の 外の 桟橋で、男の子が ロープを まいて いる。', turns: [
+    ['여기가 항구예요?', 'よぎが はんぐえよ?', 'ここが 港ですか?', [['네, 여기가 항구예요.', 'はい、ここが 港です'], ['저는 배고파요.', 'おなかが すきました'], ['내일 봐요.', 'また あした']], '〜예요? は「〜ですか?」。네(はい)+ 同じ 文で こたえる。'],
+    ['배가 언제 와요?', 'ぺが おんじぇ わよ?', '船は いつ 来ますか?', [['밤에 와요.', '夜に 来ます'], ['배가 커요.', '船が 大きいです'], ['물 주세요.', '水を ください']], '언제 =「いつ」。밤에 =「夜に」で 時を こたえる。'],
+    ['고마워요! 이름이 뭐예요?', 'こまうぉよ! いるみ むぉえよ?', 'ありがとう! 名前は?', [['소라예요. 반가워요!', 'ソラです。会えて うれしい!'], ['괜찮아요.', 'だいじょうぶ'], ['비가 와요.', '雨が ふって います']], '반가워요 =「会えて うれしい」。名前+예요 で 名のる。']],
+    outro: [['ハヌル', '夜に 来る 船、帆に 文字が ひとつも ないんだ。書いて あった 文字を ぜんぶ 売っちゃった みたいに。'], ['ソラ', '文字の ない 帆…。ルシアさんの 言ってた 船だ。']] },
+  3: { lang: 'en', who: 'グレン(お城の 門番)', intro: '宿の 外、お城へ つづく 道で、門番が やりを 横に した。', turns: [
+    ['Stop! Who are you?', '', 'とまれ! 何者だ?', [["I'm Sora, a traveler.", '旅人の ソラです'], ['I like the castle cat.', 'お城の ねこが 好き'], ['Stop it!', 'やめて!']], 'Who are you? には I’m + 名前(と 何者か)。'],
+    ['Why are you here?', '', 'なぜ ここに 来た?', [['I want to help the king.', '王さまを 助けたいんです'], ["It's sunny.", '晴れです'], ['I have two cats.', 'ねこを 2ひき かって います']], 'Why ~? は 理由を きく。I want to ~ で したい ことを 言う。'],
+    ['All right. You may pass.', '', 'わかった。通って よし。', [['Thank you, sir.', 'ありがとうございます'], ['Go away.', 'あっちへ 行って'], ['Good night.', 'おやすみ']], 'sir は 男の 人への ていねいな よびかけ。may =「〜して よい」。']],
+    outro: [['グレン', '王さまは 毎朝 歌を うたって いた。いまは 窓の 外を 見て いる だけだ。'], ['ソラ', '歌も、声も…。お城で 何が あったんだろう。']] },
+  4: { lang: 'es', who: 'エレナ(毛糸屋)', intro: '宿の 外の 屋台で、女の人が 毛糸の マフラーを ならべて いる。', turns: [
+    ['¡Hace mucho frío! ¿Necesitas una bufanda?', 'アセ ムチョ フリオ! ネセシタス ウナ ブファンダ?', 'すごく 寒いね! マフラー いる?', [['Sí, necesito una bufanda.', 'うん、マフラーが ほしい'], ['Sí, tengo calor.', 'うん、暑い'], ['Es mi perro.', 'ぼくの 犬です']], 'necesitar =「ひつよう」。hace frío =「寒い」。'],
+    ['¿De qué color?', 'デ ケ コロール?', '何色?', [['Roja, por favor.', '赤で おねがい'], ['A las ocho.', '8時に'], ['En la escuela.', '学校で']], '¿De qué color? には 色で こたえる。roja =「赤」。'],
+    ['Aquí está. Son cinco monedas.', 'アキ エスタ。ソン シンコ モネダス', 'はい、これ。5まい です。', [['Toma. ¡Qué bonita!', 'はい。かわいい!'], ['No hablo inglés.', '英語は 話せない'], ['Tengo diez años.', '10さい です']], '¡Qué bonita! =「なんて かわいい!」。cinco = 5。']],
+    outro: [['エレナ', '鐘が 鳴らなく なってから、毛糸の 色まで くすんだ 気が するの。'], ['ポコ', '鐘を 鳴らしたら、色も もどるかな!']] },
+  5: { lang: 'ko', who: 'ユナ(オアシスの 案内人)', intro: '宿の 外で、日よけの 布を かぶった 女の人が 砂の 上に 地図を かいて いる。', turns: [
+    ['사막은 처음이에요?', 'さまぐん ちょうみえよ?', '砂漠は はじめて?', [['네, 처음이에요. 너무 더워요.', 'うん、はじめて。すごく 暑い'], ['아니요, 저는 의사예요.', 'いいえ、わたしは 医者です'], ['맛있어요.', 'おいしいです']], '처음 =「はじめて」。더워요 =「暑い」。'],
+    ['물이 있어요?', 'むり いっそよ?', '水は ある?', [['조금 있어요. 같이 마셔요.', 'すこし ある。いっしょに 飲もう'], ['물고기를 좋아해요.', '魚が 好き'], ['아홉 시예요.', '9時です']], '있어요 =「あります」。조금 =「すこし」。'],
+    ['오아시스는 저쪽이에요. 따라오세요.', 'おあしすぬん ちょっちょぎえよ。たらおせよ', 'オアシスは あっち。ついて きて。', [['네, 따라갈게요. 고마워요!', 'うん、ついて いくよ。ありがとう!'], ['저는 집에 있어요.', 'ぼくは 家に います'], ['눈이 와요.', '雪が ふって います']], '따라오세요 =「ついて きて ください」。〜ㄹ게요 は「〜するね」。']],
+    outro: [['ユナ', 'オアシスの 石に、むかしの ことばが きざんで ある。でも だれも もう 読めないの。'], ['ソラ', '読めない ことば…。値段を つけられて、わすれられたのかな。']] },
+  6: { lang: 'en', who: 'オスカー(望遠鏡 職人)', intro: '宿の 外の 丘で、おじさんが 大きな 望遠鏡を くみたてて いる。', turns: [
+    ['Could you hold this lens for me?', '', 'この レンズ、持って いて くれる?', [['Of course. Like this?', 'もちろん。こう?'], ['I could swim yesterday.', 'きのう 泳げた'], ['It was delicious.', 'おいしかった']], 'Could you ~? は ていねいな お願い。Of course =「もちろん」。'],
+    ['Thanks. What do you see through it?', '', 'ありがとう。のぞくと 何が 見える?', [['I can see a bright star.', '明るい 星が 見える'], ["I see. That's right.", 'なるほど。その とおり'], ["I'll see you tomorrow.", 'また あした']], 'What do you see? には I can see ~ で 見える ものを。'],
+    ['That star used to have a twin.', '', 'あの 星には、むかし ふたごの 星が あったんだ。', [['What happened to it?', 'どう なったの?'], ['I used to be tall.', 'むかしは 背が 高かった'], ['Twins are two people.', 'ふたごは 2人']], 'used to ~ =「むかしは 〜だった」。What happened? で 話の つづきを きく。']],
+    outro: [['オスカー', 'ふたごの 星は、ある 夜 すうっと 消えた。ジアも ずっと さがして いるよ。'], ['ソラ', '消えた 星…。きっと 取りもどせる。']] },
+  7: { lang: 'es', who: 'イネス(木の実 あつめ)', intro: '宿の 外の 木の 根もとで、女の子が かごに 木の実を あつめて いる。', turns: [
+    ['¿Me ayudas a recoger nueces?', 'メ アユダス ア レコヘール ヌエセス?', '木の実 ひろうの、手つだって くれる?', [['Claro, te ayudo.', 'もちろん、手つだうよ'], ['No, soy alto.', 'いいえ、背が 高い'], ['Mañana es lunes.', 'あしたは 月曜']], 'Claro =「もちろん」。te ayudo =「きみを 手つだう」。'],
+    ['¿Cuántas tienes?', 'クアンタス ティエネス?', 'いくつ 持ってる?', [['Tengo doce.', '12こ 持ってる'], ['Tengo sed.', 'のどが かわいた'], ['Soy de aquí.', 'ここの 出身']], '¿Cuántas? =「いくつ」。doce = 12。'],
+    ['¡Qué rápido! Eres muy trabajador.', 'ケ ラピド! エレス ムイ トラバハドール', 'はやい! よく はたらくね。', [['Gracias. Lo hicimos juntos.', 'ありがとう。いっしょに やったからね'], ['Lo siento mucho.', 'ほんとに ごめん'], ['Está lloviendo.', '雨が ふって いる']], 'juntos =「いっしょに」。trabajador =「はたらき者」。']],
+    outro: [['イネス', '根っこの 近くの 木の実は、ひろうと すぐ 黒く なるの。影が さわった みたいに。'], ['バルド', '影…フィンの 話と 同じだ。']] },
+  8: { lang: 'ko', who: 'ドンヒョン(炭焼き)', intro: '宿の 外の 炭焼き小屋から、すすだらけの おじさんが 出て きた。', turns: [
+    ['불이 약해졌어요.', 'ぷり やけじょっそよ', '火が 弱く なった。', [['왜 약해졌어요?', 'どうして 弱く なったの?'], ['불고기 주세요.', '焼き肉 ください'], ['저는 키가 커요.', 'ぼくは 背が 高い']], '약해졌어요 =「弱く なりました」。왜 =「どうして」。'],
+    ['산 위에서 이상한 소리가 나요.', 'さん うぃえそ いさんはん そりが なよ', '山の 上で へんな 音が する。', [['제가 가 볼게요.', 'ぼくが 行って みるよ'], ['소리가 예뻐요.', '音が きれい'], ['산이 없어요.', '山が ない']], '가 볼게요 =「行って みるね」。이상한 =「へんな」。'],
+    ['정말요? 조심해요!', 'ちょんまりょ? ちょしめよ!', 'ほんと? 気を つけて!', [['네, 걱정하지 마세요.', 'うん、心配しないで'], ['네, 배불러요.', 'うん、おなか いっぱい'], ['아니요, 추워요.', 'いいえ、寒い']], '걱정하지 마세요 =「心配しないで ください」。']],
+    outro: [['ドンヒョン', '炭も よく 燃えないんだ。火山の 火が、だれかに 吸われて いる みたいでな。'], ['ソラ', 'マルタさんも 言ってた。火山の 心臓に 何か いる。']] },
+  9: { lang: 'en', who: 'クララ(灯台守)', intro: '宿の 外の 岬で、灯台守の 女の人が ランプを かかえて 走って きた。', turns: [
+    ['If the lighthouse goes dark, ships will get lost.', '', '灯台が 消えたら、船が まよって しまう。', [['Then we should fix the light.', 'じゃあ 明かりを 直さなきゃ'], ['Ships are bigger than boats.', '船は ボートより 大きい'], ['I have never seen snow.', '雪を 見た ことが ない']], 'If ~, … will ~ =「もし〜なら …だろう」。should =「〜すべき」。'],
+    ['The oil has run out. Have you got any?', '', '油が なくなった。持ってる?', [["I've got a little. Here you are.", 'すこし ある。どうぞ'], ["I've been to the sea.", '海に 行った ことが ある'], ["It's getting dark.", '暗く なって きた']], 'run out =「なくなる」。Here you are. =「はい、どうぞ」。'],
+    ["It's shining again! I don't know how to thank you.", '', 'また 光った! なんて お礼を 言えば いいか。', [["No need. I'm glad I could help.", 'いいんだ。役に 立てて うれしい'], ["I don't know how to swim.", '泳ぎかたを 知らない'], ['It was raining yesterday.', 'きのうは 雨だった']], "I'm glad ~ =「〜で うれしい」。how to ~ =「〜の しかた」。"]],
+    outro: [['クララ', '灯台の 光が とどく 先、深海の 神殿の 上だけ 海が 光らないの。'], ['ポコ', 'スアさんの 言ってた 神殿だね!']] },
+  10: { lang: 'es', who: 'ディエゴ(風車小屋の 少年)', intro: '宿の 外の 風車小屋で、男の子が 止まりかけた 羽根を 見上げて いる。', turns: [
+    ['El viento ha cambiado. ¿Lo notas?', 'エル ビエント ア カンビアド。ロ ノタス?', '風が かわった。気づいた?', [['Sí, ahora sopla del norte.', 'うん、いまは 北から ふいてる'], ['Sí, he comido pan.', 'うん、パンを 食べた'], ['No, es mi hermana.', 'いいえ、ぼくの 姉です']], 'ha cambiado =「かわった」。del norte =「北から」。'],
+    ['Si el molino se para, no habrá harina.', 'シ エル モリノ セ パラ、ノ アブラ アリナ', '風車が 止まったら、粉が できない。', [['Entonces vamos a revisarlo juntos.', 'じゃあ いっしょに 見に 行こう'], ['La harina es blanca.', '粉は 白い'], ['Si llueve, me quedo en casa.', '雨なら 家に いる']], 'Si ~ =「もし〜なら」。habrá =「〜だろう(未来)」。'],
+    ['¡Ya gira otra vez! Te debo una.', 'ヤ ヒラ オトラ ベス! テ デボ ウナ', 'また 回った! 借りが できたね。', [['No me debes nada. ¡Suerte!', '借りなんて ないよ。がんばって!'], ['Debo estudiar más.', 'もっと 勉強しなきゃ'], ['Otra vez, por favor.', 'もう一度 おねがい']], 'Te debo una =「借りが できた」。¡Suerte! =「がんばって」。']],
+    outro: [['ディエゴ', 'この 風、ことばの 果ての ほうから ふいて くるんだ。さびしい においが する。'], ['ソラ', 'ことばの 果て…。手紙と 同じ ことばだ。']] },
+  11: { lang: 'ko', who: 'ハジン(時計塔の 見習い)', intro: '宿の 外の 時計塔の 下で、見習いの 子が 歯車を ならべて いる。', turns: [
+    ['시계가 모두 멈춰서 시간을 알 수 없어요.', 'しげが もどぅ もむじょそ しがぬる ある す おぷそよ', '時計が ぜんぶ 止まって、時間が わからない。', [['해를 보면 대충 알 수 있어요.', '太陽を 見れば だいたい わかるよ'], ['시계를 사고 싶어요.', '時計を 買いたい'], ['시간이 많아요.', '時間が たくさん ある']], '알 수 없어요 =「わからない」。〜면 =「〜すれば」。'],
+    ['톱니바퀴 하나가 없어진 것 같아요.', 'とむにばくぃ はなが おぷそじん ごっ かたよ', '歯車が 1つ なくなった みたい。', [['같이 찾아봐요.', 'いっしょに さがして みよう'], ['바퀴가 둥글어요.', '車輪は まるい'], ['하나, 둘, 셋.', '1、2、3']], '〜것 같아요 =「〜みたい」。찾아봐요 =「さがして みよう」。'],
+    ['찾았다! 덕분에 다시 움직여요.', 'ちゃじゃった! とっぷね たし うむじぎょよ', 'あった! おかげで また 動いた。', [['다행이에요. 수고했어요!', 'よかった。おつかれさま!'], ['저는 다시 자요.', 'ぼくは また 寝ます'], ['움직이지 마세요.', '動かないで']], '덕분에 =「おかげで」。수고했어요 =「おつかれさま」。']],
+    outro: [['ハジン', 'この 歯車には、トマス 先生の 字で「時の 玉座へ」って きざんで あった。'], ['ソラ', '時の 玉座…。トマスさんも 言ってた 場所だ。']] },
+  12: { lang: 'mix', who: '門の 人形', intro: '宿の 外の 古い 門の 前に、ほこりを かぶった 人形が 立って いる。目が かすかに 光った。', turns: [
+    ['Do you remember your first word?', '', 'さいしょに 話した ことば、おぼえてる?', [["Yes. It was \"thank you\".", 'うん。「ありがとう」だった'], ['Yes, I remember the train.', 'うん、電車を おぼえてる'], ['No, I forgot my umbrella.', 'ううん、かさを わすれた']], 'remember =「おぼえている」。It was ~ =「それは 〜だった」。', 'en'],
+    ['¿Por qué quieres pasar?', 'ポル ケ キエレス パサール?', 'なぜ 通りたいの?', [['Porque alguien me está esperando.', 'だれかが まって いるから'], ['Porque hace calor.', '暑いから'], ['¿Me pasas la sal?', '塩 とって くれる?']], 'Porque ~ =「〜だから」。está esperando =「まって いる」。', 'es'],
+    ['그럼 지나가세요. 좋은 말을 잊지 마세요.', 'くろむ ちながせよ。ちょうん まるる いっち ませよ', 'では 通りなさい。よい ことばを わすれないで。', [['네, 절대 잊지 않을게요.', 'はい、ぜったい わすれません'], ['네, 지금 자요.', 'はい、いま 寝ます'], ['좋은 아침이에요.', 'おはよう']], '잊지 마세요 =「わすれないで」。〜지 않을게요 =「〜しないよ」。', 'ko']],
+    outro: [['門の 人形', 'ことばを 大切に する 者は、どこへでも 行ける。…行きなさい。'], ['ソラ', 'うん。みんなの ことばを もって 行くよ。']] }
+};
+/* 相手ごとの 声(高さ・はやさ・声の 種類)。'a'+章 = 1人目、'b'+章 = 2人目 */
+const KQ_VO = {
+  a1: [1.35, 0.95, '高め'], a2: [1.1, 1.0, 'はきはき'], a3: [1.45, 0.95, '子どもの 声'], a4: [1.4, 0.9, '子どもの 声'], a5: [0.85, 0.95, '低め'], a6: [1.3, 0.85, 'しずか'],
+  a7: [1.5, 1.05, '元気'], a8: [0.95, 1.0, 'ふつう'], a9: [1.0, 0.8, 'ゆったり'], a10: [1.15, 1.05, 'はきはき'], a11: [0.7, 0.75, '低く ゆっくり'], a12: [1.25, 0.75, '小さく ゆっくり'],
+  b1: [0.95, 1.0, 'ふつう'], b2: [1.35, 1.0, '子どもの 声'], b3: [0.7, 0.85, '太い'], b4: [1.1, 0.9, 'やさしい'], b5: [1.15, 0.95, 'すずしげ'], b6: [0.85, 0.85, '低め'],
+  b7: [1.3, 1.05, '元気'], b8: [0.75, 0.85, '低め'], b9: [1.05, 0.9, 'ふつう'], b10: [1.4, 1.05, '子どもの 声'], b11: [1.25, 1.0, 'わかい'], b12: [0.6, 0.7, 'ひくい こだま']
+};
+/* B14: むかしは 悪役の 因果の 予約(配列)も S.kq に 入れて いて、出会いの 記録(章 → {st,t})と ぶつかって いた。配列なら 2つに 分ける */
+function kqFix() { const q = S.kq; if (!Array.isArray(q)) return; const rec = {}, kar = S.karq || []; q.forEach((x, i) => { if (!x || typeof x !== 'object') return; if (x.k && x.id != null) kar.push(x); else if (x.st != null && i >= 1 && i <= 12) rec[i] = x; }); Object.keys(q).forEach(k => { if (!/^\d+$/.test(k) && q[k] && q[k].st != null) rec[k] = q[k]; }); S.kq = rec; S.karq = kar; }
+const kqSet = n => n === 2 ? { D: KQ2, key: 'kq2', pre: 'c2:', vo: 'b', q: 'q2:' } : { D: KQ, key: 'kq', pre: 'c:', vo: 'a', q: 'q:' };
+const kqVo = (n, ch, who) => { const v = KQ_VO[kqSet(n).vo + ch] || [1, 0.9, 'ふつう']; return { p: v[0], r: v[1], d: v[2], i: nmHash(who || '') }; };
+function kqQ(ch, i, n) { const K = kqSet(n).D[ch], t = K && K.turns[i]; if (!t) return null; const lang = KQ_LANG(K, t); return { id: kqSet(n).pre + ch + ':' + i, lang, tier: ch <= 4 ? 1 : ch <= 8 ? 2 : 3, type: 'read', q: t[0], ch: t[3].map(o => o[0]), a: 0, why: t[4] + '(相手:「' + t[2] + '」)', kana: '', say: t[3][0][0], big: false }; }
+function kqById(id) { const m = /^c(2?):(\d+):(\d)$/.exec(String(id)); return m ? kqQ(+m[2], +m[3], m[1] ? 2 : 1) : null; }
+function kqBtn1() { const K = KQ[CHN]; if (!K) return ''; const d = (S.kq || {})[CHN]; return '<button class="btn' + (d ? '' : ' primary') + '" data-act="kq"><b>🗣 ' + esc(K.who) + (d ? ' ✓' : '') + '</b><small>' + (d ? 'もう一度 話す(' + '★'.repeat(d.st || 0) + ')' : (K.lang === 'mix' ? '3つの ことば' : LANG[K.lang]) + 'で 話しかける ― こまって いる みたいだ') + '</small></button>'; }
+function kqBtn2() { const K = KQ2[CHN]; if (!K || !(S.kq || {})[CHN]) return ''; const d = (S.kq2 || {})[CHN]; return '<button class="btn' + (d ? '' : ' primary') + '" data-act="kq2"><b>🗣 ' + esc(K.who) + (d ? ' ✓' : '') + '</b><small>' + (d ? 'もう一度 話す(' + '★'.repeat(d.st || 0) + ')' : '宿の 外に もう 1人 ― ' + (K.lang === 'mix' ? '3つの ことば' : LANG[K.lang]) + 'で 話しかける') + '</small></button>'; }
+const kqBtn = () => kqBtn1() + kqBtn2();
+function kqBookRow1() { const K = KQ[CHN]; if (!K) return ''; const d = (S.kq || {})[CHN]; return '<div class="lt ' + (d ? 'on' : '') + '"><b>🗣 ことばの 出会い ― ' + esc(K.who) + (d ? ' ✓' : '') + '</b><small>' + (d ? 'この 章の 出会いは すんだ。' : 'この 章の 宿に、' + (K.lang === 'mix' ? '3つの ことば' : LANG[K.lang]) + 'しか 話せない 人が いる。') + '</small></div>'; }
+function kqBookRow2() { const K = KQ2[CHN]; if (!K) return ''; const d = (S.kq2 || {})[CHN]; return '<div class="lt ' + (d ? 'on' : '') + '"><b>🗣 ことばの 出会い(2人目)― ' + esc((S.kq || {})[CHN] ? K.who : '?') + (d ? ' ✓' : '') + '</b><small>' + (d ? 'この 章の 2人目とも 話せた。' : (S.kq || {})[CHN] ? '宿の 外に、' + (K.lang === 'mix' ? '3つの ことば' : LANG[K.lang]) + 'で 話す 人が いる。' : '1人目と 話すと あらわれる。') + '</small></div>'; }
+const kqBookRow = () => kqBookRow1() + kqBookRow2();
+async function kqRun(ch, n) {
+  n = n === 2 ? 2 : 1; const Z = kqSet(n), K = Z.D[ch]; if (!K) return; kqFix(); S[Z.key] = S[Z.key] || {}; const KS = S[Z.key], again = !!KS[ch], vo = kqVo(n, ch, K.who); let miss = 0;
   await talk([{ who: '', text: K.intro }]);
   for (let i = 0; i < K.turns.length; i++) { const t = K.turns[i], lang = KQ_LANG(K, t), ord = shuffle([0, 1, 2]); let tries = 0;
-    for (;;) { const a = await waitAct('<div class="qcard"><div class="tags"><span class="tag">🗣 ' + esc(K.who) + '</span><span class="tag ' + lang + '">' + LANG[lang] + '</span><span class="tag">' + (i + 1) + ' / ' + K.turns.length + '</span></div><div class="qtext">' + esc(t[0]) + '</div>' + (t[1] ? '<div class="kana">' + esc(t[1]) + '</div>' : '') + (tries ? '<p class="note">いみ: ' + esc(t[2]) + '</p>' : '') + '<p class="note">どう 返す?(' + LANG[lang] + 'で えらぶ)</p><div class="choices">' + ord.map(k => '<button class="btn choice" data-act="k' + k + '">' + esc(t[3][k][0]) + '</button>').join('') + '</div><div class="row"><button class="btn" data-act="play">🔊 聞く</button></div></div>');
-      if (a === 'play') { try { speak(t[0], lang, 0.9); } catch (e) { } continue; }
-      const k = +a.slice(1), q = kqQ(ch, i); srsMark(q, k === 0); S.stats[lang].t++; if (k === 0) S.stats[lang].c++;
+    for (;;) { const a = await waitAct('<div class="qcard"><div class="tags"><span class="tag">🗣 ' + esc(K.who) + '</span><span class="tag ' + lang + '">' + LANG[lang] + '</span><span class="tag">' + (i + 1) + ' / ' + K.turns.length + '</span><span class="tag">🔊 声: ' + vo.d + '</span></div><div class="qtext">' + esc(t[0]) + '</div>' + (t[1] ? '<div class="kana">' + esc(t[1]) + '</div>' : '') + (tries ? '<p class="note">いみ: ' + esc(t[2]) + '</p>' : '') + '<p class="note">どう 返す?(' + LANG[lang] + 'で えらぶ)</p><div class="choices">' + ord.map(k => '<button class="btn choice" data-act="k' + k + '">' + esc(t[3][k][0]) + '</button>').join('') + '</div><div class="row"><button class="btn" data-act="play">🔊 聞く</button></div></div>');
+      if (a === 'play') { try { speak(t[0], lang, vo.r, vo); } catch (e) { } continue; }
+      const k = +a.slice(1), q = kqQ(ch, i, n); srsMark(q, k === 0); S.stats[lang].t++; if (k === 0) S.stats[lang].c++;
       if (k === 0) { sfx('ok'); await talk([{ who: '', text: '「' + t[3][0][0] + '」(' + t[3][0][1] + ')' }, { who: '', text: '💡 ' + t[4] }]); break; }
       miss++; tries++; sfx('ng'); await talk([{ who: K.who, text: '…?(「' + t[3][k][0] + '」= ' + t[3][k][1] + '。話が かみあって いない みたいだ)' }]); }
   }
-  const st = miss === 0 ? 3 : miss <= 2 ? 2 : 1, prev = S.kq[ch] || {};
+  const st = miss === 0 ? 3 : miss <= 2 ? 2 : 1, prev = KS[ch] || {};
   await talk(K.outro.map(([w, x]) => ({ who: w, text: x })));
-  if (!again) { const c = 20 + 5 * ch; S.coins = (S.coins || 0) + c; sfx('lv'); await talk([{ who: '', text: '🗣 ことばで 話せた! ことばコイン +' + c + (st === 3 ? '(★★★ 1回も まちがえずに)' : '') + '。返事の ことばは 📗 ことば帳の 復習にも 入った。' }]); }
-  if (!again) { nmEv('q:' + ch, 'kq', '', K.who, 'kq'); nmGossip(ch, K.who + 'を ' + (K.lang === 'mix' ? '3つの ことば' : LANG[K.lang]) + 'で 助けたって', 'q:' + ch); }
-  S.kq[ch] = { st: Math.max(prev.st || 0, st), t: Date.now() }; save();
+  if (!again) { const c = (20 + 5 * ch) * (n === 2 ? 1.5 : 1) | 0; S.coins = (S.coins || 0) + c; sfx('lv'); await talk([{ who: '', text: '🗣 ことばで 話せた! ことばコイン +' + c + (st === 3 ? '(★★★ 1回も まちがえずに)' : '') + '。返事の ことばは 📗 ことば帳の 復習にも 入った。' }]); }
+  if (!again) { nmEv(Z.q + ch, 'kq', '', K.who, 'kq'); nmGossip(ch, K.who + 'を ' + (K.lang === 'mix' ? '3つの ことば' : LANG[K.lang]) + 'で 助けたって', Z.q + ch); }
+  KS[ch] = { st: Math.max(prev.st || 0, st), t: Date.now() }; save();
 }
-try { window.__kq = { mark: srsMark, due: srsDue, stat: srsStat, q: kqQ, byId: qById, KQ, run: kqRun, notebook, btn: kqBtn, setCh: n => { CHN = n; } }; } catch (e) { }
+try { window.__kq = { mark: srsMark, due: srsDue, stat: srsStat, q: kqQ, byId: qById, KQ, KQ2, VO: KQ_VO, vo: kqVo, fix: kqFix, karma: () => karma, run: kqRun, notebook, btn: kqBtn, setCh: n => { CHN = n; } }; } catch (e) { }
 /* ==== PHASE 9: NPC の 自律 AI ― 記憶・関係(なかよし度・NPC どうし)・気分・自分で 動く。外部 AI は 使わず ルールだけ(D22・D23) ==== */
 let NPC_CUR = null, NM_SHIFT = 0;
 const nmNow = () => Date.now() + NM_SHIFT, nmDay = () => new Date(nmNow()).toDateString();
@@ -25510,7 +25627,7 @@ function pyTok(s, ln) {
     if (/[0-9]/.test(c)) { let j = i; while (j < s.length && /[0-9.]/.test(s[j])) j++; T.push({ t: 'num', v: Number(s.slice(i, j)) }); i = j; continue; }
     if (c === '"' || c === "'") { let j = i + 1, v = ''; while (j < s.length && s[j] !== c) { if (s[j] === '\\' && j + 1 < s.length) { const n = s[j + 1]; v += n === 'n' ? '\n' : n === 't' ? '\t' : n; j += 2; continue; } v += s[j++]; } if (j >= s.length) throw new PyErr('SyntaxError', '文字列の おわりの ' + c + ' が ない', ln); T.push({ t: 'str', v }); i = j + 1; continue; }
     if ((c === 'f' || c === 'F') && (s[i + 1] === '"' || s[i + 1] === "'") && !/[A-Za-z0-9_]/.test(s[i - 1] || '')) { const q = s[i + 1]; let j = i + 2, v = ''; while (j < s.length && s[j] !== q) { if (s[j] === '\\' && j + 1 < s.length) { const n = s[j + 1]; v += n === 'n' ? '\n' : n === 't' ? '\t' : n; j += 2; continue; } v += s[j++]; } if (j >= s.length) throw new PyErr('SyntaxError', '文字列の おわりの ' + q + ' が ない', ln); T.push({ t: 'fstr', v }); i = j + 1; continue; }
-    if (/[A-Za-z_぀-ヿ一-鿿]/.test(c)) { let j = i; while (j < s.length && /[A-Za-z0-9_぀-ヿ一-鿿]/.test(s[j])) j++; const w = s.slice(i, j); T.push({ t: ['and', 'or', 'not', 'in', 'True', 'False', 'None', 'if', 'elif', 'else', 'for', 'while', 'break', 'continue', 'pass', 'def', 'return', 'class', 'try', 'except'].includes(w) ? 'kw' : 'name', v: w }); i = j; continue; }
+    if (/[A-Za-z_぀-ヿ一-鿿]/.test(c)) { let j = i; while (j < s.length && /[A-Za-z0-9_぀-ヿ一-鿿]/.test(s[j])) j++; const w = s.slice(i, j); T.push({ t: ['and', 'or', 'not', 'in', 'True', 'False', 'None', 'if', 'elif', 'else', 'for', 'while', 'break', 'continue', 'pass', 'def', 'return', 'class', 'try', 'except', 'with'].includes(w) ? 'kw' : 'name', v: w }); i = j; continue; }
     const two = s.slice(i, i + 2); if (['==', '!=', '<=', '>=', '//', '+=', '-=', '*=', '**'].includes(two)) { T.push({ t: 'op', v: two }); i += 2; continue; }
     if ('+-*/%()<>=,:[].{}'.includes(c)) { T.push({ t: 'op', v: c }); i++; continue; }
     throw new PyErr('SyntaxError', '「' + c + '」は ここでは 使えない', ln);
@@ -25525,8 +25642,10 @@ function pyCopy(v) { return Array.isArray(v) ? v.map(pyCopy) : pyIsD(v) ? { __d:
 function pyExpr(T, env, ln) {
   let i = 0; const pk = () => T[i], eat = v => { const t = T[i]; if (!t || (v && t.v !== v)) throw new PyErr('SyntaxError', (v ? '「' + v + '」が 足りない' : '式が とちゅうで おわって いる'), ln); i++; return t; }, is = v => T[i] && T[i].v === v && (T[i].t === 'op' || T[i].t === 'kw');
   const fl = (x, f) => { const r = f; return (pyTy(x[0]) === 'float' || pyTy(x[1]) === 'float') ? { f: r } : r; };
-  function or() { let a = and(); while (is('or')) { i++; const b = and(); a = pyT(a) ? a : b; } return a; }
-  function and() { let a = not(); while (is('and')) { i++; const b = not(); a = pyT(a) ? b : a; } return a; }
+  /* 短絡評価: or の 左が 真 / and の 左が 偽 なら 右は 計算しない(Python と 同じ)*/
+  const skipTo = stop => { let d = 0; while (i < T.length) { const t = T[i]; if (t.v === '(' || t.v === '[' || t.v === '{') d++; else if (t.v === ')' || t.v === ']' || t.v === '}') { if (!d) return; d--; } else if (!d && (t.v === ',' || t.v === ':' || (t.t === 'kw' && (stop.includes(t.v) || ['if', 'else', 'for'].includes(t.v))))) return; i++; } };
+  function or() { let a = and(); while (is('or')) { i++; if (pyT(a)) { skipTo(['or']); continue; } a = and(); } return a; }
+  function and() { let a = not(); while (is('and')) { i++; if (!pyT(a)) { skipTo(['and', 'or']); continue; } a = not(); } return a; }
   function not() { if (is('not')) { i++; return !pyT(not()); } return cmp(); }
   function cmp() { let a = add();
     const inop = () => is('in') ? 1 : (is('not') && T[i + 1] && T[i + 1].v === 'in') ? 2 : 0;
@@ -25535,6 +25654,7 @@ function pyExpr(T, env, ln) {
   function add() { let a = mul(); while (is('+') || is('-')) { const o = T[i++].v, b = mul(); if (o === '+') { if (typeof a === 'string' && typeof b === 'string') a = a + b; else if (Array.isArray(a) && Array.isArray(b)) a = a.concat(b); else if (pyIsNum(a) && pyIsNum(b)) a = fl([a, b], pyNum(a) + pyNum(b)); else throw new PyErr('TypeError', pyTy(a) + ' と ' + pyTy(b) + ' は + で つなげない(文字と 数を つなぐ ときは str() で 文字に する)', ln); } else { if (!pyIsNum(a) || !pyIsNum(b)) throw new PyErr('TypeError', '文字は ひけない', ln); a = fl([a, b], pyNum(a) - pyNum(b)); } } return a; }
   function mul() { let a = un(); while (is('*') || is('/') || is('//') || is('%')) { const o = T[i++].v, b = un();
       if (o === '*' && typeof a === 'string' && typeof b === 'number') { a = a.repeat(Math.max(0, b)); continue; } if (o === '*' && typeof b === 'string' && typeof a === 'number') { a = b.repeat(Math.max(0, a)); continue; }
+      if (o === '*' && Array.isArray(a) && typeof b === 'number') { a = [].concat(...Array(Math.max(0, b)).fill(a)); continue; } if (o === '*' && Array.isArray(b) && typeof a === 'number') { a = [].concat(...Array(Math.max(0, a)).fill(b)); continue; }
       if (!pyIsNum(a) || !pyIsNum(b)) throw new PyErr('TypeError', pyTy(a) + ' と ' + pyTy(b) + ' で 「' + o + '」は できない', ln); const x = pyNum(a), y = pyNum(b);
       if (o !== '*' && y === 0) throw new PyErr('ZeroDivisionError', '0 では われない', ln);
       a = o === '*' ? fl([a, b], x * y) : o === '/' ? { f: x / y } : o === '//' ? fl([a, b], Math.floor(x / y)) : fl([a, b], ((x % y) + y) % y); } return a; }
@@ -25563,7 +25683,12 @@ function pyExpr(T, env, ln) {
   const v = or(); if (i < T.length) throw new PyErr('SyntaxError', '「' + T[i].v + '」が 余っている', ln); return v;
 }
 /* メソッド: リストの append・文字の upper / lower */
+let PY_FS = {};
 function pyMeth(a, n, A, ln) {
+  if (a && a.__file) { const F = a; if (F.closed) throw new PyErr('ValueError', '閉じた ファイルは 使えない(with の ブロックの 外)', ln);
+    if (n === 'write') { if (F.mode === 'r') throw new PyErr('UnsupportedOperation', '"r"(読む)で ひらいた ファイルには 書けない', ln); if (typeof A[0] !== 'string') throw new PyErr('TypeError', 'write に わたすのは 文字(数は str() で)', ln); PY_FS[F.name] += A[0]; return A[0].length; }
+    if (n === 'read' || n === 'readlines') { if (F.mode !== 'r') throw new PyErr('UnsupportedOperation', '"' + F.mode + '"(書く)で ひらいた ファイルは 読めない', ln); const t = PY_FS[F.name]; return n === 'read' ? t : pyLinesOf(t); }
+    if (n === 'close') { F.closed = true; return null; } }
   if (Array.isArray(a) && n === 'append') { if (A.length !== 1) throw new PyErr('TypeError', 'append には 1つ だけ わたす', ln); a.push(A[0]); return null; }
   if (typeof a === 'string' && (n === 'upper' || n === 'lower')) return n === 'upper' ? a.toUpperCase() : a.toLowerCase();
   if (typeof a === 'string' && n === 'strip') return a.trim();
@@ -25595,7 +25720,10 @@ function pyFstr(v, env, ln) { let out = '', k = 0; while (k < v.length) { const 
 function pyCmp(x, y, ln) { if (Array.isArray(x) && Array.isArray(y)) { for (let k = 0; k < Math.min(x.length, y.length); k++) { const c = pyCmp(x[k], y[k], ln); if (c) return c; } return x.length - y.length; }
   const a = pyIsNum(x) ? pyNum(x) : typeof x === 'boolean' ? +x : x, b = pyIsNum(y) ? pyNum(y) : typeof y === 'boolean' ? +y : y; if (typeof a !== typeof b) throw new PyErr('TypeError', pyTy(x) + ' と ' + pyTy(y) + ' は くらべられない', ln); return a < b ? -1 : a > b ? 1 : 0; }
 function pySort(L, kw, ln) { const kf = kw && kw.key, rv = !!(kw && kw.reverse); if (kf && !kf.__fn) throw new PyErr('TypeError', 'key= には 関数の 名前を わたす', ln); const K = L.map(x => [kf ? kf.call([x], ln) : x, x]); K.sort((p, q) => { const c = pyCmp(p[0], q[0], ln); return rv ? -c : c; }); return K.map(p => p[1]); }
+const pyLinesOf = t => (t.match(/[^\n]*\n|[^\n]+$/g) || []);
 function pyCall(n, A, ln) {
+  if (n === 'open') { const name = A[0], mode = A.length > 1 ? A[1] : 'r'; if (typeof name !== 'string') throw new PyErr('TypeError', 'open に わたすのは ファイルの 名前(文字)', ln); if (!['r', 'w', 'a'].includes(mode)) throw new PyErr('ValueError', 'モードは "r"・"w"・"a" の どれか', ln);
+    if (mode === 'r' && !(name in PY_FS)) throw new PyErr('FileNotFoundError', '「' + name + '」と いう ファイルは ない(先に "w" で 書く)', ln); if (mode === 'w' || !(name in PY_FS)) PY_FS[name] = ''; return { __file: true, name, mode, closed: false }; }
   if (n === 'sorted') { const L = typeof A[0] === 'string' ? A[0].split('') : pyIsD(A[0]) ? [...A[0].__d.keys()] : A[0]; if (!Array.isArray(L)) throw new PyErr('TypeError', 'sorted に わたすのは リストなど', ln); return pySort(L.slice(), A.kw, ln); }
   if ((n === 'max' || n === 'min') && A.kw && A.kw.key) { const L = A.length === 1 && Array.isArray(A[0]) ? A[0] : A.length === 1 && pyIsD(A[0]) ? [...A[0].__d.keys()] : A, kf = A.kw.key; if (!kf.__fn) throw new PyErr('TypeError', 'key= には 関数の 名前を わたす', ln); if (!L.length) throw new PyErr('ValueError', '空の リストには ' + n + ' が 使えない', ln); let b = L[0], bk = kf.call([b], ln); for (const x of L.slice(1)) { const k = kf.call([x], ln), c = pyCmp(k, bk, ln); if (n === 'max' ? c > 0 : c < 0) { b = x; bk = k; } } return b; }
   if (n === 'ord') { if (typeof A[0] !== 'string' || [...A[0]].length !== 1) throw new PyErr('TypeError', 'ord に わたすのは 1文字', ln); return A[0].codePointAt(0); }
@@ -25615,7 +25743,7 @@ function pyCall(n, A, ln) {
 /* プログラム全体を 動かす → { out: 出力の 行, err: エラー(なければ null), env } */
 function pyRun(src, opt) {
   const lines = pyNorm(src).split('\n').map((s, k) => ({ s, k: k + 1, ind: (s.match(/^ */) || [''])[0].length, b: s.trim() })).filter(l => l.b && !l.b.startsWith('#'));
-  let env = {}; Object.entries((opt && opt.env) || {}).forEach(([k, v]) => { env[k] = pyCopy(v); }); const genv = env, buf = { s: '' }, outOf = () => { const a = buf.s.split('\n'); if (a[a.length - 1] === '') a.pop(); return a; }; let steps = 0; const MAX = (opt && opt.max) || 20000;
+  PY_FS = Object.assign({}, (opt && opt.fs) || {}); let env = {}; Object.entries((opt && opt.env) || {}).forEach(([k, v]) => { env[k] = pyCopy(v); }); const genv = env, buf = { s: '' }, outOf = () => { const a = buf.s.split('\n'); if (a[a.length - 1] === '') a.pop(); return a; }; let steps = 0; const MAX = (opt && opt.max) || 20000;
   function block(a, b, ind) { let i = a; while (i < b) { const L = lines[i]; if (L.ind !== ind) throw new PyErr('IndentationError', 'ひらく ところ(字下げ)が そろって いない', L.k); let j = i + 1; while (j < b && lines[j].ind > ind) j++; i = stmt(i, j, ind); } }
   const sig = { brk: {}, cont: {} }; let depth = 0;
   function body(i, j, L) { if (j === i + 1) throw new PyErr('IndentationError', '「:」の 次の 行は 字下げ(スペース 4つ)して 書く', L.k); return [i + 1, j, lines[i + 1].ind]; }
@@ -25629,6 +25757,8 @@ function pyRun(src, opt) {
         const sv = env; env = Object.assign({}, genv); P.forEach((x, k) => { env[x.v] = A[k]; }); try { block(a, b, d); return null; } catch (x) { if (x && x.__ret) return x.v; if (x === sig.brk || x === sig.cont) throw new PyErr('SyntaxError', 'break / continue は ループの 中だけ', cl); throw x; } finally { env = sv; depth--; } } };
       return j; }
     if (h.t === 'kw' && h.v === 'class') { const t = colon(); if (!t[0] || t[0].t !== 'name' || t.length > 1 && !(t.length === 3 && t[1].v === '(' && t[2].v === ')')) throw new PyErr('SyntaxError', 'class の 書き方は「class 名前:」', L.k); const [a, b, d] = body(i, j, L), C = { __cls: true, name: t[0].v, ns: {} }, sv = env; env = C.ns; try { block(a, b, d); } finally { env = sv; } env[C.name] = C; return j; }
+    if (h.t === 'kw' && h.v === 'with') { const t = colon(), ai2 = t.findIndex(x => x.v === 'as'); if (ai2 < 1 || !t[ai2 + 1] || t[ai2 + 1].t !== 'name' || t.length !== ai2 + 2) throw new PyErr('SyntaxError', 'with の 書き方は「with open(名前) as f:」', L.k);
+      const o = pyExpr(t.slice(0, ai2), env, L.k), [a, b, d] = body(i, j, L); env[t[ai2 + 1].v] = o; try { block(a, b, d); } finally { if (o && o.__file) o.closed = true; } return j; }
     if (h.t === 'kw' && h.v === 'except') throw new PyErr('SyntaxError', 'except の 前に try が ない', L.k);
     if (h.t === 'kw' && h.v === 'try') { colon(); const [a, b, d] = body(i, j, L); let k = j; const H = [];
       while (k < lines.length && lines[k].ind === ind && /^except\b/.test(lines[k].b)) { const LL = lines[k], TT = pyTok(LL.b, LL.k); if (TT[TT.length - 1].v !== ':') throw new PyErr('SyntaxError', '行の おわりに「:」が いる', LL.k); const ty = TT.length > 2 ? TT[1].v : null; let e = k + 1; while (e < lines.length && lines[e].ind > ind) e++; const [a2, b2, d2] = body(k, e, LL); H.push([ty, a2, b2, d2]); k = e; }
@@ -25640,7 +25770,7 @@ function pyRun(src, opt) {
         if (!done && (isElse || pyT(pyExpr(TT.slice(1, -1), env, LL.k)))) { done = true; const [a, b, d] = body(k, e, LL); block(a, b, d); }
         k = e; if (k < lines.length && lines[k].ind === ind && /^(elif|else)\b/.test(lines[k].b) && !isElse) { let e2 = k + 1; while (e2 < lines.length && lines[e2].ind > ind) e2++; j = Math.max(j, e2); continue; } return k; } }
     if (h.t === 'kw' && (h.v === 'elif' || h.v === 'else')) throw new PyErr('SyntaxError', h.v + ' の 前に if が ない', L.k);
-    if (h.t === 'kw' && h.v === 'for') { const t = colon(), ii = t.findIndex(x => x.t === 'kw' && x.v === 'in'), NV = ii > 0 ? t.slice(0, ii).filter((x, q) => q % 2 === 0) : []; if (ii < 1 || NV.some(x => x.t !== 'name') || t.slice(0, ii).some((x, q) => q % 2 === 1 && x.v !== ',')) throw new PyErr('SyntaxError', 'for の 書き方は「for 名前 in くりかえす もの:」', L.k); const seq = pyExpr(t.slice(ii + 1), env, L.k); const it = typeof seq === 'string' ? seq.split('') : pyIsD(seq) ? [...seq.__d.keys()] : seq; if (!Array.isArray(it)) throw new PyErr('TypeError', pyTy(seq) + ' は くりかえせない', L.k); const [a, b, d] = body(i, j, L);
+    if (h.t === 'kw' && h.v === 'for') { const t = colon(), ii = t.findIndex(x => x.t === 'kw' && x.v === 'in'), NV = ii > 0 ? t.slice(0, ii).filter((x, q) => q % 2 === 0) : []; if (ii < 1 || NV.some(x => x.t !== 'name') || t.slice(0, ii).some((x, q) => q % 2 === 1 && x.v !== ',')) throw new PyErr('SyntaxError', 'for の 書き方は「for 名前 in くりかえす もの:」', L.k); const seq = pyExpr(t.slice(ii + 1), env, L.k); const it = typeof seq === 'string' ? seq.split('') : pyIsD(seq) ? [...seq.__d.keys()] : seq && seq.__file ? (seq.closed ? (() => { throw new PyErr('ValueError', '閉じた ファイルは 読めない', L.k); })() : pyLinesOf(PY_FS[seq.name])) : seq; if (!Array.isArray(it)) throw new PyErr('TypeError', pyTy(seq) + ' は くりかえせない', L.k); const [a, b, d] = body(i, j, L);
       for (const v of it) { if (NV.length > 1) { if (!Array.isArray(v) || v.length !== NV.length) throw new PyErr('ValueError', NV.length + 'つに 分けられない(' + pyRepr(v) + ')', L.k); NV.forEach((x, q) => { env[x.v] = v[q]; }); } else env[NV[0].v] = v; try { block(a, b, d); } catch (x) { if (x === sig.brk) break; if (x !== sig.cont) throw x; } if (++steps > MAX) throw new PyErr('TimeoutError', 'くりかえしが 多すぎる', L.k); } return j; }
     if (h.t === 'kw' && h.v === 'while') { const t = colon(); const [a, b, d] = body(i, j, L); while (pyT(pyExpr(t, env, L.k))) { try { block(a, b, d); } catch (x) { if (x === sig.brk) break; if (x !== sig.cont) throw x; } if (++steps > MAX) throw new PyErr('TimeoutError', 'くりかえしが 多すぎる(おわらない ループ かも)', L.k); } return j; }
     if (j > i + 1) throw new PyErr('IndentationError', 'この 行の 次は 字下げ しない', lines[i + 1].k);
@@ -25663,6 +25793,7 @@ function pyRun(src, opt) {
       const get = () => { if (pyIsD(box)) { const kk = pyKey(k, L.k); if (!box.__d.has(kk)) throw new PyErr('KeyError', '辞書に キー ' + pyRepr(k) + ' が ない(先に = で 入れる)', L.k); return box.__d.get(kk); } return box[pyNum(k) < 0 ? box.length + pyNum(k) : pyNum(k)]; };
       if (o !== '=') v = pyExpr([{ t: 'name', v: '__a' }, { t: 'op', v: o[0] }, { t: 'name', v: '__r' }], { __a: get(), __r: v }, L.k);
       if (pyIsD(box)) box.__d.set(pyKey(k, L.k), v); else if (Array.isArray(box)) { let n = pyNum(k); if (n < 0) n += box.length; if (!(n >= 0 && n < box.length)) throw new PyErr('IndexError', '番号 ' + pyNum(k) + ' は 範囲の 外', L.k); box[n] = v; } else throw new PyErr('TypeError', pyTy(box) + ' の 中身は 書きかえられない', L.k); return j; }
+    if (ai > 1 && T[ai].v === '=' && T.slice(0, ai).every((x, q) => q % 2 ? x.v === ',' : x.t === 'name')) { const N = T.slice(0, ai).filter((x, q) => q % 2 === 0), v = pyExpr(T.slice(ai + 1), env, L.k), V = typeof v === 'string' ? v.split('') : v; if (!Array.isArray(V)) throw new PyErr('TypeError', pyTy(v) + ' は 分けられない', L.k); if (V.length !== N.length) throw new PyErr('ValueError', N.length + 'つに 分けようと したが ' + V.length + 'こ あった', L.k); N.forEach((x, q) => { env[x.v] = V[q]; }); return j; }
     if (ai > 1) throw new PyErr('SyntaxError', '= の 左には 名前を 1つ だけ 書く', L.k);
     if (h.t === 'name' && /^print$/i.test(h.v) && h.v !== 'print') throw new PyErr('NameError', '「' + h.v + '」→ print は ぜんぶ 小文字', L.k);
     if (h.t === 'name' && h.v === 'print') throw new PyErr('SyntaxError', 'print の あとには ( ) が いる 例: print("こんにちは")', L.k);
@@ -26110,20 +26241,128 @@ const CV_PC = {
     ['3. くりかえして そだてる', 'お題を 20個 ほど 決めて、「ゴールが ある・安全な 命令だけ・実際に 遊べた」を 数え、正解率を 記録する。うまく いかなかった お題と 正しい 答えを data.jsonl に 足して 第9話の 学習を やり直す。'],
     ['安全の きまり', 'AI の 出力は「ゆるした 命令」の 形の ときだけ 実行する。ファイルの 削除や ネットへの 送信など、ゲームに いらない 道具は わたさない。']] }
 };
-async function cvGuide(C) { const top = C.st < 4 ? 1 : C.ep, open = [0, 6, 7, 8, 9, 10].filter(n => n === 0 || top >= n);
+async function cvGuide(C) { const top = C.st < 4 ? 1 : C.ep, open = [0, 6, 7, 8, 9, 10, 11, 12, 13].filter(n => n === 0 || (n <= 10 ? top >= n : ((C.p3 && C.p3.ep) || 0) >= n));
   for (;;) { const a = await waitAct('<h2>🖥 自分の PC で やってみよう</h2><p class="note">Windows + NVIDIA GPU で、ゲームを つくる ローカルAI を 作る 手順。物語が すすむと ふえる。</p><div class="list">' + open.map(n => '<button class="btn" data-act="g' + n + '">' + (n ? '第' + n + '話 ― ' : '') + esc(CV_PC[n].t) + '</button>').join('') + '<button class="btn primary" data-act="back">もどる</button></div>');
     if (a === 'back') return; const G = CV_PC[+a.slice(1)], codes = [];
     for (;;) { const b = await waitAct('<h2>🖥 ' + esc(G.t) + '</h2>' + G.s.map(([h, t, code]) => '<div class="dlg" style="font-size:14px"><b>' + esc(h) + '</b>' + (t ? '<p style="white-space:pre-wrap;margin:4px 0">' + esc(t) + '</p>' : '') + (code ? '<pre style="padding:8px;border-radius:8px;background:#0b1020;color:#cfe3ff;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre;overflow-x:auto;margin:4px 0">' + esc(code) + '</pre><button class="btn" data-act="cp' + (codes.push(code) - 1) + '" style="min-height:36px">📋 コピー</button>' : '') + '</div>').join('') + '<button class="btn primary" data-act="back">もどる</button>');
       if (b === 'back') break; const c = codes[+b.slice(2)]; codes.length = 0; try { await navigator.clipboard.writeText(c); } catch (e) { } } } }
+/* ==== 番外編 第3部「AI と 作る ゲーム」(第11〜13話。D19 の 目的: ゲーム開発に 特化した ローカルAI を 作れる ように なる。E18)====
+   第2部 クリア後に 開く 別の 流れ。進行は d.cv.p3 に 足すだけ(CV_LAST・CV_M・再建モードの 解放は さわらない)。 */
+const CV3_EPN = { 11: 'ゲームの しくみ', 12: 'AI が 作る 面', 13: 'みんなの ゲーム' };
+const CV3_LV = ["..__..G", "...___.G", "._._._G"], CV3_LVS = ["..S..G", ".SS_..G", "...G", "S_S_S.G"];
+const CV3_PLAYS = [["L1", 1], ["L1", 1], ["L2", 0], ["L2", 1], ["L2", 0], ["L3", 0], ["L3", 0]];
+const CV3_CMDS = ["SPAWN slime 3", "SPAWN coin 5", "GOAL 9 0"];
+const CV_M3 = [
+  { id: 'gloop', bg: 'hub3', who: 'kai', part: 3, t: 'ゲームループ ― 1こまずつ 動かす', task: 'スライムが 右へ すすむ。1こま(フレーム)ごとに 位置 x に 速さ vx を 足して、5こま 分 表示しよう。', show: ['2', '4', '6', '8', '10'],
+    tpl: ['x = 0', 'vx = 2', 'for frame in range({a}):', '    x {b} vx', '    print({c})'], opt: { a: ['5', '4', 'x'], b: ['+=', '=', '-='], c: ['x', 'vx', 'frame'] }, ans: { a: '5', b: '+=', c: 'x' },
+    cond: [['5こま くりかえす こと。', (c) => /range\(5\)/.test(c)], ['x に vx を 足す こと。', (c) => /x \+= vx/.test(c)], ['2 4 6 8 10 と 表示する こと。', (c, r) => rbSame(r.out, ['2', '4', '6', '8', '10'])]],
+    hint: ['ゲームは「動かす → 描く」を 1秒に 何十回も くりかえす。これが ゲームループ。', 'x += vx は「x を vx だけ ふやす」。'], done: 'これが ゲームループ。Godot では _physics_process(delta) が 毎こま よばれる。' },
+  { id: 'grav', bg: 'hub3', who: 'noa', part: 3, t: '重力と 着地', task: 'ジャンプした 主人公。上むきの 速さ vy は 毎こま 重力で 2 へる。高さ y が 0 未満に なったら 着地(0)に しよう。8こま 分の 高さを 記録する。', show: ['[6, 10, 12, 12, 10, 6, 0, 0]'],
+    tpl: ['y = 0', 'vy = 6', 'hs = []', 'for frame in range(8):', '    y += vy', '    vy {a} 2', '    if y {b} 0:', '        y = 0', '    hs.append({c})', 'print(hs)'], opt: { a: ['-=', '+=', '='], b: ['<', '>', '=='], c: ['y', 'vy', 'frame'] }, ans: { a: '-=', b: '<', c: 'y' },
+    cond: [['重力で vy を へらす こと。', (c) => /vy -= 2/.test(c)], ['地面より 下(0 未満)なら 0 に もどす こと。', (c) => /if y < 0:/.test(c)], ['[6, 10, 12, 12, 10, 6, 0, 0] と 表示する こと。', (c, r) => rbSame(r.out, ['[6, 10, 12, 12, 10, 6, 0, 0]'])]],
+    hint: ['上むきが +。重力は 毎こま 上むきの 速さを へらす。', '地面に もぐらない ように「0 より 下」なら 0 に。'], done: '速さが へって、止まって、落ちる。これが 放物線の ジャンプ。' },
+  { id: 'hitbox', bg: 'hub3', who: 'aur', part: 3, t: '当たり判定', task: '主人公(x=0・はば 4)と スライム(はば 2)の 四角が 重なるか 調べる 関数 hit を 作ろう。スライムの 位置 1・5・3 で ためす。', show: ['1 HIT', '5 -', '3 HIT'],
+    tpl: ['def hit(ax, aw, bx, bw):', '    return ax < bx + bw {a} bx < ax + {b}', 'for sx in [1, 5, 3]:', '    if {c}:', '        print(sx, "HIT")', '    else:', '        print(sx, "-")'], opt: { a: ['and', 'or', 'not'], b: ['aw', 'bw', 'ax'], c: ['hit(0, 4, sx, 2)', 'hit(sx, 2)', 'sx == 0'] }, ans: { a: 'and', b: 'aw', c: 'hit(0, 4, sx, 2)' },
+    cond: [['両方の 向きの 重なりを and で つなぐ こと。', (c) => /bw and bx/.test(c)], ['主人公(0・はば 4)と スライム(はば 2)で 調べる こと。', (c) => /hit\(0, 4, sx, 2\)/.test(c)], ['1 HIT / 5 - / 3 HIT と 表示する こと。', (c, r) => rbSame(r.out, ['1 HIT', '5 -', '3 HIT'])]],
+    hint: ['重なるのは「A の 左はしが B の 右はしより 左」かつ「B の 左はしが A の 右はしより 左」。', 'A の 右はしは ax + aw。'], done: '四角どうしの 重なり(AABB)。Godot では CollisionShape2D が これを やって くれる。' },
+  { id: 'tiles', bg: 'core', who: 'noa', part: 3, t: 'AI の 命令を 面に', env: { cmds: CV3_CMDS }, pre: 'cmds = ' + JSON.stringify(CV3_CMDS).replace(/,/g, ', '), task: 'AI が 出した 命令(cmds)を、1行 10マスの 面に しよう。. は 空き、S は スライム、C は コイン、G は ゴール。', show: ['...S.C...G'],
+    tpl: ['row = ["."] * 10', 'for c in cmds:', '    p = c.split(" ")', '    if p[0] == "SPAWN":', '        row[int(p[{a}])] = p[1][0].upper()', '    elif p[0] == {b}:', '        row[int(p[1])] = "G"', 'print("".{c}(row))'], opt: { a: ['2', '1', '0'], b: ['"GOAL"', 'GOAL', '"SPAWN"'], c: ['join', 'split', 'append'] }, ans: { a: '2', b: '"GOAL"', c: 'join' },
+    cond: [['位置は p[2](3つめ)から とる こと。', (c) => /p\[2\]/.test(c)], ['GOAL の 命令も 置く こと。', (c) => /== "GOAL"/.test(c)], ['...S.C...G と 表示する こと。', (c, r) => rbSame(r.out, ['...S.C...G'])]],
+    hint: ['"SPAWN slime 3".split(" ") は ["SPAWN", "slime", "3"]。番号は 0 から。', '"".join(リスト) で 1つの 文に つなぐ。'], done: 'AI の 文が、ゲームの 面に なった。' },
+  { id: 'reach', bg: 'core', who: 'rin', part: 3, t: 'クリア できる 面か', env: { levels: CV3_LV }, pre: 'levels = ' + JSON.stringify(CV3_LV).replace(/,/g, ', '), task: '_ は 穴。ジャンプで こえられるのは 2マスまで。穴が 3つ 以上 つづく 面は クリア できない。それぞれの 面を 調べよう。', show: ['..__..G True', '...___.G False', '._._._G True'],
+    tpl: ['def can_clear(lv):', '    run = 0', '    for t in lv:', '        if t == "_":', '            run {a} 1', '            if run > {b}:', '                return False', '        else:', '            run = {c}', '    return True', 'for lv in levels:', '    print(lv, can_clear(lv))'], opt: { a: ['+=', '=', '-='], b: ['2', '3', '0'], c: ['0', '1', 'run'] }, ans: { a: '+=', b: '2', c: '0' },
+    cond: [['穴が つづく 数を 数える こと。', (c) => /run \+= 1/.test(c)], ['3つ 以上 つづいたら だめ(2 より 大きい)。', (c) => /run > 2/.test(c)], ['3つの 面の 結果を 表示する こと。', (c, r) => rbSame(r.out, ['..__..G True', '...___.G False', '._._._G True'])]],
+    hint: ['穴なら 1 ふやす。穴で ない マスに 来たら、つづきは 0 から 数え直し。', '._._._G は 穴が 3つ あるけど、つづいては いない。'], done: 'AI の 面を、遊ぶ 前に プログラムで たしかめられる。' },
+  { id: 'diff', bg: 'store', who: 'gou', part: 3, t: 'やさしい 順に ならべる', env: { lvs: CV3_LVS }, pre: 'lvs = ' + JSON.stringify(CV3_LVS).replace(/,/g, ', '), task: '難しさ = スライム 1体 2点 + 穴 1つ 1点。やさしい 面から 順に 遊べる ように ならべよう。', show: ['0 ...G', '2 ..S..G', '5 .SS_..G', '8 S_S_S.G'],
+    tpl: ['def diff(lv):', '    return lv.count("S") * {a} + lv.count({b})', 'order = sorted(lvs, key={c})', 'for lv in order:', '    print(diff(lv), lv)'], opt: { a: ['2', '"2"', 'S'], b: ['"_"', '_', '"S"'], c: ['diff', 'diff()', 'lv'] }, ans: { a: '2', b: '"_"', c: 'diff' },
+    cond: [['スライム 1体 = 2点 で 数える こと。', (c) => /count\("S"\) \* 2/.test(c)], ['穴(_)も 数える こと。', (c) => /count\("_"\)/.test(c)], ['やさしい 順に ならべて 表示する こと。', (c, r) => rbSame(r.out, ['0 ...G', '2 ..S..G', '5 .SS_..G', '8 S_S_S.G'])]],
+    hint: ['文字.count("S") は S の 数。', 'sorted(L, key=関数) は 関数の 値で ならべる。関数を わたす ときは ( ) を つけない。'], done: 'はじめての 人も、だんだん 上手に なれる 順番に なった。' },
+  { id: 'report', bg: 'store', who: 'mei', part: 3, t: '遊んだ 記録から 作り直す 面を えらぶ', env: { plays: CV3_PLAYS }, pre: 'plays = ' + JSON.stringify(CV3_PLAYS).replace(/,/g, ', ').replace(/\[, /g, '['), task: '町の みんなが 遊んだ 記録(面の 名前・クリアなら 1)。クリア率が 50% 未満の 面を「作り直す」に しよう。', show: ['L2 33 → 作り直す', 'L3 0 → 作り直す'],
+    tpl: ['tot = {}', 'win = {}', 'for name, ok in plays:', '    tot[name] = tot.get(name, 0) + 1', '    win[name] = win.get(name, 0) + {a}', 'for name in tot:', '    rate = win[name] * 100 // tot[{b}]', '    if rate {c} 50:', '        print(name, rate, "→ 作り直す")'], opt: { a: ['ok', '1', 'name'], b: ['name', '"name"', 'ok'], c: ['<', '>', '=='] }, ans: { a: 'ok', b: 'name', c: '<' },
+    cond: [['クリアした 回数(ok)を 足す こと。', (c) => /\+ ok/.test(c)], ['50% 未満の 面を 作り直しに する こと。', (c) => /rate < 50/.test(c)], ['L2 と L3 を 表示する こと。', (c, r) => rbSame(r.out, ['L2 33 → 作り直す', 'L3 0 → 作り直す'])]],
+    hint: ['辞書.get(キー, 0) は「なければ 0」。', 'クリア率 = クリア回数 × 100 ÷ 遊んだ 回数。'], done: '遊んだ 記録が、AI を そだてる 次の データに なる。' }
+];
+/* AI が 作った 面で 遊ぶ: ▶ 1歩 / ⤴ ジャンプ(3マス先へ。間の 2マスは こえる)。S・_ に 着地すると スタートへ */
+const CV3_PLAY = ["..S..C..G", ".C.__.S..G", "..S_.C__.S.G"];
+function cv3Step(lv, st, k) { const g = lv.indexOf('G'); let p = Math.min(g, st.pos + (k === 'j' ? 3 : 1)); const t = st.tiles[p];
+  if (t === 'S' || t === '_') { st.pos = 0; st.fail++; return 'miss'; }
+  st.pos = p; if (t === 'C') { st.coin++; st.tiles[p] = '.'; } return p >= g ? 'goal' : 'ok'; }
+async function cv3Play(lv, n) { const st = { pos: 0, coin: 0, fail: 0, tiles: lv.split('') }, ic = { '.': '⬜', S: '🟢', C: '🪙', _: '🕳', G: '🚩' }; let msg = '';
+  for (;;) { const row = st.tiles.map((t, i) => i === st.pos ? '🙂' : ic[t]).join('');
+    const a = await waitAct(cvImg('side_bg', 'hub3', 'width:100%;max-height:120px;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px') + '<h2>🕹 面 ' + n + ' / ' + CV3_PLAY.length + '</h2><div style="font-size:26px;line-height:1.4;letter-spacing:1px;overflow-x:auto;white-space:nowrap">' + row + '</div><p class="note">🪙 ' + st.coin + ' ・ やりなおし ' + st.fail + (msg ? ' ・ ' + msg : '') + '</p><p class="note">▶ は 1マス、⤴ は 3マス先へ(間の 2マスを こえる)。🟢 や 🕳 に 着地すると スタートへ。</p><div class="row"><button class="btn primary" data-act="w">▶ 1歩</button><button class="btn primary" data-act="j">⤴ ジャンプ</button></div><button class="btn" data-act="back">やめる</button>');
+    if (a === 'back') return null; const r = cv3Step(lv, st, a); msg = r === 'miss' ? 'あっ! スタートへ' : '';
+    if (r === 'goal') { sfx('lv'); return { coin: st.coin, fail: st.fail }; } } }
+function cv3State(C) { C.p3 = C.p3 || { ep: 11, o: {}, done: {}, det: {}, best: {} }; return C.p3; }
+async function cv3M(api, C, id) { const P = cv3State(C); if (P.done[id]) return true; const M = CV_M3.find(m => m.id === id); if (!(await cvMission(api, C, M, true))) return false; P.done[id] = 1; api.save(); return true; }
+async function cv3Clear(api, C, n, note) { const P = cv3State(C); P.ep = n + 1; api.d.log.push('第' + n + '話「' + CV3_EPN[n] + '」 完了'); api.save();
+  await waitAct(cvImg('side_bg', 'hub3') + '<h2>🎉 第' + n + '話「' + CV3_EPN[n] + '」 クリア</h2><p class="note">' + esc(note) + '</p><button class="btn primary" data-act="n">基地へ</button>'); return 'clr'; }
+async function cv3Ep(api, C) { const P = cv3State(C), once = async (k, f) => { if (P.o[k]) return; await f(); P.o[k] = 1; api.save(); }, pc = n => cvTalk([['noa', '🖥 基地の 画面に「自分の PC で やってみよう ― ' + CV_PC[n].t + '」を 追加した。']]);
+  if (P.ep === 11) {
+    await once('a11', () => cvTalk([['kai', 'AI が 面を 作れる ように なった。でも 遊ぶ ゲームの ほうは どう 動いて いるの?'], ['noa', 'ゲームは「少し 動かす → 描く」を 1秒に 何十回も くりかえして いる。まずは その 心臓 ― ゲームループから。'], ['aur', '町の 古い 計算機には ゲームを 作る 道具(エンジン)の 記録も ある。名前は Godot。しくみを 知ってから つなごう。']], 'hub3'));
+    if (!(await cv3M(api, C, 'gloop'))) return false;
+    await once('b11', () => cvTalk([['kai', 'つぎは ジャンプ! ふわっと 上がって、落ちて くるやつ。']], 'hub3'));
+    if (!(await cv3M(api, C, 'grav'))) return false;
+    if (!P.det.fps) P.det.fps = await cvAsk('<p class="note">速い 計算機では 高く、おそい 計算機では 低く とぶ。同じ プログラムなのに。</p>', '🔍 なぜ ジャンプの 高さが 計算機で ちがう?', [['gpu', '画面の 色が ちがう から'], ['fps', '1こまの 時間を 考えずに、こまごとに 同じだけ 動かして いる。速い 計算機ほど 1秒の こまが 多い'], ['key', 'キーボードが ちがう から']], 'fps', '1秒に 60こまの 計算機と 30こまの 計算機。同じ 2 ずつ 動くと?', 'hub3');
+    await once('c11', () => cvTalk([['noa', 'そう。だから Godot では 1こまの 時間 delta を かけて 動かす。どの 計算機でも 同じ 速さに なる。'], ['rin', 'ぶつかった かどうかは どう わかるの?']], 'hub3'));
+    if (!(await cv3M(api, C, 'hitbox'))) return false;
+    await once('p11', () => pc(11));
+    return cv3Clear(api, C, 11, 'つぎは AI の 命令を 面に して、遊べるか たしかめる。');
+  }
+  if (P.ep === 12) {
+    await once('a12', () => cvTalk([['noa', '第2部の AI は「SPAWN slime 3」の ような 命令を 出す。これを ゲームの 面に しよう。']], 'core'));
+    if (!(await cv3M(api, C, 'tiles'))) return false;
+    await once('b12', () => cvTalk([['rin', 'AI の 作った 面、穴が 3つ つづいてて とべない!'], ['aur', '遊ぶ 前に、クリア できるか プログラムで たしかめよう。']], 'core'));
+    if (!(await cv3M(api, C, 'reach'))) return false;
+    if (!P.det.retry) P.det.retry = await cvAsk('<p class="note">AI の 面「...___.G」は クリア できない。</p>', '🔍 どう する?', [['ship', 'そのまま 出す。むずかしい ほうが 楽しい'], ['retry', 'たしかめて だめなら AI に 作り直させる(作る → ためす → 作り直す)'], ['stop', 'AI を 使うのを やめる']], 'retry', '第10話の くりかえしを 思いだそう。', 'core');
+    await once('p12', () => pc(12));
+    return cv3Clear(api, C, 12, 'さいごは 町の みんなに 遊んで もらう。');
+  }
+  if (P.ep === 13) {
+    await once('a13', () => cvTalk([['gou', '子どもも 年よりも 遊ぶ。いきなり むずかしい 面だと やめて しまうぞ。'], ['noa', '面の 難しさを 数に して、やさしい 順に ならべよう。']], 'store'));
+    if (!(await cv3M(api, C, 'diff'))) return false;
+    if (!P.det.privacy) P.det.privacy = await cvAsk('', '🕶 遊んだ 記録を あつめる とき、大切なのは?', [['all', 'だまって、名前も ふくめて ぜんぶ あつめる'], ['consent', '何を あつめるか 先に 伝える。名前は のせず、面の 名前と クリアかどうか だけ'], ['none', '記録は 一切 とらない']], 'consent', '記録は AI を そだてる ため。でも 遊ぶ 人の 気持ちも 守る。', 'store');
+    await once('b13', () => cvTalk([['mei', 'みんなに 遊んで もらったわ。面ごとの 記録が これ。']], 'store'));
+    if (!(await cv3M(api, C, 'report'))) return false;
+    await once('c13', () => cvTalk([['kai', 'できた! AI が 作って、プログラムが たしかめて、みんなが 遊ぶ ゲーム。'], ['noa', 'さあ、あなたも 遊んで みて。']], 'hub3'));
+    for (let i = 0; i < CV3_PLAY.length; i++) { if (P.best[i]) continue; const r = await cv3Play(CV3_PLAY[i], i + 1); if (!r) return false; P.best[i] = { coin: r.coin, fail: r.fail }; api.save(); }
+    await once('d13', () => cvTalk([['robo', 'ピピ。広場の 画面に、子どもたちの 列。'], ['aur', 'わたしは むかし、命令を 守る だけの AI だった。いまは 遊びを 作る 手つだいが できる。'], ['noa', '作る(AI)→ たしかめる(プログラム)→ 遊ぶ(人)→ 記録を データに → また 学ぶ。これが ゲームを つくる AI を そだてる 輪。'], ['noa', '本物の 道具での 手順は「自分の PC で やってみよう」の 第11〜13話に ある。']], 'hub3'));
+    await once('p13', () => pc(13));
+    P.ep = 14; api.d.log.push('第3部 最終話「みんなの ゲーム」 完了'); api.save(); await cv3Ending(C); return 'clr';
+  }
+  return false; }
+async function cv3Ending(C) { const P = cv3State(C), coin = Object.values(P.best).reduce((a, b) => a + (b.coin || 0), 0);
+  await waitAct(cvImg('side_bg', 'hub3') + '<h2>🎮 第3部 最終話「みんなの ゲーム」 クリア</h2><div class="dlg"><p style="font-size:14px">学んだ こと: ゲームループ → 重力と delta → 当たり判定 → AI の 命令を 面に → クリア できるかの チェック → 難しさの 順 → 遊んだ 記録で 作り直し</p><p style="font-size:14px">あつめた 🪙 ' + coin + '</p></div><p class="note">「🖥 自分の PC で やってみよう」第11〜13話で、Godot 4 と ローカルAI を つないだ 小さな ゲームを 作る 手順を 見られる。</p><button class="btn primary" data-act="n">基地へ</button>'); }
+async function cvP3(api, C) { const P = cv3State(C);
+  for (;;) { const done = P.ep > 13, n = Object.keys(P.done).length;
+    const a = await waitAct(cvImg('side_bg', 'hub3') + '<h2>🎮 第3部「AI と 作る ゲーム」</h2><p class="note">' + (done ? '第3部 クリア' : '第' + P.ep + '話「' + CV3_EPN[P.ep] + '」') + ' ・ ミッション ' + n + ' / ' + CV_M3.length + '</p><div class="list">' + (done ? '' : '<button class="btn primary" data-act="go">▶ 物語を すすめる</button>') + (done ? '<button class="btn primary" data-act="play">🕹 AI の 面で 遊ぶ</button><button class="btn" data-act="end">🎮 第3部の エンディング</button>' : '') + '<button class="btn" data-act="pc">🖥 自分の PC で やってみよう</button><button class="btn primary" data-act="back">もどる</button></div>');
+    if (a === 'back') return; if (a === 'pc') { await cvGuide(C); continue; } if (a === 'end') { await cv3Ending(C); continue; }
+    if (a === 'play') { for (let i = 0; i < CV3_PLAY.length; i++) { const r = await cv3Play(CV3_PLAY[i], i + 1); if (!r) break; } continue; }
+    if (a === 'go') await cv3Ep(api, C); } }
+Object.assign(CV_PC, {
+  11: { t: 'Godot 4 で 主人公を 動かす', s: [['1. Godot を 入れる', 'godotengine.org から Godot 4 の 標準版(Windows)を ダウンロード。zip を 展開して Godot の exe を 起動する(インストールは いらない)。版が 変わるので、画面が ちがう ときは 公式の 説明を 見る。'],
+    ['2. プロジェクトを 作る', '「新規プロジェクト」→ 場所は gameai/godot。レンダラーは「互換性(Compatibility)」で よい。'],
+    ['3. 主人公の シーン', 'ルートに CharacterBody2D、子に Sprite2D(または ColorRect)と CollisionShape2D(四角)。CharacterBody2D に スクリプト player.gd を つける。', 'extends CharacterBody2D\n\nconst SPEED = 200.0\nconst JUMP = -400.0\nvar gravity = ProjectSettings.get_setting("physics/2d/default_gravity")\n\nfunc _physics_process(delta):\n    if not is_on_floor():\n        velocity.y += gravity * delta\n    if Input.is_action_just_pressed("ui_accept") and is_on_floor():\n        velocity.y = JUMP\n    velocity.x = Input.get_axis("ui_left", "ui_right") * SPEED\n    move_and_slide()'],
+    ['4. 床と 実行', '床は StaticBody2D + CollisionShape2D(横長の 四角)。F5 で 実行し、← → で 歩き、スペースで ジャンプ。'],
+    ['ゲームとの つながり', '_physics_process が 第11話の ゲームループ。velocity.y += gravity * delta が 重力(delta を かけるので どの PC でも 同じ 高さ)。move_and_slide と CollisionShape2D が 当たり判定。']] },
+  12: { t: 'AI の 面を Godot で 読む', s: [['1. 敵・コイン・ゴールの シーン', 'slime.tscn・coin.tscn(Area2D + CollisionShape2D + 絵)を 作る。メインの シーンに Goal という 名前の ノードを 置く。'],
+    ['2. Ollama を 起動して おく', '第7話・第9話の game-ai を 使う。Ollama の アプリが 動いて いれば http://localhost:11434 で 待って いる。', 'ollama list'],
+    ['3. level.gd(Godot から AI に 聞く)', 'HTTPRequest で 面を たのみ、JSON の 中の「ゆるした 命令」だけ 実行する。こわれた JSON や 知らない 命令は 何も しない。', 'extends Node2D\n\nconst TILE = 64\nconst SAFE = ["SPAWN", "GOAL"]\nvar scenes = {"slime": preload("res://slime.tscn"), "coin": preload("res://coin.tscn")}\n\nfunc _ready():\n    var http = HTTPRequest.new()\n    add_child(http)\n    http.request_completed.connect(_on_done)\n    var body = JSON.stringify({"model": "game-ai", "stream": false, "format": "json",\n        "messages": [{"role": "user", "content": "スライム 2体と コインの ある 面を JSON で。形: {\\"cmds\\": [\\"SPAWN slime 3\\", \\"GOAL 9 0\\"]}"}]})\n    http.request("http://localhost:11434/api/chat", ["Content-Type: application/json"], HTTPClient.METHOD_POST, body)\n\nfunc _on_done(_result, code, _headers, body):\n    if code != 200:\n        return\n    var reply = JSON.parse_string(body.get_string_from_utf8())\n    if reply == null:\n        return\n    var level = JSON.parse_string(reply["message"]["content"])\n    if level == null or not level.has("cmds"):\n        return\n    for c in level["cmds"]:\n        var p = str(c).split(" ")\n        if not (p[0] in SAFE):\n            continue\n        if p[0] == "SPAWN" and p.size() >= 3 and scenes.has(p[1]):\n            var e = scenes[p[1]].instantiate()\n            e.position = Vector2(int(p[2]) * TILE, 0)\n            add_child(e)\n        elif p[0] == "GOAL" and p.size() >= 3:\n            $Goal.position = Vector2(int(p[1]) * TILE, int(p[2]) * TILE)'],
+    ['4. クリア できるか たしかめる', '面を 置く 前に、第12話の can_clear と 同じ チェック(穴が 3つ 以上 つづかない・ゴールが ある)を GDScript で 書き、だめなら もう一度 たのむ(3回まで)。'],
+    ['うまく いかない とき', '・code が 200 で ない → Ollama が 動いて いるか、モデル名が game-ai か。\n・何も 出ない → 出力の JSON の 形が ちがう。プロンプトの 例を 見直すか、第9話の データに 正しい 例を 足す。']] },
+  13: { t: '遊んで もらい、AI を そだてる', s: [['1. 書き出す', 'メニュー「プロジェクト → エクスポート」で Windows Desktop を 追加(はじめは エクスポート テンプレートを ダウンロード)。.exe が できる。'],
+    ['2. 遊んだ 記録を のこす(GDScript)', 'クリア・失敗の たびに よぶ。user:// は Windows では %APPDATA%\\Godot\\app_userdata\\プロジェクト名。名前など 人を 特定する ものは 書かない。', 'func log_play(level_name, cleared):\n    var path = "user://plays.csv"\n    var f = FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)\n    f.seek_end()\n    f.store_line("%s,%d" % [level_name, 1 if cleared else 0])\n    f.close()'],
+    ['3. 集計する(report.py)', 'plays.csv を gameai に コピーして 実行。50% 未満の 面は、お題と よい 答えを data.jsonl に 足して 第9話の 学習を やり直す。', 'import csv\nfrom collections import defaultdict\n\ntot, win = defaultdict(int), defaultdict(int)\nfor name, ok in csv.reader(open("plays.csv", encoding="utf-8")):\n    tot[name] += 1\n    win[name] += int(ok)\nfor name in tot:\n    rate = win[name] * 100 // tot[name]\n    if rate < 50:\n        print(name, rate, "→ 作り直す")'],
+    ['4. 公開の きまり', '・絵・音・学習データは 自作 か ライセンスで ゆるされた もの だけ。\n・AI が 作った 面も、自分で 遊んで たしかめてから 出す。\n・記録を とる ことは 遊ぶ 人に 先に 伝える。']] }
+});
 async function cvEnding(C) { const end = C.spy.end || 'partner', P = { watch: '見はる', fake: 'ニセ無線', trace: '発信元を 追う' }, Mm = { trust: '信じる', fake: '二重スパイ', watch: '見まもる' };
   await waitAct(cvImg('side_bg', 'dawn') + '<h2>🌅 第1部 最終話「再起動」 クリア</h2><div class="dlg"><b>エンディング「' + esc(CV_END[end]) + '」</b><p style="font-size:14px">第1話の 作戦: ' + esc(P[C.spy.plan] || '-') + ' ・ メイの こと: ' + esc(Mm[C.spy.mei] || '-') + '</p></div>' + cvBase(C) + '<p>ミッションの ★ ' + cvStars(C) + ' / ' + CV_M.length + '</p><p class="note">ちがう 選択を すると、とちゅうの 会話と エンディングが かわる。ほかの スロットで ためして みよう。' + (C.ep === CV_P1 + 1 ? 'つぎは 第2部「ゲームを つくる AI」。' : '') + '</p><button class="btn primary" data-act="n">基地へ</button>'); }
 async function cvMain(api) {
   const C = cvState(api.d);
   for (;;) {
     const ep = C.st < 4 ? 1 : C.ep, done = ep > CV_LAST, p2 = ep > CV_P1, now = ep === 1 ? ['目覚め', '基地の 復旧(端末・電力・浄水)', '事件 ― 止まった 発電機', '傍受した 無線'][C.st] || '' : (CV_M[C.m] ? 'つぎの ミッション: ' + CV_M[C.m].t : '');
-    const a = await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🛰 再起動 ― ゼロからの 文明再建</h2><p class="note">' + (done ? '全' + CV_LAST + '話 クリア ― エンディング「' + esc(CV_END2[C.spy.game] || '') + '」' : (p2 ? '第2部「ゲームを つくる AI」 ' : C.spy.end ? '' : '') + cvEpName(ep) + '「' + CV_EPN[ep] + '」 ― ' + now) + '</p>' + (p2 ? cvAI(C) : '') + cvBase(C) + '<div class="list">' + (done ? '' : '<button class="btn primary" data-act="go">▶ 物語を すすめる</button>') + (C.spy.end ? '<button class="btn" data-act="end">🌅 第1部の エンディング</button>' : '') + (done ? '<button class="btn primary" data-act="rk">🏗 再建モード ― 夜明けの 町</button>' : '') + (done ? '<button class="btn" data-act="end2">🎮 第2部の エンディング</button>' : '') + (p2 ? '<button class="btn" data-act="pc">🖥 自分の PC で やってみよう</button>' : '') + (C.m > 0 ? '<button class="btn" data-act="rep">🔁 クリアした ミッションに もう一度 挑戦(★を ねらう)</button>' : '') + '<button class="btn" data-act="log">📒 きろく</button><button class="btn" data-act="book">📖 依頼帳(本編・ほかの 番外編へ)</button><button class="btn primary" data-act="back">本編へ もどる</button></div>');
+    const a = await waitAct(cvImg('side_bg', cvHubBg(C)) + '<h2>🛰 再起動 ― ゼロからの 文明再建</h2><p class="note">' + (done ? '全' + CV_LAST + '話 クリア ― エンディング「' + esc(CV_END2[C.spy.game] || '') + '」' : (p2 ? '第2部「ゲームを つくる AI」 ' : C.spy.end ? '' : '') + cvEpName(ep) + '「' + CV_EPN[ep] + '」 ― ' + now) + '</p>' + (p2 ? cvAI(C) : '') + cvBase(C) + '<div class="list">' + (done ? '' : '<button class="btn primary" data-act="go">▶ 物語を すすめる</button>') + (C.spy.end ? '<button class="btn" data-act="end">🌅 第1部の エンディング</button>' : '') + (done ? '<button class="btn primary" data-act="p3">🎮 第3部「AI と 作る ゲーム」' + (C.p3 && C.p3.ep > 13 ? ' ✓' : '') + '</button><button class="btn primary" data-act="rk">🏗 再建モード ― 夜明けの 町</button>' : '') + (done ? '<button class="btn" data-act="end2">🎮 第2部の エンディング</button>' : '') + (p2 ? '<button class="btn" data-act="pc">🖥 自分の PC で やってみよう</button>' : '') + (C.m > 0 ? '<button class="btn" data-act="rep">🔁 クリアした ミッションに もう一度 挑戦(★を ねらう)</button>' : '') + '<button class="btn" data-act="log">📒 きろく</button><button class="btn" data-act="book">📖 依頼帳(本編・ほかの 番外編へ)</button><button class="btn primary" data-act="back">本編へ もどる</button></div>');
     if (a === 'book') { if (await sideBook(api)) return; continue; }
-    if (a === 'rk' && typeof rkMain === 'function') { await rkMain(api, C); continue; } if (a === 'end') { await cvEnding(C); continue; } if (a === 'end2') { await cvEnding2(C); continue; } if (a === 'pc') { await cvGuide(C); continue; }
+    if (a === 'rk' && typeof rkMain === 'function') { await rkMain(api, C); continue; } if (a === 'end') { await cvEnding(C); continue; } if (a === 'end2') { await cvEnding2(C); continue; } if (a === 'pc') { await cvGuide(C); continue; } if (a === 'p3') { await cvP3(api, C); continue; }
     if (a === 'back') return;
     if (a === 'rep') { const r = await waitAct('<h2>🔁 ミッションに もう一度 挑戦</h2><div class="list">' + CV_M.slice(0, C.m).map((M, i) => '<button class="btn" data-act="m' + i + '">' + esc(M.t) + (C.stars[M.id] ? ' ★' : '') + '</button>').join('') + '<button class="btn primary" data-act="back">もどる</button></div>'); if (r !== 'back') await cvMission(api, C, CV_M[+r.slice(1)], true); continue; }
     if (a === 'log') { await waitAct('<h2>📒 きろく</h2><div class="list">' + (api.d.log.length ? api.d.log.map(x => '<div class="lt on">' + esc(x) + '</div>').join('') : '<p>まだ ない</p>') + '<div class="lt on">ミッション ★ ' + cvStars(C) + ' / ' + CV_M.length + '</div></div><button class="btn primary" data-act="n">もどる</button>'); continue; }
@@ -26185,6 +26424,8 @@ sideRegister('cyber', cyHub);
 try { window.__act = { log: actLog, read: actRead, today: actToday, day: actDay, screen: actScreen, travel: travelRead, left: () => window.__travelLeft || null }; } catch (e) { }
 /* 版7: 第2弾の 枠(世界史・パズル・くらし・お金・デイリー)。中身は 各 PHASE で 入れる */
 MIG.push({ to: 7, name: '第2弾の 枠(世界史・パズル・くらし・お金・デイリー)', run() { ['wh', 'jig', 'life', 'money', 'daily'].forEach(k => { if (!S[k] || typeof S[k] !== 'object') S[k] = {}; }); save(); } });
+/* 版8: モンスターの とっくん(m.tr)・わざの 強化(m.mup)。足すだけの 欄なので 中身は さわらない(E16)*/
+MIG.push({ to: 8, name: 'モンスターの 育成ジム(とっくん・わざの 強化)の 欄・ことばの 出会いの 記録と 因果の 予約を 分ける(B14)', run() { kqFix(); S.karq = S.karq || []; save(); } });
 /* ==== 第2弾 PHASE 2: くらし・経済(development/expansion2/PHASE0_REPORT.md 8・9章、DECISIONS E1・E3) ====
    ・お金 = ことばコイン(S.coins)。出入りは save() の たびに 差を とって 分類(いまの 場所 = MNY_CTX)ごとに S.money へ 記録。くらしの 買い物は lvPay で 分類つき
    ・🏠 くらし: 商店街(服・家具/家電・趣味・推し活・プレゼント)・自宅(家具の 配置)・クローゼット(コーデ → 見た目に 出る)・趣味・推し活・
@@ -27031,24 +27272,157 @@ const CY2_BOSS = [
 const CY2_STEPS = (() => { const L = []; for (let ch = 1; ch <= 5; ch++) { CY2_OPS.filter(o => o.ch === ch).forEach(o => L.push({ k: 'op', o })); CY2_BOSS.filter(b => b.ch === ch).forEach(b => L.push({ k: 'boss', b })); } return L; })();
 const CY_EPS = { 1: { name: 'THE FIRST BREACH', case: 'NEXUS社侵入事件', ch: CY_CH, ops: CY_OPS, boss: CY_BOSS, steps: CY_STEPS }, 2: { name: 'THE THREE GATES', case: 'AQUALINE社 連続侵入事件', ch: CY2_CH, ops: CY2_OPS, boss: CY2_BOSS, steps: CY2_STEPS } };
 const cyEp = Y => CY_EPS[Y.ep] || CY_EPS[1], cyEpOf = o => CY_EPS[o.ep || 1], cySid = s => s.k === 'op' ? s.o.id : s.b.id;
-const cyAllSteps = Y => Y.ep >= 2 ? CY_STEPS.concat(CY2_STEPS) : CY_STEPS;
+const cyAllSteps = Y => CY_STEPS.concat(Y.ep >= 2 ? CY2_STEPS : [], Y.ep >= 3 ? CY3_STEPS : []);
 const CY_TALK2 = {
   rei: ['「新人じゃ なくなった 最初の 事件だ。…期待して いる」', '「信頼された 道ほど 疑え。それが 2つめの 門の 教訓だ」', '「鍵の かけ忘れは だれにでも ある。だから しくみで ふせぐ」', '「人を 責める 前に、何が その人を 追いつめたか を 見ろ」', '「三つの 門を 守りきった。きみの 手順は もう 第3班の 手本だ」'],
   chloe: ['「表示名は うそを つける。でも 認証の 結果は つけない」', '「ハッシュが 1文字 ちがえば、それは もう 別の ファイル」', '「消したつもりの 鍵ほど こわい ものは ない。履歴は おぼえてる」', '「ログを 消されても、別の 場所に 送った 写しが ある。準備の 勝ち」', '「報告書の 最後に、tanaka さんの ことも ちゃんと 書いた」'],
   kai: ['「メールの リンクは、いちばん 右の ドメインから 読むんだ」', '「reqeusts…1文字の ちがいで 世界が かわる」', '「* って 書いた 瞬間、扉は 地球の 全員に 開く」', '「横へ 歩く 足あとは、だいたい 同じ 鍵を 使い回してる」', '「k9-gate の 回線、今度は 最後まで 追えた。…次は ZERO か」'],
   oracle: ['「なりすましの 確率 96%。ただし 最後に 判断するのは あなたです」', '「署名の ない 更新を 検出。実行は 推奨しません」', '「公開設定を 検出。最小権限への 変更を 提案します」', '「おとりへの 接触を 検出。誤検知の 可能性は 低い」', '「EPISODE 02 の 記録を 保存。あなたの 判断は 一貫して います」'] };
-async function cyStart2(api) { const Y = api.d.cy; if (Y.ep >= 2 || !Y.ended) return;
+async function cyStart2(api) { return cyStartN(api, 2); }
+async function cyStart2Old(api) { const Y = api.d.cy; if (Y.ep >= 2 || !Y.ended) return;
   Y.ep = 2; Y.epName = CY_EPS[2].name; Y.case = CY_EPS[2].case; Y.ch = 1; Y.chName = CY2_CH[1].name; api.save();
   await waitAct('<h2>EPISODE 02 ― THE THREE GATES</h2>' + cyTerm('> NEO-CITY 2031 ・ 2か月後\n> AQUALINE社(水道)で 異常な メール\n> 担当: A.E.G.I.S. 第3班 ・ ' + Y.op) + '<p class="note">EPISODE 01 の レベル・スキル・装備・記録は そのまま 引きつぎます。</p><button class="btn primary" data-act="n">はじめる</button>');
   await waitAct('<h2>第1章「' + esc(CY2_CH[1].name) + '」</h2><p class="note">EPISODE 02 ・ THE THREE GATES</p><button class="btn primary" data-act="n">つづける</button>'); await cyTalk(CY2_CH[1].intro); }
 async function cyChoice2(api, o) { const Y = api.d.cy, C = o.choice;
   const a = await waitAct('<h2>⚖ ' + esc(C.t) + '</h2><p>' + esc(C.d) + '</p><p class="note">えらんだ 道で 物語の 終わりが かわります(あとで 変えられません)。</p><div class="list">' + C.c.map(([k, t]) => '<button class="btn" data-act="x:' + k + '">' + esc(t) + '</button>').join('') + '</div>');
-  const k = a.slice(2); Y.ep2c = k; api.save(); await cyTalk(C.line[k]); }
+  const k = a.slice(2); Y['ep' + Y.ep + 'c'] = k; api.save(); await cyTalk(C.line[k]); }
 async function cyEnding2(api) { const Y = api.d.cy, all = CY2_OPS.filter(o => o.secret).every(o => Y.secrets.includes(o.id));
   await cyTalk(['ORACLE「AQUALINE社 連続侵入事件 ― 三つの 門 すべて 封鎖。水道は 正常に 動いて います」', 'クロエ「すりかえの 更新・雲の 鍵・横への 足あと。証拠は ぜんぶ つながった」', Y.ep2c === 'protect' ? 'レイ「tanaka さんの 証言が 決め手に なった。…人を 守る ことも、防御だ」' : 'レイ「規則は 守った。だが tanaka さんが なぜ おどされたか ― それも 忘れるな」', 'カイ「CERBERUS の 回線、今度は 切れる 前に 行き先を つかんだ」', 'レイ「' + Y.op + '。もう だれも きみを 新人とは 呼ばない」']);
   if (all) await cyTalk(['ORACLE「秘密ファイル #5〜#8 を つなぐと… 番犬に 命令して いた 者の 署名が 見えます」', 'ORACLE「ZERO。NULL の、はじまりの 名前です」']);
   Y.ended2 = Y.ended2 || Date.now(); api.save();
-  await waitAct('<h2>EPISODE 02 ― THE THREE GATES 完</h2><p>NEO-CITY の 蛇口から、今日も きれいな 水が 出る。</p><p class="note">' + (Y.ep2c === 'protect' ? '🤝 tanaka さんは 家族と いっしょに 証言台に 立った。' : '📋 規則どおりに 処理された。報告書には、おどされた 事実も のこった。') + '<br>EPISODE 03 は じゅんび中です。拠点で 訓練・スキル・ランキング・アーカイブを 楽しめます。' + (all ? '' : '<br>🗝 EPISODE 02 の 秘密ファイルを ぜんぶ 見つけると、エンディングに つづきが…') + '</p><button class="btn primary" data-act="n">拠点へ</button>'); }
+  await waitAct('<h2>EPISODE 02 ― THE THREE GATES 完</h2><p>NEO-CITY の 蛇口から、今日も きれいな 水が 出る。</p><p class="note">' + (Y.ep2c === 'protect' ? '🤝 tanaka さんは 家族と いっしょに 証言台に 立った。' : '📋 規則どおりに 処理された。報告書には、おどされた 事実も のこった。') + '<br>EPISODE 03 へ すすめます(拠点の ボタン)。拠点で 訓練・スキル・ランキング・アーカイブを 楽しめます。' + (all ? '' : '<br>🗝 EPISODE 02 の 秘密ファイルを ぜんぶ 見つけると、エンディングに つづきが…') + '</p><button class="btn primary" data-act="n">拠点へ</button>'); }
+/* ==== 第2弾 E14: CYBER DEFENDER ― EPISODE 03 ZERO HOUR(ZERO)====
+   ・ログ・音声・ファイルは すべて 作りもの。IP は 説明用、ドメインは .example。病院・人物は 架空
+   ・セーブは 足すだけ(ended3・ep3c)。EPISODE 01・02 の 進行・記録は そのまま */
+const CY_ACT2 = Object.assign({}, CY_ACT);
+Object.assign(CY_ACT, { call: '☎ 登録ずみの 別の 連絡先で 本人に 確認', seg: '🚪 ネットワークを 区切る(セグメント)', vpatch: '🧩 仮想パッチ(WAF の ルール)で ふさぐ', rate: '🚦 レート制限・DDoS 対策サービスで 受けとめる', share: '📤 IOC を 情報共有グループへ' });
+CY_FOE.echo = { n: 'ECHO', i: '🔊', r: 'NULL の 声まね役。だれの 声でも 話す' };
+CY_FOE.zero = { n: 'ZERO', i: '⭕', r: 'NULL の はじまりの 名前。2年前の 報告者?' };
+Object.assign(CY_TOOLS, {
+  clock: { t: '🕰 タイムライン時計', d: 'ログの 任務で ヒント +1', cat: 'log', ch: 1, ep: 3 },
+  b64: { t: '🔣 デコーダー', d: '解析の 任務で ヒント +1', cat: 'mal', ch: 2, ep: 3 },
+  shield: { t: '🛰 DDoS シールド', d: 'ネットワークの 任務で ヒント +1', cat: 'net', ch: 4, ep: 3 },
+  bcp: { t: '📒 紙の 手順書', d: '対決で 侵入 -5', cat: 'def', ch: 5, ep: 3 } });
+const CY3_CH = [null,
+  { name: 'ゼロ時の 知らせ', intro: ['ORACLE「NEO-CITY 中央病院(セントラル・メディカル)の 予約システムに 未知の 脆弱性。修正版は ありません」', 'レイ「秘密ファイルの 最後の 名前 ― ZERO。病院を ねらうとは…」', 'カイ「患者さんの 命に かかわる。いつもより 慎重に いこう」'] },
+  { name: '見えない 命令', intro: ['クロエ「放射線科の 端末で、Word から 命令が 走ってる。ファイルは 何も 残って ない」', 'ORACLE「メモリの 上だけで 動く 手口。ふるまいの 記録を 見ましょう」'] },
+  { name: 'こだまの 声', intro: ['経理課から 連絡:「理事長から 至急の 送金指示が…」', 'レイ「声は まねできる。手順は まねできない」'] },
+  { name: 'ZERO の 手紙', intro: ['カイ「予約サイトに アクセスが 殺到してる! …でも 何か おかしい」', 'クロエ「それと… ZERO から 手紙が 来た。宛先は 第3班」'] },
+  { name: 'ゼロ時を こえて', intro: ['ORACLE「10月10日 正午まで 残り 6時間。ZERO の 最後の 動きを 予測」', 'レイ「病院を 止めない。患者を 守る。それだけを 考えろ」'] }
+];
+const CY3_OPS = [
+  { id: 'e1a', ep: 3, ch: 1, t: 'ゼロ時の 知らせ', cat: 'def', xp: 95, who: 'oracle', brief: '届いた 注意喚起(作りもの)を 読み、何を 先に 守るか を 決める。',
+    art: '[注意喚起] CVE-2031-0420(架空)\n  対象: MediGate 4.x(病院の 予約システム・架空)\n  内容: ログイン前に 外から 命令を 実行できる おそれ\n  CVSS: 9.8(緊急)  修正版: まだ ない  悪用: 確認されて いる\n  最初の 報告者: "z3r0"(2年前・開発元からの 返事 なし)\n院内の MediGate: 3台(うち 1台は インターネットに 公開)',
+    terms: ['ゼロデイ脆弱性', 'CVE = 脆弱性の 番号', 'CVSS = 深刻度の 点数', '仮想パッチ(回避策)'],
+    q: [{ q: '修正版が まだ ない 脆弱性を 何と いう?', c: ['ゼロデイ脆弱性', 'パスワードの 使い回し', 'ブルートフォース', 'サプライチェーン'], ex: '開発元が 直す 前(0日め)から 知られて いる・悪用される 穴。修正版を 待つ あいだ、回避策で 守る しか ない。' },
+      { q: 'CVSS 9.8 は 何を 表す?', c: ['深刻度の 点数(10点満点)で「緊急」', '影響を 受ける 台数', '修正までの 日数', '報告者の 数'], ex: 'CVSS は 脆弱性の 深刻さを 0〜10 で 表す 共通の ものさし。9.0 以上は「緊急」。CVE は 1つ1つの 脆弱性に つく 番号。' },
+      { q: '3台の うち、まず 守るべき なのは?', c: ['インターネットに 公開されて いる 1台', '院内だけの 2台', '3台 同時に 止める', 'どれも 同じ'], ex: '同じ 穴でも、外から 届く 場所に ある ものほど ねらわれやすい。深刻度 × さらされ方 で 順番を 決める。' },
+      { q: '修正版が 出るまで できる ことは?', c: ['外への 公開を 止める・WAF の ルールで ふさぐ(仮想パッチ)', '何も できない', '修正版を 自分で 作って 配る', '脆弱性の 情報を 消す'], ex: '「公開を 止める」「通信を 制限する」「WAF で 攻撃の 形を ふさぐ(仮想パッチ)」など。本当の 修正が 出たら 必ず 当てる。' }],
+    secret: { q: '(調査メモ)2年前に この 穴を 最初に 報告した 名前は?', c: ['z3r0', 'MediGate', 'CVSS', 'ORACLE'], file: 'NULL メモ #9「2年前、だれも 聞かなかった」' } },
+  { id: 'e1b', ep: 3, ch: 1, t: '時計の ずれ', cat: 'log', xp: 95, who: 'chloe', brief: '3つの 機械の 記録(作りもの)を、同じ 時計に そろえて ならべる。',
+    art: '[WAF     ] 2031-10-02T17:03:10Z         block /login   Src=198.51.100.9\n[MediGate] 2031-10-03 02:03:12 +09:00    admin セッション 開始\n[VPN     ] 2031-10-03 03:03:15 +10:00    user=dr-ito    Src=198.51.100.9',
+    terms: ['UTC(協定世界時)', 'タイムゾーンの 変換', 'タイムライン分析', 'NTP(時刻同期)'],
+    q: [{ q: '2031-10-02T17:03:10Z の Z は 何?', c: ['UTC(協定世界時)', '日本時間', 'ゼロデイ', '時刻の 誤り'], ex: '末尾の Z は UTC(協定世界時)。+09:00 は UTC より 9時間 進んだ 時刻(日本など)、+10:00 は 10時間。' },
+      { q: 'MediGate の 2031-10-03 02:03:12 +09:00 を UTC に すると?', c: ['2031-10-02 17:03:12', '2031-10-03 11:03:12', '2031-10-03 02:03:12', '2031-10-02 02:03:12'], ex: '+09:00 は 9時間 進んで いる ので、9時間 もどす。10月3日 2時3分 − 9時間 = 10月2日 17時3分。' },
+      { q: '3つを UTC に そろえると わかる ことは?', c: ['同じ 送信元が 5秒の うちに WAF → MediGate → VPN と 動いた', '3つは 別々の 日の できごと', 'VPN が いちばん 先', '関係は ない'], ex: 'WAF 17:03:10・MediGate 17:03:12・VPN 17:03:15(すべて UTC)。ばらばらに 見えた 記録が 1つの 流れ(タイムライン)に なる。' },
+      { q: '機械どうしの 時計を あわせて おく しくみは?', c: ['NTP(時刻同期)', 'DNS', 'VPN', 'CVSS'], ex: '時計が ずれて いると 記録を ならべられない。NTP で すべての 機械の 時刻を そろえ、記録は UTC で 残すと 調べやすい。' }] },
+  { id: 'e2a', ep: 3, ch: 2, t: '見えない 命令', cat: 'mal', xp: 100, who: 'chloe', brief: '端末の ふるまいの 記録(作りもの・中身は 無害な 練習用)を 読み、命令を 読みとく。',
+    art: "[端末 WS-RAD-07] プロセス作成\n  親: winword.exe\n  子: powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAFQAUgBBAEkATgBJAE4ARwAnAA==\n  ディスクに 新しい ファイル: なし\n\n# decode.py(調査用)\nimport base64\ns = \"VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAFQAUgBBAEkATgBJAE4ARwAnAA==\"\nprint(base64.b64decode(s).decode(\"utf-16-le\"))",
+    terms: ['Base64', '親子プロセスの 関係', 'ファイルレス攻撃', 'EDR(端末の ふるまい監視)'],
+    q: [{ q: 'Word(winword.exe)から PowerShell が 画面を かくして 起動 ― これは?', c: ['あやしい(文書から 命令が 実行された 疑い)', 'Word の ふつうの 動き', '自動更新', 'プリンターの 設定'], ex: '文書ソフトが コマンドを 起こすのは ふつう ない。親子プロセスの 関係を 見るのは ふるまい監視(EDR)の 基本。' },
+      { q: '-EncodedCommand の あとの 文字列は 何?', c: ['Base64 で 書かれた 命令', 'パスワード', 'ファイルの ハッシュ', 'IP アドレス'], ex: 'Base64 は データを 英数字と + / = だけで 表す 書き方。暗号では なく、だれでも もとに もどせる。命令を 見えにくく する ために 使われる ことが ある。' },
+      { q: 'decode.py を 実行すると 表示されるのは?', c: ["Write-Output 'TRAINING'", 'VwByAGkA…', 'TRAINING を 消す 命令', 'エラー'], ex: "base64.b64decode で もとの バイトに もどし、utf-16-le(PowerShell の 文字の 形)で 文字に する。練習用の 無害な 命令 Write-Output 'TRAINING' が 出る。" },
+      { q: 'ファイルを 残さず メモリの 上だけで 動く 攻撃は どう 見つける?', c: ['ふるまい(どの プロセスが 何を 起こしたか)の 記録で 見つける', 'ファイルの ハッシュだけで 見つかる', '見つける 方法は ない', 'ディスクを 毎日 消す'], ex: 'ファイルが ないと ハッシュで さがせない。だから「Word → 隠れた PowerShell」の ような ふるまいの 記録が 手がかりに なる。' }] },
+  { id: 'e2b', ep: 3, ch: 2, t: 'ドアの 内と 外', cat: 'net', xp: 100, who: 'kai', brief: '病院の ネットワークの つくり(作りもの)を 見て、守り方を 考える。',
+    art: 'ネットワーク(いま)\n  [受付PC] [医師PC] [MRI 装置] [電子カルテ] [ゲストWi-Fi]\n   └───────── すべて 同じ 10.20.0.0/16 ─────────┘\nファイアウォール: 外 ⇄ 内 だけ。内どうしは 自由に 通れる\n機器台帳: MRI 装置の 管理パスワード = 出荷時の まま',
+    terms: ['ネットワーク分離(セグメンテーション)', '内どうしの 通信(東西の 通信)', 'ゼロトラスト', '出荷時の パスワード'],
+    q: [{ q: 'この つくりの いちばんの 問題は?', c: ['1台 乗っとられると、院内の どこへでも 行ける', '外から 入れない', '機械が 少ない', 'Wi-Fi が 遅い'], ex: '外との 境めだけ 守る「城壁」型。中に 1度 入られると、受付PC から 電子カルテまで 自由に 歩ける。' },
+      { q: '直し方は?', c: ['役割ごとに ネットワークを 区切り、必要な 通信だけ 通す', 'ファイアウォールを 外す', '全部の 機械を 同じ パスワードに', 'ケーブルを 長く する'], ex: '受付・医師・医療機器・カルテ・来客 を 別の 区画(セグメント)に 分け、区画の あいだは 必要な 通信だけ 許す。' },
+      { q: 'ゲストWi-Fi は どう する?', c: ['院内の 機器とは 完全に 分ける', '電子カルテに つなぐ', 'パスワードを なくす', '医師PC と 同じ 区画に'], ex: '来客の 端末は 何が 入って いるか わからない。インターネットだけ 使える 別の 区画に する。' },
+      { q: '「内側も 信用せず、毎回 確かめる」考え方は?', c: ['ゼロトラスト', '最小権限', '3-2-1', 'ブレームレス'], ex: 'ゼロトラストは 場所(内か 外か)で 信用しない。だれが・どの 機器で・何を するか を 毎回 確かめる。' }],
+    secret: { q: '(調査メモ)出荷時の パスワードの まま 残って いる 機器は?', c: ['MRI 装置', '受付PC', '電子カルテ', 'ゲストWi-Fi'], file: 'NULL メモ #10「ZERO は こわさない。ただ、見せつける」' } },
+  { id: 'e3a', ep: 3, ch: 3, t: '理事長の 声', cat: 'mail', xp: 105, who: 'rei', brief: '経理課に かかって きた 電話と メールの 記録(作りもの)を 読む。',
+    art: '[通話記録] 14:02 発信元: 非通知 → 経理課 ito\n  「理事長だ。極秘の 買収で、今日中に 3,000万円 送金して くれ。だれにも 言うな」\n  声の 分析: 理事長に そっくり ― ただし 合成音声の 特徴 あり\n[メール] 14:05 chair@centralmed-office.example 「さっきの 件、よろしく」\n(本物の ドメイン: centralmed.example)',
+    terms: ['ディープフェイク(合成音声)', 'コールバック確認', 'ビジネスメール詐欺(BEC)'],
+    q: [{ q: 'この 電話は 何の 可能性が 高い?', c: ['合成された 声に よる なりすまし(ディープフェイク詐欺)', '理事長 本人の 急用', '電話会社の 故障', '迷惑な 営業'], ex: '声は いまの 技術で まねできる。非通知・合成の 特徴・別ドメインの メール ― 本人では ない サインが 重なって いる。' },
+      { q: 'ito さんが まず する べき ことは?', c: ['登録ずみの 別の 連絡先に かけなおして 本人に 確認する', '言われた とおり すぐ 送金', 'メールに 返信して 確認する', '非通知に かけなおす'], ex: 'コールバック確認: 相手から 来た 番号や メールでは なく、前から 知って いる 正しい 連絡先で 確かめる。返信先は 相手の しかけかも しれない。' },
+      { q: '「今日中に」「だれにも 言うな」は 何の サイン?', c: ['急がせ・相談させない ― 詐欺の 典型', '極秘の 仕事の ふつうの 言い方', '理事長の 口ぐせ', 'とくに 意味は ない'], ex: '時間を うばい、まわりに 相談させない のは なりすまし詐欺(ビジネスメール詐欺 など)の 決まった 手口。' },
+      { q: 'しくみで ふせぐ には?', c: ['大きな 送金は 2人以上の 承認と 本人確認を 必ず とる', '電話を 禁止する', '声の いい 人を 経理に する', '送金の 上限を なくす'], ex: '1人が だまされても お金が 動かない ように、承認を 2人以上に・確認の 手順を 決めて おく。' }] },
+  { id: 'e3b', ep: 3, ch: 3, t: '共有する 手がかり', cat: 'net', xp: 105, who: 'oracle', brief: '集まった 侵入の 痕跡(作りもの)を、どこへ どう 伝えるか を 考える。',
+    art: 'IOC(侵害の 痕跡)レポート   TLP:AMBER\n  ドメイン: z-hour.example / k9-gate.example\n  ハッシュ: 1a9f…e7c2(MediGate を ねらう 道具・作りもの)\n  IP: 198.51.100.9 / 203.0.113.140\n  道具の 中の 署名: "z3r0 / NULL-origin"\n共有先の 候補: 市内の 病院の 情報共有グループ(ISAC) / SNS に 全公開 / 取引先 全社',
+    terms: ['IOC(侵害の 痕跡)', 'TLP(共有の 範囲を 色で 表す)', 'ISAC(業界の 情報共有)'],
+    q: [{ q: 'IOC とは 何?', c: ['侵入の 痕跡(ドメイン・IP・ハッシュ など)', '新しい 法律', '病院の 番号', 'ウイルス対策ソフトの 名前'], ex: 'Indicator of Compromise。攻撃に 使われた ドメイン・IP・ファイルの ハッシュ など。ほかの 組織が 自分の 記録と 照らしあわせられる。' },
+      { q: 'TLP:AMBER は どこまで 共有して よい?', c: ['受けとった 組織と その 関係者の 中だけ', 'だれにでも', '自分だけ', '共有しては いけない'], ex: 'TLP は 共有の 範囲を 色で 表す 約束。RED = その場の 人だけ、AMBER = 組織と 関係者の 中、GREEN = 同じ 業界の 仲間まで、CLEAR = 公開 OK。' },
+      { q: 'この レポートの 共有先に いちばん 合うのは?', c: ['市内の 病院の 情報共有グループ(ISAC)', 'SNS に 全公開', '取引先 全社', 'だれにも 送らない'], ex: 'AMBER なので 公開は ×。同じ 攻撃に ねらわれやすい 病院どうしの ISAC に 共有するのが 合う。' },
+      { q: '共有する いちばんの 理由は?', c: ['ほかの 病院も 同じ 攻撃を 先に ふせげる', '自分の 病院を 自慢できる', '攻撃者に 知らせる ため', '法律で 禁止されて いる から'], ex: '1つの 病院が 見つけた 痕跡で、ほかの 病院は 被害を うける 前に 止められる。守りは みんなで 強く なる。' }],
+    secret: { q: '(調査メモ)道具の 中に 残って いた 署名は?', c: ['z3r0 / NULL-origin', 'TLP:AMBER', 'ISAC', 'MediGate 4.x'], file: 'NULL メモ #11「NULL は、声を 聞いて もらえなかった 人たちの あつまり」' } },
+  { id: 'e4a', ep: 3, ch: 4, t: 'ふえつづける アクセス', cat: 'net', xp: 110, who: 'kai', brief: '予約サイトへの アクセスの 記録(作りもの)を 読み、何が 起きて いるか を 考える。',
+    art: '[予約サイト] 1分あたりの リクエスト\n  13:00     1,200\n  13:05    48,000\n  13:10   310,000(送信元 9,812 か所・ほぼ 同じ URL /search?q=)\n  サーバー: 応答 なし\n[電子カルテ] 13:07 backup-svc が ログオン(ふだんは 夜中 だけ)',
+    terms: ['DDoS(分散型の サービス妨害)', 'レート制限', 'CDN', '陽動(目くらまし)'],
+    q: [{ q: 'この 状態は 何?', c: ['DDoS(たくさんの 場所からの サービス妨害)', 'ブルートフォース', 'フィッシング', 'ふつうの 混雑'], ex: '何千もの 場所から いっせいに 大量の アクセスを 送り、サーバーを 動けなく する 攻撃。' },
+      { q: '送信元を 1か所ずつ 止めても 足りない 理由は?', c: ['送信元が 何千も 分散して いる', '止める ボタンが ない', '送信元は 1つ だけ', '止めると 法律違反'], ex: '9,812 か所。1つずつでは 間に 合わない。まとめて 受けとめる しくみが いる。' },
+      { q: '有効な 対策は?', c: ['DDoS 対策サービスや CDN で 受けとめ、レート制限を かける', 'サーバーを 1台 ふやす だけ', '予約サイトを 消す', 'あいてに 同じ 量を 送りかえす'], ex: '大きな 受け皿(CDN・DDoS 対策サービス)で 分散して 受け、同じ 相手からの 回数を 制限(レート制限)。送りかえすのは 攻撃で 違法。' },
+      { q: '13:07 の 行から 考えられる ことは?', c: ['DDoS で 目を そらして いる あいだに、別の 侵入が 起きた かも', 'バックアップが 早く 終わった', '関係ない', 'DDoS の 原因は バックアップ'], ex: '大きな さわぎは 陽動(目くらまし)の ことが ある。ふだんと ちがう ログオンなど、ほかの 記録も 同時に 見る。' }],
+    secret: { q: '(調査メモ)さわぎの あいだに 電子カルテへ 入った アカウントは?', c: ['backup-svc', 'dr-ito', 'admin', 'guest'], file: 'NULL メモ #12「目を そらさせて、門を とおる」' } },
+  { id: 'e4b', ep: 3, ch: 4, t: 'ZERO の 手紙', cat: 'def', xp: 110, who: 'rei', brief: '第3班に とどいた ZERO の 手紙(作りもの)を 読み、脆弱性の 正しい 伝え方を 考える。',
+    art: '[差出人 不明] 件名: 2年前の 報告\n  「MediGate の 穴を 2年前に 知らせた。返事は なかった。\n   10月10日 正午、すべての 病院の 穴を 公開する。 ― ZERO」\n添付: 脆弱性の くわしい 説明(悪用の 手順は 黒ぬり)\n[MediGate 社] 脆弱性の 受付窓口: なし',
+    terms: ['協調された 脆弱性開示', '受付窓口(security.txt)', '責任ある 公表'],
+    q: [{ q: '見つけた 人が 開発元と 調整し、直してから 公表する やり方は?', c: ['協調された 脆弱性開示', 'ゼロデイ攻撃', '全公開', 'DDoS'], ex: '報告者と 開発元が 話しあい、修正や 回避策を 用意してから 公表する。使う 人を 守る ための 約束ごと。' },
+      { q: '直す 前に すべて 公開すると 何が 危ない?', c: ['直す 前に 悪用されて しまう', '何も 危なくない', '開発元が よろこぶ', '病院が 早く 直せる'], ex: '修正が ない まま 穴の 場所が 知れわたると、悪意の ある 人が 先に 使う。いちばん こまるのは 患者さん。' },
+      { q: '2年前の 報告が 消えた 原因として 開発元に 足りなかった ものは?', c: ['報告を 受けつける 窓口と、必ず 返事を する しくみ', 'もっと 強い ファイアウォール', 'たくさんの サーバー', '新しい ロゴ'], ex: '受付窓口(Web の security.txt など)を 決め、受けとったら 返事を して 修正の 予定を 伝える。それが ないと 報告者は 孤立する。' },
+      { q: 'ZERO の 予告に たいして 病院が すべき ことは?', c: ['開発元・公的機関と 連絡し、公開前に 回避策を 入れる', '何も しない', 'ZERO の PC に 入りこむ', '病院を 閉じる'], ex: '公開まで 時間が ない。開発元と 公的な 調整機関に 連絡し、仮想パッチなどの 回避策を 先に 入れる。相手の PC に 入るのは 違法。' }],
+    choice: { t: 'ZERO の 予告に どう こたえる?', d: 'ZERO の 連絡先が 1つ わかった。返事を する ことも できる。', c: [['coord', '📢 返事を して、開発元・公的機関と「直してから 公表しよう」と よびかける'], ['hunt', '🔍 返事は せず、ZERO の 居場所を つきとめる ことに 集中する']],
+      line: { coord: ['ZERO「…2年 待って、はじめて 返事が 来た」', 'レイ「遅れて すまない。直す 手伝いを させて くれ。公表は それからだ」', 'ORACLE「MediGate 社が 窓口を 開設。修正版の 準備に 入りました」'], hunt: ['カイ「回線の 先を しぼりこむ。正午までに 見つける」', 'クロエ「…手紙には 返事を しないの? 2年前と 同じに ならない?」'] } } },
+  { id: 'e5a', ep: 3, ch: 5, t: '立ちなおる 手順', cat: 'def', xp: 115, who: 'chloe', brief: '病院の 業務継続計画(BCP)の 点検結果(作りもの)を 読む。',
+    art: '病院の 業務継続計画(BCP)の 点検\n  電子カルテが 止まった ときの 紙の 手順: あり(最後の 訓練は 3年前)\n  連絡網: 紙の 一覧 なし(すべて 電子カルテの 中)\n  復旧の 目標時間(RTO): 決めて いない',
+    terms: ['BCP(業務継続計画)', 'RTO(目標復旧時間)', '机上訓練'],
+    q: [{ q: 'BCP とは 何?', c: ['止まっても 大事な 仕事を つづける ための 計画', 'バックアップの 機械', 'パスワードの 決まり', '病院の 建物の 図面'], ex: '業務継続計画。システムや 建物が 使えなく なっても、命に かかわる 仕事を 止めない ための 手順と 準備。' },
+      { q: '連絡網が 電子カルテの 中に しか ない ― 何が こまる?', c: ['止まった とき、だれにも 連絡できない', 'とくに こまらない', '紙が へる', '電話代が 高く なる'], ex: '止まった システムの 中に 連絡網が あると、いちばん 必要な ときに 使えない。紙や 別の 場所にも 置く。' },
+      { q: 'RTO(目標復旧時間)とは?', c: ['どれだけの 時間で もとに もどすか の 目標', 'バックアップの 回数', '攻撃の 時間', 'サーバーの 温度'], ex: 'Recovery Time Objective。たとえば「電子カルテは 4時間 以内」。目標が ないと、準備の 量も 決められない。' },
+      { q: '紙の 手順が あっても 3年 訓練して いない ― 何を すべき?', c: ['定期的に 練習(訓練)して、手順が 本当に 使えるか 確かめる', '手順書を 捨てる', 'そのまま で よい', '新しい 手順を 書く だけ'], ex: '手順は 使って みて はじめて 穴が わかる。机上訓練や 実際の 切りかえ訓練を くり返す。' }] },
+  { id: 'e5b', ep: 3, ch: 5, t: 'ふりかえりの 会', cat: 'def', xp: 115, who: 'rei', brief: '事件の あとの ふりかえり(作りもの)の 下書きを 直す。',
+    art: '事後レビュー(ポストモーテム)の 下書き\n  1. 何が 起きたか(時刻つき)\n  2. うまく いった こと\n  3. うまく いかなかった こと\n  4. 次に 変える こと(担当・期限)\n  ※ 下書きの メモ: 「受付の ito さんの せい」',
+    terms: ['ポストモーテム(事後レビュー)', 'ブレームレス', '改善の 担当と 期限'],
+    q: [{ q: 'ふりかえり(ポストモーテム)の 目的は?', c: ['同じ ことを くり返さない ように しくみを 直す', '犯人を 決める', '報告書を 長く する', '事件を わすれる'], ex: '何が 起き、なぜ 防げなかったか を 記録し、次に 変える ことを 決める。' },
+      { q: '「ito さんの せい」と 書くのは なぜ よくない?', c: ['個人を 責めると、本当の 原因(しくみ)が 見えなく なる', '名前を 書くと 長く なる', 'ito さんは 関係ない から', '問題ない'], ex: 'ブレームレス: 人を 責めず、なぜ その 行動に なったか(手順・しくみ)を 見る。責められると、次から だれも 本当の ことを 言わなく なる。' },
+      { q: '4 に「担当・期限」を 書く 理由は?', c: ['だれが いつまでに やるか 決めないと 実行されない', '書く 決まり だから', '見た目が よい', '意味は ない'], ex: '改善は 決めた だけでは 進まない。担当と 期限を つけて、あとで 確かめる。' },
+      { q: '今回の 事件から 業界が 変える べき ことは?', c: ['脆弱性の 報告窓口を 作り、受けとったら 必ず 返事を する', '報告者を 罰する', '報告を 受けつけない', '脆弱性を かくす'], ex: '2年前に 報告が 受けとめられて いれば、この 事件は 起きなかった かも しれない。報告者と 開発元が 協力できる しくみが 大事。' }] }
+];
+const CY3_BOSS = [
+  { id: 'b5', ep: 3, ch: 3, foe: 'echo', xp: 200, t: 'ECHO ― こだまの 声', intro: ['ECHO「…理事長の 声で。…院長の 声で。…きみの 班長の 声でも 話せるよ」', 'レイ「声は 信じるな。手順を 信じろ。確認は 別の 道で」'], win: 'ECHO の 声は もう だれも だませない。どの 電話にも、確認の 手順が ついた。', moves: [
+    { log: '[電話] 理事長の 声で「今すぐ 送金を」', good: 'call', ok: 'mail' },
+    { log: '[メール] 院長の 名前で「振込先を 新しい 口座に 変更」', good: 'call', ok: 'mail' },
+    { log: '[端末] winword.exe → 隠れた powershell -EncodedCommand', good: 'iso', ok: 'task' },
+    { log: '[DNS] z-hour.example への 問い合わせ', good: 'dns', ok: 'fw' },
+    { log: '[ネット] 受付PC から MRI 装置へ 接続', good: 'seg', ok: 'fw' },
+    { log: '[Web] MediGate の /login に あやしい リクエスト', good: 'vpatch', ok: 'fw' },
+    { log: '[共有] 同じ IP が ほかの 病院でも 見つかった', good: 'share', ok: 'fw' }] },
+  { id: 'b6', ep: 3, ch: 5, foe: 'zero', xp: 240, t: 'ZERO ― ゼロ時', intro: ['ZERO「正午まで あと 少し。だれも 聞かなかった 声を、今度こそ 聞かせる」', 'レイ「聞く。だから 病院は 止めさせない。全員、配置に!」'], win: 'ZERO の 最後の 一手は 止まった。正午、公開された のは 穴では なく ― 修正版の お知らせだった。', moves: [
+    { log: '[Web] 予約サイトに 1分 30万 リクエスト', good: 'rate', ok: 'fw' },
+    { log: '[Web] MediGate の 穴を ねらう 通信', good: 'vpatch', ok: 'iso' },
+    { log: '[ネット] ゲストWi-Fi から 電子カルテへ', good: 'seg', ok: 'fw' },
+    { log: '[電話] 院長の 声で「システムを 全部 止めろ」', good: 'call', ok: 'lock' },
+    { log: '[端末] 電子カルテの サーバーで 暗号化が はじまった', good: 'iso', ok: 'bkp' },
+    { log: '[復旧] 電子カルテの データが 読めない', good: 'bkp', ok: 'hash' },
+    { log: '[共有] ZERO の 道具の ハッシュが 判明', good: 'share', ok: 'hash' },
+    { log: '[認証] backup-svc で 昼間に ログオン', good: 'lock', ok: 'priv' }] }
+];
+const CY3_STEPS = (() => { const L = []; for (let ch = 1; ch <= 5; ch++) { CY3_OPS.filter(o => o.ch === ch).forEach(o => L.push({ k: 'op', o })); CY3_BOSS.filter(b => b.ch === ch).forEach(b => L.push({ k: 'boss', b })); } return L; })();
+CY_EPS[3] = { name: 'ZERO HOUR', case: 'NEO-CITY 中央病院 ゼロ時 事件', ch: CY3_CH, ops: CY3_OPS, boss: CY3_BOSS, steps: CY3_STEPS };
+const CY_TALK3 = {
+  rei: ['「病院は 止められない。だから 守り方も いつもより 慎重に」', '「ファイルが なくても 足あとは 残る。ふるまいを 見ろ」', '「声は まねできる。手順は まねできない」', '「ZERO は 敵だ。…だが、2年前に だれかが 返事を して いたら」', '「報告窓口が できた。ZERO の 2年は、むだには ならなかった」'],
+  chloe: ['「時計を そろえる。それだけで 見える ものが ぜんぜん ちがう」', '「Base64 は 暗号じゃ ない。もどせば 読める」', '「共有は 色を 守って。AMBER を SNS に 出したら 台なし」', '「紙の 手順書、ほこりを はらって 練習しよう」', '「ふりかえりに 名前は 書かない。書くのは しくみ」'],
+  kai: ['「公開されてる 1台が いちばん 先。順番 大事」', '「内側は 自由に 通れる? それ、城壁しか ない 城だよ」', '「声の 分析、合成の くせが 出てる。…こわい 時代だ」', '「30万 リクエスト。でも 本命は そっちじゃ ない かも」', '「ZERO の 回線、最後は 自分から つないで きた」'],
+  oracle: ['「修正版 なし。回避策の 適用を 推奨します」', '「親プロセス winword.exe。ふるまいの 異常 スコア 高」', '「音声に 合成の 特徴を 検出。別経路での 確認を 推奨」', '「TLP:AMBER。共有範囲を 確認して ください」', '「EPISODE 03 を 記録。NULL の 名簿の 最後に、空欄が 1つ 残って います」'] };
+async function cyStartN(api, n) { const Y = api.d.cy, prev = n === 2 ? Y.ended : Y['ended' + (n - 1)]; if (Y.ep >= n || !prev || !CY_EPS[n]) return;
+  const E = CY_EPS[n]; Y.ep = n; Y.epName = E.name; Y.case = E.case; Y.ch = 1; Y.chName = E.ch[1].name; api.save();
+  await waitAct('<h2>EPISODE 0' + n + ' ― ' + esc(E.name) + '</h2>' + cyTerm(n === 2 ? '> NEO-CITY 2031 ・ 2か月後\n> AQUALINE社(水道)で 異常な メール\n> 担当: A.E.G.I.S. 第3班 ・ ' + Y.op : '> NEO-CITY 2031 ・ 10月\n> NEO-CITY 中央病院で 未知の 脆弱性\n> 担当: A.E.G.I.S. 第3班 ・ ' + Y.op) + '<p class="note">これまでの レベル・スキル・装備・記録は そのまま 引きつぎます。</p><button class="btn primary" data-act="n">はじめる</button>');
+  await waitAct('<h2>第1章「' + esc(E.ch[1].name) + '」</h2><p class="note">EPISODE 0' + n + ' ・ ' + esc(E.name) + '</p><button class="btn primary" data-act="n">つづける</button>'); await cyTalk(E.ch[1].intro); }
+async function cyEnding3(api) { const Y = api.d.cy, all = CY3_OPS.filter(o => o.secret).every(o => Y.secrets.includes(o.id)), co = Y.ep3c === 'coord';
+  await cyTalk(['ORACLE「NEO-CITY 中央病院 ゼロ時 事件 ― 診療は 1分も 止まりませんでした」', co ? 'ZERO「…返事を くれたのは、あなたたちが はじめてだ。報告書は 全部 わたす。罪も 引きうける」' : 'カイ「ZERO の 居場所を つきとめた。警察が 向かってる。…最後まで 何も 言わなかった」', 'クロエ「証拠は ぜんぶ 正式な 手続きで わたした。2年前の 報告書も いっしょに」', 'レイ「' + Y.op + '。守るのは システムだけじゃ ない。声を 聞く ことも、守りの 一部だ」']);
+  if (all) await cyTalk(['ORACLE「秘密ファイル #9〜#12 を つなぐと… NULL の 名簿が 見えます。全員が、どこかで 報告を 無視された 人たち」', 'ORACLE「名簿の 最後に、空欄が 1つ。…まだ だれかが いる」']);
+  Y.ended3 = Y.ended3 || Date.now(); api.save();
+  await waitAct('<h2>EPISODE 03 ― ZERO HOUR 完</h2><p>正午の 鐘。公開されたのは 穴では なく、修正版の お知らせだった。</p><p class="note">' + (co ? '📢 MediGate 社に 報告窓口が でき、ZERO の 報告は「発見者」として 記録された。' : '🔍 ZERO は 法の 手続きに ゆだねられた。報告窓口の 話は、まだ 会議の 中だ。') + '<br>A.E.G.I.S. 第3班の 物語は ひとまず ここまで。拠点で 訓練・スキル・ランキング・アーカイブを 楽しめます。' + (all ? '' : '<br>🗝 EPISODE 03 の 秘密ファイルを ぜんぶ 見つけると、エンディングに つづきが…') + '</p><button class="btn primary" data-act="n">拠点へ</button>'); }
 SIDE_INIT.cyber = (orig => d => { orig(d); const Y = d.cy, add = (k, v) => { if (!(k in Y)) Y[k] = v; };
   add('sp', 0); add('sk', {}); add('tools', []); add('eq', []); add('done', {}); add('best', {}); add('secrets', []); add('terms', []); add('cnt', { q: 0, miss: 0, win: 0, lose: 0 }); add('ended', 0); add('talk', {}); })(SIDE_INIT.cyber);
 function cyNext(Y) { return cyEp(Y).steps.find(s => !Y.done[cySid(s)]) || null; }
@@ -27063,7 +27437,7 @@ function cyWho(k) { const A = CY_ALLY[k] || CY_FOE[k]; return A ? A.i + ' ' + A.
 async function cyTalk(lines) { for (const t of lines) { const m = /^([^「]{1,10})「/.exec(t), who = m ? m[1] : '', A = Object.values(CY_ALLY).concat(Object.values(CY_FOE)).find(x => x.n === who); await waitAct('<div class="dlg">' + (who ? '<div class="spk"><div class="who">' + (A ? A.i + ' ' : '') + esc(who) + '</div></div>' : '') + '<p>' + esc(m ? t.slice(who.length) : t) + '</p><button class="btn primary" data-act="n">つぎへ</button></div>'); } }
 /* 1つの 任務。practice = 訓練(もう一度。XP 少なめ・記録だけ 更新) */
 async function cyMission(api, o, practice) { const Y = api.d.cy; let miss = 0, hints = cyHints(Y, o), used = 0;
-  await waitAct('<h2>🛡 任務 ・ ' + esc(o.t) + '</h2><p class="note">' + (o.ep === 2 ? 'EPISODE 02 ・ ' : '') + '第' + o.ch + '章「' + esc(cyEpOf(o).ch[o.ch].name) + '」 ・ 担当 ' + esc(cyWho(o.who)) + (practice ? ' ・ 訓練' : '') + '</p><p>' + esc(o.brief) + '</p>' + cyTerm(o.art) + '<p class="note">⚠ ここの ログ・ファイルは すべて 作りもの。本物の 攻撃コードや マルウェアは あつかいません。</p><button class="btn primary" data-act="n">解析を はじめる</button>');
+  await waitAct('<h2>🛡 任務 ・ ' + esc(o.t) + '</h2><p class="note">' + (o.ep > 1 ? 'EPISODE 0' + o.ep + ' ・ ' : '') + '第' + o.ch + '章「' + esc(cyEpOf(o).ch[o.ch].name) + '」 ・ 担当 ' + esc(cyWho(o.who)) + (practice ? ' ・ 訓練' : '') + '</p><p>' + esc(o.brief) + '</p>' + cyTerm(o.art) + '<p class="note">⚠ ここの ログ・ファイルは すべて 作りもの。本物の 攻撃コードや マルウェアは あつかいません。</p><button class="btn primary" data-act="n">解析を はじめる</button>');
   for (let qi = 0; qi < o.q.length; qi++) { const Q = o.q[qi], ord = cyMix(Q.c.length, qi * 7 + o.id.charCodeAt(1) * 31 + miss), cut = new Set();
     { const ta = await waitAct('<h2>📘 解説 ' + (qi + 1) + ' / ' + o.q.length + '</h2><p class="note">問題の 前に、ここで 使う 知識を 読もう。</p><div class="lt on"><b>' + esc(Q.q.replace(/[?？]$/, '')) + ' ― の ポイント</b></div><p>' + esc(Q.ex) + '</p>' + (Q.pre ? '<p class="note">' + esc(Q.pre) + '</p>' : '') + cyTerm(o.art) + '<button class="btn primary" data-act="n">わかった → 問題へ</button><button class="btn" data-act="quit">任務を 中断</button>'); if (ta === 'quit') return null; }
     for (;;) { const a = await waitAct('<h2>🛡 ' + esc(o.t) + ' ― ' + (qi + 1) + ' / ' + o.q.length + '</h2>' + cyTerm(o.art) + '<p><b>' + esc(Q.q) + '</b></p><div class="list">' + ord.filter(i => !cut.has(i)).map(i => '<button class="btn" data-act="c:' + i + '">' + esc(Q.c[i]) + '</button>').join('') + '</div>' + (hints - used > 0 && cut.size < Q.c.length - 2 ? '<button class="btn" data-act="hint">💡 ヒント(ちがう 答えを 1つ 消す)のこり ' + (hints - used) + '</button>' : '') + '<button class="btn" data-act="quit">任務を 中断(あとで やりなおせる)</button>');
@@ -27082,10 +27456,10 @@ async function cyMission(api, o, practice) { const Y = api.d.cy; let miss = 0, h
   api.save();
   await waitAct('<h2>📋 任務 完了 ・ ランク ' + rk + '</h2><div class="list"><div class="lt on"><b>' + esc(o.t) + '</b><small>まちがい ' + miss + ' ・ ヒント ' + used + ' ・ XP +' + xp + (better && !first ? ' ・ 自己ベスト 更新' : '') + '</small></div>' + (ups.length ? '<div class="lt on"><b>⬆ ' + esc(ups.join(' ・ ')) + '</b><small>スキルポイント +' + ups.filter(u => /^Lv/.test(u)).length + '</small></div>' : '') + (tool ? '<div class="lt on"><b>🧰 装備を 手に 入れた: ' + esc(CY_TOOLS[tool].t) + '</b><small>' + esc(CY_TOOLS[tool].d) + '</small></div>' : '') + (sec ? '<div class="lt on"><b>🗝 秘密ファイルを 見つけた</b><small>' + esc(sec) + '</small></div>' : '') + '<div class="lt"><b>おぼえた ことば</b><small>' + esc(o.terms.join(' / ')) + '</small></div></div><button class="btn primary" data-act="n">拠点へ</button>');
   return rk; }
-async function cyBattle(api, b, practice) { const Y = api.d.cy, F = CY_FOE[b.foe], wit = b.foe === 'cerberus' && Y.ep2c === 'protect'; let inv = 0, tr = wit ? 15 : 0, turn = 0, isoUsed = false; const log = wit ? ['> tanaka さんの 証言: 03:00 の 連絡先が わかって いる ― 追跡 +15'] : [];
-  const trBonus = (Y.sk.n3 ? 15 : 0) + (Y.sk.n4 ? 10 : 0) + ((Y.eq || []).includes('gate') ? 5 : 0), netB = Y.sk.n1 ? 10 : 0, invCut = (Y.sk.d1 ? 5 : 0) + (Y.sk.d3 ? 5 : 0) + (Y.sk.d4 ? 5 : 0) + ((Y.eq || []).includes('box') ? 5 : 0) + ((Y.eq || []).includes('decoy') ? 5 : 0);
+async function cyBattle(api, b, practice) { const Y = api.d.cy, F = CY_FOE[b.foe], wit = b.foe === 'cerberus' && Y.ep2c === 'protect' ? '> tanaka さんの 証言: 03:00 の 連絡先が わかって いる ― 追跡 +15' : b.foe === 'zero' && Y.ep3c === 'coord' ? '> 返事を した ことで、ZERO の 回線が つながった まま ― 追跡 +15' : ''; let inv = 0, tr = wit ? 15 : 0, turn = 0, isoUsed = false; const log = wit ? [wit] : [];
+  const trBonus = (Y.sk.n3 ? 15 : 0) + (Y.sk.n4 ? 10 : 0) + ((Y.eq || []).includes('gate') ? 5 : 0), netB = Y.sk.n1 ? 10 : 0, invCut = (Y.sk.d1 ? 5 : 0) + (Y.sk.d3 ? 5 : 0) + (Y.sk.d4 ? 5 : 0) + ((Y.eq || []).includes('box') ? 5 : 0) + ((Y.eq || []).includes('decoy') ? 5 : 0) + ((Y.eq || []).includes('bcp') ? 5 : 0);
   await cyTalk(b.intro || [F.n + '「…A.E.G.I.S. の 新人か。' + (b.foe === 'ghost' ? '足あとを 追えた ほめて やる。だが ここまでだ」' : 'リズムを 乱せるかな」'), 'レイ「' + Y.op + '、相手の 一手を 読んで 正しい 対応を えらべ。侵入を 100% に させるな」']);
-  for (;;) { const mv = b.moves[turn % b.moves.length], keys = Object.keys(b.ep === 2 ? CY_ACT : CY_ACT1).filter(k => k !== mv.good && k !== mv.ok), wr = cyMix(keys.length, turn * 17 + b.id.length).slice(0, 2).map(i => keys[i]), opts = [mv.good, mv.ok, ...wr], ord = cyMix(4, turn * 5 + 3);
+  for (;;) { const mv = b.moves[turn % b.moves.length], keys = Object.keys(b.ep === 3 ? CY_ACT : b.ep === 2 ? CY_ACT2 : CY_ACT1).filter(k => k !== mv.good && k !== mv.ok), wr = cyMix(keys.length, turn * 17 + b.id.length).slice(0, 2).map(i => keys[i]), opts = [mv.good, mv.ok, ...wr], ord = cyMix(4, turn * 5 + 3);
     const bar = (v, c) => '<div style="height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden"><div style="width:' + Math.min(100, v) + '%;height:100%;background:' + c + '"></div></div>';
     const a = await waitAct('<h2>⚔ 対決 ・ ' + esc(b.t) + '</h2><div style="display:flex;gap:8px;align-items:center"><b style="font-size:26px">' + F.i + '</b><div style="flex:1"><small>' + esc(F.n) + ' の 侵入 ' + inv + '%</small>' + bar(inv, '#e24a4a') + '<small>あなたの 追跡 ' + tr + '%</small>' + bar(tr, '#0fa') + '</div></div>' + cyTerm('> ターン ' + (turn + 1) + '\n' + mv.log + (log.length ? '\n\n' + log.slice(-3).join('\n') : '')) + '<p><b>どう 対応する?</b></p><div class="list">' + ord.map(i => '<button class="btn" data-act="a:' + opts[i] + '">' + esc(CY_ACT[opts[i]]) + '</button>').join('') + (Y.sk.d2 && !isoUsed ? '<button class="btn" data-act="iso2">🛡 隔離コマンド(侵入 -30・1回だけ)</button>' : '') + '</div><button class="btn" data-act="run">撤退する(何も 失わない)</button>');
     if (a === 'run') { Y.cnt.lose++; api.save(); return false; }
@@ -27106,13 +27480,13 @@ async function cyEnding(api) { const Y = api.d.cy, all = Y.secrets.length >= CY_
   await cyTalk(['ORACLE「NEXUS社侵入事件 ― 封じ込め・根絶・復旧 完了。報告書を 作成します」', 'クロエ「証拠の 鎖は 1つも 切れて いない。これなら NULL を 追いつめられる」', 'カイ「でも GHOST は まだ どこかに いる。回線の 先は 海の 向こうだ」', 'レイ「' + Y.op + '。初日に しては ― いや、よく やった。今日から きみは 第3班の 正式な 仲間だ」']);
   if (all) await cyTalk(['ORACLE「秘密ファイル 4つを つなぐと… 1つの 名前が 浮かびます」', 'ORACLE「CERBERUS。NULL の 番犬。門は まだ ひらいて いない」']);
   Y.ended = Y.ended || Date.now(); api.save();
-  await waitAct('<h2>EPISODE 01 ― THE FIRST BREACH 完</h2><p>NEO-CITY に 朝が 来た。黒い 雨は やんだ。</p><p class="note">EPISODE 02 は じゅんび中です。拠点で 訓練・スキル・ランキング・アーカイブを 楽しめます。' + (all ? '' : '<br>🗝 秘密ファイルを ぜんぶ 見つけると、エンディングに つづきが…') + '</p><button class="btn primary" data-act="n">拠点へ</button>'); }
+  await waitAct('<h2>EPISODE 01 ― THE FIRST BREACH 完</h2><p>NEO-CITY に 朝が 来た。黒い 雨は やんだ。</p><p class="note">EPISODE 02 へ すすめます(拠点の ボタン)。拠点で 訓練・スキル・ランキング・アーカイブを 楽しめます。' + (all ? '' : '<br>🗝 秘密ファイルを ぜんぶ 見つけると、エンディングに つづきが…') + '</p><button class="btn primary" data-act="n">拠点へ</button>'); }
 async function cyRun(api) { const Y = api.d.cy;
   if (!Y.firstOp) { const a = await waitAct('<h2>🛡 最初の 作戦</h2>' + cyTerm('> NEXUS社 認証サーバー: 異常な ログオン\n> 第3班 出動。新人オペレーターの 担当を 決めよ') + '<p>はじめの 一手を えらぶ(あとで 変えられません。どれを えらんでも 最後まで 進めます)。</p><div class="list">' + Object.keys(CY_FIRST).map(k => '<button class="btn" data-act="f:' + k + '"><b>' + esc(CY_FIRST[k].t) + '</b><small>' + esc(CY_ALLY[CY_FIRST[k].ally].r) + ' と 組む ・ ' + CY_BR[CY_FIRST[k].br] + ' の スキル +1</small></button>').join('') + '</div><button class="btn" data-act="back">まだ 決めない</button>');
     if (a === 'back') return; const k = a.slice(2); Y.firstOp = k; const F = CY_FIRST[k], s1 = F.br + '1'; if (!Y.sk[s1]) Y.sk[s1] = 1; api.save();
     await cyTalk([...CY_CH[1].intro, F.line]); }
-  for (;;) { if (Y.ep === 2) { const co = CY2_OPS.find(o => o.choice && Y.done[o.id]); if (co && !Y.ep2c) await cyChoice2(api, co); }
-    const st = cyNext(Y); if (!st) { if (Y.ep === 2) { if (!Y.ended2) await cyEnding2(api); } else if (!Y.ended) await cyEnding(api); return; }
+  for (;;) { if (Y.ep >= 2) { const co = cyEp(Y).ops.find(o => o.choice && Y.done[o.id]); if (co && !Y['ep' + Y.ep + 'c']) await cyChoice2(api, co); }
+    const st = cyNext(Y); if (!st) { if (Y.ep === 3) { if (!Y.ended3) await cyEnding3(api); } else if (Y.ep === 2) { if (!Y.ended2) await cyEnding2(api); } else if (!Y.ended) await cyEnding(api); return; }
     const E = cyEp(Y), ch = st.k === 'op' ? st.o.ch : st.b.ch; if (ch > Y.ch) { Y.ch = ch; Y.chName = E.ch[ch].name; api.save(); await waitAct('<h2>第' + ch + '章「' + esc(E.ch[ch].name) + '」</h2><p class="note">EPISODE 0' + Y.ep + ' ・ ' + esc(Y.epName) + '</p><button class="btn primary" data-act="n">つづける</button>'); await cyTalk(E.ch[ch].intro); }
     const r = st.k === 'op' ? await cyMission(api, st.o) : await cyBattle(api, st.b); if (!r) return;
     const nx = cyNext(Y); if (!nx) continue; const a = await waitAct('<h2>つぎの 任務へ?</h2><div class="list"><button class="btn primary" data-act="go">▶ つづける ・ ' + esc(nx.k === 'op' ? nx.o.t : '⚔ ' + nx.b.t) + '</button><button class="btn" data-act="back">拠点へ もどる</button></div>'); if (a !== 'go') return; } }
@@ -27129,27 +27503,27 @@ const CY_TALK = {
   oracle: ['「解析支援を 開始。わたしは 判断しません。判断するのは あなたです」', '「入力は 値として あつかう。これは 人間にも 言える 原則です」', '「規則的な 通信を 検出。ビーコンの 可能性 87%」', '「静的解析を 推奨。実行は 隔離環境のみ」', '「EPISODE 01 の 記録を 保存。あなたの 成長曲線は 良好です」']
 };
 async function cyHQ(api) { const Y = api.d.cy; for (;;) {
-    const a = await waitAct('<h2>🏢 拠点 ― A.E.G.I.S. 第3班</h2><p class="note">仲間と 話す(章ごとに 話が 変わる)</p><div class="list">' + Object.keys(CY_ALLY).map(k => '<button class="btn" data-act="t:' + k + '"><b>' + CY_ALLY[k].i + ' ' + esc(CY_ALLY[k].n) + '</b><small>' + esc(CY_ALLY[k].r) + (Y.firstOp && CY_FIRST[Y.firstOp].ally === k ? ' ・ 最初の 相棒' : '') + '</small></button>').join('') + '</div><h3 style="margin:8px 0 2px">NULL ファイル</h3><div class="list">' + Object.keys(CY_FOE).map(k => { const seen = k === 'cerberus' ? Y.ended && Y.secrets.length >= 4 || Y.ep >= 2 : CY_BOSS.concat(CY2_BOSS).some(b => b.foe === k && Y.done[b.id]) || (k === 'ghost' && Y.done.c2a) || (k === 'mirage' && Y.done.d1a); return '<div class="lt ' + (seen ? 'on' : '') + '"><b>' + (seen ? CY_FOE[k].i + ' ' + esc(CY_FOE[k].n) : '??? ') + '</b><small>' + (seen ? esc(CY_FOE[k].r) : 'まだ わからない') + '</small></div>'; }).join('') + '</div><button class="btn primary" data-act="back">もどる</button>');
-    if (a === 'back') return; const k = a.slice(2), e2 = Y.ep === 2, L = (e2 ? CY_TALK2 : CY_TALK)[k]; Y.talk[k] = (Y.talk[k] || 0) + 1; api.save(); await cyTalk([CY_ALLY[k].n + L[Math.min(L.length - 1, Math.max(0, ((e2 ? Y.ended2 : Y.ended) ? 5 : Y.ch) - 1))]]); } }
-async function cyRankScr(api) { const Y = api.d.cy, pt = r => ({ S: 100, A: 80, B: 60, C: 40 }[r] || 0), AS = cyAllSteps(Y), ids = AS.map(cySid), mine = ids.reduce((s, id) => s + pt(Y.best[id]), 0), mul = Y.ep >= 2 ? 2 : 1;
+    const a = await waitAct('<h2>🏢 拠点 ― A.E.G.I.S. 第3班</h2><p class="note">仲間と 話す(章ごとに 話が 変わる)</p><div class="list">' + Object.keys(CY_ALLY).map(k => '<button class="btn" data-act="t:' + k + '"><b>' + CY_ALLY[k].i + ' ' + esc(CY_ALLY[k].n) + '</b><small>' + esc(CY_ALLY[k].r) + (Y.firstOp && CY_FIRST[Y.firstOp].ally === k ? ' ・ 最初の 相棒' : '') + '</small></button>').join('') + '</div><h3 style="margin:8px 0 2px">NULL ファイル</h3><div class="list">' + Object.keys(CY_FOE).map(k => { const seen = k === 'cerberus' ? Y.ended && Y.secrets.length >= 4 || Y.ep >= 2 : CY_BOSS.concat(CY2_BOSS).some(b => b.foe === k && Y.done[b.id]) || (k === 'ghost' && Y.done.c2a) || (k === 'mirage' && Y.done.d1a) || (k === 'echo' && Y.done.e3a) || (k === 'zero' && Y.ep >= 3); return '<div class="lt ' + (seen ? 'on' : '') + '"><b>' + (seen ? CY_FOE[k].i + ' ' + esc(CY_FOE[k].n) : '??? ') + '</b><small>' + (seen ? esc(CY_FOE[k].r) : 'まだ わからない') + '</small></div>'; }).join('') + '</div><button class="btn primary" data-act="back">もどる</button>');
+    if (a === 'back') return; const k = a.slice(2), e2 = Y.ep === 2, e3 = Y.ep === 3, L = (e3 ? CY_TALK3 : e2 ? CY_TALK2 : CY_TALK)[k]; Y.talk[k] = (Y.talk[k] || 0) + 1; api.save(); await cyTalk([CY_ALLY[k].n + L[Math.min(L.length - 1, Math.max(0, ((e3 ? Y.ended3 : e2 ? Y.ended2 : Y.ended) ? 5 : Y.ch) - 1))]]); } }
+async function cyRankScr(api) { const Y = api.d.cy, pt = r => ({ S: 100, A: 80, B: 60, C: 40 }[r] || 0), AS = cyAllSteps(Y), ids = AS.map(cySid), mine = ids.reduce((s, id) => s + pt(Y.best[id]), 0), mul = Y.ep || 1;
   const npc = [['ナイトオウル', 1020], ['ミント', 940], ['ブラックソルト', 860], ['ルーキー・ジン', 520], ['ポテト', 300]].map(([n, v]) => [n, v * mul]), all = [...npc, [Y.op + '(あなた)', mine]].sort((x, y) => y[1] - x[1]);
-  await waitAct('<h2>🏆 作戦ランキング</h2><p class="note">任務ごとの 自己ベスト(S 100 / A 80 / B 60 / C 40)の 合計。A.E.G.I.S. の 同期(架空)と くらべる。</p><div class="list">' + all.map((r, i) => '<div class="lt ' + (/あなた/.test(r[0]) ? 'on' : '') + '"><b>' + (i + 1) + '位 ' + esc(r[0]) + '</b><small>' + r[1] + ' 点</small></div>').join('') + '</div><h3 style="margin:8px 0 2px">任務の 記録</h3><div class="list">' + AS.map(s => { const id = s.k === 'op' ? s.o.id : s.b.id; return '<div class="lt ' + (Y.best[id] ? 'on' : '') + '"><b>' + (Y.best[id] || '―') + ' ・ ' + esc(s.k === 'op' ? s.o.t : '⚔ ' + s.b.t) + '</b><small>' + ((s.k === 'op' ? s.o.ep : s.b.ep) === 2 ? 'EP02 ' : '') + '第' + (s.k === 'op' ? s.o.ch : s.b.ch) + '章</small></div>'; }).join('') + '</div><button class="btn primary" data-act="back">もどる</button>'); }
+  await waitAct('<h2>🏆 作戦ランキング</h2><p class="note">任務ごとの 自己ベスト(S 100 / A 80 / B 60 / C 40)の 合計。A.E.G.I.S. の 同期(架空)と くらべる。</p><div class="list">' + all.map((r, i) => '<div class="lt ' + (/あなた/.test(r[0]) ? 'on' : '') + '"><b>' + (i + 1) + '位 ' + esc(r[0]) + '</b><small>' + r[1] + ' 点</small></div>').join('') + '</div><h3 style="margin:8px 0 2px">任務の 記録</h3><div class="list">' + AS.map(s => { const id = s.k === 'op' ? s.o.id : s.b.id; return '<div class="lt ' + (Y.best[id] ? 'on' : '') + '"><b>' + (Y.best[id] || '―') + ' ・ ' + esc(s.k === 'op' ? s.o.t : '⚔ ' + s.b.t) + '</b><small>' + ((s.k === 'op' ? s.o.ep : s.b.ep) > 1 ? 'EP0' + (s.k === 'op' ? s.o.ep : s.b.ep) + ' ' : '') + '第' + (s.k === 'op' ? s.o.ch : s.b.ch) + '章</small></div>'; }).join('') + '</div><button class="btn primary" data-act="back">もどる</button>'); }
 async function cyArchive(api) { const Y = api.d.cy;
-  await waitAct('<h2>🗄 アーカイブ</h2><h3 style="margin:6px 0 2px">おぼえた ことば(' + Y.terms.length + ')</h3><div class="list">' + (Y.terms.map(t => '<div class="lt on"><b>' + esc(t) + '</b></div>').join('') || '<div class="lt"><b>まだ ない</b></div>') + '</div><h3 style="margin:6px 0 2px">🗝 秘密ファイル(' + Y.secrets.length + ' / ' + cyAllSteps(Y).filter(s => s.k === 'op' && s.o.secret).length + ')</h3><div class="list">' + cyAllSteps(Y).filter(s => s.k === 'op' && s.o.secret).map(s => s.o).map(o => '<div class="lt ' + (Y.secrets.includes(o.id) ? 'on' : '') + '"><b>' + (Y.secrets.includes(o.id) ? esc(o.secret.file) : '??? (' + (o.ep === 2 ? 'EP02 ' : '') + '第' + o.ch + '章の どこか)') + '</b></div>').join('') + '</div><h3 style="margin:6px 0 2px">安全の 約束</h3><p class="note">この 物語の ログ・パケット・ファイルは すべて 作りものです。本物の マルウェアを 調べる ときは、ネットに つながらない 隔離環境で、許可を 受けた 人が 行います。他人の システムを 勝手に 調べたり 攻撃したり するのは 法律で 禁止されて います。</p><button class="btn primary" data-act="back">もどる</button>'); }
+  await waitAct('<h2>🗄 アーカイブ</h2><h3 style="margin:6px 0 2px">おぼえた ことば(' + Y.terms.length + ')</h3><div class="list">' + (Y.terms.map(t => '<div class="lt on"><b>' + esc(t) + '</b></div>').join('') || '<div class="lt"><b>まだ ない</b></div>') + '</div><h3 style="margin:6px 0 2px">🗝 秘密ファイル(' + Y.secrets.length + ' / ' + cyAllSteps(Y).filter(s => s.k === 'op' && s.o.secret).length + ')</h3><div class="list">' + cyAllSteps(Y).filter(s => s.k === 'op' && s.o.secret).map(s => s.o).map(o => '<div class="lt ' + (Y.secrets.includes(o.id) ? 'on' : '') + '"><b>' + (Y.secrets.includes(o.id) ? esc(o.secret.file) : '??? (' + (o.ep > 1 ? 'EP0' + o.ep + ' ' : '') + '第' + o.ch + '章の どこか)') + '</b></div>').join('') + '</div><h3 style="margin:6px 0 2px">安全の 約束</h3><p class="note">この 物語の ログ・パケット・ファイルは すべて 作りものです。本物の マルウェアを 調べる ときは、ネットに つながらない 隔離環境で、許可を 受けた 人が 行います。他人の システムを 勝手に 調べたり 攻撃したり するのは 法律で 禁止されて います。</p><button class="btn primary" data-act="back">もどる</button>'); }
 async function cyTrain(api) { const Y = api.d.cy; for (;;) { const L = cyAllSteps(Y).filter(s => Y.done[cySid(s)]);
     const a = await waitAct('<h2>🎯 訓練室</h2><p class="note">クリアした 任務を もう一度(XP は 4分の1・自己ベストは 更新できる)</p><div class="list">' + (L.map((s, i) => '<button class="btn" data-act="r:' + i + '"><b>' + esc(s.k === 'op' ? s.o.t : '⚔ ' + s.b.t) + '</b><small>自己ベスト ' + (Y.best[s.k === 'op' ? s.o.id : s.b.id] || '―') + '</small></button>').join('') || '<div class="lt"><b>まだ ない</b></div>') + '</div><button class="btn primary" data-act="back">もどる</button>');
     if (a === 'back') return; const s = L[+a.slice(2)]; if (s) { if (s.k === 'op') await cyMission(api, s.o, true); else await cyBattle(api, s.b, true); } } }
 cyHub = async function (api) { const Y = api.d.cy;
   for (;;) { const row = (k, v) => '<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(0,255,170,.15);padding:3px 0"><span style="opacity:.7">' + k + '</span><b>' + esc(String(v)) + '</b></div>', nx = cyNext(Y);
     const a = await waitAct('<h2>🛡 CYBER DEFENDER: BLACK PROTOCOL</h2><div style="background:#050b10;border:1px solid #0fa;border-radius:8px;padding:10px;font:13px/1.6 ui-monospace,Menlo,monospace;color:#9fffe0"><div style="color:#0fa">&gt; A.E.G.I.S. TERMINAL ― NEO-CITY 2031</div>' + row('EPISODE 0' + Y.ep, Y.epName) + row('第' + Y.ch + '章', '「' + Y.chName + '」') + row('OPERATOR', Y.op) + row('LEVEL', 'Lv' + Y.lv + ' ' + Y.rank) + row('XP', Y.xp + ' / ' + Y.next) + row('CASE', Y.case) + row('最初の 作戦', Y.firstOp ? CY_FIRST[Y.firstOp] ? CY_FIRST[Y.firstOp].t : Y.firstOp : '未決定') + row('任務', cyEp(Y).steps.filter(s => Y.done[cySid(s)]).length + ' / ' + cyEp(Y).steps.length) + '</div>' +
-      '<div class="list"><button class="btn primary" data-act="op"><b>' + (Y.firstOp ? nx ? '▶ 任務へ ・ ' + esc(nx.k === 'op' ? nx.o.t : '⚔ ' + nx.b.t) : '📼 エンディングを 見る' : '▶ 最初の 作戦を 決める') + '</b></button>' + (Y.ep === 1 && Y.ended && !nx ? '<button class="btn primary" data-act="ep2"><b>▶ EPISODE 02 ― THE THREE GATES を はじめる</b><small>CERBERUS の 三つの 門。レベル・スキル・装備は 引きつぐ</small></button>' : '') + '<button class="btn" data-act="hq">🏢 拠点(仲間・NULL ファイル)</button><button class="btn" data-act="sk">🌳 スキル' + (Y.sp ? '(ポイント ' + Y.sp + ')' : '') + '</button><button class="btn" data-act="eq">🧰 装備</button><button class="btn" data-act="tr">🎯 訓練室</button><button class="btn" data-act="rk">🏆 ランキング</button><button class="btn" data-act="ar">🗄 アーカイブ(ことば・秘密ファイル・安全の 約束)</button><button class="btn" data-act="book">📖 依頼帳(本編・ほかの 番外編へ)</button></div><button class="btn" data-act="back">番外編の 一覧へ</button>');
+      '<div class="list"><button class="btn primary" data-act="op"><b>' + (Y.firstOp ? nx ? '▶ 任務へ ・ ' + esc(nx.k === 'op' ? nx.o.t : '⚔ ' + nx.b.t) : '📼 エンディングを 見る' : '▶ 最初の 作戦を 決める') + '</b></button>' + (Y.ep === 1 && Y.ended && !nx ? '<button class="btn primary" data-act="ep2"><b>▶ EPISODE 02 ― THE THREE GATES を はじめる</b><small>CERBERUS の 三つの 門。レベル・スキル・装備は 引きつぐ</small></button>' : '') + (Y.ep === 2 && Y.ended2 && !nx ? '<button class="btn primary" data-act="ep3"><b>▶ EPISODE 03 ― ZERO HOUR を はじめる</b><small>病院を ねらう ZERO。レベル・スキル・装備は 引きつぐ</small></button>' : '') + '<button class="btn" data-act="hq">🏢 拠点(仲間・NULL ファイル)</button><button class="btn" data-act="sk">🌳 スキル' + (Y.sp ? '(ポイント ' + Y.sp + ')' : '') + '</button><button class="btn" data-act="eq">🧰 装備</button><button class="btn" data-act="tr">🎯 訓練室</button><button class="btn" data-act="rk">🏆 ランキング</button><button class="btn" data-act="ar">🗄 アーカイブ(ことば・秘密ファイル・安全の 約束)</button><button class="btn" data-act="book">📖 依頼帳(本編・ほかの 番外編へ)</button></div><button class="btn" data-act="back">番外編の 一覧へ</button>');
     if (a === 'back') return; if (a === 'book') { if (await sideBook(api)) return; continue; }
-    if (a === 'ep2') { await cyStart2(api); await cyRun(api); continue; }
-    if (a === 'op') { if (!nx && Y.firstOp) { if (Y.ep === 2) await cyEnding2(api); else await cyEnding(api); continue; } await cyRun(api); }
+    if (a === 'ep2' || a === 'ep3') { await cyStartN(api, +a[2]); await cyRun(api); continue; }
+    if (a === 'op') { if (!nx && Y.firstOp) { if (Y.ep === 3) await cyEnding3(api); else if (Y.ep === 2) await cyEnding2(api); else await cyEnding(api); continue; } await cyRun(api); }
     if (a === 'hq') await cyHQ(api); if (a === 'sk') await cySkill(api); if (a === 'eq') await cyEquip(api); if (a === 'rk') await cyRankScr(api); if (a === 'ar') await cyArchive(api); if (a === 'tr') await cyTrain(api); } };
 sideRegister('cyber', cyHub);
 { const L = SIDE_LIST.find(x => x.id === 'cyber'); if (L) delete L.wip; }
-try { window.__cy = { OPS2: CY2_OPS, BOSS2: CY2_BOSS, STEPS2: CY2_STEPS, EPS: CY_EPS, start2: cyStart2, OPS: CY_OPS, BOSS: CY_BOSS, STEPS: CY_STEPS, next: cyNext, xp: cyGainXP, rank: cyRankOf, ACT: CY_ACT, SK: CY_SK }; } catch (e) { }
+try { window.__cy = { OPS3: CY3_OPS, BOSS3: CY3_BOSS, STEPS3: CY3_STEPS, startN: cyStartN, OPS2: CY2_OPS, BOSS2: CY2_BOSS, STEPS2: CY2_STEPS, EPS: CY_EPS, start2: cyStart2, OPS: CY_OPS, BOSS: CY_BOSS, STEPS: CY_STEPS, next: cyNext, xp: cyGainXP, rank: cyRankOf, ACT: CY_ACT, SK: CY_SK }; } catch (e) { }
 /* ==== 第2弾: 問題の 前に 解説(再起動・CYBER DEFENDER)。ユーザーの 指示(2026-12-06)・DECISIONS E7 ====
    再起動: ミッションの 前に「📘 解説」(考え方 + 小さな 例 + 実行結果)。答えそのものは 見せない
    CYBER: 各問題の 前に 解説を 読んでから 答える */
@@ -27445,6 +27819,16 @@ function rkLow(R) { if (!R.les.comp) return null; const h = Math.max(1, rkHum(R)
 let rkGbC = ['', 0];
 function rkFarmBonus(R) { if (!R.les.grid) return 0; const g = '[' + [0, 1, 2, 3].map(y => '[' + [0, 1, 2, 3, 4].map(x => { const p = R.plots[y * 5 + x], ok = p && p.b && p.left <= 0; return '"' + (ok && p.b === 'farm' ? 'F' : ok && p.b === 'well' ? 'W' : '.') + '"'; }).join(', ') + ']').join(', ') + ']';
   if (rkGbC[0] === g) return rkGbC[1]; const o = rkPy(R, 'grid', { grid: g }, undefined, t => t.replace('ny < 2', 'ny < 4').replace('nx < 3', 'nx < 5').replace('range(2)', 'range(4)').replace('range(3)', 'range(5)')), m = o && /BONUS (\d+)/.exec(o[0] || ''); rkGbC = [g, m ? +m[1] : 0]; return rkGbC[1]; }
+/* 講座23: 記録庫(town.log)― 食料が いちばん 多かった 日 */
+function rkBest(R) { if (!R.les.file || !(R.fh || []).length) return null; const o = rkPy(R, 'file', { days: '[' + R.fh.map(([d, f]) => '["d' + d + '", ' + Math.round(f) + ']').join(', ') + ']' }), m = o && /^BEST d(\d+) (-?\d+)$/.exec(o[0] || ''); return m ? [+m[1], +m[2]] : null; }
+/* 講座24: 水道管(再帰)― 水の とどく 家 */
+function rkPipes(R) { if (!R.les.rec || !rkHas(R, 'well')) return 0; const n = rkHas(R, 'house'), H = Array.from({ length: n }, (_, k) => '"h' + (k + 1) + '"'); const o = rkPy(R, 'rec', { pipe: '{"well": [' + H.join(', ') + ']' + H.map(h => ', ' + h + ': []').join('') + '}' }), m = o && /^HOUSES (\d+)$/.exec(o[0] || ''); return m ? +m[1] : 0; }
+/* 講座25: 名簿(辞書の 入れ子)― 仕事ごとの 名人 */
+function rkMasters(R) { if (!R.les.nest) return {}; const H = rkHum(R).filter(id => R.np[id] && R.np[id].exp && Object.keys(R.np[id].exp).some(j => R.np[id].exp[j] > 0)); if (!H.length) return {};
+  const ppl = '{' + H.map(id => '"' + id.toUpperCase() + '": {' + Object.keys(R.np[id].exp).filter(j => R.np[id].exp[j] > 0).map(j => '"' + j + '": ' + R.np[id].exp[j]).join(', ') + '}').join(', ') + '}', o = rkPy(R, 'nest', { people: ppl }), M = {};
+  ((o && o[0] && o[0].match(/'(\w+)': '(\w+)'/g)) || []).forEach(x => { const m = /'(\w+)': '(\w+)'/.exec(x); const id = m[2].toLowerCase(); if (RK_JOB[m[1]] && R.pop.includes(id)) M[m[1]] = id; }); return M; }
+/* 講座26: 方針 AI ― 交易の 1番め */
+function rkPolicy(R) { if (!R.les.hof) return null; const ks = ['food', 'water', 'wood', 'metal', 'parts'], st = rkDict(Object.fromEntries(ks.map(k => [k, R.res[k]]))), vl = rkDict(Object.fromEntries(ks.map(k => [k, RK_VAL[k]]))), w = rkWords(rkPy(R, 'hof', { stock: st, value: vl }, 'print(plan(policy["' + (R.pol === 'value' ? 'value' : 'need') + '"]))', src => src.replace(/\nfor name in [^\n]*\n(    [^\n]*\n)*/, '\n'))); return w && w.length ? w : null; }
 /* 講座22: 町長 AI の 案 */
 function rkMayor(R) { if (!R.les.town) return null; const h = Math.max(1, rkHum(R).length), ids = rkHum(R).filter(id => (R.ord[id] || 'auto') === 'auto').slice(0, 6); if (!ids.length) return null;
   const raw = '{' + ['food', 'water', 'wood', 'metal'].map(k => '"' + k + '": "' + (R.sensorBad === R.day + 1 && k === 'water' ? 'ERR' : Math.floor(R.res[k])) + '"').join(', ') + '}';
@@ -27489,16 +27873,16 @@ function rkDay(R) { const rep = { act: [], res: {}, news: [], warn: [], raid: nu
   if (R.pact > 0) R.pact--; if (R.fake > 0) R.fake--;
   /* 住人の 判断と 仕事 */
   const needs = rkNeeds(R), autoIds = R.pop.filter(id => (R.ord[id] || 'auto') === 'auto'), ai = R.les.ai ? rkAI(R, autoIds) : {}, by = {}; let def = 0, lab = 0, care = 0;
-  const T = R.tools, wxOut = R.wx === 'storm' ? (prepared ? 0.8 : 0.3) : R.wx === 'wind' ? 0.8 : 1, low = rkLow(R) || [];
+  const T = R.tools, wxOut = R.wx === 'storm' ? (prepared ? 0.8 : 0.3) : R.wx === 'wind' ? 0.8 : 1, low = rkLow(R) || [], mast = rkMasters(R), pol = rkPolicy(R), tgt = (pol && pol[0]) || low[0] || 'food';
   for (const id of R.pop) { const N = rkNp(R, id), [job, why] = rkDecide(R, id, needs, ai); N.job = job; N.why = why; (by[job] = by[job] || []).push(id);
-    const xp = R.les.cls && !RK_P[id].bot ? (N.exp = N.exp || {}) : null, eff = (N.tired > 80 ? 0.5 : 1) * (N.mood < 25 ? 0.7 : 1) * (RK_OUT.includes(job) ? wxOut : 1) * (R.sick > 0 && !RK_P[id].bot && !rkHas(R, 'clinic') ? 0.6 : 1) * (xp ? rkXpB(xp[job]) : 1); if (xp && job !== 'rest') xp[job] = (xp[job] || 0) + 1;
+    const xp = R.les.cls && !RK_P[id].bot ? (N.exp = N.exp || {}) : null, eff = (N.tired > 80 ? 0.5 : 1) * (N.mood < 25 ? 0.7 : 1) * (RK_OUT.includes(job) ? wxOut : 1) * (R.sick > 0 && !RK_P[id].bot && !rkHas(R, 'clinic') ? 0.6 : 1) * (xp ? rkXpB(xp[job]) : 1) * (mast[job] === id ? 1.1 : 1); if (xp && job !== 'rest') xp[job] = (xp[job] || 0) + 1;
     if (job === 'food') R.res.food += (3 + (T.includes('hoe') ? 1 : 0) + (R.areas.includes('coast') ? 1 : 0)) * eff * (s === 3 ? 0.6 : 1) * (R.wx === 'heat' ? 0.7 : 1);
     else if (job === 'water') R.res.water += (3 + (T.includes('filter') ? 1 : 0) + (R.wx === 'rain' ? 1 : 0)) * eff * (R.wx === 'heat' ? (R.les.avg ? 0.8 : 0.6) : 1);
     else if (job === 'wood') R.res.wood += (3 + (T.includes('saw') ? 1 : 0) + (R.areas.includes('forest') ? 2 : 0)) * eff;
     else if (job === 'scav') { const a = R.areas.filter(k => k !== 'coast').reverse().find(k => (R.area[k] || 0) > 0) || 'ruin', y = Math.max(0.3, (R.area[a] || 0) / 100); R.res.metal += 3 * eff * y * (a === 'city' ? 2 : 1); if (rkRnd(R) < 0.6 * y + (a === 'plant' ? .3 : 0)) R.res.parts += 1; if (a === 'plant' && rkRnd(R) < .5) R.res.power += 1; R.area[a] = Math.max(0, (R.area[a] || 0) - 4); }
     else if (job === 'build') lab += (3 + (T.includes('hammer') ? 1 : 0)) * eff;
     else if (job === 'guard') def += (RK_P[id].bot ? 2 : 3) * eff;
-    else if (job === 'trade') { const f = Object.keys(R.fac).filter(k => !R.fac[k].fell && R.fac[k].rel >= 0).sort((a, b) => R.fac[b].rel - R.fac[a].rel)[0]; if (f) { R.res[low[0] || 'food'] += 2 + (R.les.count ? 1 : 0); R.res.parts += rkRnd(R) < .5 ? 1 : 0; R.fac[f].rel = rkCl(R.fac[f].rel + 1, -100, 100); } }
+    else if (job === 'trade') { const f = Object.keys(R.fac).filter(k => !R.fac[k].fell && R.fac[k].rel >= 0).sort((a, b) => R.fac[b].rel - R.fac[a].rel)[0]; if (f) { R.res[tgt] += 2 + (R.les.count ? 1 : 0); R.res.parts += rkRnd(R) < .5 ? 1 : 0; R.fac[f].rel = rkCl(R.fac[f].rel + 1, -100, 100); } }
     else if (job === 'research') R.res.data += (1 + (rkHas(R, 'lab') ? 2 : 0)) * eff;
     else if (job === 'care') care += 3;
     if (!RK_P[id].bot) N.tired = rkCl(job === 'rest' ? N.tired - 45 : N.tired + (job === 'guard' ? 18 : 14), 0, 100);
@@ -27506,7 +27890,7 @@ function rkDay(R) { const rep = { act: [], res: {}, news: [], warn: [], raid: nu
   /* 建設 */
   for (const p of R.plots) { if (lab <= 0) break; if (p.b && p.left > 0) { const u = Math.min(p.left, lab); p.left -= u; lab -= u; if (p.left <= 0) { rep.news.push('🏗 ' + RK_B[p.b].ic + RK_B[p.b].n + ' が 完成'); rkLog(R, RK_B[p.b].n + ' 完成'); } } }
   /* 建物の はたらき・消費 */
-  R.res.food += rkHas(R, 'farm') * (s === 3 ? 1.5 : 3) + rkFarmBonus(R); R.res.water += rkHas(R, 'well') * 3; R.res.power += rkHas(R, 'mill') * 2 + (T.includes('solar') ? 1 : 0); R.res.data += rkHas(R, 'school');
+  R.res.food += rkHas(R, 'farm') * (s === 3 ? 1.5 : 3) + rkFarmBonus(R); R.res.water += rkHas(R, 'well') * 3 + rkPipes(R) * 0.5; if (R.les.file) R.res.data += 1; R.res.power += rkHas(R, 'mill') * 2 + (T.includes('solar') ? 1 : 0); R.res.data += rkHas(R, 'school');
   const hn = H.length; R.res.food -= hn * (R.ration > 0 ? 0.8 : 1); R.res.water -= hn; if (R.ration > 0) R.ration--;
   if (R.wx === 'rain' && !rkHas(R, 'store') && R.res.food > 10) { R.res.food -= 2; rep.warn.push('雨で 食料が すこし いたんだ(倉庫が あれば ふせげる)'); }
   if (s === 3 || R.wx === 'cold') { R.res.wood -= Math.ceil(hn / 2); if (R.res.wood < 0) { rep.warn.push('🥶 まきが 足りず、夜が 寒かった'); H.forEach(id => { rkNp(R, id).mood -= 6; }); } }
@@ -27535,7 +27919,7 @@ function rkDay(R) { const rep = { act: [], res: {}, news: [], warn: [], raid: nu
   /* 世界の 変化 */
   for (const k in RK_AREA) if (!R.areas.includes(k) && R.day >= RK_AREA[k].day && !R.o['ar_' + k] && (!RK_AREA[k].need || R.les[RK_AREA[k].need])) { R.o['ar_' + k] = 1; rep.news.push('🗺 ' + RK_AREA[k].n + ' への 道が 見つかった(遠征で 行ける)'); }
   if (R.sick > 0) R.sick--;
-  R.net = Math.round((R.res.food - h0.food) * 10) / 10;
+  R.net = Math.round((R.res.food - h0.food) * 10) / 10; R.fh = (R.fh || []).concat([[R.day, Math.round(R.res.food)]]).slice(-14);
   for (const k in R.res) rep.res[k] = Math.round((R.res[k] - h0[k]) * 10) / 10;
   rep.wx = R.wx; return rep; }
 const rkXpB = n => 1 + Math.min(.5, Math.floor((n || 0) / 3) * .05);
@@ -27583,9 +27967,10 @@ const RK_ARC = [
   { t: '風の 交差点', g: R => [['講座4〜7(暗号まで)', !!(R.les.avg && R.les.str && R.les.sort && R.les.cipher)], ['市場 か 無線塔', !!(rkHas(R, 'market') || rkHas(R, 'radio'))], ['どの 勢力に つくか 決める', !!R.br.side]] },
   { t: '内なる 影', g: R => [['講座8〜10', !!(R.les.npc && R.les.util && R.les.state)], ['情報もれ 事件を 解決', !!R.br.mole]] },
   { t: '見張りの AI', g: R => [['講座11〜14(自力で AI)', !!(R.les.deal && R.les.sim && R.les.watch && R.les.ai)], ['建物 12', rkBuilt(R) >= 12], ['大攻勢を のりこえる', !!R.o.siege]] },
-  { t: 'つながる 町', g: R => [['講座15〜22(町長 AI)', RK_L2.every(k => R.les[k])], ['建物 15', rkBuilt(R) >= 15], ['海辺の 灯台へ 行く(講座20 で 道が 見つかる)', R.areas.includes('coast')]] }
+  { t: 'つながる 町', g: R => [['講座15〜22(町長 AI)', RK_L2.every(k => R.les[k])], ['建物 15', rkBuilt(R) >= 15], ['海辺の 灯台へ 行く(講座20 で 道が 見つかる)', R.areas.includes('coast')]] },
+  { t: '記録する 町', g: R => [['講座23〜26(方針 AI)', RK_L3.every(k => R.les[k])], ['建物 17', rkBuilt(R) >= 17], ['年代記 40行', R.hist.length >= 40]] }
 ];
-const RK_L2 = ['try', 'cls', 'comp', 'count', 'grid', 'bfs', 'fstr', 'town'];
+const RK_L2 = ['try', 'cls', 'comp', 'count', 'grid', 'bfs', 'fstr', 'town'], RK_L3 = ['file', 'rec', 'nest', 'hof'];
 const rkLT = id => (rkL(id) || {}).t || id, rkGoalOk = R => R.arc < RK_ARC.length && RK_ARC[R.arc].g(R).every(x => x[1]);
 async function rkSay(R, lines, bg) { if (R._auto) return; await cvTalk(lines, bg); }
 async function rkAsk(R, html, opts) { if (R._auto) return opts[R._autoPick && opts[R._autoPick] ? R._autoPick : 0][0]; return waitAct(html + '<div class="list">' + opts.map(([k, t]) => '<button class="btn" data-act="' + k + '">' + esc(t) + '</button>').join('') + '</div>'); }
@@ -27601,6 +27986,7 @@ async function rkArc(api, C, R) {
   if (n === 2) { R.o.leakStart = R.day; await rkSay(R, [['noa', '…町の 物資の 数が、旅団に 知られて いる。'], ['rin', '襲撃の たびに、いちばん 手うすな 場所を ねらわれてる。だれかが 情報を 流してる。'], ['noa', '「🔍 事件」と「🕵 諜報」で しらべよう。見張り AI(講座13)が あれば 夜の 出入りも 記録できる。']], 'night'); if (!R.cs || R.cs.kind !== 'leak') R.cs = rkCaseNew(R, 'leak'); api.save(); }
   if (n === 3) await rkSay(R, [['kai', '旅団の 無線: 「全員で 町を とる」…大攻勢だ。'], ['noa', 'わたし ひとりでは 町を 見きれない。講座の さいごで、あなたが 自分で AI を 組んで。']], 'drone');
   if (n === 4) { await rkEnding(api, C, R); await rkSay(R, [['noa', '町は つづく。講座15 から、こわれにくい プログラム・地図・道さがしを 学んで、遠くの 町と つながろう。'], ['kai', '海の ほうに 古い 灯台が ある って 話だ。道さえ わかれば…']], 'dawn'); }
+  if (n === 6) { R.o.rec = 1; api.d.log.push('再建モード 第7章「記録する 町」 達成'); await rkSay(R, [['gou', '水道管が 家の 前まで 来た。…昔の 町みたいだ。'], ['mei', '名簿を 見ると、だれが 何を 得意か ひと目で わかるね。'], ['noa', '記録が のこり、ルールを 入れかえられる 町。あなたが 書いた プログラムが、町の 記憶と 方針に なった。']], 'dawn'); }
   if (n === 5) { R.o.link = 1; api.d.log.push('再建モード 第6章「つながる 町」 達成'); await rkSay(R, [['kai', '灯台の 無線が 遠くの 町と つながった! 返事が きた!'], ['noa', 'あなたの 町長 AI が 案を 出し、住人会議で きめる。…AI と 人で、町と 町を つないで いく。'], ['rin', '夜明けの 町は、もう ひとりじゃ ない。']], 'dawn');
     if (!R._auto) await waitAct(cvImg('side_bg', 'dawn') + '<h2>🗼 第6章「つながる 町」 達成</h2><div class="dlg"><p>講座 ' + Object.keys(R.les).length + ' / ' + rkLN() + ' ・ 建物 ' + rkBuilt(R) + ' ・ 住人 ' + R.pop.length + '人</p><p>灯台の 無線で、海の むこうの 町との 交易が はじまった。町は この あとも 育てられる。</p></div><button class="btn primary" data-act="n">町へ</button>'); }
   api.save(); }
@@ -27676,6 +28062,10 @@ function rkProgHTML(R) { const L = [], h = Math.max(1, rkHum(R).length);
   const lw = rkLow(R); if (lw) L.push('low: 足りない もの <b>' + (lw.length ? lw.map(k => RK_RES[k]).join('・') : 'なし') + '</b>' + (lw.length ? '(市場の 交易で 優先)' : ''));
   if (R.les.count) { const js = R.pop.map(id => rkNp(R, id).job).filter(Boolean), o = js.length ? rkPy(R, 'count', { log: rkStrL(js) }, 'print(best, counts[best])') : null; if (o && o[0]) { const [j, c] = o[0].split(' '); L.push('counts: きのう 多かった 仕事 <b>' + esc(RK_JOB[j] ? RK_JOB[j].join('') : j) + ' ×' + esc(c || '') + '</b>'); } }
   if (R.les.grid) L.push('bonus(): 井戸の となりの 畑 → 食料 <b>+' + rkFarmBonus(R) + '/日</b>');
+  const bs = rkBest(R); if (bs) L.push('記録庫(town.log): 食料が いちばん 多かった 日 <b>第' + bs[0] + '日(' + bs[1] + ')</b>');
+  const pp = rkPipes(R); if (R.les.rec) L.push('houses(): 水の とどく 家 <b>' + pp + '軒</b> → 水 +' + (pp / 2) + '/日');
+  const ms = rkMasters(R); if (R.les.nest) L.push('名簿の 名人: <b>' + (Object.keys(ms).length ? Object.keys(ms).map(j => RK_JOB[j].join('') + ' ' + esc(rkName(ms[j]))).join('、') : 'まだ いない(仕事を つづけると 決まる)') + '</b>');
+  const pl = rkPolicy(R); if (pl) L.push('方針 AI(' + (R.pol === 'value' ? '価値の 高い 順' : '足りない 順') + '): 交易の 1番め <b>' + esc(RK_RES[pl[0]] || pl[0]) + '</b>');
   const my = rkMayor(R); if (my && my.length) L.push('町長 AI の 案: <b>' + my.map(([id, j]) => esc(rkName(id)) + '→' + esc(RK_JOB[j] ? RK_JOB[j].join('') : j)).join('、') + '</b>');
   return L.length ? '<div class="dlg" style="font-size:13px"><b>📈 あなたの プログラム</b><br>' + L.join('<br>') + '</div>' : ''; }
 function rkHead(R) { const g = R.arc < RK_ARC.length ? RK_ARC[R.arc].g(R) : null;
@@ -27794,13 +28184,14 @@ async function rkLesson(api, R, x) { const P = x.pages, done = !!R.les[x.id];
   api.save(); await rkSideChoice(api, R); }
 async function rkMain(api, C) { const R = rkInit(C); await rkLoad(); api.save(); await rkArc(api, C, R);
   for (;;) { const nCase = R.cs ? ' ❗' : '', off = R.offer && R.offer.until >= R.day ? ' ❗' : '';
-    const a = await waitAct(cvImg('side_bg', R.end ? 'dawn' : cvHubBg(C), 'width:100%;max-height:150px;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px') + '<h2>🏗 再建モード ― 夜明けの 町</h2>' + rkHead(R) + '<div class="list"><button class="btn primary" data-act="day">☀ 1日 すすめる</button><button class="btn" data-act="ppl">👥 住人(命令・関係)</button><button class="btn" data-act="bld">🏗 建築(町の 地図)</button><button class="btn" data-act="les">📘 講座(' + Object.keys(R.les).length + ' / ' + rkLN() + ')</button><button class="btn" data-act="cr">🔧 工房(クラフト)</button><button class="btn" data-act="dip">🌐 外交・勢力' + off + '</button><button class="btn" data-act="spy">🕵 諜報</button><button class="btn" data-act="case">🔍 事件' + nCase + '</button><button class="btn" data-act="world">🗺 世界</button><button class="btn" data-act="hist">📜 町の 年代記</button>' + (R.end ? '<button class="btn" data-act="end">🌅 エンディング</button>' : '') + '<button class="btn primary" data-act="back">基地へ もどる</button></div>');
+    const a = await waitAct(cvImg('side_bg', R.end ? 'dawn' : cvHubBg(C), 'width:100%;max-height:150px;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px') + '<h2>🏗 再建モード ― 夜明けの 町</h2>' + rkHead(R) + '<div class="list"><button class="btn primary" data-act="day">☀ 1日 すすめる</button><button class="btn" data-act="ppl">👥 住人(命令・関係)</button><button class="btn" data-act="bld">🏗 建築(町の 地図)</button><button class="btn" data-act="les">📘 講座(' + Object.keys(R.les).length + ' / ' + rkLN() + ')</button><button class="btn" data-act="cr">🔧 工房(クラフト)</button><button class="btn" data-act="dip">🌐 外交・勢力' + off + '</button><button class="btn" data-act="spy">🕵 諜報</button><button class="btn" data-act="case">🔍 事件' + nCase + '</button><button class="btn" data-act="world">🗺 世界</button><button class="btn" data-act="hist">📜 町の 年代記</button>' + (R.les.hof ? '<button class="btn" data-act="pol">🧭 交易の 方針: ' + (R.pol === 'value' ? '価値の 高い 順' : '足りない 順') + '(タップで 入れかえ)</button>' : '') + '' + (R.end ? '<button class="btn" data-act="end">🌅 エンディング</button>' : '') + '<button class="btn primary" data-act="back">基地へ もどる</button></div>');
     if (a === 'back') return; if (a === 'day') await rkAdvance(api, C, R); else if (a === 'ppl') await rkPeople(api, R); else if (a === 'bld') await rkBuild(api, R); else if (a === 'les') { await rkLessons(api, R); await rkArc(api, C, R); }
     else if (a === 'cr') await rkCraft(api, R); else if (a === 'dip') await rkDiplo(api, R); else if (a === 'spy') await rkSpy(api, R); else if (a === 'case') { await rkCase(api, R); await rkArc(api, C, R); } else if (a === 'world') await rkWorld(R); else if (a === 'end') await rkEndScr(R);
+    else if (a === 'pol') { R.pol = R.pol === 'value' ? 'need' : 'value'; rkLog(R, '交易の 方針を「' + (R.pol === 'value' ? '価値の 高い 順' : '足りない 順') + '」に'); api.save(); }
     else if (a === 'hist') await waitAct('<h2>📜 町の 年代記</h2><div class="list">' + (R.hist.length ? R.hist.slice().reverse().map(x => '<div class="lt on">' + esc(x) + '</div>').join('') : '<p>まだ ない</p>') + '</div><button class="btn primary" data-act="n">もどる</button>');
     api.save(); } }
-try { window.__rk = { head: rkHead, low: rkLow, farmBonus: rkFarmBonus, mayor: rkMayor, xpB: rkXpB, L2: RK_L2, ARC: RK_ARC, AREA: RK_AREA, load: rkLoad, init: rkInit, day: rkDay, adv: rkAdvance, main: rkMain, caseNew: rkCaseNew, vote: rkVote, councilNew: rkCouncilNew, councilDo: rkCouncilDo, AI: rkAI, choose: rkChoose, py: rkPy, M: rkM, arc: rkArc, goal: rkGoalOk, solve: rkSolve, worth: rkWorth, P: RK_P, B: RK_B, EV: RK_EV, END: RK_END }; } catch (e) { }
-try { window.__py = { run: pyRun, norm: pyNorm, M: CV_M, build: cvBuild, slots: cvSlots, envOf: cvEnv }; } catch (e) { }
+try { window.__rk = { best: rkBest, pipes: rkPipes, masters: rkMasters, policy: rkPolicy, L3: RK_L3, head: rkHead, low: rkLow, farmBonus: rkFarmBonus, mayor: rkMayor, xpB: rkXpB, L2: RK_L2, ARC: RK_ARC, AREA: RK_AREA, load: rkLoad, init: rkInit, day: rkDay, adv: rkAdvance, main: rkMain, caseNew: rkCaseNew, vote: rkVote, councilNew: rkCouncilNew, councilDo: rkCouncilDo, AI: rkAI, choose: rkChoose, py: rkPy, M: rkM, arc: rkArc, goal: rkGoalOk, solve: rkSolve, worth: rkWorth, P: RK_P, B: RK_B, EV: RK_EV, END: RK_END }; } catch (e) { }
+try { window.__py = { run: pyRun, norm: pyNorm, M: CV_M, M3: CV_M3, p3Step: cv3Step, P3: CV3_PLAY, PC: CV_PC, build: cvBuild, slots: cvSlots, envOf: cvEnv }; } catch (e) { }
 /* テスト用(tests/smoke.cjs): セーブの 確認・状態の 参照 */
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
 /* =====================================================================
@@ -28430,7 +28821,7 @@ requestAnimationFrame(loop);
   for (;;) { if (await title()) await exploreLoop(); }
 })();
 
-window.__kotoba = { MON: { casinoHub, bossRematch, GC, fxTest: (ty, ph, du, nm) => { sc.mfx = { t0: performance.now() - (du || 0), dur: 1000, name: nm || '', type: ty, phys: ph, self: '', x0: 78, y0: 110, x1: 238, y1: 70 }; }, monHub, monBattle, newMon, randFoe, MS, smartTeam, contestRun, towerRun, suedeRun, centerRun, fuseScreen, arenaScreen, baHub, NAMED, mkMaze, monAssist, SPECIES, drawMon, monImg, MOVES, typeEff, TYPES, setG: c => { const p = g; g = c; return p; } }, CRX: () => CROSTER, PROF: () => PROFILES, PH: () => PHRASES, pickPhrase, noteAdd, noteScreen, extraScreen, fragRewards, secretBoss, GENX: () => GEN, startChapterG, epilogueG, stageShot, travelChapter, battleTrackName, STAGESF: () => STAGES, S: () => S, GENW, qById, pickQuestion, QS: () => Q, HOUSESF: () => HOUSES, PATHF: () => PATH, SPAWNF: () => SPAWN, ENTF: () => ENT, blockedAt, hitSolid, noteScreen, factionScreen, factionFlow, noteAdd, FACS, ENVOYS, bagScreen, formScreen, recruitFlow, joinCompanion, activeIds, hgRead, CROSTER, party, menuScreen, ask, Q, VIL, villainFlow, critRoll, vDocks, goTown, worldMapScreen, dockMenu, SEA_H, seaLand, vGates, travelChapter, worldGate, vLineClear, CHESTS: () => CHESTS, NPCS: () => NPCS, SIGNS: () => SIGNS, ENT: () => ENT, HOUSES: () => HOUSES, VR, townAreas, MAPX: () => MAP, vehScreen, vehCustom, trainScreen, vStations, vDismount, ensureVeh, vPreview, VAMB, P, AUD, trackOf, SPECS, music, mapTrackName, setMode, sceneHall, sceneLib, sceneKing, startChapter3, epilogue3, enterHouse, RM, qHook, battle: st => battle(st), THEMESF: () => THEMES, cine: x => cine(x), prologueShots: () => PROLOGUE_SHOTS(), talk: l => talk(l), stages: () => STAGES, menu: () => menuScreen(false), fate: fateAfterStage, secretBook, questBook, lifeBook, sysAfterRest, joinRina, rinaChoice, questTalk, newsLines, endingNote, SECRETS, QUESTS, revealSecret, party: () => party(), sysI: sysAfterInteract, HOUSES, enterHouse, RM, setChapter, startChapter2, epilogue2, buyScreen, STG: () => STAGES, CHN: () => CHN,
+window.__kotoba = { MON: { casinoHub, bossRematch, GC, fxTest: (ty, ph, du, nm) => { sc.mfx = { t0: performance.now() - (du || 0), dur: 1000, name: nm || '', type: ty, phys: ph, self: '', x0: 78, y0: 110, x1: 238, y1: 70 }; }, monHub, monBattle, newMon, randFoe, MS, smartTeam, contestRun, towerRun, suedeRun, centerRun, fuseScreen, arenaScreen, baHub, gymHub, gymMon, trAdd, trTot, mupDo, mupCan, mupLv, mstat, mdmg, NAMED, mkMaze, monAssist, SPECIES, drawMon, monImg, MOVES, typeEff, TYPES, setG: c => { const p = g; g = c; return p; } }, CRX: () => CROSTER, PROF: () => PROFILES, PH: () => PHRASES, pickPhrase, noteAdd, noteScreen, extraScreen, fragRewards, secretBoss, GENX: () => GEN, startChapterG, epilogueG, stageShot, travelChapter, battleTrackName, STAGESF: () => STAGES, S: () => S, GENW, qById, pickQuestion, QS: () => Q, HOUSESF: () => HOUSES, PATHF: () => PATH, SPAWNF: () => SPAWN, ENTF: () => ENT, blockedAt, hitSolid, noteScreen, factionScreen, factionFlow, noteAdd, FACS, ENVOYS, bagScreen, formScreen, recruitFlow, joinCompanion, activeIds, hgRead, CROSTER, party, menuScreen, ask, Q, VIL, villainFlow, critRoll, vDocks, goTown, worldMapScreen, dockMenu, SEA_H, seaLand, vGates, travelChapter, worldGate, vLineClear, CHESTS: () => CHESTS, NPCS: () => NPCS, SIGNS: () => SIGNS, ENT: () => ENT, HOUSES: () => HOUSES, VR, townAreas, MAPX: () => MAP, vehScreen, vehCustom, trainScreen, vStations, vDismount, ensureVeh, vPreview, VAMB, P, AUD, trackOf, SPECS, music, mapTrackName, setMode, sceneHall, sceneLib, sceneKing, startChapter3, epilogue3, enterHouse, RM, qHook, battle: st => battle(st), THEMESF: () => THEMES, cine: x => cine(x), prologueShots: () => PROLOGUE_SHOTS(), talk: l => talk(l), stages: () => STAGES, menu: () => menuScreen(false), fate: fateAfterStage, secretBook, questBook, lifeBook, sysAfterRest, joinRina, rinaChoice, questTalk, newsLines, endingNote, SECRETS, QUESTS, revealSecret, party: () => party(), sysI: sysAfterInteract, HOUSES, enterHouse, RM, setChapter, startChapter2, epilogue2, buyScreen, STG: () => STAGES, CHN: () => CHN,
   Q, state: () => S, camp: si => runCamp(si), cliff: () => runCliff(), prof: () => friendsScreen(), objs: () => MAP.objs, AUD, sfx, partyS: () => partyScreen(), P, get ENT() { return ENT; }, tp: (x, y) => { P.x = x; P.y = y; P.hist = []; },
   mapURL: () => { const c = document.createElement('canvas'); c.width = MW * T; c.height = MH * T; c.getContext('2d').drawImage(MAP.cv, 0, 0, c.width, c.height); return c.toDataURL('image/png'); },
   sheet: () => { setMode('map'); sc.mode = 'sheet'; },
