@@ -1379,6 +1379,24 @@
   "stella": "public/art/oshi_idol/stella.webp"
  },
  "oshi_pb": {
+  "g_kurobara_2_0": "public/art/oshi_pb/g_kurobara_2_0.webp",
+  "g_kurobara_2_1": "public/art/oshi_pb/g_kurobara_2_1.webp",
+  "g_kurobara_2_2": "public/art/oshi_pb/g_kurobara_2_2.webp",
+  "g_kurobara_2_3": "public/art/oshi_pb/g_kurobara_2_3.webp",
+  "g_kurobara_2_4": "public/art/oshi_pb/g_kurobara_2_4.webp",
+  "g_kurobara_2_5": "public/art/oshi_pb/g_kurobara_2_5.webp",
+  "g_mint_3_0": "public/art/oshi_pb/g_mint_3_0.webp",
+  "g_mint_3_1": "public/art/oshi_pb/g_mint_3_1.webp",
+  "g_mint_3_2": "public/art/oshi_pb/g_mint_3_2.webp",
+  "g_mint_3_3": "public/art/oshi_pb/g_mint_3_3.webp",
+  "g_mint_3_4": "public/art/oshi_pb/g_mint_3_4.webp",
+  "g_mint_3_5": "public/art/oshi_pb/g_mint_3_5.webp",
+  "g_stella_3_0": "public/art/oshi_pb/g_stella_3_0.webp",
+  "g_stella_3_1": "public/art/oshi_pb/g_stella_3_1.webp",
+  "g_stella_3_2": "public/art/oshi_pb/g_stella_3_2.webp",
+  "g_stella_3_3": "public/art/oshi_pb/g_stella_3_3.webp",
+  "g_stella_3_4": "public/art/oshi_pb/g_stella_3_4.webp",
+  "g_stella_3_5": "public/art/oshi_pb/g_stella_3_5.webp",
   "kurobara_202705_0": "public/art/oshi_pb/kurobara_202705_0.webp",
   "kurobara_202705_1": "public/art/oshi_pb/kurobara_202705_1.webp",
   "kurobara_202705_2": "public/art/oshi_pb/kurobara_202705_2.webp",
@@ -1678,7 +1696,7 @@
  "stage": {
   "contest": "public/art/stage/contest.webp"
  },
- "updated_at": "2026-12-08T13:56:48Z",
+ "updated_at": "2026-12-08T14:24:31Z",
  "vehicles": {
   "plane_base": "public/art/vehicles/plane_base.webp",
   "plane_lamp": "public/art/vehicles/plane_lamp.webp",
