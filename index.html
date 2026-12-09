@@ -29177,7 +29177,8 @@ function dmPlayed(id) { for (let s = 0; s < SIDE_SLOTS; s++) { const d = sideLoa
 function dmUnfinished(id, max) { for (let s = 0; s < SIDE_SLOTS; s++) { const d = sideLoad(id, s); if (d && (d.prog || 0) < max) return true; } return false; }
 function dmRnd(day) { let h = 0; for (const c of day) h = (h * 131 + c.charCodeAt(0)) >>> 0; return () => { h = (h * 1103515245 + 12345) >>> 0; return (h >>> 8) / 16777216; }; }
 function dmPick(day) { const r = dmRnd(day), ok = DM_POOL.filter(m => { try { return !m.need || m.need(); } catch (e) { return false; } }), take = c => { const L = ok.filter(m => m.c === c && !out.includes(m)); return L.length ? L[Math.floor(r() * L.length)] : null; };
-  const out = []; [take('学習'), take('番外編') || take('本編'), take(r() < .5 ? '本編' : 'くらし') || take('本編')].forEach(m => { if (m) out.push(m); });
+  /* 1つずつ 入れてから 次を えらぶ(同じ ミッションが 2つ 出ない ように) */
+  const out = [], add = m => { if (m) out.push(m); }; add(take('学習')); add(take('番外編') || take('本編')); add(take(r() < .5 ? '本編' : 'くらし') || take('本編'));
   const rest = ok.filter(m => !out.includes(m)); while (out.length < 4 && rest.length) out.push(rest.splice(Math.floor(r() * rest.length), 1)[0]); return out.map(m => m.id); }
 function dmYest(day) { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() - 1); return actDay(d.getTime()); }
 /* 日付が かわって いたら 新しい 日に(前の 日は 履歴へ)。本編でだけ 呼ぶ */
