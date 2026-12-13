@@ -30594,6 +30594,521 @@ TITLES2.push(
   ['op_chain', '連鎖の 魔術師', 'ORIGINAL PUZZLE で 5連鎖 以上', () => ((GC().op || {}).chain || 0) >= 5, { items: { bigherb: 2 } }]
 );
 try { window.__opgc = { opRun, opReward, opGC, play: o => casinoPlay(o) }; } catch (e) { }
+/* =====================================================================
+   V140: ゲームセンター「THE LOST KINGDOM」— 正統番外編の 無双アクション(D59・development/lost_kingdom/DESIGN.md)
+   - 本編の 仲間(S.chars)から 3人を 編成し、戦闘中に 交代しながら 大軍勢を「しずめる」
+   - 敵は 本編の モンスター(SPECIES の 章)と 既存ボス(1〜3章の STAGES)。元の データは 変えない(無双用の 倍率は LK_* に)
+   - セーブは 別キー 'kotoba-lk-v1'。本編 S は 読むだけ(報酬の ゲームコイン・道具・称号は 既存の 仕組みで 足す)
+   ===================================================================== */
+const LK_KEY = 'kotoba-lk-v1';
+const LK_W = { sword: { n: '剣', type: '剣士(バランス)', combo: 3, rng: 58, arc: 1.5, sp: 1, hv: '回転斬り', sw: 'つなぎ斬り' }, axe: { n: '斧', type: '重装', combo: 2, rng: 66, arc: 1.7, sp: 0.8, hv: '地割り', sw: '大地返し' }, sickle: { n: '鎌', type: '高速', combo: 4, rng: 54, arc: 1.6, sp: 1.25, hv: 'つむじ', sw: '刈りぬけ' }, whip: { n: '鞭', type: '中距離', combo: 3, rng: 92, arc: 0.9, sp: 1, hv: '長い 薙ぎ', sw: 'ひと薙ぎ' }, fist: { n: '拳', type: '格闘', combo: 4, rng: 44, arc: 1.2, sp: 1.2, hv: '打ち上げ', sw: '割りこみ連拳' }, spell: { n: '呪文', type: '魔法', combo: 3, rng: 220, arc: 0.4, sp: 0.95, hv: '範囲の 魔法', sw: 'ことだま散華' } };
+const LK_LANG = { en: '英語', es: 'スペイン語', ko: '韓国語' };
+const LK_TAC = [['agg', '積極攻撃'], ['bal', 'バランス'], ['def', '防御重視'], ['boss', '敵将優先'], ['guard', 'プレイヤー護衛']];
+const LK_RANKS = ['D', 'C', 'B', 'A', 'S'];
+const lkProg = (ch, si) => (S.ch || 1) > ch || ((S.ch || 1) === ch && (S.stage || 0) > si);
+/* ボス: 本編の ステージから(名前・HP・攻撃・絵) */
+const lkBossOf = (ch, si) => { const st = ({ 1: CH1, 2: CH2, 3: CH3 }[ch] || CH1).STAGES[si]; return { name: st.enemy.name, hp: st.enemy.hp, atk: st.enemy.atk, sprite: st.sprite, col: st.col || null, ch, si }; };
+const LK_M = [
+  { id: 'm0', name: 'はじめての 戦場', area: '森の はずれ', ch: 1, type: 'kill', goal: 40, time: 0, bosses: [], rank: 0, open: () => true, rec: 'だれでも OK。まずは 操作に なれよう', desc: 'ことばを なくして あばれる モンスターを 40体 しずめる。' },
+  { id: 'm1', name: '森の入口の 大合唱', area: '森の入口', ch: 1, type: 'kill', goal: 80, time: 0, bosses: [[1, 0]], rank: 1, open: () => lkProg(1, 0), rec: '範囲攻撃(呪文・斧)が 1人 いると 楽', desc: '80体 しずめると、大きく なった ワードスライムが あらわれる。' },
+  { id: 'm2', name: '月夜の遺跡の 遠吠え', area: '月夜の遺跡', ch: 1, type: 'time', goal: 100, time: 150, bosses: [[1, 2]], rank: 1, open: () => lkProg(1, 2), rec: '高速(鎌・拳)で 数を かせぐ', desc: '2分30秒で 100体。50体で 月影オオカミが 来る。' },
+  { id: 'm3', name: '森の門 ― ぬしへの 道', area: '森の最深部', ch: 1, type: 'boss', goal: 30, time: 0, bosses: [[1, 3], [1, 4]], rank: 2, open: () => lkProg(1, 4), rec: '敵将優先の 作戦・重装で ボスを ふきとばす', desc: 'まよいの番人 → 沈黙のぬし の 連戦。' },
+  { id: 'm4', name: '嵐の岬の ことばの灯', area: '嵐の岬', ch: 2, type: 'defend', goal: 0, time: 120, bosses: [[2, 2], [2, 4]], rank: 2, open: () => lkProg(2, 4), rec: 'プレイヤー護衛・防御重視で 灯を まもる', desc: '2分 ことばの灯を まもりぬく。ふね番ウルフ と うみなりの ぬしが せまる。' },
+  { id: 'm5', name: '王城の 門の 影', area: '王城の 門', ch: 3, type: 'boss', goal: 40, time: 0, bosses: [[3, 2], [3, 3]], rank: 3, open: () => lkProg(3, 3), rec: '3人の 交代攻撃で 連携を ねらう', desc: '鏡の 騎士 → 王の影 の 連戦。' }
+];
+const LK_ACH = [['first', '初陣', 'ミッションを 1つ クリア'], ['k1000', '千の しずめ手', '合計 1000体 しずめる'], ['c100', '百連撃', '1回の 戦闘で 100コンボ'], ['link', '三つ星の きずな', '連携技を 10回'], ['allS', '失われた 王国の 英雄', 'すべての ミッションで S'], ['boss5', 'ぬし しずめ', 'ボスを 5回 しずめる']];
+function lkLoad() {
+  const d = { v: 1, form: [], tac: 'bal', prog: {}, rec: { kills: 0, plays: 0, links: 0, boss: 0, combo: 0 }, xp: {}, ach: {}, susp: null };
+  try { const v = JSON.parse(localStorage.getItem(LK_KEY) || 'null'); if (!v || typeof v !== 'object') return d;
+    if (Array.isArray(v.form)) d.form = v.form.filter(x => typeof x === 'string').slice(0, 3); if (LK_TAC.some(t => t[0] === v.tac)) d.tac = v.tac;
+    if (v.prog && typeof v.prog === 'object') for (const k in v.prog) { const p = v.prog[k]; if (p && typeof p === 'object') d.prog[k] = { clear: +p.clear || 0, rank: Math.max(0, Math.min(4, +p.rank || 0)), best: +p.best || 0 }; }
+    if (v.rec) for (const k in d.rec) d.rec[k] = Math.max(0, +v.rec[k] || 0); if (v.xp) for (const k in v.xp) d.xp[k] = Math.max(0, +v.xp[k] || 0); if (v.ach) for (const k in v.ach) d.ach[k] = +v.ach[k] || 1;
+    if (v.susp && typeof v.susp === 'object' && LK_M.some(m => m.id === v.susp.m)) d.susp = v.susp;
+    for (const k in v) if (!(k in d)) d[k] = v[k];
+  } catch (e) { try { localStorage.setItem(LK_KEY + '-broken', localStorage.getItem(LK_KEY)); } catch (e2) { } }
+  return d;
+}
+function lkSave(L) { try { localStorage.setItem(LK_KEY, JSON.stringify(L)); return true; } catch (e) { return false; } }
+const lkMlv = xp => 1 + Math.floor(Math.sqrt((xp || 0) / 60));
+/* キャラの 情報(本編の データを 読むだけ) */
+function lkInfo(id, L) {
+  const c = S.chars[id]; if (!c) return null; let cats = []; try { cats = catsOf(c); } catch (e) { }
+  const w = (cats.length ? cats : Object.keys(LK_W)).filter(k => LK_W[k]).sort((a, b) => ((c.pts || {})[b] || 0) - ((c.pts || {})[a] || 0))[0] || 'sword';
+  let sk = []; try { sk = unlocked(c).filter(s => catsOf(c).includes(s.cat)).sort((a, b) => (b.req || 0) - (a.req || 0)); } catch (e) { }
+  const sp = sk[0]; const pr = PROFILES[id] || {}, ro = CROSTER[id] || {};
+  const n = (f, d) => { try { return f(c); } catch (e) { return d; } };
+  const mlv = lkMlv((L || {}).xp ? L.xp[id] : 0);
+  return { id, name: c.name, lv: c.lv || 1, mlv, hp: n(maxHp, 20), atk: n(atkOf, 5), mag: n(magOf, 5), def: n(defOf, 0), w, W: LK_W[w], lang: id === 'hero' ? '英語・スペイン語・韓国語' : (LK_LANG[ro.lang] || 'なし'),
+    skills: sk.slice(0, 6).map(s => { try { return skillLabel(c, s); } catch (e) { return s.name; } }), special: sp ? (() => { try { return skillLabel(c, sp); } catch (e) { return sp.name; } })() : LK_W[w].hv + '・極', desc: [pr.role, pr.like ? '好き: ' + pr.like : ''].filter(Boolean).join(' / ') };
+}
+const lkRoster = L => Object.keys(S.chars || {}).filter(id => S.chars[id] && S.chars[id].name).map(id => lkInfo(id, L)).filter(Boolean);
+function lkRecommend(m, L) {
+  const R = lkRoster(L), want = { m0: [], m1: ['spell', 'axe'], m2: ['sickle', 'fist'], m3: ['axe', 'sword'], m4: ['spell', 'whip'], m5: ['sword', 'spell'] }[m.id] || [];
+  const sc = i => (want.includes(i.w) ? 1000 : 0) + i.lv * 10 + i.atk + i.mag;
+  const out = R.slice().sort((a, b) => sc(b) - sc(a)).slice(0, 3).map(i => i.id); if (S.chars.hero && !out.includes('hero') && out.length === 3) out[2] = 'hero'; return out;
+}
+/* ---------- 絵の キャッシュ(本編の 描画関数で 1回だけ 描く) ---------- */
+const LK_SPR = new Map();
+function lkSprite(key, fn, H) {
+  let e = LK_SPR.get(key); if (e && (e.ok || performance.now() - e.at < 2500)) return e;
+  const fr = [0, 1].map(f => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128; const g0 = g; try { g = cv.getContext('2d'); g.imageSmoothingEnabled = false; fn(f); } catch (er) { } finally { g = g0; } return cv; });
+  // 何も 描かれて いなければ(絵の 読みこみ待ち) あとで もう一度
+  let ok = true; try { const d = fr[0].getContext('2d').getImageData(0, 0, 128, 128).data; let n = 0; for (let i = 3; i < d.length; i += 64) if (d[i]) n++; ok = n > 6; } catch (er) { }
+  e = { fr, ok, at: performance.now(), H }; LK_SPR.set(key, e); return e;
+}
+function lkCharSpr(id) {
+  return lkSprite('c:' + id, f => { const o = { walk: !!f, face: 1, ph: f }, t = f ? 0.25 : 0;
+    if (id === 'hero') drawHero(64, 120, 1.4, t, o); else if (id === 'bardo') drawBardo(64, 120, 1.45, t, o); else if (id === 'poko') drawPoko(64, 120, 1.6, t, o);
+    else person(64, 120, 1.4, t, o, id === 'rina' ? PAL_RINA : (CROSTER[id] || {}).pal || PAL_RINA); }, 1);
+}
+function lkMonSpr(id) { return lkSprite('m:' + id, f => drawMon(64, 120, 1.25, f ? 0.3 : 0, {}, id), 1); }
+function lkBossSpr(b) { const fn = { slime: drawSlime, goblin: drawGoblin, wolf: drawWolf, guard: drawGuard, boss: drawBoss }[b.sprite] || drawBoss; return lkSprite('b:' + b.name, f => fn(64, 124, b.sprite === 'boss' ? 0.9 : b.sprite === 'guard' ? 1 : 1.3, f ? 0.3 : 0, {}, b.col || undefined), 1); }
+/* ---------- 画面 ---------- */
+function lkCss() {
+  if (document.getElementById('lk-css')) return; const st = document.createElement('style'); st.id = 'lk-css'; st.textContent = `
+#lk{position:fixed;inset:0;z-index:99999;background:#120d1e;color:#f4efff;font:14px/1.5 'Hiragino Sans','Meiryo',sans-serif;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+#lk .hd{padding:8px 12px;background:linear-gradient(90deg,#2a1640,#3a1a2a);border-bottom:2px solid #e8b84a;display:flex;align-items:center;gap:8px}
+#lk .hd b{color:#ffd77a;letter-spacing:.08em}#lk .bd{flex:1;overflow:auto;padding:10px 12px}
+#lk button{font:inherit;color:inherit;border:0;border-radius:10px;cursor:pointer;touch-action:manipulation}
+#lk .bt{display:block;width:100%;text-align:left;background:#2a2142;border:2px solid #4a3a6a;padding:10px 12px;margin:6px 0;min-height:46px}#lk .bt small{display:block;color:#c8bce8;font-size:12px}
+#lk .bt.pri{background:#5a2a1a;border-color:#e8b84a}#lk .bt:disabled{opacity:.45}
+#lk .ttl{text-align:center;margin:10px 0 4px;font-size:26px;font-weight:900;color:#ffd77a;text-shadow:2px 2px 0 #000;letter-spacing:.1em}#lk .sub{text-align:center;color:#c8bce8;margin-bottom:10px}
+#lk .cd{background:#211a36;border:2px solid #3a2e5a;border-radius:12px;padding:8px;margin:6px 0;display:flex;gap:8px;align-items:flex-start}#lk .cd.on{border-color:#ffd77a;background:#33264a}
+#lk .cd img{width:52px;height:52px;border-radius:8px;background:#0e0a18;image-rendering:pixelated;flex:none}#lk .cd .tx{flex:1;font-size:12px}#lk .cd .tx b{font-size:14px}
+#lk .tag{display:inline-block;background:#3a2e5a;border-radius:6px;padding:0 6px;margin:1px 2px 1px 0;font-size:11px}
+#lk .sel{display:flex;gap:6px;margin:6px 0}#lk .sel .sl{flex:1;background:#0e0a18;border:2px dashed #4a3a6a;border-radius:10px;min-height:70px;text-align:center;font-size:11px;padding:4px}#lk .sel .sl img{width:44px;height:44px;image-rendering:pixelated}
+#lk .row{display:flex;gap:6px;flex-wrap:wrap}#lk .row button{background:#2a2142;padding:6px 10px;min-height:38px}#lk .row button.on{background:#e8b84a;color:#2a1600;font-weight:800}
+#lkb{position:fixed;inset:0;z-index:100000;background:#000;touch-action:none}#lkb canvas{position:absolute;inset:0;width:100%;height:100%}
+#lkb .ic{position:absolute;top:calc(6px + env(safe-area-inset-top));left:6px;display:flex;gap:6px}#lkb .ic button{width:56px;height:62px;padding:0;background:#1a1428cc;border:2px solid #4a3a6a;border-radius:10px;position:relative;overflow:hidden}
+#lkb .ic button.cur{border-color:#ffd77a;box-shadow:0 0 0 2px #ffd77a55}#lkb .ic button.dead{filter:grayscale(1);opacity:.5}#lkb .ic img{width:44px;height:44px;image-rendering:pixelated;display:block;margin:0 auto}
+#lkb .ic i{position:absolute;left:3px;right:3px;bottom:3px;height:5px;background:#300;border-radius:3px;overflow:hidden}#lkb .ic i b{display:block;height:100%;background:#5f5}
+#lkb .ic s{position:absolute;left:3px;right:3px;bottom:9px;height:3px;background:#222;text-decoration:none}#lkb .ic s b{display:block;height:100%;background:#ffd77a}
+#lkb .pz{position:absolute;top:calc(6px + env(safe-area-inset-top));right:6px;width:44px;height:44px;background:#1a1428cc;border:2px solid #4a3a6a;border-radius:10px;color:#fff;font-size:18px}
+#lkb .pad{position:absolute;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));width:190px;height:190px}
+#lkb .pad button{position:absolute;border-radius:50%;background:#2a2142d8;border:2px solid #6a5a8a;color:#fff;font-weight:800;font-size:13px;line-height:1.1}
+#lkb .pad button:active{background:#5a4a8a}#lkb .pad .a{right:0;bottom:0;width:84px;height:84px;font-size:16px;background:#5a2a1ad8;border-color:#e8b84a}
+#lkb .pad .h{right:92px;bottom:6px;width:62px;height:62px}#lkb .pad .d{right:16px;bottom:92px;width:62px;height:62px}#lkb .pad .s{right:92px;bottom:84px;width:58px;height:58px;font-size:11px}
+#lkb .pad .s.rdy{background:#e8b84a;color:#2a1600;animation:lkp 0.8s infinite}#lkb .lnk{position:absolute;right:10px;bottom:calc(214px + env(safe-area-inset-bottom));padding:8px 12px;background:#e86a9a;color:#fff;border-radius:20px;font-weight:900;display:none}
+@keyframes lkp{50%{transform:scale(1.08)}}
+#lkb .ov{position:absolute;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}#lkb .ov .bx{background:#211a36;border:2px solid #e8b84a;border-radius:14px;padding:14px;max-width:360px;width:100%;color:#f4efff;max-height:90%;overflow:auto}
+#lkb .ov .bx button{display:block;width:100%;margin:6px 0;padding:10px;background:#3a2e5a;border-radius:10px;min-height:44px}#lkb .ov h2{margin:0 0 6px;color:#ffd77a;text-align:center}`;
+  document.head.appendChild(st);
+}
+function lkRun() {
+  return new Promise(res => {
+    lkCss(); let L = lkLoad(); const ov = document.createElement('div'); ov.id = 'lk'; document.body.appendChild(ov);
+    const close = () => { lkSave(L); ov.remove(); res(); };
+    const port = id => { try { return portrait(id); } catch (e) { return ''; } };
+    const head = (t, back) => `<div class="hd">${back ? '<button data-a="back" style="background:#3a2e5a;padding:4px 10px">◀</button>' : ''}<b>${t}</b></div>`;
+    function top() {
+      const susp = L.susp && LK_M.find(m => m.id === L.susp.m);
+      ov.innerHTML = head('THE LOST KINGDOM') + `<div class="bd"><div class="ttl">THE LOST KINGDOM</div><div class="sub">仲間たちと共に大軍勢へ挑む、もうひとつの冒険。</div>
+        <p style="font-size:12px;color:#c8bce8;background:#1a1428;border-radius:10px;padding:8px">ことばの 森の はずれに 眠る、ことばを なくした 古い 王国の 跡。そこから あふれだした モンスターの 大群を、ソラたちが しずめに いく ― 本編の 寄り道の お話。</p>
+        ${susp ? `<button class="bt pri" data-a="resume">▶ つづきから<small>${esc(susp.name)}(中断した ところから)</small></button>` : ''}
+        <button class="bt pri" data-a="go">⚔ 出撃<small>ミッションを えらぶ</small></button>
+        <button class="bt" data-a="form">👥 編成<small>${L.form.length === 3 ? L.form.map(i => esc((S.chars[i] || {}).name || '?')).join('・') : '3人を えらぶ'}</small></button>
+        <button class="bt" data-a="tac">🧭 作戦<small>仲間 AI: ${LK_TAC.find(t => t[0] === L.tac)[1]}</small></button>
+        <button class="bt" data-a="rec">📜 記録・実績<small>しずめた 数 ${L.rec.kills}・クリア ${Object.values(L.prog).filter(p => p.clear).length}/${LK_M.length}</small></button>
+        <button class="bt" data-a="help">？ 操作の しかた</button>
+        <button class="bt" data-a="back">🎮 ゲームセンターへ もどる</button></div>`;
+    }
+    function missions() {
+      ov.innerHTML = head('ミッション', 1) + '<div class="bd">' + LK_M.map(m => { const op = m.open(), p = L.prog[m.id];
+        return `<button class="bt${op ? '' : ''}" data-a="${op ? 'm:' + m.id : 'lock'}" ${op ? '' : 'disabled'}><b>${op ? esc(m.name) : '？？？'}</b>${p && p.clear ? ` <span class="tag">ランク ${LK_RANKS[p.rank]}</span>` : ''}<small>${op ? esc(m.area) + '・' + ({ kill: '大量討伐', time: '時間制限', boss: 'ボス連戦', defend: '拠点防衛' }[m.type]) + ' ― ' + esc(m.desc) + (m.bosses.length ? '<br>ボス: ' + m.bosses.map(b => esc(lkBossOf(b[0], b[1]).name)).join(' → ') : '') : '本編を 進めると 開く'}</small></button>`; }).join('') + '</div>';
+    }
+    let pick = null;
+    function form(m) {
+      const R = lkRoster(L); if (!pick) pick = L.form.filter(i => S.chars[i]).slice(0, 3);
+      const rec = m ? lkRecommend(m, L) : null;
+      ov.innerHTML = head(m ? '出撃の 編成 ― ' + esc(m.name) : '編成', 1) + `<div class="bd">
+        <div class="sel">${[0, 1, 2].map(i => { const id = pick[i]; return `<div class="sl">${id ? `<img src="${port(id)}"><br><b>${i + 1}. ${esc(S.chars[id].name)}</b><br><button data-a="up:${i}" style="background:#3a2e5a;padding:0 6px">◀</button> <button data-a="rm:${i}" style="background:#5a2a2a;padding:0 6px">×</button>` : '<br>(空き)'}</div>`; }).join('')}</div>
+        ${rec ? `<p style="font-size:12px;color:#ffd77a">おすすめ: ${esc(m.rec)} → ${rec.map(i => esc(S.chars[i].name)).join('・')} <button data-a="rec" style="background:#5a4a1a;padding:2px 8px">この 3人に する</button></p>` : ''}
+        <p style="font-size:12px;color:#c8bce8">仲間に なった キャラから 3人(タップで 入れる・はずす)。いま ${R.length}人。</p>
+        ${R.map(i => `<div class="cd${pick.includes(i.id) ? ' on' : ''}" data-a="p:${i.id}"><img src="${port(i.id)}"><div class="tx"><b>${esc(i.name)}</b> Lv${i.lv}・無双Lv${i.mlv}<br>
+          <span class="tag">HP ${i.hp}</span><span class="tag">攻撃 ${i.atk}</span><span class="tag">魔力 ${i.mag}</span><span class="tag">防御 ${i.def}</span><br>
+          <span class="tag">武器 ${i.W.n}</span><span class="tag">${i.W.type}</span><span class="tag">ことば ${esc(i.lang)}</span><br>
+          覚えた 技: ${esc(i.skills.join('・') || 'なし')}<br>必殺技: <b style="font-size:12px">${esc(i.special)}</b> / 交代攻撃: ${i.W.sw}<br><span style="color:#c8bce8">${esc(i.desc)}</span></div></div>`).join('')}
+        <button class="bt pri" data-a="${m ? 'sortie' : 'fsave'}" ${pick.length === 3 ? '' : 'disabled'}>${m ? '⚔ この 3人で 出撃' : '💾 編成を 保存'}<small>${pick.length === 3 ? '' : 'あと ' + (3 - pick.length) + '人 えらんでね(3人 そろわないと 出撃できない)'}</small></button></div>`;
+      ov._m = m;
+    }
+    function tac() { ov.innerHTML = head('作戦(仲間 AI)', 1) + '<div class="bd"><p style="font-size:12px;color:#c8bce8">操作して いない 2人の 動き方。</p>' + LK_TAC.map(([k, n]) => `<button class="bt${L.tac === k ? ' pri' : ''}" data-a="t:${k}">${n}<small>${{ agg: '近い 敵に どんどん しかける', bal: 'プレイヤーの まわりの 敵を 中心に 戦う', def: 'プレイヤーの 近くで 守りながら 戦う(受ける ダメージ 少なめ)', boss: 'エリート・ボスを まっさきに ねらう', guard: 'プレイヤーを ねらう 敵から 倒す' }[k]}</small></button>`).join('') + '</div>'; }
+    function recs() {
+      ov.innerHTML = head('記録・実績', 1) + `<div class="bd"><p>しずめた 数 ${L.rec.kills}・遊んだ 回数 ${L.rec.plays}・最大コンボ ${L.rec.combo}・連携技 ${L.rec.links}・ボス ${L.rec.boss}</p>` +
+        LK_M.map(m => { const p = L.prog[m.id]; return `<div class="cd"><div class="tx"><b>${m.open() ? esc(m.name) : '？？？'}</b><br>${p && p.clear ? 'クリア ' + p.clear + '回・最高 ランク ' + LK_RANKS[p.rank] + '・スコア ' + p.best : 'まだ'}</div></div>`; }).join('') +
+        '<h3>実績</h3>' + LK_ACH.map(([k, n, d]) => `<div class="cd${L.ach[k] ? ' on' : ''}"><div class="tx"><b>${L.ach[k] ? '🏅 ' : '・'}${n}</b><br>${d}</div></div>`).join('') + '</div>';
+    }
+    function help() { ov.innerHTML = head('操作の しかた', 1) + `<div class="bd"><p>左がわ: 指を おいた 所が 中心の スティック(ぷにコン)で 移動。<br>右がわ: <b>攻撃</b>(連打で コンボ)・<b>強</b>(強攻撃。スティックを 倒しながら = 突進攻撃。拳は 打ち上げ → 空中コンボ)・<b>回避</b>(敵の 攻撃の 直前で 見切り = カウンター)・<b>必殺</b>(ゲージ 満タン)。<br>上: 仲間の 顔を タップで <b>交代</b>(交代した 瞬間に 交代攻撃)。交代攻撃で「連携」が たまると <b>連携技</b>。<br>キーボード: 移動 WASD / 矢印、攻撃 J、強 K、回避 L、必殺 I、連携 U、交代 1 2 3、一時停止 Esc。<br>敵は 倒すのでは なく「しずめる」― おとなしく なって 森へ 帰って いく。</p></div>`; }
+    ov.addEventListener('click', async e => {
+      const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; try { sfx('ok'); } catch (er) { }
+      if (a === 'back') { if (ov.querySelector('.ttl')) return close(); pick = null; return top(); }
+      if (a === 'go') return missions(); if (a === 'form') { pick = null; return form(null); } if (a === 'tac') return tac(); if (a === 'rec') { if (ov._m) { pick = lkRecommend(ov._m, L); return form(ov._m); } return recs(); } if (a === 'help') return help();
+      if (a.startsWith('t:')) { L.tac = a.slice(2); lkSave(L); return tac(); }
+      if (a.startsWith('m:')) { pick = null; return form(LK_M.find(m => m.id === a.slice(2))); }
+      if (a.startsWith('p:')) { const id = a.slice(2); if (pick.includes(id)) pick = pick.filter(x => x !== id); else if (pick.length < 3) pick.push(id); return form(ov._m); }
+      if (a.startsWith('rm:')) { pick.splice(+a.slice(3), 1); return form(ov._m); }
+      if (a.startsWith('up:')) { const i = +a.slice(3); if (i > 0) [pick[i - 1], pick[i]] = [pick[i], pick[i - 1]]; else pick.push(pick.shift()); return form(ov._m); }
+      if (a === 'fsave') { L.form = pick.slice(); lkSave(L); pick = null; return top(); }
+      if (a === 'sortie' || a === 'resume') {
+        let m, sus = null; if (a === 'resume') { sus = L.susp; m = LK_M.find(x => x.id === sus.m); if (!sus.form.every(i => S.chars[i])) { L.susp = null; lkSave(L); return top(); } } else { m = ov._m; L.form = pick.slice(); }
+        L.susp = null; lkSave(L); ov.style.display = 'none';
+        try { music(m.bosses.length ? 'boss' : 'cas_fight'); } catch (er) { }
+        const r = await lkBattle(m, sus ? sus.form : L.form, L.tac, sus);
+        ov.style.display = ''; try { music('ba_casino'); } catch (er) { }
+        L = lkLoad(); if (r.susp) { L.susp = r.susp; lkSave(L); return top(); }
+        lkResult(ov, m, r, L, () => { pick = null; top(); });
+      }
+    });
+    top();
+  });
+}
+function lkScore(m, r) {
+  if (!r.win) return { sc: 0, rank: 0 };
+  let s = 40; s += Math.min(15, r.kills / Math.max(1, m.goal || 60) * 10); s += r.maxCombo >= 100 ? 15 : r.maxCombo >= 50 ? 10 : r.maxCombo >= 25 ? 5 : 0;
+  s += r.bosses * 4; s += r.dmgRate < 0.2 ? 12 : r.dmgRate < 0.45 ? 7 : r.dmgRate < 0.7 ? 3 : 0; s += r.swAtk >= 6 ? 6 : r.swAtk >= 2 ? 3 : 0; s += r.links ? 5 : 0;
+  if (m.time && m.type !== 'defend') s += r.t < m.time * 0.6 ? 8 : 4; else s += r.t < 150 ? 8 : r.t < 260 ? 4 : 0;
+  s = Math.round(Math.min(100, s)); return { sc: s, rank: s >= 88 ? 4 : s >= 74 ? 3 : s >= 60 ? 2 : s >= 46 ? 1 : 0 };
+}
+function lkResult(ov, m, r, L, done) {
+  const { sc, rank } = lkScore(m, r), first = r.win && !(L.prog[m.id] && L.prog[m.id].clear);
+  const coins = r.win ? [60, 120, 200, 300, 400][rank] * (first ? 2 : 1) : 30, items = {};
+  if (r.win && rank >= 3) items.bigherb = 1; if (r.win && rank >= 4) items.mpwater = 1;
+  const M = GC(); M.gc += coins; Object.keys(items).forEach(k => bagAdd(k, items[k]));
+  const xpEach = r.kills * 2 + (r.win ? 40 + rank * 20 : 10), ups = [];
+  for (const id of r.form) { const a = lkMlv(L.xp[id]); L.xp[id] = (L.xp[id] || 0) + xpEach; if (lkMlv(L.xp[id]) > a) ups.push(S.chars[id].name + ' 無双Lv' + lkMlv(L.xp[id])); }
+  L.rec.kills += r.kills; L.rec.plays++; L.rec.links += r.links; L.rec.boss += r.bosses; L.rec.combo = Math.max(L.rec.combo, r.maxCombo);
+  if (r.win) { const p = L.prog[m.id] || { clear: 0, rank: 0, best: 0 }; p.clear++; p.rank = Math.max(p.rank, rank); p.best = Math.max(p.best, sc); L.prog[m.id] = p; }
+  const newA = []; const chk = (k, ok) => { if (ok && !L.ach[k]) { L.ach[k] = Date.now(); newA.push(LK_ACH.find(x => x[0] === k)[1]); } };
+  chk('first', Object.values(L.prog).some(p => p.clear)); chk('k1000', L.rec.kills >= 1000); chk('c100', r.maxCombo >= 100); chk('link', L.rec.links >= 10); chk('allS', LK_M.every(x => L.prog[x.id] && L.prog[x.id].rank >= 4)); chk('boss5', L.rec.boss >= 5);
+  lkSave(L); try { save(); } catch (e) { }
+  ov.innerHTML = `<div class="hd"><b>${r.win ? 'ミッション クリア!' : 'ミッション 失敗…'}</b></div><div class="bd" style="text-align:center">
+    ${r.win ? `<div style="font-size:64px;font-weight:900;color:${['#aaa', '#8ad', '#6c6', '#fc6', '#ff6'][rank]};text-shadow:3px 3px 0 #000">${LK_RANKS[rank]}</div><p>スコア ${sc}</p>` : `<p>${esc(r.why || '')}</p>`}
+    <p style="text-align:left;background:#1a1428;border-radius:10px;padding:8px">しずめた 数 ${r.kills}・最大コンボ ${r.maxCombo}・ボス ${r.bosses}<br>受けた ダメージ ${Math.round(r.dmgRate * 100)}%・時間 ${Math.floor(r.t / 60)}:${String(Math.floor(r.t % 60)).padStart(2, '0')}<br>交代攻撃 ${r.swAtk}・連携技 ${r.links}</p>
+    <p>🪙 ゲームコイン +${coins}${first ? '(はじめての クリア ×2)' : ''}${Object.keys(items).map(k => '・' + (ITEMS[k] ? ITEMS[k].name : k) + ' ×' + items[k]).join('')}</p>
+    <p>番外編の 経験値 +${xpEach}(3人)${ups.length ? '<br>⬆ ' + ups.map(esc).join('・') : ''}</p>${newA.length ? '<p style="color:#ffd77a">🏅 実績: ' + newA.join('・') + '</p>' : ''}
+    <button class="bt pri" data-r="ok" style="text-align:center">OK</button></div>`;
+  ov.querySelector('[data-r]').onclick = () => done();
+}
+/* ---------- 戦闘 ---------- */
+function lkBattle(m, form, tac, sus) {
+  return new Promise(res => {
+    lkCss(); const W = 1500, H = 1000, POOL = 140, MAXA = 40;
+    const wrap = document.createElement('div'); wrap.id = 'lkb'; document.body.appendChild(wrap);
+    wrap.innerHTML = `<canvas></canvas><div class="ic"></div><button class="pz" data-b="pause">⏸</button><button class="lnk" data-b="link">✦ 連携技</button>
+      <div class="pad"><button class="a" data-b="atk">攻撃</button><button class="h" data-b="hv">強</button><button class="d" data-b="dg">回避</button><button class="s" data-b="sp">必殺</button></div>`;
+    const cv = wrap.querySelector('canvas'), c = cv.getContext('2d'); let VW = 0, VH = 0, DPR = 1;
+    const fit = () => { DPR = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = VW * DPR; cv.height = VH * DPR; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.imageSmoothingEnabled = false; };
+    fit(); addEventListener('resize', fit);
+    const rnd = Math.random, dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const pool = []; for (let i = 0; i < POOL; i++) pool.push({ on: false });
+    const mons = SPECIES.filter(s => s.ch === m.ch && s.rank <= m.rank + 1); const monPool = mons.length ? mons : SPECIES.filter(s => s.ch <= 2);
+    const chars = form.map((id, i) => { const I = lkInfo(id, lkLoad()); const mul = 1 + (I.mlv - 1) * 0.06;
+      return { id, I, x: W / 2 - 40 + i * 40, y: H / 2 + (i - 1) * 30, z: 0, vx: 0, vy: 0, face: 1, mhp: Math.round(I.hp * 9 + 160), hp: 0, pw: Math.max(4, (I.w === 'spell' ? I.mag : I.atk)) * mul, def: I.def, st: 'idle', stT: 0, combo: 0, cmbT: 0, inv: 0, sp: 0, cd: 0, dead: false, aiT: 0, tgt: null, walk: 0 }; });
+    chars.forEach(ch => { ch.hp = ch.mhp; });
+    const B = { t: 0, ctl: 0, kills: 0, combo: 0, comboT: 0, maxCombo: 0, dmg: 0, swAtk: 0, links: 0, linkG: 0, swCD: 0, bossI: 0, boss: null, bosses: 0, lamp: m.type === 'defend' ? { x: W / 2, y: H / 2, hp: 1500, mhp: 1500 } : null, slow: 0, shake: 0, paused: false, over: false, spawned: 0, why: '' };
+    if (B.lamp) chars.forEach((ch, i) => { ch.x = W / 2 - 60 + i * 60; ch.y = H / 2 + 70; });
+    if (sus) { Object.assign(B, { t: sus.t, kills: sus.kills, maxCombo: sus.maxCombo, dmg: sus.dmg, swAtk: sus.swAtk, links: sus.links, linkG: sus.linkG, bossI: sus.bossI, bosses: sus.bosses, ctl: sus.ctl }); if (B.lamp && sus.lamp) B.lamp.hp = sus.lamp; sus.ch.forEach((h, i) => { if (chars[i]) { chars[i].hp = h.hp; chars[i].sp = h.sp; chars[i].dead = h.hp <= 0; } }); }
+    const fx = [], pops = [];
+    const P = () => chars[B.ctl];
+    const pop = (x, y, t, col, big) => { pops.push({ x, y, t, col: col || '#fff', a: 0, big }); if (pops.length > 30) pops.shift(); };
+    const spark = (x, y, col, n) => { for (let i = 0; i < (n || 6) && fx.length < 90; i++) fx.push({ k: 'p', x, y, vx: (rnd() - .5) * 260, vy: (rnd() - .5) * 260 - 60, a: 0, life: 0.4 + rnd() * 0.3, col }); };
+    const ring = (x, y, r, col, life) => { if (fx.length < 110) fx.push({ k: 'r', x, y, r, col, a: 0, life: life || 0.35 }); };
+    // ---- 敵 ----
+    function spawn(kind, bdef) {
+      const e = pool.find(q => !q.on); if (!e) return null;
+      const p = P(), ang = rnd() * 6.28, r0 = Math.max(VW, VH) * 0.62 + 40;
+      let x = p.x + Math.cos(ang) * r0, y = p.y + Math.sin(ang) * r0; x = Math.max(20, Math.min(W - 20, x)); y = Math.max(20, Math.min(H - 20, y));
+      const sp = kind === 'boss' ? null : monPool[Math.floor(rnd() * monPool.length)];
+      const lv = 1 + m.rank, hpB = sp ? sp.base.hp : 60, atkB = sp ? sp.base.atk : 60;
+      Object.assign(e, { on: true, kind, sp, bd: bdef || null, x, y, z: 0, vz: 0, vx: 0, vy: 0, face: 1, st: 'walk', stT: 0, aiT: rnd() * 0.2, hit: 0, fade: 0, tel: 0, pat: null, ph: 1, dead: false,
+        spd: (sp ? 38 + sp.base.spd * 0.45 : 60) * (kind === 'elite' ? 0.85 : 1), r: kind === 'boss' ? 46 : kind === 'elite' ? 24 : 16 });
+      if (kind === 'boss') { e.mhp = Math.round(bdef.hp * 9 * (1 + m.rank * 0.3)); e.atk = bdef.atk * 2.4; e.spd = 70; e.scale = 1.6; }
+      else { const mul = kind === 'elite' ? 5 : kind === 'tough' ? 2 : 1; e.mhp = Math.round((14 + hpB * 0.25) * lv * mul); e.atk = (4 + atkB * 0.06) * (1 + m.rank * 0.35) * (kind === 'elite' ? 1.8 : 1); e.scale = kind === 'elite' ? 1.25 : 0.8; }
+      e.hp = e.mhp; B.spawned++; return e;
+    }
+    const active = () => pool.filter(e => e.on);
+    function bossStart() { const bd = m.bosses[B.bossI]; if (!bd) return; const d = lkBossOf(bd[0], bd[1]); const e = spawn('boss', d); if (!e) return; const p = P(); e.x = Math.max(60, Math.min(W - 60, p.x + 260)); e.y = Math.max(60, Math.min(H - 60, p.y - 120)); B.boss = e; pop(p.x, p.y - 90, '⚠ ' + d.name + ' が あらわれた!', '#ff8a6a', 1); B.shake = 0.4; try { sfx('boss'); } catch (er) { } }
+    const bossDue = () => { if (B.boss || B.bossI >= m.bosses.length) return false; if (m.type === 'boss') return B.kills >= (B.bossI === 0 ? 12 : 0) || B.t > 20; if (m.type === 'defend') return B.t > (B.bossI === 0 ? 40 : 85); if (m.type === 'time') return B.kills >= 50; return B.kills >= (m.goal || 60) * 0.75; };
+    // ---- 攻撃 ----
+    function dmgTo(e, amt, from, kb, launch) {
+      if (!e.on || e.dead) return;
+      const crit = rnd() < 0.08; amt = Math.round(amt * (crit ? 1.6 : 1) * (0.9 + rnd() * 0.2)); e.hp -= amt; e.hit = 0.12;
+      const a = Math.atan2(e.y - from.y, e.x - from.x), res = e.kind === 'boss' ? 0.15 : e.kind === 'elite' ? 0.5 : 1;
+      e.vx += Math.cos(a) * kb * res; e.vy += Math.sin(a) * kb * res; if (launch && e.kind !== 'boss') { e.vz = Math.max(e.vz, launch * res); e.z = Math.max(e.z, 1); }
+      if (e.z > 0 && !launch) e.vz = Math.max(e.vz, 140); // 空中コンボ: 当て続けると 落ちない
+      if (e.kind === 'boss' && e.st === 'tel' && e.ph === 1 && rnd() < 0.08) { e.st = 'walk'; pop(e.x, e.y - 80, 'ひるんだ!', '#9cf'); }
+      B.combo++; B.comboT = 2.2; B.maxCombo = Math.max(B.maxCombo, B.combo);
+      if (from.sp != null) from.sp = Math.min(100, from.sp + 1.1);
+      if (pops.length < 26) pop(e.x, e.y - 40 - e.z, String(amt), crit ? '#ffd23a' : '#fff');
+      if (e.hp <= 0) { e.dead = true; e.st = 'calm'; e.fade = 0; B.kills++; spark(e.x, e.y - 20, '#bff', 8); if (e.kind === 'boss') { B.bosses++; B.boss = null; B.bossI++; pop(e.x, e.y - 100, e.bd.name + ' は しずまった…', '#bff', 1); B.slow = 0.6; B.shake = 0.5; } else if (e.kind === 'elite') pop(e.x, e.y - 60, '敵将を しずめた!', '#ffd77a'); }
+    }
+    function hitArc(ch, rng, arc, mult, kb, launch, col) {
+      let n = 0; const ang = ch.face > 0 ? 0 : Math.PI, dir = ch.dirA != null ? ch.dirA : ang;
+      for (const e of pool) { if (!e.on || e.dead) continue; const d = dist(ch, e) - e.r; if (d > rng) continue; let da = Math.abs(((Math.atan2(e.y - ch.y, e.x - ch.x) - dir) + Math.PI * 3) % (Math.PI * 2) - Math.PI); if (arc < 3.1 && da > arc / 2 && d > 14) continue; dmgTo(e, ch.pw * mult, ch, kb, launch); n++; }
+      fx.push({ k: 'arc', x: ch.x, y: ch.y, r: rng, dir, arc: Math.min(arc, 6.28), col: col || '#fff', a: 0, life: 0.18 }); return n;
+    }
+    function bolt(ch, mult, aoe) { // 呪文: いちばん 近い 敵へ 弾
+      let best = null, bd = 260; for (const e of pool) if (e.on && !e.dead) { const d = dist(ch, e); if (d < bd) { bd = d; best = e; } }
+      const tx = best ? best.x : ch.x + ch.face * 160, ty = best ? best.y : ch.y;
+      fx.push({ k: 'b', x: ch.x, y: ch.y - 24, tx, ty: ty - 20, col: '#c8a0ff', a: 0, life: 0.16 });
+      for (const e of pool) if (e.on && !e.dead && Math.hypot(e.x - tx, e.y - ty) < (aoe || 34) + e.r) dmgTo(e, ch.pw * mult, { x: tx, y: ty, sp: ch.sp != null ? null : null }, 90);
+      ch.sp = Math.min(100, ch.sp + 0.8); ring(tx, ty, aoe || 34, '#c8a0ff', 0.25);
+    }
+    function attack(ch) {
+      if (ch.dead || ch.st === 'dodge' || ch.st === 'hurt') return; if (ch.cd > 0) return;
+      const Wd = ch.I.W, step = ch.cmbT > 0 ? (ch.combo + 1) % Wd.combo : 0; ch.combo = step; ch.cmbT = 0.55; ch.cd = 0.2 / Wd.sp; ch.st = 'atk'; ch.stT = 0.16;
+      if (ch.I.w === 'spell') bolt(ch, step === Wd.combo - 1 ? 1.4 : 1, step === Wd.combo - 1 ? 56 : 30);
+      else hitArc(ch, Wd.rng, Wd.arc, step === Wd.combo - 1 ? 1.5 : 1, step === Wd.combo - 1 ? 240 : 90, 0, '#fff');
+      try { if (ch === P()) sfx('hit'); } catch (er) { }
+    }
+    function heavy(ch, dx, dy) {
+      if (ch.dead || ch.cd > 0 || ch.st === 'hurt') return; const w = ch.I.w; ch.cd = 0.55; ch.st = 'atk'; ch.stT = 0.3;
+      if (dx || dy) { // 突進攻撃
+        const a = Math.atan2(dy, dx); ch.dirA = a; ch.vx = Math.cos(a) * 620; ch.vy = Math.sin(a) * 620; ch.face = dx >= 0 ? 1 : -1; ch.dash = 0.22; ch.dashHit = new Set(); pop(ch.x, ch.y - 70, '突進!', '#ffd77a'); return; }
+      ch.dirA = null;
+      if (w === 'sword') hitArc(ch, 80, 6.3, 1.8, 260, 0, '#bfe8ff'); else if (w === 'axe') { hitArc(ch, 110, 1.9, 2.6, 420, 0, '#ffb070'); B.shake = 0.18; }
+      else if (w === 'sickle') { hitArc(ch, 76, 6.3, 1.1, 120, 0, '#d0ffb0'); setTimeout(() => !ch.dead && hitArc(ch, 76, 6.3, 1.1, 160, 0, '#d0ffb0'), 140); }
+      else if (w === 'whip') hitArc(ch, 150, 1.1, 1.8, 200, 0, '#ffe08a'); else if (w === 'fist') { hitArc(ch, 56, 1.6, 1.6, 40, 420, '#ffd0a0'); pop(ch.x, ch.y - 70, '打ち上げ!', '#ffd0a0'); }
+      else { const best = pool.filter(e => e.on && !e.dead).sort((a, b) => dist(ch, a) - dist(ch, b))[0]; const tx = best ? best.x : ch.x + ch.face * 120, ty = best ? best.y : ch.y; for (const e of pool) if (e.on && !e.dead && Math.hypot(e.x - tx, e.y - ty) < 100) dmgTo(e, ch.pw * 2, { x: tx, y: ty }, 260); ring(tx, ty, 100, '#c8a0ff', 0.45); }
+    }
+    function dodge(ch, dx, dy) {
+      if (ch.dead || ch.st === 'dodge') return; const a = (dx || dy) ? Math.atan2(dy, dx) : (ch.face > 0 ? Math.PI : 0);
+      ch.vx = Math.cos(a) * 520; ch.vy = Math.sin(a) * 520; ch.st = 'dodge'; ch.stT = 0.28; ch.inv = 0.38; ch.just = 0.18;
+    }
+    function special(ch) {
+      if (ch.dead || ch.sp < 100) return; ch.sp = 0; ch.st = 'atk'; ch.stT = 0.5; ch.inv = 0.8; B.slow = 0.35; B.shake = 0.35;
+      pop(ch.x, ch.y - 100, '必殺 ' + ch.I.special + '!', '#ffd77a', 1);
+      for (const e of pool) if (e.on && !e.dead && dist(ch, e) < 240) dmgTo(e, ch.pw * (e.kind === 'boss' ? 6 : 9), ch, 380, ch.I.w === 'fist' ? 300 : 0);
+      ring(ch.x, ch.y, 240, '#ffd77a', 0.6); ring(ch.x, ch.y, 160, '#fff', 0.5); try { sfx('lv'); } catch (er) { }
+    }
+    function swAttack(ch, from) {
+      const w = ch.I.w; ch.inv = 0.5; B.swAtk++; B.linkG = Math.min(100, B.linkG + 34); ch.cd = 0;
+      pop(ch.x, ch.y - 90, '交代 ' + ch.I.W.sw + '!', '#9cf', 1); ring(ch.x, ch.y, 90, '#9cf', 0.4);
+      if (w === 'sword') { const a = ch.face > 0 ? 0 : Math.PI; ch.dirA = a; ch.vx = Math.cos(a) * 700; ch.dash = 0.2; ch.dashHit = new Set(); }
+      else if (w === 'axe') { hitArc(ch, 150, 6.3, 2.4, 520, 0, '#ffb070'); B.shake = 0.25; }
+      else if (w === 'sickle') { for (let i = 0; i < 4; i++) setTimeout(() => !ch.dead && hitArc(ch, 84, 6.3, 0.9, 120, 0, '#d0ffb0'), i * 90); }
+      else if (w === 'whip') { ch.dirA = null; hitArc(ch, 190, 0.8, 2.2, 260, 0, '#ffe08a'); }
+      else if (w === 'fist') { hitArc(ch, 70, 6.3, 1.2, 40, 460, '#ffd0a0'); for (let i = 1; i <= 3; i++) setTimeout(() => !ch.dead && hitArc(ch, 70, 6.3, 0.8, 30, 0, '#ffd0a0'), i * 110); }
+      else { for (const e of pool) if (e.on && !e.dead && dist(ch, e) < 200) dmgTo(e, ch.pw * 2.4, ch, 300); ring(ch.x, ch.y, 200, '#c8a0ff', 0.5); }
+      try { sfx('ok'); } catch (er) { }
+    }
+    function doSwitch(i) {
+      if (B.over || B.paused || i === B.ctl || !chars[i] || chars[i].dead || B.swCD > 0) return;
+      const from = P(), to = chars[i]; B.ctl = i; B.swCD = 0.8;
+      // 交代: 前の キャラの となりへ かけつけて 交代攻撃(前の キャラは AI に)
+      to.x = from.x - from.face * 30; to.y = from.y + 6; to.face = from.face; to.st = 'idle'; to.vx = to.vy = 0; ring(to.x, to.y, 40, '#fff', 0.3);
+      swAttack(to, from); icons();
+    }
+    function link() {
+      if (B.linkG < 100 || B.over) return; const alive = chars.filter(ch => !ch.dead); if (alive.length < 2) return;
+      B.linkG = 0; B.links++; B.slow = 0.6; B.shake = 0.5; const p = P();
+      alive.forEach((ch, i) => { const a = i / alive.length * 6.28; ch.x = p.x + Math.cos(a) * 50; ch.y = p.y + Math.sin(a) * 30; ch.inv = 1; });
+      pop(p.x, p.y - 120, '連携技 三つ星の環!', '#ff9ad0', 1);
+      for (const e of pool) if (e.on && !e.dead && dist(p, e) < 300) dmgTo(e, alive.reduce((s, ch) => s + ch.pw, 0) * (e.kind === 'boss' ? 3 : 5), p, 420);
+      [120, 200, 300].forEach((r, k) => setTimeout(() => ring(p.x, p.y, r, ['#ff9ad0', '#ffd77a', '#9cf'][k], 0.5), k * 90)); try { sfx('lv'); } catch (er) { }
+    }
+    // ---- 入力 ----
+    const IN = { sx: 0, sy: 0, sid: null, ox: 0, oy: 0, keys: {} };
+    cv.addEventListener('pointerdown', e => { if (e.clientX > VW * 0.55 || IN.sid != null) return; IN.sid = e.pointerId; IN.ox = e.clientX; IN.oy = e.clientY; IN.sx = IN.sy = 0; try { cv.setPointerCapture(e.pointerId); } catch (er) { } });
+    cv.addEventListener('pointermove', e => { if (e.pointerId !== IN.sid) return; let dx = e.clientX - IN.ox, dy = e.clientY - IN.oy; const d = Math.hypot(dx, dy), R = 50; if (d > R) { IN.ox += dx * (1 - R / d); IN.oy += dy * (1 - R / d); dx = e.clientX - IN.ox; dy = e.clientY - IN.oy; } IN.sx = dx / R; IN.sy = dy / R; });
+    const up = e => { if (e.pointerId === IN.sid) { IN.sid = null; IN.sx = IN.sy = 0; } }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    const stick = () => { let x = IN.sx, y = IN.sy; const k = IN.keys; if (k.ArrowLeft || k.KeyA) x = -1; if (k.ArrowRight || k.KeyD) x = 1; if (k.ArrowUp || k.KeyW) y = -1; if (k.ArrowDown || k.KeyS) y = 1; const d = Math.hypot(x, y); return d > 1 ? [x / d, y / d] : d < 0.2 ? [0, 0] : [x, y]; };
+    const act = a => { if (B.over) return; if (a === 'pause') return pause(); if (B.paused) return; const p = P(), [x, y] = stick();
+      if (a === 'atk') attack(p); else if (a === 'hv') heavy(p, Math.abs(x) + Math.abs(y) > 0.6 ? x : 0, Math.abs(x) + Math.abs(y) > 0.6 ? y : 0); else if (a === 'dg') dodge(p, x, y); else if (a === 'sp') special(p); else if (a === 'link') link(); else if (a.startsWith('sw')) doSwitch(+a.slice(2)); };
+    wrap.addEventListener('pointerdown', e => { const b = e.target.closest('[data-b]'); if (!b) return; e.preventDefault(); act(b.dataset.b); });
+    const KM = { KeyJ: 'atk', KeyK: 'hv', KeyL: 'dg', KeyI: 'sp', KeyU: 'link', Digit1: 'sw0', Digit2: 'sw1', Digit3: 'sw2', Escape: 'pause' };
+    const kd = e => { IN.keys[e.code] = true; if (KM[e.code] && !e.repeat) { e.preventDefault(); act(KM[e.code]); } }, ku = e => { IN.keys[e.code] = false; };
+    addEventListener('keydown', kd); addEventListener('keyup', ku);
+    const icBox = wrap.querySelector('.ic');
+    function icons() { icBox.innerHTML = chars.map((ch, i) => `<button data-b="sw${i}" class="${i === B.ctl ? 'cur' : ''}${ch.dead ? ' dead' : ''}"><img src="${(() => { try { return portrait(ch.id); } catch (e) { return ''; } })()}"><s><b style="width:${ch.sp}%"></b></s><i><b style="width:${Math.max(0, ch.hp / ch.mhp * 100)}%"></b></i></button>`).join(''); }
+    icons();
+    // ---- 一時停止・中断 ----
+    function pause() {
+      if (B.over) return; B.paused = true; const o = document.createElement('div'); o.className = 'ov';
+      o.innerHTML = `<div class="bx"><h2>一時停止</h2><p style="font-size:12px">${esc(m.name)}・しずめた ${B.kills}・${Math.floor(B.t)}秒</p><p style="font-size:12px">仲間 AI の 作戦:</p><div class="row" style="display:flex;flex-wrap:wrap;gap:4px">${LK_TAC.map(([k, n]) => `<button data-t="${k}" style="flex:1;min-width:90px;margin:0;padding:6px;${tac === k ? 'background:#e8b84a;color:#2a1600' : ''}">${n}</button>`).join('')}</div>
+        <button data-o="go">▶ 再開</button><button data-o="susp">💾 中断して もどる(つづきから 再開できる)</button><button data-o="quit">🏳 あきらめる</button></div>`;
+      wrap.appendChild(o);
+      o.onclick = e => { const t = e.target.closest('[data-t]'); if (t) { tac = t.dataset.t; const L2 = lkLoad(); L2.tac = tac; lkSave(L2); o.remove(); return pause(); }
+        const b = e.target.closest('[data-o]'); if (!b) return; o.remove(); B.paused = false; last = performance.now();
+        if (b.dataset.o === 'susp') finish({ susp: { m: m.id, form, t: B.t, kills: B.kills, maxCombo: B.maxCombo, dmg: B.dmg, swAtk: B.swAtk, links: B.links, linkG: B.linkG, bossI: B.bossI, bosses: B.bosses, ctl: B.ctl, lamp: B.lamp ? B.lamp.hp : null, ch: chars.map(ch => ({ hp: Math.max(0, Math.round(ch.hp)), sp: Math.round(ch.sp) })), at: Date.now() } });
+        if (b.dataset.o === 'quit') { B.why = 'あきらめた'; end(false); } };
+    }
+    document.addEventListener('visibilitychange', onVis); function onVis() { if (document.hidden && !B.paused && !B.over) pause(); }
+    // ---- AI(操作して いない 2人)----
+    function allyAI(ch, dt) {
+      ch.aiT -= dt; const p = P(); if (ch.aiT > 0) return; ch.aiT = 0.12 + rnd() * 0.06;
+      const al = pool.filter(e => e.on && !e.dead); const near = al.filter(e => dist(ch, e) < 170);
+      // 敵の 予備動作が 近い → 回避(防御重視ほど よける)
+      const threat = al.find(e => (e.st === 'tel') && dist(ch, e) < (e.kind === 'boss' ? (e.pat === 'slam' ? e.rr + 30 : 120) : 60));
+      if (threat && rnd() < (tac === 'def' ? 0.85 : 0.55)) { const a = Math.atan2(ch.y - threat.y, ch.x - threat.x); dodge(ch, Math.cos(a), Math.sin(a)); return; }
+      if (ch.sp >= 100 && (near.length >= 5 || (B.boss && dist(ch, B.boss) < 200))) return special(ch);
+      let pool2 = al; const lead = B.lamp || p;
+      if (tac === 'bal') pool2 = al.filter(e => dist(e, lead) < 300); else if (tac === 'def' || tac === 'guard') pool2 = al.filter(e => dist(e, lead) < (tac === 'def' ? 150 : 220));
+      if (tac === 'boss') { const big = al.filter(e => e.kind === 'boss' || e.kind === 'elite'); if (big.length) pool2 = big; }
+      if (tac === 'guard') { const atP = pool2.filter(e => e.tgt === p); if (atP.length) pool2 = atP; }
+      ch.tgt = pool2.sort((a, b) => dist(ch, a) - dist(ch, b))[0] || null;
+      if (!ch.tgt) { const fx2 = lead.x + (chars.indexOf(ch) % 2 ? 50 : -50), fy = lead.y + 30; ch.goal = Math.hypot(fx2 - ch.x, fy - ch.y) > 60 ? [fx2, fy] : null; return; }
+      const d = dist(ch, ch.tgt); ch.goal = d > (ch.I.w === 'spell' ? 180 : ch.I.W.rng * 0.7) ? [ch.tgt.x, ch.tgt.y] : null;
+      if (!ch.goal) { ch.face = ch.tgt.x >= ch.x ? 1 : -1; ch.dirA = Math.atan2(ch.tgt.y - ch.y, ch.tgt.x - ch.x); if (rnd() < 0.22 && near.length >= 3) heavy(ch, 0, 0); else attack(ch); }
+    }
+    // ---- 敵 AI(間引き: 遠い 敵ほど 考える 回数を へらす)----
+    function enemyAI(e, dt) {
+      e.aiT -= dt; const far = dist(e, P()) > Math.max(VW, VH) * 0.8;
+      if (e.st === 'tel') { e.stT -= dt; if (e.stT <= 0) enemyStrike(e); return; }
+      if (e.st === 'chg') { e.stT -= dt; for (const ch of chars) if (!ch.dead && dist(ch, e) < e.r + 18) hurt(ch, e.atk * 1.4, e); if (e.stT <= 0) { e.st = 'walk'; e.vx *= 0.2; e.vy *= 0.2; } return; }
+      if (e.aiT > 0) return; e.aiT = far ? 0.5 : e.kind === 'boss' ? 0.1 : 0.22;
+      const tgts = chars.filter(ch => !ch.dead).concat(B.lamp && B.lamp.hp > 0 && e.kind !== 'boss' ? [B.lamp] : []);
+      let t = tgts.sort((a, b) => dist(e, a) - dist(e, b))[0]; if (B.lamp && e.kind !== 'boss' && rnd() < 0.5) t = B.lamp; e.tgt = t; if (!t) return;
+      const d = dist(e, t), reach = e.kind === 'boss' ? 90 : e.r + 22;
+      if (e.kind === 'boss') {
+        e.cool = (e.cool || 1.2) - e.aiT;
+        if ((e.pcd = (e.pcd || 1.5) - 0.1) <= 0) { const pats = e.ph === 2 ? ['slam', 'chg', 'call', 'slam'] : ['chg', 'slam', 'call']; e.pat = pats[Math.floor(rnd() * pats.length)]; e.st = 'tel'; e.stT = e.pat === 'slam' ? (e.ph === 2 ? 0.8 : 1.0) : 0.75; e.rr = e.ph === 2 ? 170 : 130; e.ta = Math.atan2(t.y - e.y, t.x - e.x); e.pcd = e.ph === 2 ? 1.4 : 2.1; return; }
+      } else if (d < reach) { e.st = 'tel'; e.stT = e.kind === 'elite' ? 0.7 : 0.55; e.ta = Math.atan2(t.y - e.y, t.x - e.x); return; }
+      const a = Math.atan2(t.y - e.y, t.x - e.x) + (e.kind === 'boss' ? 0 : (rnd() - .5) * 0.5); e.mx = Math.cos(a); e.my = Math.sin(a); e.face = e.mx >= 0 ? 1 : -1;
+    }
+    function enemyStrike(e) {
+      e.st = 'walk'; e.aiT = 0.3;
+      if (e.kind === 'boss') {
+        if (e.pat === 'slam') { ring(e.x, e.y, e.rr, '#ff6a4a', 0.4); B.shake = 0.3; for (const ch of chars) if (!ch.dead && dist(ch, e) < e.rr) hurt(ch, e.atk * 1.3, e); if (B.lamp && dist(B.lamp, e) < e.rr) B.lamp.hp -= e.atk; }
+        else if (e.pat === 'chg') { e.st = 'chg'; e.stT = 0.5; e.vx = Math.cos(e.ta) * 560; e.vy = Math.sin(e.ta) * 560; }
+        else { for (let i = 0; i < (e.ph === 2 ? 8 : 5); i++) { const n = spawn(rnd() < 0.15 ? 'tough' : 'mob'); if (n) { n.x = e.x + (rnd() - .5) * 160; n.y = e.y + (rnd() - .5) * 120; } } pop(e.x, e.y - 90, '仲間を よんだ!', '#ffb0a0'); }
+        return;
+      }
+      const R = e.kind === 'elite' ? 64 : e.r + 26;
+      if (e.tgt === B.lamp) { if (dist(e, B.lamp) < R + 30) B.lamp.hp -= e.atk; return; }
+      for (const ch of chars) { if (ch.dead) continue; const d = dist(ch, e); if (d < R && (e.kind === 'elite' || Math.abs(((Math.atan2(ch.y - e.y, ch.x - e.x) - e.ta) + Math.PI * 3) % (Math.PI * 2) - Math.PI) < 1.2)) hurt(ch, e.atk, e); }
+      if (e.kind === 'elite') ring(e.x, e.y, R, '#ff8a6a', 0.25);
+    }
+    function hurt(ch, amt, e) {
+      if (ch.dead) return;
+      if (ch.inv > 0) { if (ch.just > 0 && ch === P()) { ch.just = 0; pop(ch.x, ch.y - 80, '見切り!', '#9cf', 1); B.slow = 0.3; const s = ch.dirA; ch.dirA = null; hitArc(ch, 100, 6.3, 2.2, 300, 0, '#9cf'); ch.dirA = s; } return; }
+      let d = Math.max(1, amt * (1 - Math.min(0.6, ch.def * 0.03)) * (ch !== P() && tac === 'def' ? 0.6 : 1)); ch.hp -= d; B.dmg += d; ch.inv = 0.4; ch.sp = Math.min(100, ch.sp + 3);
+      const a = Math.atan2(ch.y - e.y, ch.x - e.x); ch.vx += Math.cos(a) * 160; ch.vy += Math.sin(a) * 160; ch.st = 'hurt'; ch.stT = 0.2;
+      if (ch === P()) { B.combo = 0; B.shake = Math.max(B.shake, 0.12); }
+      pop(ch.x, ch.y - 70, '-' + Math.round(d), '#ff7a7a');
+      if (ch.hp <= 0) { ch.hp = 0; ch.dead = true; pop(ch.x, ch.y - 90, ch.I.name + ' 戦闘不能', '#f88', 1); if (ch === P()) { const n = chars.findIndex(q => !q.dead); if (n >= 0) { B.ctl = n; B.swCD = 0; } } icons(); }
+    }
+    // ---- 進行 ----
+    let last = performance.now(), iconT = 0, spawnT = 0, raf = 0;
+    function update(dt) {
+      B.t += dt; B.swCD = Math.max(0, B.swCD - dt); B.comboT -= dt; if (B.comboT <= 0) B.combo = 0; B.shake = Math.max(0, B.shake - dt);
+      const p = P(), [sx, sy] = stick();
+      for (const ch of chars) {
+        if (ch.dead) continue; ch.inv = Math.max(0, ch.inv - dt); ch.just = Math.max(0, (ch.just || 0) - dt); ch.cd = Math.max(0, ch.cd - dt); ch.cmbT -= dt; ch.stT -= dt; if (ch.stT <= 0 && ch.st !== 'idle') ch.st = 'idle';
+        let mx = 0, my = 0;
+        if (ch === p) { mx = sx; my = sy; } else { allyAI(ch, dt); if (ch.goal) { const a = Math.atan2(ch.goal[1] - ch.y, ch.goal[0] - ch.x); mx = Math.cos(a); my = Math.sin(a); } }
+        if (ch.dash > 0) { ch.dash -= dt; for (const e of pool) if (e.on && !e.dead && !ch.dashHit.has(e) && dist(ch, e) < e.r + 30) { ch.dashHit.add(e); dmgTo(e, ch.pw * 1.7, ch, 260); } }
+        const spd = (ch.st === 'atk' ? 70 : 210) * (ch.I.W.sp > 1 ? 1.08 : ch.I.W.sp < 1 ? 0.92 : 1);
+        if (ch.st !== 'dodge' && ch.st !== 'hurt' && !(ch.dash > 0)) { ch.x += mx * spd * dt; ch.y += my * spd * dt; if (mx) ch.face = mx > 0 ? 1 : -1; }
+        ch.walk = (mx || my) ? ch.walk + dt : 0;
+        ch.x += ch.vx * dt; ch.y += ch.vy * dt; ch.vx *= Math.pow(0.002, dt); ch.vy *= Math.pow(0.002, dt);
+        ch.x = Math.max(16, Math.min(W - 16, ch.x)); ch.y = Math.max(16, Math.min(H - 16, ch.y));
+      }
+      for (const e of pool) {
+        if (!e.on) continue; if (e.dead) { e.fade += dt; e.y -= 10 * dt; if (e.fade > 0.7) e.on = false; continue; }
+        e.hit = Math.max(0, e.hit - dt); enemyAI(e, dt);
+        if (e.z > 0 || e.vz > 0) { e.z += e.vz * dt; e.vz -= 900 * dt; if (e.z <= 0) { e.z = 0; e.vz = 0; } }
+        if (e.st === 'walk' && e.mx != null && e.z === 0) { e.x += e.mx * e.spd * dt; e.y += e.my * e.spd * dt; }
+        e.x += e.vx * dt; e.y += e.vy * dt; const fr = e.st === 'chg' ? 0.5 : 0.004; e.vx *= Math.pow(fr, dt); e.vy *= Math.pow(fr, dt);
+        e.x = Math.max(10, Math.min(W - 10, e.x)); e.y = Math.max(10, Math.min(H - 10, e.y));
+        if (e.kind === 'boss' && e.ph === 1 && e.hp < e.mhp / 2) { e.ph = 2; e.spd *= 1.3; pop(e.x, e.y - 110, e.bd.name + ' の いかり!', '#ff6a4a', 1); B.shake = 0.4; }
+      }
+      // ゆるい 押しあい(近い 敵どうしが 重ならない)
+      const al = pool.filter(e => e.on && !e.dead); for (let i = 0; i < al.length; i++) for (let j = i + 1; j < al.length; j++) { const a = al[i], b = al[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), r = a.r + b.r; if (d > 0 && d < r) { const k = (r - d) / d * 0.5; a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k; } }
+      // 出現の 制御
+      spawnT -= dt; const want = m.type === 'boss' && B.boss ? 14 : MAXA;
+      if (spawnT <= 0 && al.length < want && !(m.type === 'kill' && B.kills + al.length >= (m.goal || 60) + 30 && B.bossI >= m.bosses.length)) { spawnT = 0.25; const k = rnd() < 0.04 ? 'elite' : rnd() < 0.18 ? 'tough' : 'mob'; spawn(k); }
+      if (bossDue()) bossStart();
+      for (const f of fx) { f.a += dt; if (f.k === 'p') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 400 * dt; } } for (let i = fx.length - 1; i >= 0; i--) if (fx[i].a > fx[i].life) fx.splice(i, 1);
+      for (const q of pops) { q.a += dt; q.y -= 30 * dt; } for (let i = pops.length - 1; i >= 0; i--) if (pops[i].a > (pops[i].big ? 1.6 : 0.7)) pops.splice(i, 1);
+      iconT -= dt; if (iconT <= 0) { iconT = 0.25; icons(); const s = wrap.querySelector('.s'); const pp = P(); s.classList.toggle('rdy', pp.sp >= 100); s.textContent = pp.sp >= 100 ? '必殺!' : '必殺 ' + Math.floor(pp.sp) + '%'; wrap.querySelector('.lnk').style.display = B.linkG >= 100 && chars.filter(q => !q.dead).length >= 2 ? 'block' : 'none'; }
+      // 勝ち負け
+      if (chars.every(ch => ch.dead)) { B.why = '3人 とも 戦闘不能に なった'; return end(false); }
+      if (B.lamp && B.lamp.hp <= 0) { B.why = 'ことばの灯が 消えて しまった'; return end(false); }
+      const bossDone = B.bossI >= m.bosses.length && !B.boss;
+      if (m.type === 'kill' && B.kills >= m.goal && bossDone) return end(true);
+      if (m.type === 'boss' && bossDone && B.kills >= m.goal) return end(true);
+      if (m.type === 'time') { if (B.kills >= m.goal && bossDone) return end(true); if (B.t >= m.time) { B.why = '時間切れ(' + B.kills + '/' + m.goal + '体)'; return end(false); } }
+      if (m.type === 'defend' && B.t >= m.time) { if (bossDone) return end(true); if (B.t >= m.time + 60) { B.why = 'ぬしを しずめられなかった'; return end(false); } }
+    }
+    // ---- 描画(画面外は 描かない・多い ときは 影を 省く)----
+    const GROUND = { 1: ['#3f6a34', '#4a7a3a', '#6a5a3a'], 2: ['#c8b078', '#d8c08a', '#8a7a5a'], 3: ['#6a6a74', '#7a7a86', '#4a4a56'] }[m.ch] || ['#3f6a34', '#4a7a3a', '#6a5a3a'];
+    const deco = []; { let s = 7 + m.ch; const r2 = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 70; i++) deco.push({ x: r2() * W, y: r2() * H, k: r2() < 0.25 ? 'pil' : r2() < 0.6 ? 'stone' : 'grass', s: 0.6 + r2() * 0.8 }); }
+    function draw() {
+      const p = P(), camX = Math.max(0, Math.min(W - VW, p.x - VW / 2)) + (B.shake ? (rnd() - .5) * 10 : 0), camY = Math.max(0, Math.min(H - VH, p.y - VH * 0.55)) + (B.shake ? (rnd() - .5) * 10 : 0);
+      c.fillStyle = '#0a0812'; c.fillRect(0, 0, VW, VH); c.save(); c.translate(-Math.round(camX), -Math.round(camY));
+      c.fillStyle = GROUND[0]; c.fillRect(0, 0, W, H); c.fillStyle = GROUND[1]; for (let x = 0; x < W; x += 80) for (let y = (x / 80 % 2) * 40; y < H; y += 80) c.fillRect(x, y, 40, 40);
+      c.strokeStyle = '#0006'; c.lineWidth = 6; c.strokeRect(3, 3, W - 6, H - 6);
+      const inV = (x, y, m2) => x > camX - m2 && x < camX + VW + m2 && y > camY - m2 && y < camY + VH + m2;
+      for (const d of deco) { if (!inV(d.x, d.y, 60)) continue; if (d.k === 'pil') { c.fillStyle = '#0003'; c.fillRect(d.x - 12, d.y - 4, 28, 8); c.fillStyle = '#b8b0a0'; c.fillRect(d.x - 10, d.y - 54 * d.s, 20, 54 * d.s); c.fillStyle = '#d8d0c0'; c.fillRect(d.x - 13, d.y - 58 * d.s, 26, 6); } else if (d.k === 'stone') { c.fillStyle = GROUND[2]; c.fillRect(d.x - 8 * d.s, d.y - 5 * d.s, 16 * d.s, 8 * d.s); } else { c.fillStyle = '#0002'; c.fillRect(d.x, d.y, 3, 6); c.fillRect(d.x + 5, d.y - 2, 3, 8); } }
+      if (B.lamp) { const L2 = B.lamp; c.fillStyle = '#0004'; c.beginPath(); c.ellipse(L2.x, L2.y, 30, 10, 0, 0, 7); c.fill(); c.fillStyle = '#6a5a3a'; c.fillRect(L2.x - 5, L2.y - 60, 10, 60); c.fillStyle = `hsl(48,100%,${60 + Math.sin(B.t * 5) * 10}%)`; c.beginPath(); c.arc(L2.x, L2.y - 70, 16, 0, 7); c.fill(); c.globalAlpha = 0.25; c.beginPath(); c.arc(L2.x, L2.y - 70, 40, 0, 7); c.fill(); c.globalAlpha = 1; bar(L2.x - 40, L2.y + 12, 80, L2.hp / L2.mhp, '#ffd77a'); }
+      const ents = []; let nVis = 0;
+      for (const e of pool) if (e.on && inV(e.x, e.y, 80)) { ents.push(e); nVis++; } for (const ch of chars) ents.push(ch); ents.sort((a, b) => a.y - b.y);
+      // 予備動作(赤い 範囲)
+      for (const e of ents) if (e.st === 'tel' && e.on) { c.globalAlpha = 0.25 + 0.2 * Math.sin(B.t * 20); c.fillStyle = '#ff3a2a'; c.beginPath(); if (e.kind === 'boss' && e.pat === 'slam') c.arc(e.x, e.y, e.rr, 0, 7); else if (e.kind === 'boss' && e.pat === 'chg') { c.save(); c.translate(e.x, e.y); c.rotate(e.ta); c.rect(0, -36, 300, 72); c.restore(); } else c.arc(e.x, e.y, e.kind === 'elite' ? 64 : e.r + 26, 0, 7); c.fill(); c.globalAlpha = 1; }
+      for (const o of ents) {
+        if (o.I) { // キャラ
+          if (o.dead) { c.globalAlpha = 0.4; } const S2 = lkCharSpr(o.id), fr = S2.fr[o.walk ? Math.floor(o.walk * 6) % 2 : 0];
+          c.fillStyle = '#0005'; c.beginPath(); c.ellipse(o.x, o.y, 16, 6, 0, 0, 7); c.fill(); if (o === p) { c.strokeStyle = '#ffd77a'; c.lineWidth = 2; c.beginPath(); c.ellipse(o.x, o.y, 22, 8, 0, 0, 7); c.stroke(); }
+          const blink = o.inv > 0 && !o.dead && Math.floor(B.t * 20) % 2; if (!blink) { c.save(); c.translate(o.x, o.y + 4); if (o.face < 0) c.scale(-1, 1); c.drawImage(fr, -36, -78, 72, 72); c.restore(); }
+          if (o.st === 'dodge') { c.globalAlpha = 0.3; c.drawImage(fr, o.x - o.vx * 0.05 - 36, o.y - o.vy * 0.05 - 74, 72, 72); }
+          c.globalAlpha = 1; if (o !== p && !o.dead) bar(o.x - 18, o.y - 82, 36, o.hp / o.mhp, '#5f5');
+        } else {
+          const isB = o.kind === 'boss', S2 = isB ? lkBossSpr(o.bd) : lkMonSpr(o.sp.id), fr = S2.fr[Math.floor(B.t * 3 + o.x) % 2], sz = (isB ? 120 : 64) * o.scale / (isB ? 1.2 : 1);
+          if (nVis < 30 || isB || o.kind === 'elite') { c.fillStyle = '#0005'; c.beginPath(); c.ellipse(o.x, o.y, sz * 0.3, sz * 0.1, 0, 0, 7); c.fill(); }
+          c.globalAlpha = o.dead ? Math.max(0, 1 - o.fade / 0.7) : 1; c.save(); c.translate(o.x, o.y - o.z); if (o.face > 0) c.scale(-1, 1); c.drawImage(fr, -sz / 2, -sz * 0.95, sz, sz); c.restore();
+          if (o.hit > 0) { c.globalAlpha = 0.5; c.fillStyle = '#fff'; c.beginPath(); c.arc(o.x, o.y - sz * 0.45 - o.z, sz * 0.3, 0, 7); c.fill(); }
+          if (o.kind === 'tough' && !o.dead) { c.globalAlpha = 0.8; c.fillStyle = '#ff8a3a'; c.fillRect(o.x - 3, o.y - sz - 6 - o.z, 6, 6); }
+          c.globalAlpha = 1; if (o.dead) { c.fillStyle = '#bff'; c.font = 'bold 11px sans-serif'; c.textAlign = 'center'; c.fillText('♪', o.x + 10, o.y - sz - o.fade * 20); }
+          if ((o.kind === 'elite') && !o.dead) { bar(o.x - 24, o.y - sz - 10 - o.z, 48, o.hp / o.mhp, '#f66'); c.fillStyle = '#ffd77a'; c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; c.fillText('敵将', o.x, o.y - sz - 14 - o.z); }
+          if (o.st === 'tel' && !isB) { c.fillStyle = '#ff4a3a'; c.font = 'bold 16px sans-serif'; c.textAlign = 'center'; c.fillText('!', o.x, o.y - sz - 4); }
+        }
+      }
+      for (const f of fx) { const k = 1 - f.a / f.life; c.globalAlpha = Math.max(0, k);
+        if (f.k === 'p') { c.fillStyle = f.col; c.fillRect(f.x - 2, f.y - 2, 4, 4); }
+        else if (f.k === 'r') { c.strokeStyle = f.col; c.lineWidth = 4; c.beginPath(); c.arc(f.x, f.y, f.r * (0.6 + 0.4 * (1 - k)), 0, 7); c.stroke(); }
+        else if (f.k === 'arc') { c.strokeStyle = f.col; c.lineWidth = 6; c.beginPath(); if (f.arc >= 6.2) c.arc(f.x, f.y - 20, f.r * 0.8, 0, 7); else c.arc(f.x, f.y - 20, f.r * 0.8, f.dir - f.arc / 2, f.dir + f.arc / 2); c.stroke(); }
+        else if (f.k === 'b') { c.strokeStyle = f.col; c.lineWidth = 5; c.beginPath(); c.moveTo(f.x, f.y); c.lineTo(f.tx, f.ty); c.stroke(); } }
+      c.globalAlpha = 1; c.textAlign = 'center';
+      for (const q of pops) { c.font = `bold ${q.big ? 18 : 13}px sans-serif`; c.lineWidth = 3; c.strokeStyle = '#000'; c.strokeText(q.t, q.x, q.y); c.fillStyle = q.col; c.fillText(q.t, q.x, q.y); }
+      c.restore();
+      // HUD
+      c.textAlign = 'left'; c.font = 'bold 13px sans-serif'; c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 3;
+      const info = m.type === 'time' ? `のこり ${Math.max(0, Math.ceil(m.time - B.t))}秒・${B.kills}/${m.goal}` : m.type === 'defend' ? `灯を まもる ${Math.max(0, Math.ceil(m.time - B.t))}秒` : m.type === 'boss' ? `ボス ${B.bosses}/${m.bosses.length}・しずめた ${B.kills}` : `しずめた ${B.kills}/${m.goal}`;
+      const ty = 82; c.strokeText(info, 10, ty); c.fillText(info, 10, ty);
+      if (B.combo >= 2) { c.font = 'bold 22px sans-serif'; c.fillStyle = '#ffd77a'; c.strokeText(B.combo + ' COMBO', 10, ty + 26); c.fillText(B.combo + ' COMBO', 10, ty + 26); }
+      c.font = 'bold 11px sans-serif'; c.fillStyle = '#ff9ad0'; c.fillText('連携 ' + Math.floor(B.linkG) + '%', 10, ty + 44); bar(70, ty + 37, 70, B.linkG / 100, '#ff9ad0');
+      if (B.boss) { const bw = Math.min(300, VW - 140); c.fillStyle = '#fff'; c.font = 'bold 12px sans-serif'; c.fillText(B.boss.bd.name + (B.boss.ph === 2 ? '(いかり)' : ''), VW / 2 - bw / 2, ty + 60); bar(VW / 2 - bw / 2, ty + 64, bw, B.boss.hp / B.boss.mhp, '#f55', 8); }
+      if (IN.sid != null) { c.globalAlpha = 0.35; c.fillStyle = '#fff'; c.beginPath(); c.arc(IN.ox, IN.oy, 50, 0, 7); c.fill(); c.globalAlpha = 0.7; c.beginPath(); c.arc(IN.ox + IN.sx * 50, IN.oy + IN.sy * 50, 22, 0, 7); c.fill(); c.globalAlpha = 1; }
+    }
+    function bar(x, y, w, f, col, h) { c.fillStyle = '#000a'; c.fillRect(x - 1, y - 1, w + 2, (h || 4) + 2); c.fillStyle = col; c.fillRect(x, y, w * Math.max(0, Math.min(1, f)), h || 4); }
+    function loop(now) {
+      const dt0 = Math.min(0.05, (now - last) / 1000); last = now;
+      if (!B.paused && !B.over) { const dt = B.slow > 0 ? dt0 * 0.35 : dt0; B.slow = Math.max(0, B.slow - dt0); update(dt); }
+      if (!B.over) draw(); if (!B.over) raf = requestAnimationFrame(loop);
+    }
+    function end(win) { if (B.over) return; B.over = true; setTimeout(() => finish({ win }), win ? 900 : 600); pop(P().x, P().y - 120, win ? 'ミッション クリア!' : 'ミッション 失敗…', win ? '#ffd77a' : '#f88', 1); draw(); }
+    function finish(r) {
+      B.over = true; cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('resize', fit); document.removeEventListener('visibilitychange', onVis); wrap.remove();
+      const tot = chars.reduce((s, ch) => s + ch.mhp, 0);
+      res(Object.assign({ form, kills: B.kills, maxCombo: B.maxCombo, bosses: B.bosses, dmgRate: B.dmg / tot, t: B.t, swAtk: B.swAtk, links: B.links, why: B.why }, r));
+    }
+    window.__lkB = { B, chars, pool, act, P, spawn, doSwitch, link, end };
+    raf = requestAnimationFrame(loop);
+  });
+}
+/* ---- ゲームセンターの 台 'L'(2階 右列 7段目)---- */
+Object.assign(CAS_CH, { L: ['THE LOST KINGDOM', 'lostk'] });
+(function () { const L = LAY.casino[1]; [7].forEach(r => { const a = L[r].split(''); if (a[14] === '.') a[14] = 'L'; if (a[16] === '.') a[16] = 'L'; L[r] = a.join(''); }); })();
+{ const _caL = casArt; casArt = function (ch, x, y, R2) { if (ch !== 'L') return _caL(ch, x, y, R2); const t = performance.now() / 260, b = Math.floor(t) % 2;
+  R2(1, 0, 14, 16, '#2a1640'); R2(1, 0, 14, 1, '#e8b84a'); R2(2, 1, 12, 2, '#0a0812'); R2(3, 1, 10, 1, b ? '#ffd77a' : '#e86a9a'); R2(2, 3, 12, 7, '#140c22'); R2(3, 4, 10, 5, '#3a2a5a');
+  R2(4, 6, 2, 3, '#b8b0a0'); R2(10, 5, 2, 4, '#b8b0a0'); R2(7, 5, 2, 3, b ? '#ffd77a' : '#fff'); R2(5, 8, 1, 1, '#f66'); R2(9, 8, 1, 1, '#f66'); R2(12, 7, 1, 1, '#f66');
+  R2(2, 10, 12, 1, '#c8ccdc'); R2(2, 11, 12, 3, '#3a2a1a'); R2(4, 12, 2, 1, '#fff'); R2(9, 12, 3, 1, '#e8b84a'); R2(0, 15, 16, 1, '#0a0812'); }; }
+{ const _cpL = casinoPlay; casinoPlay = async function (o) { if (o.game === 'lostk') { if (!S.chars || !S.chars.hero) return _cpL(o); try { music('ba_casino'); } catch (e) { } try { await lkRun(); } finally { save(); musicFor('room'); try { await titleCheck(); } catch (e) { } } return; } return _cpL(o); }; }
+TITLES2.push(
+  ['lk_first', '失われた 王国の 旅人', 'THE LOST KINGDOM で ミッションを クリア', () => Object.values(lkLoad().prog).some(p => p.clear), { items: { bigherb: 2 }, coins: 200 }],
+  ['lk_trio', '無双の 三人', 'THE LOST KINGDOM で ランク S', () => Object.values(lkLoad().prog).some(p => p.rank >= 4), { items: { mpwater: 2 }, coins: 300 }]
+);
+window.__lk = { run: () => lkRun(), battle: (m, f, t, s) => lkBattle(m, f, t, s), load: lkLoad, save: lkSave, info: id => lkInfo(id, lkLoad()), roster: () => lkRoster(lkLoad()), M: LK_M, score: lkScore, rec: m => lkRecommend(m, lkLoad()), bossOf: lkBossOf };
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
 /* =====================================================================
    V136: 本編の 選択場面を ふやす —
