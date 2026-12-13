@@ -13510,7 +13510,7 @@ function cgShuf(a, s) { for (let i = a.length - 1; i > 0; i--) { const j = Math.
   E.atkOf = atkOf;
   const chk = s => { if (s.win >= 0) return; const a = s.P[0].lp <= 0, b = s.P[1].lp <= 0; if (a || b) s.win = a && b ? (s.P[0].lp < s.P[1].lp ? 1 : 0) : (a ? 1 : 0); };
   const free = (arr) => arr.findIndex(x => !x);
-  function destroy(s, p, z) { const P = s.P[p], m = P.mz[z]; if (!m) return; P.mz[z] = null; P.gy.push(m.c); (m.mat || []).forEach(c => P.gy.push(c)); lg(s, m.c.n + ' は はかいされた'); if (m.c.ef && m.c.ef.k === 'rebirth') { let bi = -1, bl = 0; P.gy.forEach((c, i) => { if ((c.t === 'm') && c.lv <= 4 && c !== m.c && c.atk > bl) { bl = c.atk; bi = i; } }); if (bi >= 0) { const c = P.gy.splice(bi, 1)[0]; P.mz[z] = { c, pos: 'a', can: false, st: s.tn, mat: [] }; lg(s, c.n + ' が よみがえった'); } } }
+  function destroy(s, p, z) { const P = s.P[p], m = P.mz[z]; if (!m) return; P.mz[z] = null; P.gy.push(m.c); (m.mat || []).forEach(c => P.gy.push(c)); lg(s, m.c.n + ' は はかいされた'); if (m.c.ef && m.c.ef.k === 'rebirth') { let bi = -1, bl = 0; P.gy.forEach((c, i) => { if ((c.t === 'm') && c.lv <= 4 && c !== m.c && c.atk > bl) { bl = c.atk; bi = i; } }); if (bi >= 0) { const c = P.gy.splice(bi, 1)[0]; P.mz[z] = { c, pos: 'a', can: true, st: s.tn, mat: [] }; lg(s, c.n + ' が よみがえった'); } } }
   function strongest(s, p) { let bi = -1, ba = -1; s.P[p].mz.forEach((m, i) => { if (m && atkOf(s, p, i) > ba) { ba = atkOf(s, p, i); bi = i; } }); return bi; }
   function onSum(s, p, z) { const P = s.P[p], O = s.P[1 - p], m = P.mz[z], e = m.c.ef; if (!e) return; if (e.k === 'draw') E.draw(s, p, e.v); else if (e.k === 'heal') P.lp += e.v; else if (e.k === 'burn') { O.lp -= e.v; chk(s); } else if (e.k === 'kill') { const t = strongest(s, 1 - p); if (t >= 0) destroy(s, 1 - p, t); } else if (e.k === 'sweep') { for (let i = 0; i < MZ; i++) destroy(s, 1 - p, i); } else if (e.k === 'fetch') { const bi = cgChoose(s, p, P.deck, c => c.t === 'm' && c.tg === m.c.tg && c.lv <= 4, c => c.atk); if (bi >= 0) { P.hand.push(P.deck.splice(bi, 1)[0]); } } }
   function place(s, p, z, c, pos, mat) { s.P[p].mz[z] = { c, pos: pos || 'a', can: true, st: s.tn, mat: mat || [] }; if (pos !== 'd') onSum(s, p, z); }
@@ -13565,7 +13565,7 @@ function cgShuf(a, s) { for (let i = a.length - 1; i > 0; i--) { const j = Math.
     else if (m.k === 'sett') { P.sz[m.z] = { c: P.hand.splice(m.h, 1)[0], set: s.tn }; }
     else if (m.k === 'atk') battle(s, m.z, m.t);
     else if (m.k === 'pos') { const mm = P.mz[m.z]; mm.pos = mm.pos === 'a' ? 'd' : 'a'; mm.can = false; mm.mv = 1; }
-    else if (m.k === 'end') { P.bo = 0; while (P.hand.length > 7) P.gy.push(P.hand.shift()); s.cur = 1 - p; s.tn++; const N = s.P[s.cur]; N.ns = false; N.bo = 0; N.mz.forEach(x => { if (x) { x.can = true; x.mv = 0; } }); E.draw(s, s.cur); if (s.tn > 60 && s.win < 0) s.win = s.P[0].lp >= s.P[1].lp ? 0 : 1; }
+    else if (m.k === 'end') { P.bo = 0; s.cur = 1 - p; s.tn++; const N = s.P[s.cur]; N.ns = false; N.bo = 0; N.mz.forEach(x => { if (x) { x.can = true; x.mv = 0; } }); E.draw(s, s.cur); if (s.tn > 60 && s.win < 0) s.win = s.P[0].lp >= s.P[1].lp ? 0 : 1; }
   };
   E.src = m => m.k === 'end' ? 'end' : (m.h != null ? 'h' + m.h : m.e != null ? 'e' + m.e : 'z' + m.z);
   E.label = (s, m) => { const P = s.P[s.cur], O = s.P[1 - s.cur]; switch (m.k) { case 'sum': return (m.pos === 'a' ? '攻勢で' : '守勢で') + '召喚' + (m.tr.length ? '(生贄' + m.tr.length + ')' : ''); case 'pend': return '秤に おく'; case 'ps': return '天秤召喚'; case 'rit': return '降臨召喚'; case 'xs': return ({ fu: '錬成', sy: '調律', xy: '重層', li: '連環', en: '刻印', us: '簒奪', in: '継承' }[(P.ex[m.e] || {}).xr] || 'スペシャル') + '召喚'; case 'xeff': return '素材を つかう(ダメージ)'; case 'spell': return 'はつどう'; case 'sett': return 'セット'; case 'atk': return m.t < 0 ? 'ちょくせつ こうげき' : '→ ' + O.mz[m.t].c.n + ' を こうげき'; case 'pos': return '表示を かえる'; default: return 'ターン終了'; } };
@@ -13686,7 +13686,7 @@ function cgShuf(a, s) { for (let i = a.length - 1; i > 0; i--) { const j = Math.
     s.L.forEach(L => { L.Q = [[], []]; });
   }
   E.reveal = reveal;
-  function destroy(s, l, p, i) { const x = s.L[l].S[p].splice(i, 1)[0]; if (!x) return; lg(s, x.c.n + ' は たおれた'); if (x.c.ef && x.c.ef.k === 'ghost' && s.P[p].hand.length < 7) s.P[p].hand.push({ id: 'tok', n: '亡霊トークン', g: 2, k: 0, i: 0, r: 0, th: -1, tg: '*', t: 'u', co: 1, pw: x.c.ef.v, art: 7, mo: 'spirit', h: [250, 260], ef: null }); }
+  function destroy(s, l, p, i) { const x = s.L[l].S[p].splice(i, 1)[0]; if (!x) return; lg(s, x.c.n + ' は たおれた'); if (x.c.ef && x.c.ef.k === 'ghost' ) s.P[p].hand.push({ id: 'tok', n: '亡霊トークン', g: 2, k: 0, i: 0, r: 0, th: -1, tg: '*', t: 'u', co: 1, pw: x.c.ef.v, art: 7, mo: 'spirit', h: [250, 260], ef: null }); }
   E.moves = function (s) {
     const p = s.cur, P = s.P[p], M = []; if (s.win >= 0) return M;
     P.hand.forEach((c, h) => { if (c.co <= P.en) for (let l = 0; l < 3; l++) if (cnt(s, l, p) < maxC(s, l) && !(s.L[l].fx === 'ruin' && s.rd >= 4) && !(s.L[l].seal && s.L[l].seal.p === p && s.L[l].seal.rd === s.rd)) M.push({ k: 'play', h, l }); });
@@ -13697,12 +13697,12 @@ function cgShuf(a, s) { for (let i = a.length - 1; i > 0; i--) { const j = Math.
     if (e.k === 'buff') me.forEach(y => { if (y !== x) y.pw += e.v; });
     else if (e.k === 'dmg') op.forEach(y => y.pw = Math.max(0, y.pw - e.v));
     else if (e.k === 'kill') { let bi = -1, bp = -1; op.forEach((y, i) => { const v = effPw(s, l, 1 - p, i); if (v <= e.v + 1 && v > bp) { bp = v; bi = i; } }); if (bi >= 0) destroy(s, l, 1 - p, bi); }
-    else if (e.k === 'draw') { if (P.deck.length && P.hand.length < 7) P.hand.push(P.deck.pop()); }
+    else if (e.k === 'draw') { if (P.deck.length) P.hand.push(P.deck.pop()); }
     else if (e.k === 'energy') P.ex += e.v;
     else if (e.k === 'self') { if (me.length >= 3) x.pw += e.v; }
     else if (e.k === 'move') { let bi = -1, bp = 1e9; op.forEach((y, i) => { if (y.pw < bp) { bp = y.pw; bi = i; } }); if (bi >= 0) { const ol = [0, 1, 2].filter(q => q !== l && s.L[q].S[1 - p].length < maxC(s, q)); if (ol.length) { const y = op.splice(bi, 1)[0]; s.L[ol[Math.floor(cgRnd(s) * ol.length)]].S[1 - p].push(y); lg(s, y.c.n + ' は 別の戦場へ おいやられた'); } } }
     else if (e.k === 'copy') { let m = 0; me.forEach(y => { if (y !== x && y.pw > m) m = y.pw; }); x.pw = Math.max(x.pw, m); }
-    else if (e.k === 'gen') { if (P.hand.length < 7) P.hand.push({ id: 'tok', n: '閃光トークン', g: 2, k: 0, i: 0, r: 0, th: -1, tg: '*', t: 'u', co: 1, pw: 3, art: 9, mo: 'star', h: [50, 60], ef: null }); }
+    else if (e.k === 'gen') { if (true) P.hand.push({ id: 'tok', n: '閃光トークン', g: 2, k: 0, i: 0, r: 0, th: -1, tg: '*', t: 'u', co: 1, pw: 3, art: 9, mo: 'star', h: [50, 60], ef: null }); }
     else if (e.k === 'lanefx') { L.fx = 'bless'; lg(s, '戦場が 祝福の地に かわった'); }
     else if (e.k === 'reinf') { if (cnt(s, l, p) < maxC(s, l)) { const bi = cgChoose(s, p, P.deck, q => q.co <= e.v, q => q.pw); if (bi >= 0) { const c2 = P.deck.splice(bi, 1)[0]; me.push({ c: c2, pw: c2.pw }); lg(s, '援軍! ' + c2.n + ' が 戦場' + (l + 1) + 'に 加わった'); } } }
     else if (e.k === 'rally') { if (me.length >= 3) { [0, 1, 2].filter(q => q !== l).forEach(q => s.L[q].S[p].forEach(y => { y.pw += e.v; })); lg(s, '号令! ほかの 戦場の 味方 全員 +' + e.v); } }
@@ -13713,7 +13713,7 @@ function cgShuf(a, s) { for (let i = a.length - 1; i > 0; i--) { const j = Math.
     for (let l = 0; l < 3; l++) { const L = s.L[l]; for (let p = 0; p < 2; p++) L.S[p].forEach(x => { cgTrait2(s, p, l, x, 'end'); if (x.c.ef && x.c.ef.k === 'grow') x.pw += x.c.ef.v; if (L.fx === 'bless') x.pw += 1; if (L.fx === 'curse') x.pw = Math.max(1, x.pw - 1); }); }
     s.rd++; s.tn++; if (s.rd > 6) { finish(s); return; }
     if (s.rd <= 3) { const L = s.L[s.rd - 1]; if (L.fx === 'hide') { L.fx = L.fx0; lg(s, '戦場' + s.rd + 'の 効果が 明らかに! 「' + FX[L.fx][0] + '」' + FX[L.fx][1]); } }
-    for (let p = 0; p < 2; p++) { const P = s.P[p]; P.en = s.rd + P.ex; P.ex = 0; if (P.deck.length && P.hand.length < 7) P.hand.push(P.deck.pop()); }
+    for (let p = 0; p < 2; p++) { const P = s.P[p]; P.en = s.rd + P.ex; P.ex = 0; if (P.deck.length) P.hand.push(P.deck.pop()); }
     s.first = s.rd % 2 ? 0 : 1; s.cur = s.first; s.done = [false, false];
   }
   function finish(s) {
@@ -13894,8 +13894,8 @@ function cgTraitRun(s, g, p, x, k, ctx) {
   const behind = g === 0 ? P.lp < O.lp : g === 1 ? P.sh.length < O.sh.length : CGE[2].lanePw(s, ctx.l, p) < CGE[2].lanePw(s, ctx.l, 1 - p);
   const ok = { none: 1, ally2: mine().filter(y => y === x || same(y)).length >= 2, alone: !mine().some(y => y !== x && same(y)), behind, hand4: P.hand.length >= 4, hand2: P.hand.length <= 2, gy3: P.gy ? P.gy.filter(c => key(c) === k).length >= 3 : false, late: g === 2 ? s.rd >= 4 : s.tn >= 9, first: g === 2 ? s.revFirst === p : (s.fp || 0) === p, second: g === 2 ? s.revFirst != null && s.revFirst !== p : (s.fp || 0) !== p }[D.c];
   if (!ok) return; lg(x.c.n + ' の 特性「' + D.n + '」');
-  const draw = n => { for (let i = 0; i < n; i++) { if (!P.deck.length || P.hand.length >= 9) return; P.hand.push(P.deck.pop()); } };
-  const rmFoe = (y, toHand) => { if (g === 0) { const z = O.mz.indexOf(y); if (z < 0) return; O.mz[z] = null; (toHand ? O.hand : O.gy).push(y.c); (y.mat || []).forEach(c => O.gy.push(c)); } else if (g === 1) { const i = O.bz.indexOf(y); if (i < 0) return; O.bz.splice(i, 1); (toHand ? O.hand : O.gy).push(y.c); (y.stk || []).forEach(c => O.gy.push(c)); } else { const S = s.L[ctx.l].S[1 - p], i = S.indexOf(y); if (i < 0) return; S.splice(i, 1); if (toHand && O.hand.length < 7) O.hand.push(y.c); } lg(y.c.n + (toHand ? ' は 手札に 戻った' : ' は 破壊された')); };
+  const draw = n => { for (let i = 0; i < n; i++) { if (!P.deck.length) return; P.hand.push(P.deck.pop()); } };
+  const rmFoe = (y, toHand) => { if (g === 0) { const z = O.mz.indexOf(y); if (z < 0) return; O.mz[z] = null; (toHand ? O.hand : O.gy).push(y.c); (y.mat || []).forEach(c => O.gy.push(c)); } else if (g === 1) { const i = O.bz.indexOf(y); if (i < 0) return; O.bz.splice(i, 1); (toHand ? O.hand : O.gy).push(y.c); (y.stk || []).forEach(c => O.gy.push(c)); } else { const S = s.L[ctx.l].S[1 - p], i = S.indexOf(y); if (i < 0) return; S.splice(i, 1); if (toHand) O.hand.push(y.c); } lg(y.c.n + (toHand ? ' は 手札に 戻った' : ' は 破壊された')); };
   const a = D.a;
   if (a === 'selfup' || (a === 'shield' && g !== 1)) add(x, v * U);
   else if (a === 'allyup') mine().forEach(y => { if (y === x || same(y)) add(y, v * U); });
@@ -14493,15 +14493,16 @@ function cgBattleUI(parent, g, myDeck, oppDeck, oppName, noise) {
       }
       h += '<div class="log">' + (s.log.length ? esc(s.log[s.log.length - 1]) : '') + '</div>';
       { const myT = s.cur === 0 && !busy && s.win < 0, nEx = g < 2 ? me.ex.filter((c, e) => canSrc.has('e' + e)).length : 0, ph = s.ph == null ? 2 : s.ph;
-        h += '<div class="ctl">' + (g === 0 ? cgPhaseStrip(s) : '') + '<button class="sur" data-x="sur">こうさん</button>' + (g < 2 && me.ex.length ? '<button class="ssdb" data-x="ssd">SSデッキ ' + me.ex.length + (nEx ? ' <b>✦' + nEx + '体 召喚可</b>' : '') + '</button>' : '') + '<span style="flex:1"></span>' + (g === 0 && myT && ph === 2 && E.moves(s).some(m => m.k === 'bp') ? '<button class="phb" data-x="bp">⚔ バトルへ</button>' : '') + (g === 0 && myT && ph === 3 ? '<button class="phb" data-x="m2">メイン2へ</button>' : '') + '<button class="endb" data-x="end" ' + (myT ? '' : 'disabled') + '>ターン終了</button>' + (g === 1 ? '<div class="manab">星脈 ' + me.mana.filter(m => !m.tap).length + '/' + me.mana.length + '<div>' + me.mana.map(m => '<i class="orb ' + (m.tap ? 'off' : '') + '" style="background:' + (m.c.civ < 0 ? '#ccc' : CG_CIVC[m.c.civ]) + '"></i>').join('') + '</div><small>' + (me.ch ? '置き済' : '置けます') + '</small></div>' : '') + '</div>'; }
+        h += '<div class="ctl">' + (g === 0 ? cgPhaseStrip(s) : '') + '<button class="sur" data-x="sur">こうさん</button>' + (me.hand.length ? '<button class="ssdb" data-x="hl">🂠 手札 ' + me.hand.length + '枚 一覧</button>' : '') + (g < 2 && me.ex.length ? '<button class="ssdb" data-x="ssd">SSデッキ ' + me.ex.length + (nEx ? ' <b>✦' + nEx + '体 召喚可</b>' : '') + '</button>' : '') + '<span style="flex:1"></span>' + (g === 0 && myT && ph === 2 && E.moves(s).some(m => m.k === 'bp') ? '<button class="phb" data-x="bp">⚔ バトルへ</button>' : '') + (g === 0 && myT && ph === 3 ? '<button class="phb" data-x="m2">メイン2へ</button>' : '') + '<button class="endb" data-x="end" ' + (myT ? '' : 'disabled') + '>ターン終了</button>' + (g === 1 ? '<div class="manab">星脈 ' + me.mana.filter(m => !m.tap).length + '/' + me.mana.length + '<div>' + me.mana.map(m => '<i class="orb ' + (m.tap ? 'off' : '') + '" style="background:' + (m.c.civ < 0 ? '#ccc' : CG_CIVC[m.c.civ]) + '"></i>').join('') + '</div><small>' + (me.ch ? '置き済' : '置けます') + '</small></div>' : '') + '</div>'; }
       // 自分のリーダーと資源
       h += '@@SHEET@@' + leader(0, false);
       if (g === 2) h += '<div class="res">エネルギー: ' + Array.from({ length: Math.max(me.en, 0) }, () => '<i class="orb" style="background:#ffe066"></i>').join('') + '</div>';
       // シート(選択中カードの行動)
       let sheetH = ''; if (sel) { const c = cardAt(sel); if (c) sheetH = '<div class="sheet"><div class="th" data-x="info">' + cgCardHTML(c, {}) + '</div><div class="tx"><b>' + esc(c.n) + '</b> ' + esc(cgText(c)) + '</div>' + selMv.map((m, i) => '<button data-mv="' + i + '">' + esc(E.label(s, m)) + '</button>').join('') + (selMv.some(m => tgKey(m)) ? '<span class="lg">光っている 相手を タップで こうげき</span>' : (selMv.length ? '' : '<span class="lg">いまは できる行動が ない</span>')) + '<button data-x="info">詳細</button><button data-x="cl">とじる</button></div>'; }
       h = h.replace('@@SHEET@@', sheetH);
-      const n = me.hand.length, aw = Math.min(520, window.innerWidth) - 20, ml = n > 1 ? -Math.max(6, (n * 74 - aw) / (n - 1)) : 0;
-      h += '<div class="hand">' + me.hand.map((c, i) => { const k = 'h' + i, rot = (i - (n - 1) / 2) * 3, dy = Math.abs(i - (n - 1) / 2) * 2; return cgCardHTML(c, { k, cls: (canSrc.has(k) ? 'can ' : '') + (sel === k ? 'sel' : ''), st: 'margin-left:' + (i ? ml : 0) + 'px;transform:rotate(' + rot + 'deg) translateY(' + dy + 'px)' });
+      /* 手札は 何枚でも: 重ねすぎず(どの カードも 半分 以上 見える)、はみ出したら 横に スクロール。一覧ボタンで 全部 ならべて 見られる */
+      const n = me.hand.length, cw = 128, aw = Math.min(680, window.innerWidth) - 20, ml = n > 1 ? -Math.min(cw * 0.45, Math.max(6, (n * cw - aw) / (n - 1))) : 0, fan = n <= 7;
+      h += '<div class="hand' + (n * (cw + ml) - ml > aw ? ' many' : '') + '">' + me.hand.map((c, i) => { const k = 'h' + i, rot = fan ? (i - (n - 1) / 2) * 3 : 0, dy = fan ? Math.abs(i - (n - 1) / 2) * 2 : 0; return cgCardHTML(c, { k, cls: (canSrc.has(k) ? 'can ' : '') + (sel === k ? 'sel' : ''), st: 'margin-left:' + (i ? ml : 0) + 'px;transform:rotate(' + rot + 'deg) translateY(' + dy + 'px);z-index:' + (i + 1) });
       }).join('') + '</div></div>';
       if (W) h = h.replace(/>味方 /g, '>' + esc(W.nm[0]) + ' ').replace(/>敵 /g, '>' + esc(W.nm[1]) + ' '); main.innerHTML = h; ov._mv = selMv;
       if (s.cur !== lastCur && s.win < 0) { lastCur = s.cur; banner(W ? W.nm[s.cur] + ' の ターン' : s.cur === 0 ? 'あなたの ターン' : '相手の ターン'); }
@@ -14524,7 +14525,7 @@ function cgBattleUI(parent, g, myDeck, oppDeck, oppName, noise) {
     ov.addEventListener('click', async ev => {
       if (W) { const wx = ev.target.closest('[data-x^="w:"]'); if (wx) { W.cmd(wx.dataset.x.slice(2)); return; } }
       if (!alive) return; const t = ev.target; const x = t.closest('[data-x]');
-      if (x) { const a = x.dataset.x; if (a === 'end' && s.cur === 0 && !busy) { sel = null; E.apply(s, { k: 'end' }); return afterMove(); } if (a === 'sur') { alive = false; ov.remove(); return res({ abort: true }); } if (a === 'cl') { sel = null; return render(); } if ((a === 'bp' || a === 'm2') && s.cur === 0 && !busy) { sel = null; E.apply(s, { k: a }); return render(); } if (a === 'ssd') return cgSsdPop(s, E, pop, myMoves, esc, k => { sel = k; render(); }); if (a === 'info') { const c = cardAt(sel); if (c) { const d = pop(detail(c) + '<button data-x="cl3">とじる</button>'); d.querySelector('[data-x=cl3]').onclick = () => d.remove(); } } return; }
+      if (x) { const a = x.dataset.x; if (a === 'end' && s.cur === 0 && !busy) { sel = null; E.apply(s, { k: 'end' }); return afterMove(); } if (a === 'sur') { alive = false; ov.remove(); return res({ abort: true }); } if (a === 'cl') { sel = null; return render(); } if ((a === 'bp' || a === 'm2') && s.cur === 0 && !busy) { sel = null; E.apply(s, { k: a }); return render(); } if (a === 'ssd') return cgSsdPop(s, E, pop, myMoves, esc, k => { sel = k; render(); }); if (a === 'hl') { const d = pop('<h3 style="margin:0 0 6px">🂠 手札 ' + s.P[0].hand.length + '枚</h3><div class="lg">タップで その カードを えらぶ</div><div class="hlg">' + s.P[0].hand.map((c, i) => '<div class="hli" data-h="' + i + '">' + cgCardHTML(c, { k: 'hl' + i }) + '<div class="hlt"><b>' + esc(c.n) + '</b><br>' + esc(cgText(c)) + '</div></div>').join('') + '</div><button data-x="cl3">とじる</button>'); d.querySelector('[data-x=cl3]').onclick = () => d.remove(); d.querySelectorAll('[data-h]').forEach(b => b.onclick = ev2 => { ev2.stopPropagation(); d.remove(); sel = 'h' + b.dataset.h; render(); }); return; } if (a === 'info') { const c = cardAt(sel); if (c) { const d = pop(detail(c) + '<button data-x="cl3">とじる</button>'); d.querySelector('[data-x=cl3]').onclick = () => d.remove(); } } return; }
       if (t.closest('.pu')) { const mvb = t.closest('[data-mv]'); return; }
       const mvb = t.closest('[data-mv]'); if (mvb && ov._mv) { const m = ov._mv[+mvb.dataset.mv]; if (m) play(m); return; }
       const mv = myMoves(), selMv = sel ? mv.filter(m => E.src(m) === sel) : [];
@@ -14959,7 +14960,7 @@ cgBattleUI = function (parent, g, myDeck, oppDeck, oppName, noise) {
     const mk = (id, top, flip) => { const d = document.createElement('div'); d.className = 'matl'; d.style.cssText = 'position:absolute;left:3%;right:3%;' + (top ? 'top:6%;bottom:50%;' : 'top:50%;bottom:8%;') + 'border-radius:12px;border:2px solid rgba(255,255,255,.35);box-shadow:0 0 14px rgba(0,0,0,.6);opacity:.6;pointer-events:none;' + (flip ? 'transform:rotate(180deg);' : ''); ov.insertBefore(d, ov.firstChild); cgMatCss(id, c => { d.style.background = c; }); };
     if (npc.mt) mk(npc.mt, true, true); if (gd.mt) mk(gd.mt, false, false);
     const st = document.createElement('style'); st.textContent = '#cgb.g0::after,#cgb.g1::before{display:none!important}#cgb .oh i,#cgb .shf i{background:var(--slo)!important;background-size:cover!important}#cgb .board.b0 .strow:first-child .zb{background:var(--slo)!important}#cgb .board.b0 .strow:last-child .zb{background:var(--slm)!important}#cgb .fld{position:relative;z-index:1}'; ov.appendChild(st);
-    const css2 = document.createElement('style'); css2.textContent = '#cgb .hand{min-height:190px!important;padding-top:34px!important}#cgb .hand .cgc,#cgb.g0 .hand .cgc,#cgb.g1 .hand .cgc{width:128px!important}#cgb .fld{max-width:680px!important}#cgb.g0 .zs{width:calc((100% - 20px)/4)!important;max-width:150px!important}#cgb.g0 .mzrow{gap:5px!important}#cgb.g1 .gc{width:calc((100% - 20px)/5)!important;max-width:130px!important}#cgb.g1 .mzrow{gap:4px!important}#cgb .zs,#cgb .zs.opp,#cgb .zs.back,#cgb.g0 .zs,#cgb.g0 .zs.opp{background:none!important;box-shadow:none!important;border:2px solid rgba(255,255,255,.6)!important}#cgb .board{padding:0 2px!important}#cgb .board.b0,#cgb .board.b1{justify-content:flex-start!important}#cgb .board.b0>:nth-child(3),#cgb .board.b1>:nth-child(2){margin-top:auto!important}#cgb .pvw{position:fixed;left:6px;top:64px;z-index:100001;pointer-events:none;filter:drop-shadow(0 4px 14px #000);animation:pvin .15s}@keyframes pvin{from{opacity:0;transform:scale(.9)}}#cgb .pvw .cgc{width:250px}'; ov.appendChild(css2);
+    const css2 = document.createElement('style'); css2.textContent = '#cgb .hand{min-height:190px!important;padding-top:34px!important}#cgb .hand .cgc,#cgb.g0 .hand .cgc,#cgb.g1 .hand .cgc{width:128px!important}#cgb .fld{max-width:680px!important}#cgb.g0 .zs{width:calc((100% - 20px)/4)!important;max-width:150px!important}#cgb.g0 .mzrow{gap:5px!important}#cgb.g1 .gc{width:calc((100% - 20px)/5)!important;max-width:130px!important}#cgb.g1 .mzrow{gap:4px!important}#cgb .zs,#cgb .zs.opp,#cgb .zs.back,#cgb.g0 .zs,#cgb.g0 .zs.opp{background:none!important;box-shadow:none!important;border:2px solid rgba(255,255,255,.6)!important}#cgb .board{padding:0 2px!important}#cgb .board.b0,#cgb .board.b1{justify-content:flex-start!important}#cgb .board.b0>:nth-child(3),#cgb .board.b1>:nth-child(2){margin-top:auto!important}#cgb .pvw{position:fixed;left:6px;top:64px;z-index:100001;pointer-events:none;filter:drop-shadow(0 4px 14px #000);animation:pvin .15s}@keyframes pvin{from{opacity:0;transform:scale(.9)}}#cgb .pvw .cgc{width:250px}#cgb .hand.many{justify-content:flex-start!important;overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}#cgb .hand.many .cgc{scroll-snap-align:start}#cgb .hlg{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;max-height:62vh;overflow:auto;margin:6px 0}#cgb .hli{background:#ffffff10;border-radius:8px;padding:4px;cursor:pointer}#cgb .hli .cgc{width:100%!important;margin:0!important;transform:none!important}#cgb .hlt{font-size:11px;line-height:1.35;color:#e8dcff;margin-top:3px}'; ov.appendChild(css2);
     /* 見やすさ: プレイマットを はっきり(透けない)、場の カードに 名前・大きい 数値・影、自分=青 / 相手=赤 */
     const css3 = document.createElement('style'); css3.textContent = [
       '#cgb .matl{opacity:1!important;filter:saturate(1.15) brightness(1.06);border:2px solid rgba(255,214,120,.8)!important;box-shadow:0 0 0 1px rgba(0,0,0,.7),0 8px 26px rgba(0,0,0,.75),inset 0 0 50px rgba(0,0,0,.28)!important}',
@@ -14973,7 +14974,7 @@ cgBattleUI = function (parent, g, myDeck, oppDeck, oppName, noise) {
       '#cgb .lane{background:linear-gradient(rgba(24,14,44,.62),rgba(34,22,60,.62))!important;border-color:rgba(200,170,255,.9)!important;box-shadow:0 4px 14px rgba(0,0,0,.6)}',
       '#cgb .u{box-shadow:0 4px 10px rgba(0,0,0,.85)!important}'
     ].join(''); ov.appendChild(css3);
-    const fit = () => ov.querySelectorAll('.hand').forEach(h => { const cs = [...h.children].filter(e => e.classList.contains('cgc')), n = cs.length, w = 128, aw = Math.min(680, window.innerWidth) - 12, step = n > 1 ? Math.min(w - 4, (aw - w) / (n - 1)) : 0; cs.forEach((e, i) => e.style.setProperty('margin-left', (i ? step - w : 0) + 'px', 'important')); });
+    const fit = () => ov.querySelectorAll('.hand').forEach(h => { const cs = [...h.children].filter(e => e.classList.contains('cgc')), n = cs.length, w = 128, aw = Math.min(680, window.innerWidth) - 12, step = n > 1 ? Math.max(Math.round(w * 0.55), Math.min(w - 4, (aw - w) / (n - 1))) : 0; /* 手札は 何枚でも: どの カードも 半分 以上 見える。入りきらなければ 横スクロール */ h.classList.toggle('many', n > 1 && w + step * (n - 1) > aw); cs.forEach((e, i) => e.style.setProperty('margin-left', (i ? step - w : 0) + 'px', 'important')); });
     new MutationObserver(fit).observe(ov, { childList: true, subtree: true }); fit();
     /* 拡大プレビューは 場に かぶるので 出さない(選択中の カードは 下の 操作パネルに 小さく 表示) */
   });
@@ -16831,7 +16832,7 @@ drawMon = function (x, y, k, t, o, id) {
 const CG_HOWTO = [
   { goal: '相手の ライフ(8000)を 0に すれば 勝ち。相手の 山札が なくなって 引けなくなっても 勝ち。60ターンで 決着が つかなければ ライフの 多いほうが 勝ち。',
     setup: 'デッキ 40枚(同じ カードは 3枚まで)+ スペシャルサモンデッキ 15枚まで(錬成・調律・重層・連環・刻印・簒奪・継承の カード)。最初に 5枚 引く。場は 幻獣ゾーン 4つ と 呪紋・伏札ゾーン 3つ。先攻は 最初の ターンに 引けず 攻撃も できない。後攻は 最初の ターンに 1枚 引く。【逆境】の 幻獣は 命力が 相手より 少ない 間 強くなる。',
-    turn: ['ターンの はじめに 1枚 引く。', '幻獣を 1ターンに 1回 召喚できる。Lv5〜6 は 自分の 幻獣 1体、Lv7以上は 2体を 生贄に する。', '召喚は 攻勢(攻撃できる)か 守勢(守る)を えらぶ。', '呪紋は 手札から すぐ 使える(ダメージ・回復・ドロー・除去 など)。', '伏札は ふせて おき、次の 相手の 攻撃で 自動で 発動する。', '最初の ターンは 攻撃できない。', '手札は ターンの おわりに 7枚まで。'],
+    turn: ['ターンの はじめに 1枚 引く。', '幻獣を 1ターンに 1回 召喚できる。Lv5〜6 は 自分の 幻獣 1体、Lv7以上は 2体を 生贄に する。', '召喚は 攻勢(攻撃できる)か 守勢(守る)を えらぶ。', '呪紋は 手札から すぐ 使える(ダメージ・回復・ドロー・除去 など)。', '伏札は ふせて おき、次の 相手の 攻撃で 自動で 発動する。', '最初の ターンは 攻撃できない。', '手札の 枚数に 上限は ない(何枚でも もてる)。'],
     battle: ['攻撃は 幻獣1体につき 1回。相手に 幻獣が いなければ ライフに 直接攻撃。', '攻勢どうし: 攻撃力の 高いほうが 勝ち、負けた 幻獣は 破壊、差が ライフに 入る。同じなら 両方 破壊。', '守勢を 攻撃: 攻撃力が 守備力より 高ければ 破壊(ライフには 入らない)。低ければ 差が 自分の ライフに 入る。'],
     tips: ['まずは 攻撃力の 高い 幻獣を 並べて、伏札で 守ろう。', 'スペシャルサモンデッキ(錬成・調律・重層・連環)は 場の 幻獣を 素材に 呼べる 切り札。くわしくは「ルール図鑑」。'] },
   { goal: '相手の 結界(5枚)を ぜんぶ 割ったあと、眷属で 直接攻撃すれば 勝ち。相手の 山札が なくなっても 勝ち。',
@@ -21528,7 +21529,7 @@ function fxTarget(s, p, u, x) {
   const O = s.P[1 - p], P = s.P[p];
   if (s.g === 0) { if (x.k === 'kill') return O.mz.some(m => m); if (x.k === 'draw') return P.deck.length > 0; return true; }
   if (s.g === 1) { if (x.k === 'kill') return O.bz.some(b => b && b.c.pw <= x.v); if (x.k === 'draw' || x.k === 'shield') return P.deck.length > 0; return true; }
-  if (x.k === 'weaken') return s.L[u.l].S[1 - p].length > 0; if (x.k === 'draw') return P.deck.length > 0 && P.hand.length < 7; return true;
+  if (x.k === 'weaken') return s.L[u.l].S[1 - p].length > 0; if (x.k === 'draw') return P.deck.length > 0; return true;
 }
 function fxDo(s, p, u, j) {
   const c = u.c, x = c.fx.list[j], P = s.P[p], O = s.P[1 - p], B = fxBook(s), I = fxInst(s, u.m), lg = t => { s.log.push(t); if (s.log.length > 40) s.log.shift(); };
@@ -21545,7 +21546,7 @@ function fxDo(s, p, u, j) {
     else if (x.k === 'kill') { let bi = -1; O.bz.forEach((b, i) => { if (b && b.c.pw <= x.v && (bi < 0 || b.c.pw > O.bz[bi].c.pw)) bi = i; }); if (bi >= 0) { const b = O.bz.splice(bi, 1)[0]; O.gy.push(b.c); (b.stk || []).forEach(q => O.gy.push(q)); lg(b.c.n + ' は はかいされた'); } }
   } else {
     if (x.k === 'pow') u.m.pw += x.v;
-    else if (x.k === 'draw') { for (let i = 0; i < x.v && P.deck.length && P.hand.length < 7; i++) P.hand.push(P.deck.pop()); }
+    else if (x.k === 'draw') { for (let i = 0; i < x.v && P.deck.length; i++) P.hand.push(P.deck.pop()); }
     else if (x.k === 'weaken') { const S2 = s.L[u.l].S[1 - p]; let bi = -1; S2.forEach((q, i) => { if (bi < 0 || q.pw > S2[bi].pw) bi = i; }); if (bi >= 0) { S2[bi].pw -= x.v; if (S2[bi].pw <= 0) { lg(S2[bi].c.n + ' は たおれた'); S2.splice(bi, 1); } } }
   }
 }
@@ -21645,7 +21646,7 @@ fxDo = (function (old) { return function (s, p, u, j) {
     if (x.k === 'gyburn') { O.lp -= x.v * P.gy.filter(q => ['m', 'r', 'x'].includes(q.t)).length; win(); }
     else if (x.k === 'lpdraw') { P.lp -= 800; draw(2); win(); }
     else if (x.k === 'sac') { const dmg = Math.round((c.atk || 0) / 2); P.mz[u.z] = null; P.gy.push(c); (u.m.mat || []).forEach(q => P.gy.push(q)); O.lp -= dmg; win(); }
-    else if (x.k === 'revive') { P.lp -= 1000; const bi = cgChoose(s, p, P.gy, q => q.t === 'm' || q.t === 'r', q => q.atk); const z = P.mz.findIndex(m => !m); if (bi >= 0 && z >= 0) { const q = P.gy.splice(bi, 1)[0]; P.mz[z] = { c: q, pos: 'a', can: false, st: s.tn, mat: [] }; lg(q.n + ' が 復活した'); } win(); }
+    else if (x.k === 'revive') { P.lp -= 1000; const bi = cgChoose(s, p, P.gy, q => q.t === 'm' || q.t === 'r', q => q.atk); const z = P.mz.findIndex(m => !m); if (bi >= 0 && z >= 0) { const q = P.gy.splice(bi, 1)[0]; P.mz[z] = { c: q, pos: 'a', can: true, st: s.tn, mat: [] }; lg(q.n + ' が 復活した'); } win(); }
     else if (x.k === 'comeback') { draw(2); P.lp += 1000; }
     else if (x.k === 'warden') { let bz = -1; O.mz.forEach((m, z) => { if (m && (bz < 0 || m.c.atk > O.mz[bz].c.atk)) bz = z; }); if (bz >= 0) { const m = O.mz[bz]; O.mz[bz] = null; O.gy.push(m.c); (m.mat || []).forEach(q => O.gy.push(q)); lg(m.c.n + ' は はかいされた'); } }
   } else if (s.g === 1) {
@@ -21732,7 +21733,7 @@ fxTarget = (function (old) { return function (s, p, u, x) {
     if (x.k === 'themebounce') return fxThemeCount(s, p, c) >= 3 && O.bz.some(b => b);
   } else {
     const cap = cgLaneCap(s, u.l), room = s.L[u.l].S[p].length < cap;
-    if (x.k === 'search') return P.deck.some(same) && P.hand.length < 7;
+    if (x.k === 'search') return P.deck.some(same);
     if (x.k === 'recruit') return room && P.deck.some(q => same(q) && q.co <= x.v);
     if (x.k === 'hsum') return room && P.hand.some(q => same(q) && q.co <= x.v);
     if (x.k === 'themerally') return s.L[u.l].S[p].some(q => q !== u.m && same(q.c));
@@ -21748,7 +21749,7 @@ fxDo = (function (old) { return function (s, p, u, j) {
   lg((p ? '相手の ' : '') + c.n + ' の 発動効果! ' + (typeof fxWord === 'function' ? fxWord(c, FX_DEF[s.g][x.k](x.v)) : FX_DEF[s.g][x.k](x.v)));
   const takeBest = (arr, ok, sc) => { const bi = cgChoose(s, p, arr, ok, sc); return bi >= 0 ? arr.splice(bi, 1)[0] : null; };
   if (s.g === 0) {
-    const put = q => { const z = P.mz.findIndex(m => !m); if (z < 0) { P.gy.push(q); return; } P.mz[z] = { c: q, pos: 'a', can: false, st: s.tn, mat: [] }; lg(q.n + ' を 特殊召喚'); };
+    const put = q => { const z = P.mz.findIndex(m => !m); if (z < 0) { P.gy.push(q); return; } P.mz[z] = { c: q, pos: 'a', can: true, st: s.tn, mat: [] }; lg(q.n + ' を 特殊召喚'); };
     if (x.k === 'search') { const q = takeBest(P.deck, same, q => (fxMon0(q) ? 2 : 1) + (q.r || 0) * 0.3 - (q.lv || 0) * 0.05); if (q) { P.hand.push(q); lg(q.n + ' を 手札に 加えた'); } }
     else if (x.k === 'recruit') { const q = takeBest(P.deck, q => fxMon0(q) && same(q) && (q.lv || 0) <= x.v, q => q.atk); if (q) put(q); }
     else if (x.k === 'hsum') { const q = takeBest(P.hand, q => fxMon0(q) && same(q), q => q.atk); if (q) put(q); }
@@ -21995,7 +21996,7 @@ fxTarget = (function (old) { return function (s, p, u, x) {
   } else {
     const S = s.L[u.l].S[p], E2 = s.L[u.l].S[1 - p], cap = l => s.L[l].fx === 'storm' ? 3 : 4;
     if (x.k === 'drain') return E2.some(q => q.pw > 0);
-    if (x.k === 'retreat') return P.hand.length < 7;
+    if (x.k === 'retreat') return true;
     if (x.k === 'lone') return S.length === 1 && u.m.pw > 0;
     if (x.k === 'mimic') return E2.some(q => q.pw > u.m.pw);
     if (x.k === 'pull') return E2.length < cap(u.l) && [0, 1, 2].some(l => l !== u.l && s.L[l].S[1 - p].length);
@@ -22082,7 +22083,7 @@ fxDo = (function (old) { return function (s, p, u, j) {
   I.u[j] = 1; if (x.lim === 'name') B.name[p + ':' + c.n + ':' + j] = 1; if (x.lim === 'copy') B.copy[p + ':' + c.id + ':' + j] = (B.copy[p + ':' + c.id + ':' + j] || 0) + 1;
   lg((p ? '相手の ' : '') + c.n + ' の 発動効果! ' + fxWord(c, FX_DEF[s.g][x.k](x.v)));
   if (s.g === 0) {
-    const put = q => { const z = P.mz.findIndex(m => !m); if (z >= 0) { P.mz[z] = { c: q, pos: 'a', can: false, st: s.tn, mat: [] }; lg(q.n + ' を 特殊召喚'); } };
+    const put = q => { const z = P.mz.findIndex(m => !m); if (z >= 0) { P.mz[z] = { c: q, pos: 'a', can: true, st: s.tn, mat: [] }; lg(q.n + ' を 特殊召喚'); } };
     if (x.k === 'comeback') CGE[0].draw(s, p, 2);
     else if (x.k === 'revenge') { const bi = cgChoose(s, p, P.hand, q => (q.t === 'm' || q.t === 'r') && (q.lv || 0) <= 6, q => q.atk); if (bi >= 0) put(P.hand.splice(bi, 1)[0]); }
     else if (x.k === 'lastst') { const bi = cgChoose(s, p, P.gy, q => q.t === 'm' || q.t === 'r', q => q.atk); if (bi >= 0) put(P.gy.splice(bi, 1)[0]); }
@@ -22282,14 +22283,14 @@ fxAssign = (function (old) { return function (c) { if (!c || c.fx !== undefined)
 fxTarget = (function (old) { return function (s, p, u, x) { if (!/^tb/.test(x.k)) return old(s, p, u, x); const P = s.P[p], tb = q => cgIsUnitC(q) && (q.tb || cgTribeOf(q)) === x.v;
   if (s.g === 0) { const free = P.mz.some(m => !m); if (x.k === 'tbsearch') return P.deck.some(tb); if (x.k === 'tbrecruit') return free && P.deck.some(q => tb(q) && q.t === 'm' && (q.lv || 0) <= 4); if (x.k === 'tbrevive') return free && P.gy.some(q => tb(q) && (q.t === 'm' || q.t === 'r')); }
   else if (s.g === 1) { if (x.k === 'tbsearch') return P.deck.some(tb); if (x.k === 'tbrecruit') return P.deck.some(q => tb(q) && q.co <= 4); if (x.k === 'tbrevive') return P.gy.some(tb); }
-  else { const room = s.L[u.l].S[p].length < cgLaneCap(s, u.l); if (x.k === 'tbsearch') return P.deck.some(tb) && P.hand.length < 7; if (x.k === 'tbrecruit') return room && P.deck.some(q => tb(q) && q.co <= 3); }
+  else { const room = s.L[u.l].S[p].length < cgLaneCap(s, u.l); if (x.k === 'tbsearch') return P.deck.some(tb); if (x.k === 'tbrecruit') return room && P.deck.some(q => tb(q) && q.co <= 3); }
   return false; }; })(fxTarget);
 fxDo = (function (old) { return function (s, p, u, j) { const c = u.c, x = c.fx.list[j]; if (!/^tb/.test(x.k)) return old(s, p, u, j);
   const P = s.P[p], B = fxBook(s), I = fxInst(s, u.m), tb = q => cgIsUnitC(q) && (q.tb || cgTribeOf(q)) === x.v, lg = t => { s.log.push(t); if (s.log.length > 40) s.log.shift(); };
   I.u[j] = 1; if (x.lim === 'name') B.name[p + ':' + c.n + ':' + j] = 1; if (x.lim === 'copy') B.copy[p + ':' + c.id + ':' + j] = (B.copy[p + ':' + c.id + ':' + j] || 0) + 1;
   lg((p ? '相手の ' : '') + c.n + ' の 発動効果! ' + FX_DEF[s.g][x.k](x.v));
   const take = (arr, ok, sc) => { const i = cgChoose(s, p, arr, ok, sc); return i >= 0 ? arr.splice(i, 1)[0] : null; };
-  if (s.g === 0) { const put = q => { const z = P.mz.findIndex(m => !m); if (z < 0) { P.gy.push(q); return; } P.mz[z] = { c: q, pos: 'a', can: false, st: s.tn, mat: [] }; lg(q.n + ' を 特殊召喚'); };
+  if (s.g === 0) { const put = q => { const z = P.mz.findIndex(m => !m); if (z < 0) { P.gy.push(q); return; } P.mz[z] = { c: q, pos: 'a', can: true, st: s.tn, mat: [] }; lg(q.n + ' を 特殊召喚'); };
     if (x.k === 'tbsearch') { const q = take(P.deck, tb, q => q.atk + (q.r || 0) * 300); if (q) { P.hand.push(q); lg(q.n + ' を 手札に 加えた'); } }
     else if (x.k === 'tbrecruit') { const q = take(P.deck, q => tb(q) && q.t === 'm' && (q.lv || 0) <= 4, q => q.atk); if (q) put(q); }
     else { const q = take(P.gy, q => tb(q) && (q.t === 'm' || q.t === 'r'), q => q.atk); if (q) put(q); } }
@@ -22325,7 +22326,7 @@ const cgSssOK = (s, p, c) => { const P = s.P[p], O = s.P[1 - p], x = c.sss; if (
     P.hand.forEach((c, h) => { if (c.sso && cgSsoOK(s, p, c)) add.push({ k: 'ssc', h }); if (c.sss && cgSssOK(s, p, c)) add.push({ k: 'sss', h });
       if (c.t === 's' && c.ef && free) { const k = c.ef.k; if (k === 'ssgy' && P.gy.some(q => (q.t === 'm' || q.t === 'r') && cgSer(c, q))) add.push({ k: 'spx', h }); if (k === 'ssdeck' && P.deck.some(q => q.t === 'm' && (q.lv || 0) <= (c.ef.v || 4) && cgSer(c, q))) add.push({ k: 'spx', h }); if (k === 'tbss' && P.deck.some(q => q.t === 'm' && (q.lv || 0) <= (c.ef.v || 4) && q.tb === (c.tb || cgTribeOf(Object.assign({}, c, { t: 'm' }))))) add.push({ k: 'spx', h }); } });
     const ei = M.findIndex(q => q.k === 'end'); return ei < 0 ? M.concat(add) : M.slice(0, ei).concat(add, M.slice(ei)); };
-  E.apply = function (s, m) { const p = s.cur, P = s.P[p], O = s.P[1 - p], lg = t => { s.log.push(t); if (s.log.length > 40) s.log.shift(); }, put = (q, pos) => { const z = P.mz.findIndex(x => !x); if (z < 0) { P.gy.push(q); return; } P.mz[z] = { c: q, pos: pos || 'a', can: false, st: s.tn, mat: [] }; lg(q.n + ' を 特殊召喚'); };
+  E.apply = function (s, m) { const p = s.cur, P = s.P[p], O = s.P[1 - p], lg = t => { s.log.push(t); if (s.log.length > 40) s.log.shift(); }, put = (q, pos) => { const z = P.mz.findIndex(x => !x); if (z < 0) { P.gy.push(q); return; } P.mz[z] = { c: q, pos: pos || 'a', can: (pos || 'a') === 'a', st: s.tn, mat: [] }; lg(q.n + ' を 特殊召喚'); };
     if (m.k === 'ssc') { const c = P.hand[m.h]; if (!c) return; if (c.sso.k === 'rel') { let n = c.sso.n; P.mz.forEach((x, z) => { if (n > 0 && x && cgSer(c, x.c)) { P.gy.push(x.c); (x.mat || []).forEach(q => P.gy.push(q)); P.mz[z] = null; n--; } }); } P.hand.splice(m.h, 1); put(c); const z = P.mz.findIndex(x => x && x.c === c); if (z >= 0) P.mz[z].can = s.tn > 1; return; }
     if (m.k === 'sss') { const c = P.hand[m.h]; if (!c) return; s.sssU = s.sssU || {}; s.sssU[p + ':' + c.n + ':' + s.tn] = 1; P.hand.splice(m.h, 1); lg(c.n + ' の 効果! 手札から 自分を 特殊召喚'); put(c); return; }
     if (m.k === 'spx') { const c = P.hand.splice(m.h, 1)[0]; if (!c) return; P.gy.push(c); lg(c.n + ' を はつどう'); const k = c.ef.k, v = c.ef.v || 4, take = (arr, ok) => { const i = cgChoose(s, p, arr, ok, q => q.atk); return i >= 0 ? arr.splice(i, 1)[0] : null; };
@@ -22407,7 +22408,7 @@ function cgThemeDeckPro(g, t, wOverride) {
   return (_cgTDP[key] = { main: main.slice(0, G.deck), extra: ex.slice(0, G.ex), th: t, series: w, tribes });
 }
 /* ---- V101: 体験できる チュートリアル(助言つき)---- */
-var CG_INIT_HOOK = null, CG_WATCH = null;
+var CG_INIT_HOOK = null, CG_WATCH = null; try { window.__cgHook = f => { CG_INIT_HOOK = f; }; } catch (e) { }
 function cgTutHint(g, s, T) {
   const E = CGE[g], me = s.P[0]; if (s.win >= 0) return ['おつかれさま!', '']; if (s.cur !== 0) return ['相手の ターン', g === 0 ? '相手が 攻撃宣言すると、セットした 伏札や 速攻呪紋で 割りこめる ことが ある(画面に 出たら えらぼう)。' : g === 1 ? '星脈クロニクルでは 相手ターンに 動けるのは 自分の 結界が 破られた ときだけ。' : '相手も 同時に カードを 置いている…', ''];
   let mv = []; try { mv = E.moves(s); } catch (e) { }
