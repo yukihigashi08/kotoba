@@ -8125,8 +8125,10 @@ async function title() {
   party().forEach(c => { c.hp = clamp(c.hp || 1, 1, maxHp(c)); c.guard = 0; }); renderHud();
   const h = '<div class="title"><h1>ことばの森の冒険</h1><div class="sub">ことばで たたかう、ターン制RPG</div><ul><li>マップを 歩いて、森を すすむ。敵に ふれると 戦闘。</li><li>わざを 選ぶと、英語・スペイン語・韓国語の 問題が 出る。せいかいで 攻撃が 当たる。</li><li>音声は「音声を聞く」ボタンで 再生する。音が出ない ときは「文を見る」を 使う。</li></ul><div class="list">' +
     (hasSave() && S.intro ? '<button class="btn primary" data-act="cont">つづきから</button>' : '') +
-    '<button class="btn' + (hasSave() && S.intro ? '' : ' primary') + '" data-act="new">はじめから</button></div></div>';
+    '<button class="btn' + (hasSave() && S.intro ? '' : ' primary') + '" data-act="new">はじめから</button>' +
+    '<button class="btn" data-act="imp">📥 ほかの 版の データを 読みこむ<small>公開サイト版 ⇄ オフライン版(本編・番外編・ゲームセンター など)</small></button></div></div>';
   const a = await waitAct(h);
+  if (a === 'imp') { await bkImport(); return false; }
   if (a === 'new') {
     if (hasSave() && S.intro) {
       const c = await waitAct('<p>いまの データは 消えます。はじめから あそびますか?</p><div class="list"><button class="btn" data-act="yes">はじめから あそぶ</button><button class="btn primary" data-act="no">やめる</button></div>');
@@ -23368,8 +23370,32 @@ async function backupScreen() { for (;;) { const keys = Object.keys(bkAll()), si
   if (a === 'ab') { await abkMenu(); continue; }
   if (a === 'dl') { try { save(); } catch (e) { } let ok = false; try { const dlc = window.claude && window.claude.use ? await window.claude.use('downloads') : null; if (dlc) { const d0 = new Date(); await dlc.save({ filename: 'kotoba-backup-' + d0.getFullYear() + (d0.getMonth() + 1) + d0.getDate() + '.json', data: JSON.stringify({ v: 1, t: Date.now(), data: bkAll() }) }); ok = true; } } catch (e) { } if (ok) { await talk([{ who: '', text: 'バックアップの ファイルを 保存した。' }]); continue; } const blob = new Blob([JSON.stringify({ v: 1, t: Date.now(), data: bkAll() })], { type: 'application/json' }), u = URL.createObjectURL(blob), d = new Date(), an = document.createElement('a'); an.href = u; an.download = 'kotoba-backup-' + d.getFullYear() + (d.getMonth() + 1) + d.getDate() + '.json'; document.body.appendChild(an); an.click(); setTimeout(() => { URL.revokeObjectURL(u); an.remove(); }, 1500); await talk([{ who: '', text: 'バックアップの ファイルを 保存した。(ダウンロード フォルダを 見てね)' }]); }
   if (a === 'cp') { const txt = JSON.stringify({ v: 1, t: Date.now(), data: bkAll() }); try { await navigator.clipboard.writeText(txt); await talk([{ who: '', text: 'データを テキストで コピーした。メモ帳 などに はりつけて 保存しよう。' }]); } catch (e) { await talk([{ who: '', text: 'コピー できなかった。「ファイルに 保存する」を つかってね。' }]); } }
-  if (a === 'up') { const txt = await new Promise(res => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json,text/plain'; inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return res(null); const r = new FileReader(); r.onload = () => res(String(r.result)); r.readAsText(f); }; inp.click(); setTimeout(() => res(null), 120000); });
-    if (!txt) continue; try { const j = JSON.parse(txt), D = j.data || j; let n = 0; Object.keys(D).forEach(k => { if (k.startsWith('kotoba') && typeof D[k] === 'string') { localStorage.setItem(k, D[k]); n++; } }); await talk([{ who: '', text: n + '件の データを もどした。ページを 読みこみ直すよ。' }]); location.reload(); return; } catch (e) { await talk([{ who: '', text: 'ファイルが 読めなかった…' }]); } } } }
+  if (a === 'up') { if (await bkImport()) return; } } }
+/* ---------------------------------------------------------------------
+   D48: ほかの 版の データを 読みこむ(公開サイト版 ⇄ オフライン版)
+   ・ブラウザの しくみで、サイト版と オフライン版(1つの HTML ファイル)は 保存場所が 別。なので「💾 バックアップ → ファイルに 保存 / テキストで コピー」で 出した データを、
+     もう一方の 版で ファイル または 貼りつけ で 読みこむ。本編('kotoba-forest-v1'…)・番外編('kotoba-side-…')・ゲームセンター・カード など 'kotoba' で はじまる ぜんぶ。
+   ・読みこむ 前に 中身(件数・保存日時・本編/番外編の 有無)を 見せて 確認。上書きの 前に いまの データを 端末の 自動バックアップへ 保存(もどせる)。
+   ・形が ちがう / こわれた ファイルは 何も 書きかえない(元の データは そのまま)。知らない キーも 'kotoba' で はじまれば そのまま もどす(消さない)。
+   --------------------------------------------------------------------- */
+function bkParse(txt) { let j; try { j = JSON.parse(String(txt || '').trim()); } catch (e) { return { err: 'JSON として 読めない' }; } if (!j || typeof j !== 'object') return { err: 'データが 空' };
+  const D = j.data && typeof j.data === 'object' ? j.data : j, ks = Object.keys(D).filter(k => k.startsWith('kotoba') && !k.startsWith('kotoba~') && typeof D[k] === 'string');
+  if (!ks.length) return { err: 'この ゲームの データが 入って いない' }; const bad = ks.filter(k => { try { JSON.parse(D[k]); return false; } catch (e) { return !/^[\w\-.:,]*$/.test(D[k]); } });
+  return { D, ks, t: j.t || 0, main: ks.filter(k => k.startsWith('kotoba-forest')).length, side: ks.filter(k => k.startsWith('kotoba-side-')).length, bad }; }
+async function bkImport() { const a0 = await waitAct('<h2>📥 ほかの 版の データを 読みこむ</h2><p class="note">公開サイト版 と オフライン版(HTML ファイル)は、ブラウザの 中で 保存場所が 別々。<br>① もとの 版で「メニュー → 💾 データの バックアップ」の「ファイルに 保存する」か「テキストで コピー」。<br>② この 版で 下から 読みこむ。<b>本編・番外編・ゲームセンター・カード・スポーツ など ぜんぶ</b> うつる。</p><div class="list"><button class="btn primary" data-act="file">📄 ファイルから(iPhone は「ファイル」アプリから えらべる)</button><button class="btn" data-act="paste">📋 コピーした テキストを 貼りつける</button><button class="btn" data-act="back">やめる</button></div>');
+  let txt = null;
+  if (a0 === 'file') txt = await new Promise(res => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json,text/plain'; inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return res(null); const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => res(null); r.readAsText(f); }; inp.click(); setTimeout(() => res(null), 180000); });
+  else if (a0 === 'paste') { const p = waitAct('<h2>📋 貼りつけ</h2><textarea id="bkpaste" style="width:100%;height:160px;font-size:12px" placeholder="ここに 貼りつける"></textarea><div class="list"><button class="btn primary" data-act="ok">読みこむ</button><button class="btn" data-act="back">やめる</button></div>'); const ta = document.getElementById('bkpaste'); let v = ''; if (ta) ta.oninput = () => { v = ta.value; }; if ((await p) === 'ok') txt = (document.getElementById('bkpaste') || {}).value || v; }
+  if (!txt) return false;
+  const r = bkParse(txt); if (r.err) { await talk([{ who: '', text: '読みこめなかった(' + r.err + ')。いまの データは そのまま。' }]); return false; }
+  const cur = Object.keys(bkAll()).length, d = r.t ? new Date(r.t) : null;
+  const ok = await waitAct('<h2>この データを 読みこむ?</h2><p class="note">' + (d ? '保存日時: ' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') + '<br>' : '') + 'ぜんぶで <b>' + r.ks.length + '件</b>(本編 ' + (r.main ? r.main + '件' : 'なし') + ' ・ 番外編 ' + (r.side ? r.side + '件' : 'なし') + ' ・ そのほか ' + (r.ks.length - r.main - r.side) + '件)' + (r.bad.length ? '<br>⚠ こわれて いそうな データ ' + r.bad.length + '件は 読みこまない' : '') + '</p><p class="note">' + (cur ? '⚠ この 版の いまの データ(' + cur + '件)の うち 同じ ものは 上書きされる。上書きの 前に いまの データを 端末の 自動バックアップに 保存するので「💾 バックアップ → 🔄 自動バックアップから もどす」で もどせる。' : 'この 版には まだ データが ない。') + '</p><div class="list"><button class="btn primary" data-act="yes">読みこむ</button><button class="btn" data-act="no">やめる</button></div>');
+  if (ok !== 'yes') return false;
+  if (cur) { try { await abkLocalSave(bkAll()); } catch (e) { try { errLog('save', '読みこみ前の バックアップに 失敗: ' + e.message); } catch (e2) { } } }
+  const prev = {}, put = r.ks.filter(k => !r.bad.includes(k)); try { put.forEach(k => { prev[k] = localStorage.getItem(k); localStorage.setItem(k, r.D[k]); }); }
+  catch (e) { Object.keys(prev).forEach(k => { try { if (prev[k] == null) localStorage.removeItem(k); else localStorage.setItem(k, prev[k]); } catch (e2) { } }); await talk([{ who: '', text: '保存場所が いっぱいで 読みこめなかった。いまの データは もとの まま。' }]); return false; }
+  await talk([{ who: '', text: put.length + '件の データを 読みこんだ。ページを 読みこみ直すよ。' }]); location.reload(); return true; }
+try { window.__bk = { parse: bkParse, all: bkAll, imp: bkImport }; } catch (e) { }
 /* =====================================================================
    V126: スポーツの 試合を くわしく —
    ・ミニフィールドに 背番号・ポジション・ボール保持者・エリア(自陣/中盤/敵陣 × 左/中央/右)・パス/ドリブル/シュートの 矢印・マッチアップを リアルタイム表示
