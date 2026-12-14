@@ -31031,7 +31031,7 @@ function lkRun() {
         LK_M.map(m => { const p = L.prog[m.id]; return `<div class="cd"><div class="tx"><b>${m.open() ? esc(m.name) : '？？？'}</b><br>${p && p.clear ? 'クリア ' + p.clear + '回・最高 ランク ' + LK_RANKS[p.rank] + '・スコア ' + p.best : 'まだ'}</div></div>`; }).join('') +
         '<h3>実績</h3>' + LK_ACH.map(([k, n, d]) => `<div class="cd${L.ach[k] ? ' on' : ''}"><div class="tx"><b>${L.ach[k] ? '🏅 ' : '・'}${n}</b><br>${d}</div></div>`).join('') + '</div>';
     }
-    function help() { ov.innerHTML = head('操作の しかた', 1) + `<div class="bd"><p>左がわ: 指を おいた 所が 中心の スティック(ぷにコン)で 移動。<br>右がわ: <b>攻撃</b>(連打で コンボ)・<b>強</b>(強攻撃。スティックを 倒しながら = 突進攻撃。拳は 打ち上げ → 空中コンボ)・<b>回避</b>(敵の 攻撃の 直前で 見切り = カウンター)・<b>必殺</b>(ゲージ 満タン)。<br>上: 仲間の 顔を タップで <b>交代</b>(交代した 瞬間に 交代攻撃)。交代攻撃で「連携」が たまると <b>連携技</b>。<br>キーボード: 移動 WASD / 矢印、攻撃 J、強 K、回避 L、必殺 I、連携 U、交代 1 2 3、一時停止 Esc。<br>敵は 倒すのでは なく「しずめる」― おとなしく なって 森へ 帰って いく。</p></div>`; }
+    function help() { ov.innerHTML = head('操作の しかた', 1) + `<div class="bd"><p><b>ぷにコン</b>: 画面の どこでも さわった 所に スティック。<b>ドラッグ</b> = 移動・<b>タップ</b> = 攻撃・<b>長おし</b> = 強攻撃・<b>はじく</b> = その 向きに 回避。動きながら 2本目の 指で タップ = 攻撃。(3D は 設定で ボタン操作にも できる)<br>右がわ: <b>攻撃</b>(連打で コンボ)・<b>強</b>(強攻撃。スティックを 倒しながら = 突進攻撃。拳は 打ち上げ → 空中コンボ)・<b>回避</b>(敵の 攻撃の 直前で 見切り = カウンター)・<b>必殺</b>(ゲージ 満タン)。<br>上: 仲間の 顔を タップで <b>交代</b>(交代した 瞬間に 交代攻撃)。交代攻撃で「連携」が たまると <b>連携技</b>。<br>キーボード: 移動 WASD / 矢印、攻撃 J、強 K、回避 L、必殺 I、連携 U、交代 1 2 3、一時停止 Esc。<br>敵は 倒すのでは なく「しずめる」― おとなしく なって 森へ 帰って いく。</p></div>`; }
     ov.addEventListener('click', async e => {
       const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; try { sfx('ok'); } catch (er) { }
       if (a === 'back') { if (ov.querySelector('.ttl')) return close(); pick = null; return top(); }
@@ -31081,8 +31081,8 @@ function lk3Three() {
 }
 function lk3Gl() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 /* 設定(LK の セーブに あとから 足す 欄 set3d・D8)*/
-const LK3_DEF = { side: 'r', bsz: 100, bal: 85, stick: 'free', ssz: 100, cam: 100, mov: 100, lockBoss: 1, autoLock: 1, follow: 'mid', q: 'mid', dist: 'mid', shadow: 1, fx: 'hi', maxE: 30, fps: 60 };
-const LK3_OPT = { side: ['r', 'l'], stick: ['free', 'fix'], follow: ['off', 'mid', 'hi'], q: ['low', 'mid', 'hi'], dist: ['near', 'mid', 'far'], fx: ['low', 'hi'], maxE: [15, 30, 45], fps: [30, 60] };
+const LK3_DEF = { ctrl: 'puni', side: 'r', bsz: 100, bal: 85, stick: 'free', ssz: 100, cam: 100, mov: 100, lockBoss: 1, autoLock: 1, follow: 'mid', q: 'mid', dist: 'mid', shadow: 1, fx: 'hi', maxE: 30, fps: 60 };
+const LK3_OPT = { ctrl: ['puni', 'btn'], side: ['r', 'l'], stick: ['free', 'fix'], follow: ['off', 'mid', 'hi'], q: ['low', 'mid', 'hi'], dist: ['near', 'mid', 'far'], fx: ['low', 'hi'], maxE: [15, 30, 45], fps: [30, 60] };
 function lk3Set(L) {
   const s = Object.assign({}, LK3_DEF), v = (L && L.set3d && typeof L.set3d === 'object') ? L.set3d : {};
   for (const k in LK3_DEF) { if (!(k in v)) continue; const o = LK3_OPT[k];
@@ -31137,6 +31137,11 @@ function lk3Css() {
 #lk3 .pad button.on{background:#5a4a8a}#lk3 .pad button[disabled]{opacity:.35}#lk3 .pad .atk{width:86px;height:86px;font-size:16px;background:#5a2a1a;border-color:#e8b84a}
 #lk3 .stk{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid #fff6;background:#fff1;display:none;pointer-events:none}#lk3 .stk i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#fffb;box-shadow:0 0 8px #0008}
 #lk3 .stk.dash{border-color:#ffd77a}#lk3 .stk.dash i{background:#ffd77a}
+#lk3 .puni{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;display:none;z-index:2}#lk3 .puni i{position:absolute;left:0;top:0;display:block}
+#lk3 .puni .pb{width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffffff70,#ffd8f070 60%,#ff9ad050);border:2px solid #ffffff60}
+#lk3 .puni .pl{height:40px;margin-top:-20px;border-radius:20px;background:linear-gradient(#ffeef8b0,#ffb8e2b0);transform-origin:0 50%}
+#lk3 .puni .pk{width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffe0f4 55%,#ff9ad6);box-shadow:0 3px 10px #0008;transition:transform .08s}
+#lk3 .puni.dash .pk{background:radial-gradient(circle at 35% 30%,#fff,#ffeab0 55%,#ffc84a)}#lk3 .puni.hold .pk{box-shadow:0 0 0 6px #ffd77a90,0 3px 10px #0008}
 #lk3 .pop{position:absolute;font-weight:900;text-shadow:1px 1px 0 #000,-1px -1px 0 #000;pointer-events:none;transform:translate(-50%,-50%);white-space:nowrap}
 #lk3 .ov{position:absolute;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:14px;z-index:5}
 #lk3 .bx{background:#211a36;border:2px solid #e8b84a;border-radius:14px;padding:12px;max-width:380px;width:100%;max-height:92%;overflow:auto}#lk3 .bx h2{margin:0 0 8px;color:#ffd77a;text-align:center;font-size:18px}
@@ -31271,15 +31276,16 @@ function lk3dRun(form, L, opt) {
     const hud = document.createElement('div'); root.appendChild(hud);
     hud.innerHTML = `<canvas class="mm" width="224" height="224"></canvas><div class="pt"></div><div class="top"><div class="bar"><b data-hp></b></div><div class="bar g"><b data-g></b></div><div class="bar l"><b data-lg></b></div><div class="ms" data-ms></div>
       <div class="bs" data-bs><span data-bn></span><div class="bar e big"><b data-bh></b></div></div><div class="bs" data-ls><span>💡 ことばの灯</span><div class="bar g big"><b data-lh></b></div></div><div class="lk" data-lk><span data-ln></span><div class="bar e"><b data-lkh></b></div></div><div class="cb" data-cb></div></div>
-      <button class="pz" data-k="pause" aria-label="一時停止">⏸</button><button class="lnk" data-k="link">✦ 連携技</button><div class="bn" data-bnr></div><div class="stk"><i></i></div>
+      <button class="pz" data-k="pause" aria-label="一時停止">⏸</button><button class="lnk" data-k="link">✦ 連携技</button><div class="bn" data-bnr></div><div class="stk"><i></i></div><div class="puni"><i class="pl"></i><i class="pb"></i><i class="pk"></i></div>
       <div class="pad"><button class="atk" data-k="atk">攻撃</button><button data-k="hv">強</button><button data-k="dg">回避</button><button data-k="jp">ジャンプ</button><button data-k="lock">ロック</button>
       <button data-k="s1">スキル1</button><button data-k="s2">スキル2</button><button data-k="sp">必殺</button></div>`;
     const $q = s => hud.querySelector(s), mm = $q('.mm'), mg = mm.getContext('2d'), pad = $q('.pad'), stk = $q('.stk'), knob = stk.firstChild;
     const PADPOS = { atk: [0, 0], hv: [94, 4], dg: [4, 94], jp: [96, 88], lock: [160, 96], s1: [150, 156], s2: [84, 160], sp: [10, 168] }, PADSZ = { atk: 86, hv: 62, dg: 62, jp: 58, lock: 50, s1: 54, s2: 54, sp: 58 };
-    function layout() { const r = ST.side === 'r', sc = ST.bsz / 100; pad.style.opacity = ST.bal / 100; pad.style.transformOrigin = r ? 'right bottom' : 'left bottom'; pad.style.transform = 'scale(' + sc + ')'; pad.style.right = r ? '10px' : ''; pad.style.left = r ? '' : '10px';
-      pad.querySelectorAll('button').forEach(b => { const [a, c] = PADPOS[b.dataset.k], s = PADSZ[b.dataset.k]; b.style.width = b.style.height = s + 'px'; b.style.bottom = c + 'px'; b.style[r ? 'right' : 'left'] = a + 'px'; b.style[r ? 'left' : 'right'] = ''; });
+    const PADPOS_P = { sp: [0, 0], s1: [72, 6], s2: [6, 74], jp: [78, 78], lock: [148, 30] }, PADSZ_P = { sp: 66, s1: 58, s2: 58, jp: 56, lock: 48 };
+    function layout() { const r = ST.side === 'r', sc = ST.bsz / 100, pu = ST.ctrl === 'puni'; pad.style.opacity = ST.bal / 100; pad.style.transformOrigin = r ? 'right bottom' : 'left bottom'; pad.style.transform = 'scale(' + sc + ')'; pad.style.right = r ? '10px' : ''; pad.style.left = r ? '' : '10px';
+      pad.querySelectorAll('button').forEach(b => { const k = b.dataset.k, hide = pu && !PADPOS_P[k]; b.style.display = hide ? 'none' : ''; if (hide) return; const [a, c] = (pu ? PADPOS_P : PADPOS)[k], s = (pu ? PADSZ_P : PADSZ)[k]; b.style.width = b.style.height = s + 'px'; b.style.bottom = c + 'px'; b.style[r ? 'right' : 'left'] = a + 'px'; b.style[r ? 'left' : 'right'] = ''; });
       stk.style.width = stk.style.height = 120 * ST.ssz / 100 + 'px'; stk.style.margin = (-60 * ST.ssz / 100) + 'px 0 0 ' + (-60 * ST.ssz / 100) + 'px';
-      if (ST.stick === 'fix') { stk.style.display = 'block'; stkHome(); } else if (!S3.id) stk.style.display = 'none';
+      if (!pu && ST.stick === 'fix') { stk.style.display = 'block'; stkHome(); } else if (!S3.id || pu) stk.style.display = 'none';
       const dpr = Math.min(window.devicePixelRatio || 1, ST.q === 'hi' ? 2 : 1.25); rd.setPixelRatio(ST.q === 'low' ? 0.6 : dpr); const fd = { near: [22, 60], mid: [32, 90], far: [45, 140] }[ST.dist]; scene.fog.near = fd[0]; scene.fog.far = fd[1]; cam.far = fd[1] + 20; cam.updateProjectionMatrix();
       party.concat(E).forEach(o => { o.sh.visible = !!ST.shadow && (o.on !== false); }); resize(); }
     const portr = id => { try { return portrait(id); } catch (e) { return ''; } };
@@ -31289,13 +31295,42 @@ function lk3dRun(form, L, opt) {
     const K = {}, S3 = { id: null, ox: 0, oy: 0, dx: 0, dy: 0, mag: 0 }, CAM = { id: null, lx: 0, ly: 0, t: 9 };
     const stkHome = () => { const r = root.getBoundingClientRect(), s = 60 * ST.ssz / 100; S3.ox = ST.side === 'r' ? 24 + s + 10 : r.width - 24 - s - 10; S3.oy = r.height - 40 - s - 30; stk.style.left = S3.ox + 'px'; stk.style.top = S3.oy + 'px'; knob.style.transform = ''; };
     const stickZone = (x, y) => { const r = root.getBoundingClientRect(); return y > r.height * 0.3 && (ST.side === 'r' ? x < r.width * 0.5 : x > r.width * 0.5); };
-    root.addEventListener('pointerdown', e => { if (e.target.closest('button') || e.target.closest('.ov')) return; const r = root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      if (S3.id == null && stickZone(x, y)) { S3.id = e.pointerId; if (ST.stick !== 'fix') { S3.ox = x; S3.oy = y; stk.style.left = x + 'px'; stk.style.top = y + 'px'; } stk.style.display = 'block'; S3.dx = S3.dy = 0; }
-      else if (CAM.id == null) { CAM.id = e.pointerId; CAM.lx = x; CAM.ly = y; } try { root.setPointerCapture(e.pointerId); } catch (er) { } });
+    /* ぷにコン: どこを さわっても その場に スティック。ドラッグ = 移動(遠くまで 引くと 中心が ついてくる)・タップ = 攻撃・長おし = 強・はじく = 回避。2本目の 指: なぞる = カメラ・タップ = 攻撃 */
+    const puni = $q('.puni'), pB = puni.children[1], pK = puni.children[2], pL = puni.children[0];
+    function puniDraw() { if (S3.id == null) { puni.style.display = 'none'; return; } puni.style.display = 'block'; const R = 60 * ST.ssz / 100, kx = S3.dx * R, ky = S3.dy * R, d = Math.hypot(kx, ky), sc = ST.ssz / 100;
+      pB.style.transform = 'translate(' + S3.ox + 'px,' + S3.oy + 'px) scale(' + sc + ')'; const sq = S3.tap > 0 ? ' scale(' + (1.25 * sc) + ',' + (0.8 * sc) + ')' : ' scale(' + sc + ')';
+      pK.style.transform = 'translate(' + (S3.ox + kx) + 'px,' + (S3.oy + ky) + 'px)' + sq;
+      pL.style.width = d + 'px'; pL.style.transform = 'translate(' + S3.ox + 'px,' + S3.oy + 'px) rotate(' + Math.atan2(ky, kx) + 'rad) scaleY(' + Math.max(0.45, 1 - d / (R * 2.6)) * sc + ')'; pL.style.display = d > 4 ? 'block' : 'none';
+      puni.classList.toggle('dash', Math.hypot(S3.dx, S3.dy) > 0.95); puni.classList.toggle('hold', !!S3.lp); }
+    const scrDir = (ix, iy) => { const fx2 = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw), x = rx * ix - fx2 * iy, z = rz * ix - fz * iy, l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l }; };
+    const PZ = { tapMs: 280, moveTol: 12, lpMs: 380, flickV: 0.4, flickMs: 140, flickDur: 500 };
+    root.addEventListener('pointerdown', e => { if (e.target.closest('button') || e.target.closest('.ov')) return; const r = root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, now = performance.now();
+      if (ST.ctrl === 'puni') {
+        if (S3.id == null) { Object.assign(S3, { id: e.pointerId, ox: x, oy: y, x0: x, y0: y, dx: 0, dy: 0, t0: now, moved: false, lp: false, tap: 0.12, hist: [[x, y, now]] }); puniDraw(); }
+        else if (CAM.id == null) { Object.assign(CAM, { id: e.pointerId, lx: x, ly: y, x0: x, y0: y, t0: now, moved: false }); }
+      } else {
+        if (S3.id == null && stickZone(x, y)) { S3.id = e.pointerId; if (ST.stick !== 'fix') { S3.ox = x; S3.oy = y; stk.style.left = x + 'px'; stk.style.top = y + 'px'; } stk.style.display = 'block'; S3.dx = S3.dy = 0; }
+        else if (CAM.id == null) { CAM.id = e.pointerId; CAM.lx = x; CAM.ly = y; CAM.moved = true; } }
+      try { root.setPointerCapture(e.pointerId); } catch (er) { } });
     root.addEventListener('pointermove', e => { const r = root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      if (e.pointerId === S3.id) { const R = 60 * ST.ssz / 100, dx = x - S3.ox, dy = y - S3.oy, d = Math.hypot(dx, dy), k = d > R ? R / d : 1; S3.dx = dx * k / R; S3.dy = dy * k / R; knob.style.transform = 'translate(' + dx * k + 'px,' + dy * k + 'px)'; }
-      else if (e.pointerId === CAM.id) { const s = ST.cam / 100; camYaw -= (x - CAM.lx) * 0.006 * s; camPitch = Math.max(0.08, Math.min(1.1, camPitch + (y - CAM.ly) * 0.004 * s)); CAM.lx = x; CAM.ly = y; CAM.t = 0; } });
-    const up = e => { if (e.pointerId === S3.id) { S3.id = null; S3.dx = S3.dy = 0; knob.style.transform = ''; if (ST.stick !== 'fix') stk.style.display = 'none'; } if (e.pointerId === CAM.id) CAM.id = null; };
+      if (e.pointerId === S3.id) { const R = 60 * ST.ssz / 100;
+        if (ST.ctrl === 'puni') { const now = performance.now(); S3.hist.push([x, y, now]); while (S3.hist.length > 2 && now - S3.hist[0][2] > 160) S3.hist.shift();
+          if (!S3.moved && Math.hypot(x - S3.x0, y - S3.y0) > PZ.moveTol) S3.moved = true; if (!S3.moved) return;
+          let dx = x - S3.ox, dy = y - S3.oy, d = Math.hypot(dx, dy); if (d > R) { S3.ox += dx * (1 - R / d); S3.oy += dy * (1 - R / d); dx = x - S3.ox; dy = y - S3.oy; } S3.dx = dx / R; S3.dy = dy / R; puniDraw(); return; }
+        const dx = x - S3.ox, dy = y - S3.oy, d = Math.hypot(dx, dy), k = d > R ? R / d : 1; S3.dx = dx * k / R; S3.dy = dy * k / R; knob.style.transform = 'translate(' + dx * k + 'px,' + dy * k + 'px)'; }
+      else if (e.pointerId === CAM.id) { if (!CAM.moved && Math.hypot(x - CAM.x0, y - CAM.y0) > PZ.moveTol) CAM.moved = true; if (!CAM.moved) return; const s = ST.cam / 100; camYaw -= (x - CAM.lx) * 0.006 * s; camPitch = Math.max(0.08, Math.min(1.1, camPitch + (y - CAM.ly) * 0.004 * s)); CAM.lx = x; CAM.ly = y; CAM.t = 0; } });
+    const up = e => { const now = performance.now();
+      if (e.pointerId === S3.id) {
+        if (ST.ctrl === 'puni' && e.type === 'pointerup') { const dur = now - S3.t0;
+          if (!S3.moved) { if (!S3.lp && dur < PZ.tapMs) act('atk'); }
+          else { const h = S3.hist, a0 = h[Math.max(0, (h.findIndex(q => now - q[2] <= PZ.flickMs) + 1 || h.length) - 2)], last = h[h.length - 1]; let fdx = last[0] - a0[0], fdy = last[1] - a0[1]; const v = Math.hypot(fdx, fdy) / Math.max(16, now - a0[2]);
+            const tot = Math.hypot(last[0] - S3.x0, last[1] - S3.y0); S3.fd = [Math.round(dur), +v.toFixed(2), Math.round(tot)];
+            if (dur < PZ.flickDur && tot > 30 && ((v > PZ.flickV && Math.hypot(fdx, fdy) > 20) || tot / dur > 0.2)) { if (Math.hypot(fdx, fdy) < 20) { fdx = last[0] - S3.x0; fdy = last[1] - S3.y0; } /* はじく = 短い(0.5秒 未満)・速い */ const w = scrDir(fdx / Math.hypot(fdx, fdy), fdy / Math.hypot(fdx, fdy)); const p = P(); if (!B.paused && !B.over && !p.down) dodge(p, w.x, w.z); S3.flicks = (S3.flicks || 0) + 1; } } }
+        S3.id = null; S3.dx = S3.dy = 0; S3.lp = false; knob.style.transform = ''; if (ST.stick !== 'fix' || ST.ctrl === 'puni') stk.style.display = 'none'; puniDraw(); }
+      if (e.pointerId === CAM.id) { if (ST.ctrl === 'puni' && e.type === 'pointerup' && !CAM.moved && now - CAM.t0 < PZ.tapMs) act('atk'); CAM.id = null; } };
+    /* 長おし = 強攻撃(その場で。動かして いない とき)*/
+    function puniTick(dt) { if (S3.id == null || ST.ctrl !== 'puni') return; if (S3.tap > 0) { S3.tap -= dt; puniDraw(); }
+      if (!S3.moved && !S3.lp && performance.now() - S3.t0 > PZ.lpMs) { S3.lp = true; if (!B.paused && !B.over) act('hv'); puniDraw(); } }
     root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
     let lockDown = 0;
     pad.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; e.stopPropagation(); b.classList.add('on'); const k = b.dataset.k; if (k === 'lock') { lockDown = performance.now(); return; } act(k); });
@@ -31598,7 +31633,7 @@ function lk3dRun(form, L, opt) {
         q.sks[n] = all.find(k => k.id === t.value) || null; if (q.sks[n] && q.sks[1 - n] && q.sks[1 - n].id === q.sks[n].id) q.sks[1 - n] = null; q['cd' + (n + 1)] = 0;
         try { const L2 = lkLoad(); L2.sk3d = Object.assign({}, L2.sk3d || {}); L2.sk3d[q.id] = q.sks.map(k => k ? k.id : ''); lkSave(L2); L.sk3d = L2.sk3d; } catch (er) { } uiT = 0; o.remove(); skSet(); });
       o.addEventListener('click', e => { if (e.target.closest('[data-p]')) { o.remove(); B.paused = false; } }); }
-    function help() { B.paused = true; const o = box('<h2>？ 操作の しかた</h2><p style="font-size:12px">左がわ: 指を おいた 所が 中心の スティック(ぷにコン)。たおす 強さで 歩く ⇄ 走る、いっぱいに たおすと ダッシュ。右がわの 空いた ところを なぞる: カメラ。<br>' +
+    function help() { B.paused = true; const o = box('<h2>？ 操作の しかた</h2><p style="font-size:12px"><b>ぷにコン</b>(標準): 画面の どこでも さわった 所に スティックが 出る。<b>ドラッグ</b> = 移動(いっぱいに 引くと ダッシュ・遠くまで 引くと 中心が ついてくる)、<b>タップ</b> = 攻撃、<b>長おし</b> = 強攻撃、<b>はじく</b> = その 向きに 回避。2本目の 指: <b>なぞる</b> = カメラ・<b>タップ</b> = 攻撃(動きながら 攻撃できる)。右下の ボタンは スキル1・2・必殺・ジャンプ・ロックだけ。<br>設定で「ボタン」に すると 左の スティック + 攻撃・強・回避 ボタンの 操作。<br>' +
       '<b>攻撃</b>(連打で コンボ・武器ごとに 回数が ちがう)・<b>強</b>(スティックを たおしながら = 突進。拳は 打ち上げ → 空中コンボ)・<b>回避</b>(敵の 攻撃の 直前 = 見切り カウンター)・<b>ジャンプ</b>・<b>ロック</b>(タップ = ロックオン / もう一度 = 次の 敵 / 長おし = 解除)。<br>' +
       '<b>スキル1・2</b> = 本編で 覚えた わざ(威力・熟練の 改 / 極・種類・属性も 本編どおり。癒しの わざは 3人 かいふく)。どの わざに するかは 一時停止 →「🗡 技の セット」。<b>必殺</b> = ゲージ 満タンで(奥義を 覚えて いれば 奥義)。<br>' +
       '左の 顔: <b>交代</b>(交代した 瞬間に 交代攻撃)。交代攻撃で 連携ゲージ(ピンク)が たまると <b>✦ 連携技</b>。操作して いない 2人は 作戦(一時停止で かえられる)どおりに 戦う。<br>' +
@@ -31607,7 +31642,7 @@ function lk3dRun(form, L, opt) {
     function settings() { B.paused = true;
       const sel = (k, n, opts) => '<label><span>' + n + '</span><select data-s="' + k + '">' + opts.map(([v, t]) => '<option value="' + v + '"' + (String(ST[k]) === String(v) ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>';
       const rg = (k, n, a, b) => '<label><span>' + n + ' <b data-v="' + k + '">' + ST[k] + '%</b></span><input type="range" data-s="' + k + '" min="' + a + '" max="' + b + '" step="5" value="' + ST[k] + '"></label>';
-      const o = box('<h2>⚙ 操作・画質の 設定</h2>' + sel('side', 'ボタンの 位置', [['r', '右(スティックは 左)'], ['l', '左(スティックは 右)']]) + rg('bsz', 'ボタンの 大きさ', 60, 160) + rg('bal', 'ボタンの 濃さ', 30, 100) +
+      const o = box('<h2>⚙ 操作・画質の 設定</h2>' + sel('ctrl', '操作の しかた', [['puni', 'ぷにコン(どこでも スティック・タップ / 長おし / はじく)'], ['btn', 'ボタン(スティック + ボタン)']]) + sel('side', 'ボタンの 位置', [['r', '右(スティックは 左)'], ['l', '左(スティックは 右)']]) + rg('bsz', 'ボタンの 大きさ', 60, 160) + rg('bal', 'ボタンの 濃さ', 30, 100) +
         sel('stick', 'スティック', [['free', '指を おいた 所が 中心'], ['fix', '決まった 位置']]) + rg('ssz', 'スティックの 大きさ', 60, 160) + rg('mov', '操作の 感度', 60, 160) + rg('cam', 'カメラの 感度', 60, 160) +
         sel('follow', 'カメラの 追従', [['off', 'しない'], ['mid', 'ふつう'], ['hi', '強め']]) + sel('lockBoss', 'ロックオン: ボスを 優先', [[1, 'する'], [0, 'しない']]) + sel('autoLock', '攻撃で 近くの 敵を 向く', [[1, 'する'], [0, 'しない']]) +
         sel('q', '画質', [['low', 'かるい'], ['mid', 'ふつう'], ['hi', 'きれい']]) + sel('dist', '描画距離', [['near', '近い(かるい)'], ['mid', 'ふつう'], ['far', '遠い']]) + sel('shadow', '影', [[1, 'あり'], [0, 'なし']]) + sel('fx', 'エフェクト', [['low', 'ひかえめ'], ['hi', 'ふつう']]) +
@@ -31635,7 +31670,7 @@ function lk3dRun(form, L, opt) {
     let raf = 0, last = performance.now(), acc = 0, mmT = 0, texT = 0, endT = 0;
     function frame(now) { raf = requestAnimationFrame(frame); const dtRaw = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; acc += dtRaw; if (ST.fps === 30 && acc < 1 / 31) return; const dt0 = Math.min(0.05, acc); acc = 0;
       const dt = B.slow > 0 ? dt0 * 0.35 : dt0; if (!B.paused) B.slow = Math.max(0, B.slow - dt0);
-      if (!B.paused && !B.over) update(dt); camUpdate(dt0);
+      puniTick(dt0); if (!B.paused && !B.over) update(dt); camUpdate(dt0);
       party.forEach(q => syncSprite(q, now / 1000)); E.forEach(e => { if (e.on) syncSprite(e, now / 1000); });
       if (B.lock && B.lock.on) { ring.visible = true; ring.position.set(B.lock.x, lk3H(B.lock.x, B.lock.z) + 0.08, B.lock.z); const s = B.lock.r * 1.2 + Math.sin(now / 150) * 0.1; ring.scale.set(s, 1, s); } else ring.visible = false;
       rd.render(scene, cam); hudUpdate(dt0); popsUpdate(dt0); if ((mmT += dt0) > 0.1) { mmT = 0; minimap(); }
@@ -31645,7 +31680,7 @@ function lk3dRun(form, L, opt) {
     if (TRIAL) try { music('cas_fight'); } catch (e) { }
     /* テスト用 */
     window.__lk3 = { B, E, party, m, get lamp() { return lamp; }, get ctl() { return ctl; }, get ST() { return ST; }, get tac() { return tac; }, set tac(v) { tac = v; }, P, act, lockOn, lockOff, swap, link, special, skill, hurt, dmgTo, attack, heavy, end, pause, settings, finish, lk3H, W, key: (c, v) => { K[c] = v; }, stick: (x, y) => { S3.dx = x; S3.dy = y; },
-      cam: () => ({ yaw: camYaw, pitch: camPitch, dist: curDist, ok: W.camOk, x: cam.position.x, y: cam.position.y, z: cam.position.z }), setYaw: v => { camYaw = v; }, spawn, alive, skSet, lk3Skills, info: () => ({ calls: rd.info.render.calls, tris: rd.info.render.triangles, pr: rd.getPixelRatio(), fx: fx.length }) };
+      cam: () => ({ yaw: camYaw, pitch: camPitch, dist: curDist, ok: W.camOk, x: cam.position.x, y: cam.position.y, z: cam.position.z }), setYaw: v => { camYaw = v; }, spawn, alive, skSet, lk3Skills, get S3() { return S3; }, info: () => ({ calls: rd.info.render.calls, tris: rd.info.render.triangles, pr: rd.getPixelRatio(), fx: fx.length }) };
   });
 }
 /*/LK3D*/
@@ -31795,10 +31830,21 @@ function lkBattle(m, form, tac, sus) {
       [120, 200, 300].forEach((r, k) => setTimeout(() => ring(p.x, p.y, r, ['#ff9ad0', '#ffd77a', '#9cf'][k], 0.5), k * 90)); try { sfx('lv'); } catch (er) { }
     }
     // ---- 入力 ----
-    const IN = { sx: 0, sy: 0, sid: null, ox: 0, oy: 0, keys: {} };
-    cv.addEventListener('pointerdown', e => { if (e.clientX > VW * 0.55 || IN.sid != null) return; IN.sid = e.pointerId; IN.ox = e.clientX; IN.oy = e.clientY; IN.sx = IN.sy = 0; try { cv.setPointerCapture(e.pointerId); } catch (er) { } });
-    cv.addEventListener('pointermove', e => { if (e.pointerId !== IN.sid) return; let dx = e.clientX - IN.ox, dy = e.clientY - IN.oy; const d = Math.hypot(dx, dy), R = 50; if (d > R) { IN.ox += dx * (1 - R / d); IN.oy += dy * (1 - R / d); dx = e.clientX - IN.ox; dy = e.clientY - IN.oy; } IN.sx = dx / R; IN.sy = dy / R; });
-    const up = e => { if (e.pointerId === IN.sid) { IN.sid = null; IN.sx = IN.sy = 0; } }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    /* ぷにコン(D82): 画面の どこでも その場に スティック。ドラッグ = 移動・タップ = 攻撃・長おし = 強・はじく = 回避。2本目の 指の タップ = 攻撃 */
+    const IN = { sx: 0, sy: 0, sid: null, ox: 0, oy: 0, keys: {}, mv: false, lp: false, t0: 0, x0: 0, y0: 0, hist: [], sid2: null, t2: 0, x2: 0, y2: 0 };
+    cv.addEventListener('pointerdown', e => { const now = performance.now(); try { cv.setPointerCapture(e.pointerId); } catch (er) { }
+      if (IN.sid == null) Object.assign(IN, { sid: e.pointerId, ox: e.clientX, oy: e.clientY, x0: e.clientX, y0: e.clientY, sx: 0, sy: 0, mv: false, lp: false, t0: now, hist: [[e.clientX, e.clientY, now]] });
+      else if (IN.sid2 == null) Object.assign(IN, { sid2: e.pointerId, t2: now, x2: e.clientX, y2: e.clientY }); });
+    cv.addEventListener('pointermove', e => { if (e.pointerId !== IN.sid) return; const now = performance.now(); IN.hist.push([e.clientX, e.clientY, now]); while (IN.hist.length > 2 && now - IN.hist[0][2] > 160) IN.hist.shift();
+      if (!IN.mv && Math.hypot(e.clientX - IN.x0, e.clientY - IN.y0) > 12) IN.mv = true; if (!IN.mv) return;
+      let dx = e.clientX - IN.ox, dy = e.clientY - IN.oy; const d = Math.hypot(dx, dy), R = 50; if (d > R) { IN.ox += dx * (1 - R / d); IN.oy += dy * (1 - R / d); dx = e.clientX - IN.ox; dy = e.clientY - IN.oy; } IN.sx = dx / R; IN.sy = dy / R; });
+    const up = e => { const now = performance.now(), live = e.type === 'pointerup' && !B.paused && !B.over;
+      if (e.pointerId === IN.sid) { const p = P();
+        if (live && !IN.mv && !IN.lp && now - IN.t0 < 280) attack(p);
+        else if (live && IN.mv) { const h = IN.hist, a0 = h.find(q => now - q[2] <= 140) || h[0], l = h[h.length - 1], fx2 = l[0] - a0[0], fy2 = l[1] - a0[1], dd = Math.hypot(fx2, fy2); if (now - IN.t0 < 500 && Math.hypot(l[0] - IN.x0, l[1] - IN.y0) > 30 && dd > 20 && dd / Math.max(16, now - a0[2]) > 0.4) { /* はじく = 短い・速い */ dodge(p, fx2 / dd, fy2 / dd); IN.flicks = (IN.flicks || 0) + 1; } }
+        IN.sid = null; IN.sx = IN.sy = 0; IN.lp = false; }
+      if (e.pointerId === IN.sid2) { if (live && now - IN.t2 < 280 && Math.hypot(e.clientX - IN.x2, e.clientY - IN.y2) < 14) attack(P()); IN.sid2 = null; } };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     const stick = () => { let x = IN.sx, y = IN.sy; const k = IN.keys; if (k.ArrowLeft || k.KeyA) x = -1; if (k.ArrowRight || k.KeyD) x = 1; if (k.ArrowUp || k.KeyW) y = -1; if (k.ArrowDown || k.KeyS) y = 1; const d = Math.hypot(x, y); return d > 1 ? [x / d, y / d] : d < 0.2 ? [0, 0] : [x, y]; };
     const act = a => { if (B.over) return; if (a === 'pause') return pause(); if (B.paused) return; const p = P(), [x, y] = stick();
       if (a === 'atk') attack(p); else if (a === 'hv') heavy(p, Math.abs(x) + Math.abs(y) > 0.6 ? x : 0, Math.abs(x) + Math.abs(y) > 0.6 ? y : 0); else if (a === 'dg') dodge(p, x, y); else if (a === 'sp') special(p); else if (a === 'link') link(); else if (a.startsWith('sw')) doSwitch(+a.slice(2)); };
@@ -31966,12 +32012,14 @@ function lkBattle(m, form, tac, sus) {
       if (B.combo >= 2) { c.font = 'bold 22px sans-serif'; c.fillStyle = '#ffd77a'; c.strokeText(B.combo + ' COMBO', 10, ty + 26); c.fillText(B.combo + ' COMBO', 10, ty + 26); }
       c.font = 'bold 11px sans-serif'; c.fillStyle = '#ff9ad0'; c.fillText('連携 ' + Math.floor(B.linkG) + '%', 10, ty + 44); bar(70, ty + 37, 70, B.linkG / 100, '#ff9ad0');
       if (B.boss) { const bw = Math.min(300, VW - 140); c.fillStyle = '#fff'; c.font = 'bold 12px sans-serif'; c.fillText(B.boss.bd.name + (B.boss.ph === 2 ? '(いかり)' : ''), VW / 2 - bw / 2, ty + 60); bar(VW / 2 - bw / 2, ty + 64, bw, B.boss.hp / B.boss.mhp, '#f55', 8); }
-      if (IN.sid != null) { c.globalAlpha = 0.35; c.fillStyle = '#fff'; c.beginPath(); c.arc(IN.ox, IN.oy, 50, 0, 7); c.fill(); c.globalAlpha = 0.7; c.beginPath(); c.arc(IN.ox + IN.sx * 50, IN.oy + IN.sy * 50, 22, 0, 7); c.fill(); c.globalAlpha = 1; }
+      if (IN.sid != null) { const kx = IN.ox + IN.sx * 50, ky = IN.oy + IN.sy * 50, d = Math.hypot(kx - IN.ox, ky - IN.oy), a = Math.atan2(ky - IN.oy, kx - IN.ox), w = 20 * Math.max(0.45, 1 - d / 130); /* ぷにっと のびる */
+        c.globalAlpha = 0.45; c.fillStyle = '#ffd8f0'; c.beginPath(); c.arc(IN.ox, IN.oy, 30, 0, 7); c.fill(); if (d > 4) { c.save(); c.translate(IN.ox, IN.oy); c.rotate(a); c.beginPath(); c.moveTo(0, -w); c.lineTo(d, -w * 1.1); c.lineTo(d, w * 1.1); c.lineTo(0, w); c.closePath(); c.fill(); c.restore(); }
+        c.globalAlpha = 0.9; c.fillStyle = Math.hypot(IN.sx, IN.sy) > 0.95 ? '#ffe0a0' : '#ffe8f6'; c.beginPath(); c.ellipse(kx, ky, IN.lp ? 31 : 28, IN.lp ? 24 : 28, 0, 0, 7); c.fill(); if (IN.lp) { c.strokeStyle = '#ffd77a'; c.lineWidth = 4; c.stroke(); } c.globalAlpha = 1; }
     }
     function bar(x, y, w, f, col, h) { c.fillStyle = '#000a'; c.fillRect(x - 1, y - 1, w + 2, (h || 4) + 2); c.fillStyle = col; c.fillRect(x, y, w * Math.max(0, Math.min(1, f)), h || 4); }
     function loop(now) {
       const dt0 = Math.min(0.05, (now - last) / 1000); last = now;
-      if (!B.paused && !B.over) { const dt = B.slow > 0 ? dt0 * 0.35 : dt0; B.slow = Math.max(0, B.slow - dt0); update(dt); }
+      if (!B.paused && !B.over) { const dt = B.slow > 0 ? dt0 * 0.35 : dt0; B.slow = Math.max(0, B.slow - dt0); if (IN.sid != null && !IN.mv && !IN.lp && now - IN.t0 > 380) { IN.lp = true; heavy(P(), 0, 0); } update(dt); }
       if (!B.over) draw(); if (!B.over) raf = requestAnimationFrame(loop);
     }
     function end(win) { if (B.over) return; B.over = true; setTimeout(() => finish({ win }), win ? 900 : 600); pop(P().x, P().y - 120, win ? 'ミッション クリア!' : 'ミッション 失敗…', win ? '#ffd77a' : '#f88', 1); draw(); }
@@ -31980,7 +32028,7 @@ function lkBattle(m, form, tac, sus) {
       const tot = chars.reduce((s, ch) => s + ch.mhp, 0);
       res(Object.assign({ form, kills: B.kills, maxCombo: B.maxCombo, bosses: B.bosses, dmgRate: B.dmg / tot, t: B.t, swAtk: B.swAtk, links: B.links, why: B.why }, r));
     }
-    window.__lkB = { B, chars, pool, act, P, spawn, doSwitch, link, end };
+    window.__lkB = { B, chars, pool, act, P, spawn, doSwitch, link, end, IN };
     raf = requestAnimationFrame(loop);
   });
 }
