@@ -31119,8 +31119,8 @@ function lk3Three() {
 }
 function lk3Gl() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 /* 設定(LK の セーブに あとから 足す 欄 set3d・D8)*/
-const LK3_DEF = { ctrl: 'puni', model: '3d', mon: 'dex', side: 'r', bsz: 100, bal: 85, stick: 'free', ssz: 100, cam: 100, mov: 100, lockBoss: 1, autoLock: 1, follow: 'mid', q: 'mid', dist: 'mid', shadow: 1, fx: 'hi', maxE: 30, fps: 60 };
-const LK3_OPT = { ctrl: ['puni', 'btn'], model: ['3d', 'board'], mon: ['dex', 'vox'], side: ['r', 'l'], stick: ['free', 'fix'], follow: ['off', 'mid', 'hi'], q: ['low', 'mid', 'hi'], dist: ['near', 'mid', 'far'], fx: ['low', 'hi'], maxE: [15, 30, 45], fps: [30, 60] };
+const LK3_DEF = { ctrl: 'puni', model: '3d', mon: 'dex', side: 'r', bsz: 100, bal: 85, stick: 'free', ssz: 100, cam: 100, mov: 100, lockBoss: 1, autoLock: 1, follow: 'mid', q: 'mid', dist: 'mid', shadow: 1, fx: 'hi', maxE: 30, crowd: 60, fps: 60 };
+const LK3_OPT = { ctrl: ['puni', 'btn'], model: ['3d', 'board'], mon: ['dex', 'vox'], side: ['r', 'l'], stick: ['free', 'fix'], follow: ['off', 'mid', 'hi'], q: ['low', 'mid', 'hi'], dist: ['near', 'mid', 'far'], fx: ['low', 'hi'], maxE: [15, 30, 45], crowd: [30, 60, 90], fps: [30, 60] };
 function lk3Set(L) {
   const s = Object.assign({}, LK3_DEF), v = (L && L.set3d && typeof L.set3d === 'object') ? L.set3d : {};
   for (const k in LK3_DEF) { if (!(k in v)) continue; const o = LK3_OPT[k];
@@ -31522,7 +31522,7 @@ function lk3dRun(form, L, opt) {
     /* spawn(kind, bossDef, at)。テスト互換: spawn(true) = ボス・spawn(false) = ふつう */
     function spawn(kind, bd, at) {
       if (kind === true) kind = 'boss'; else if (!kind) kind = 'mob';
-      if (kind !== 'boss' && E.filter(e => e.on && e.kind !== 'boss').length >= ST.maxE) return null;
+      if (kind !== 'boss' && E.filter(e => e.on && e.kind !== 'boss').length >= ST.crowd + 6) return null;
       if (kind === 'boss' && !bd) { const b0 = m.bosses[Math.min(B.bossI, m.bosses.length - 1)] || [1, 3]; try { bd = lkBossOf(b0[0], b0[1]); } catch (er) { bd = { name: '沈黙のぬし', hp: 240, atk: 9, sprite: 'boss' }; } }
       const c0 = kind === 'boss' ? P() : (lamp && rnd() < 0.6 ? lamp : P());
       let x, z, ok = false; for (let k = 0; k < 14 && !ok; k++) { const a = rnd() * 6.28, r = kind === 'boss' ? 9 + rnd() * 3 : 22 + rnd() * 18; x = at ? at.x + (rnd() - 0.5) * 6 : c0.x + Math.sin(a) * r; z = at ? at.z + (rnd() - 0.5) * 6 : c0.z + Math.cos(a) * r; const q = { x, z }; lk3Push(q, 0.8, W); ok = Math.abs(q.x - x) < 0.01 && Math.abs(q.z - z) < 0.01 && Math.abs(x) < 84 && Math.abs(z) < 84 && lk3H(x, z) < 9 && Math.abs(lk3H(x, z) - lk3H(c0.x, c0.z)) < 3.5; }
@@ -31535,9 +31535,12 @@ function lk3dRun(form, L, opt) {
       Object.assign(e, { on: true, guard: false, sq: false, kind, boss: isB, bd: isB ? bd : null, spc: sp, name: isB ? bd.name : kind === 'elite' ? '敵将 ' + (sp ? sp.name : '') : (sp ? sp.name : 'モンスター'), x, z, y: lk3H(x, z), air: 0, vair: 0, vx: 0, vz: 0, st: 'walk', stT: 0, aiT: rnd() * 0.3, hit: 0, stun: 0, slow: 0, pat: null, ph: 1, pcd: 1.5, lampT: 0, mx: 0, mz: 0, tgt: null, face: 0, walk: 0, wx: x, wz: z, wt: 0,
         r: isB ? 2.2 : kind === 'elite' ? 0.95 : 0.65, spd: isB ? 2.8 : (sp ? 1.5 + sp.base.spd * 0.018 : 2.4) * (kind === 'elite' ? 0.85 : 1) });
       if (isB) { e.mhp = Math.round(bd.hp * 9 * (1 + (m.rank || 0) * 0.3)); e.atk = bd.atk * 2.4; }
-      else { const mul = kind === 'elite' ? 5 : kind === 'tough' ? 2 : 1; e.mhp = Math.round((14 + hpB * 0.25) * lv * mul); e.atk = (4 + atkB * 0.06) * (1 + (m.rank || 0) * 0.35) * (kind === 'elite' ? 1.8 : 1); }
+      else { const mul = kind === 'elite' ? 5 : kind === 'tough' ? 1.6 : 0.55; /* D88 雑魚は もろく(なぎ倒す)*/ e.mhp = Math.round((14 + hpB * 0.25) * lv * mul); e.atk = (4 + atkB * 0.06) * (1 + (m.rank || 0) * 0.35) * (kind === 'elite' ? 1.8 : 1); }
       e.hp = e.mhp; e.sp.material.opacity = 1; if (e.tm) e.tm.visible = false; if (e.tr) e.tr.visible = false; return e;
     }
+    /* D88 群れで 出す: 自分(か 標)から 少し はなれた 所に 4〜8体 まとめて */
+    function squad(n, r0) { const c0 = lamp && rnd() < 0.5 ? lamp : P(); for (let k = 0; k < 8; k++) { const a = rnd() * 6.28, r = (r0 || 16) + rnd() * 10, q = { x: c0.x + Math.sin(a) * r, z: c0.z + Math.cos(a) * r }; lk3Push(q, 1.2, W); if (Math.abs(q.x) > 80 || Math.abs(q.z) > 80) continue;
+        let got = 0; for (let i = 0; i < n; i++) if (spawn(i === 0 && rnd() < 0.25 ? 'tough' : 'mob', null, q)) got++; return got; } return 0; }
     const alive = () => E.filter(e => e.on && e.st !== 'dead');
     function bossStart() { let a = 0; const ends = (m.grp || []).map(n => a += n), stop = Math.min(m.bosses.length, ends.find(x => x > B.bossI) || B.bossI + 1), nm = []; /* D84: grp で 2体 同時 など */
       for (let i = B.bossI; i < stop; i++) { const b0 = m.bosses[i]; let d; try { d = lkBossOf(b0[0], b0[1]); } catch (er) { continue; } const e = spawn('boss', d); if (!e) continue; if (!B.boss) B.boss = e; nm.push(d.name); } if (!nm.length) return; banner('⚠ ' + nm.join(' と ') + ' が あらわれた!', '#ff8a6a'); B.shake = 0.4; try { sfx('boss'); } catch (er) { } }
@@ -31553,7 +31556,7 @@ function lk3dRun(form, L, opt) {
     if (capt) { const pm = new T.MeshLambertMaterial({ color: '#5a4a3a' }); for (let i = 0; i < 6; i++) { const a = i * 1.047, po = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 3.2, 5), pm); po.position.set(M.camp.x + Math.sin(a) * 1.6, lk3H(M.camp.x, M.camp.z) + 1.6, M.camp.z + Math.cos(a) * 1.6); scene.add(po); (W.cage = W.cage || []).push(po); } }
     W.mks = m.type === 'march' ? M.marks.map((k, i) => { const y = lk3H(k.x, k.z), st = new T.Mesh(new T.BoxGeometry(1.4, 3.2, 0.7), new T.MeshLambertMaterial({ color: '#6a6a78' })); st.position.set(k.x, y + 1.5, k.z); scene.add(st);
       const bm = new T.Mesh(new T.CylinderGeometry(1.4, 1.4, 26, 16, 1, true), new T.MeshBasicMaterial({ color: '#9ae8ff', transparent: true, opacity: 0.22, side: T.DoubleSide, depthWrite: false })); bm.position.set(k.x, y + 13, k.z); bm.visible = !!((B.mk >> i) & 1); scene.add(bm); if (bm.visible) st.material.color.set('#bfe8ff'); return { st, bm, t: 0 }; }) : null; /* ことばの標 */
-    for (let i = 0; i < Math.min(ST.maxE, 12); i++) spawn('mob');
+    for (let i = 0; i < 4; i++) squad(4 + Math.floor(rnd() * 4), 14 + i * 4);
     /* --- 画面(HUD・ボタン)--- */
     const hud = document.createElement('div'); root.appendChild(hud);
     hud.innerHTML = `<canvas class="mm" width="224" height="224"></canvas><div class="pt"></div><div class="top"><div class="bar"><b data-hp></b></div><div class="bar g"><b data-g></b></div><div class="bar l"><b data-lg></b></div><div class="ms" data-ms></div>
@@ -31643,15 +31646,19 @@ function lk3dRun(form, L, opt) {
       if (e.kind === 'boss' && e.st === 'tel' && e.ph === 1 && rnd() < 0.08) { e.st = 'walk'; telHide(e); pop(e.x, e.y + 6, e.z, 'ひるんだ!', '#9cf', true); }
       B.combo++; B.comboT = 2.2; B.maxCombo = Math.max(B.maxCombo, B.combo); B.hits++; if (from && from.sg != null) from.sg = Math.min(100, from.sg + 1.1);
       if (pops.length < 16) pop(e.x, e.y + e.air + e.h * 0.8, e.z, String(amt), crit ? '#ffd23a' : '#fff'); if (rnd() < 0.5) spark(e.x, e.y + e.air + e.h * 0.4, e.z, '#ffe08a', 3);
-      if (e.hp <= 0) { e.st = 'dead'; e.stT = 0.6; telHide(e); B.kills++; spark(e.x, e.y + 1, e.z, '#bff', 8);
+      if (e.hp <= 0) { e.st = 'dead'; e.stT = 0.6; telHide(e); B.kills++; spark(e.x, e.y + 1, e.z, '#bff', ST.fx === 'hi' ? 8 : 4);
+        if (e.kind === 'mob' || e.kind === 'tough') { const f = 7 + (kb || 0) * 0.35 + rnd() * 4, ux = (e.x - from.x) / d, uz = (e.z - from.z) / d; e.fly = { vx: ux * f + (rnd() - 0.5) * 3, vz: uz * f + (rnd() - 0.5) * 3, vy: 6 + rnd() * 4 + (launch ? 3 : 0), sp: (rnd() < 0.5 ? -1 : 1) * (8 + rnd() * 8), a: 0 }; e.stT = 0.95; }
+        if (B.kills % 50 === 0) { banner('⚔ ' + B.kills + '体 なぎ倒した!', '#ffd77a'); B.shake = Math.max(B.shake, 0.2); }
         if (e.kind === 'boss') { B.bosses++; if (B.boss === e) B.boss = E.find(q => q !== e && q.on && q.kind === 'boss' && q.st !== 'dead') || null; B.bossI++; if (B.bossI >= m.bosses.length) B.bossDone = true; banner(e.name + ' は しずまった…', '#bff'); B.slow = 0.6; B.shake = 0.5; try { sfx('win'); } catch (er) { } }
         else if (e.kind === 'elite') { pop(e.x, e.y + 3.5, e.z, '敵将を しずめた!', '#ffd77a', true); if (e.sq) { B.sq++; banner('⚔ 強敵集団 ' + Math.min(B.sq, m.goal) + '/' + m.goal + ' を しずめた', '#ffd77a'); } }
         if (B.lock === e) lockOff(); } }
+    /* D88 まとめて 当てた ときの 手ごたえ(ヒットストップ・ゆれ・「まとめて ×N」)*/
+    function mass(ch, n) { const k = n.filter(e => e.st === 'dead' && (e.kind === 'mob' || e.kind === 'tough')).length; if (n.length < 4 && k < 3) return; B.shake = Math.max(B.shake, Math.min(0.28, 0.06 + n.length * 0.02)); if (k >= 3) { B.hstop = Math.max(B.hstop || 0, Math.min(0.09, 0.03 + k * 0.008)); if (pops.length < 18 && ch && ch.x != null) pop(ch.x, (ch.y || 0) + 3.2, ch.z, 'まとめて ×' + k + '!', '#ffd77a', k >= 6); } }
     /* 扇形(arc ≥ 6.2 で まわり ぜんぶ)*/
     function hitArc(ch, rng, arc, mult, kb, launch, col) { const n = [];
       for (const e of E) { if (!e.on || e.st === 'dead') continue; const d = dist(ch, e) - e.r; if (d > rng || Math.abs(e.y + e.air - ch.y) > 3) continue; if (arc < 6.2 && adiff(angTo(ch, e), ch.face) > arc / 2 && d > 0.55) continue; dmgTo(e, ch.pw * mult, ch, kb, launch); n.push(e); }
-      arcFx(ch, rng, arc, col || '#fff'); return n; }
-    function aoe(x, z, r, mult, ch, kb, launch, bossMul) { const n = []; const c = { x, z }; for (const e of E) if (e.on && e.st !== 'dead' && dist(c, e) < r + e.r) { dmgTo(e, ch.pw * mult * (e.kind === 'boss' && bossMul ? bossMul : 1), Object.assign({ x, z }, { sg: null, buff: ch.buff }), kb, launch); if (ch.sg != null) ch.sg = Math.min(100, ch.sg + 0.6); n.push(e); } return n; }
+      arcFx(ch, rng, arc, col || '#fff'); mass(ch, n); return n; }
+    function aoe(x, z, r, mult, ch, kb, launch, bossMul) { const n = []; const c = { x, z }; for (const e of E) if (e.on && e.st !== 'dead' && dist(c, e) < r + e.r) { dmgTo(e, ch.pw * mult * (e.kind === 'boss' && bossMul ? bossMul : 1), Object.assign({ x, z }, { sg: null, buff: ch.buff }), kb, launch); if (ch.sg != null) ch.sg = Math.min(100, ch.sg + 0.6); n.push(e); } mass(ch, n); return n; }
     function nearest(p, rng, front) { let best = null, bd = 1e9; for (const e of E) { if (!e.on || e.st === 'dead') continue; const d = dist(e, p); if (d > rng) continue; let s = d; if (front) s += adiff(angTo(p, e), p.face) * 2; if (s < bd) { bd = s; best = e; } } return best; }
     const aimOf = ch => ch === P() && B.lock && B.lock.on && B.lock.st !== 'dead' ? B.lock : ch === P() ? (ST.autoLock ? nearest(ch, 6, true) : null) : ch.tgt && ch.tgt.on && ch.tgt.st !== 'dead' ? ch.tgt : null;
     function faceTo(p, x, z) { p.face = Math.atan2(x - p.x, z - p.z); }
@@ -31771,6 +31778,7 @@ function lk3dRun(form, L, opt) {
       let t = tg.sort((a, b) => dist(e, a) - dist(e, b))[0]; if (lamp && lamp.hp > 0 && e.kind !== 'boss' && (e.lampT || (e.lampT = rnd() < 0.5 ? 1 : 2)) === 1) t = lamp; e.tgt = t; if (!t) { e.mx = e.mz = 0; return; }
       const d = dist(e, t), a = angTo(e, t), reach = e.kind === 'boss' ? 3.6 : e.r + (t === lamp ? 2.3 : 1);
       if (e.kind === 'boss') { e.pcd -= 0.1; if (e.pcd <= 0 && d < 24) { const pats = e.ph === 2 ? ['slam', 'chg', 'call', 'slam'] : ['chg', 'slam', 'call']; e.pat = pats[Math.floor(rnd() * pats.length)]; e.st = 'tel'; e.stT = e.pat === 'slam' ? (e.ph === 2 ? 0.8 : 1.0) : 0.75; e.rr = e.ph === 2 ? 6.8 : 5.2; e.ta = a; e.pcd = e.ph === 2 ? 1.4 : 2.1; e.mx = e.mz = 0; telShow(e); return; } }
+      else if (d < reach && Math.abs((t.y || 0) - e.y) < 2.5 && e.kind !== 'elite' && t !== lamp && E.reduce((n, q) => n + (q.on && q.st === 'tel' && q.kind !== 'boss' ? 1 : 0), 0) >= 5) { const sd = (e.x * 7 + e.z) % 2 > 1 ? 1 : -1; e.mx = Math.cos(a) * 0.45 * sd - Math.sin(a) * 0.15; e.mz = -Math.sin(a) * 0.45 * sd - Math.cos(a) * 0.15; e.face = a; return; } /* D88 一度に おそうのは 5体まで(ほかは まわりを かこむ)*/
       else if (d < reach && Math.abs((t.y || 0) - e.y) < 2.5) { e.st = 'tel'; e.stT = e.kind === 'elite' ? 0.7 : 0.55; e.ta = a; e.mx = e.mz = 0; telShow(e); return; }
       if (far && !e.boss && !lamp) { if ((e.wt -= 0.5) <= 0) { e.wt = 2 + rnd() * 3; e.wx = e.x + (rnd() - 0.5) * 14; e.wz = e.z + (rnd() - 0.5) * 14; } const wa = Math.atan2(e.wx - e.x, e.wz - e.z); e.mx = Math.sin(wa) * 0.5; e.mz = Math.cos(wa) * 0.5; e.face = wa; return; }
       const a2 = a + (e.boss ? 0 : (rnd() - 0.5) * 0.5); if (d > reach * 0.8) { e.mx = Math.sin(a2); e.mz = Math.cos(a2); } else { e.mx = e.mz = 0; } e.face = a; }
@@ -31811,7 +31819,7 @@ function lk3dRun(form, L, opt) {
       for (const q of party) { const g = lk3H(q.x, q.z); q.vy -= 20 * dt; q.y += q.vy * dt; if (q.y <= g) { if (!q.ground && q.vy < -12) B.shake = Math.max(B.shake, 0.12); q.y = g; q.vy = 0; q.ground = true; } else if (q.y > g + 0.05) q.ground = false; }
       /* 敵 */
       for (const e of E) { if (!e.on) continue;
-        if (e.st === 'dead') { e.stT -= dt; e.sp.material.opacity = Math.max(0, e.stT * 1.7); e.air = Math.max(0, e.air - dt * 2); if (e.stT <= 0) { e.on = false; e.sp.visible = false; e.sh.visible = false; telHide(e); } continue; }
+        if (e.st === 'dead') { e.stT -= dt; e.sp.material.opacity = Math.max(0, e.stT * 1.7); if (e.fly) { const F = e.fly; F.a += dt; F.vy -= 26 * dt; e.air = Math.max(0, e.air + F.vy * dt); e.x += F.vx * dt; e.z += F.vz * dt; F.vx *= Math.pow(0.5, dt); F.vz *= Math.pow(0.5, dt); e.y = lk3H(e.x, e.z); if (e.air <= 0 && F.vy < 0) { F.vy = -F.vy * 0.35; if (Math.abs(F.vy) < 1.5) F.vy = 0; } } else e.air = Math.max(0, e.air - dt * 2); if (e.stT <= 0) { e.on = false; e.sp.visible = false; e.sh.visible = false; telHide(e); } continue; }
         e.hit = Math.max(0, e.hit - dt); e.slow = Math.max(0, e.slow - dt); e.stun = Math.max(0, e.stun - dt); if (B.calm) { e.mx = e.mz = 0; if (e.st === 'tel' || e.st === 'chg') { e.st = 'walk'; telHide(e); } } else enemyAI(e, dt);
         if (e.air > 0 || e.vair > 0) { e.air += e.vair * dt; e.vair -= 36 * dt; if (e.air <= 0) { e.air = 0; e.vair = 0; } }
         const spd = e.spd * (e.slow > 0 ? 0.45 : 1);
@@ -31823,8 +31831,8 @@ function lk3dRun(form, L, opt) {
       /* ゆるい 押しあい(近い 敵どうしが 重ならない)*/
       const al = alive(); for (let i = 0; i < al.length; i++) for (let j = i + 1; j < al.length; j++) { const a = al[i], b = al[j], dx = b.x - a.x, dz = b.z - a.z, rr = a.r + b.r; if (Math.abs(dx) > rr || Math.abs(dz) > rr) continue; const d = Math.hypot(dx, dz); if (d > 0 && d < rr) { const k = (rr - d) / d * 0.5; a.x -= dx * k; a.z -= dz * k; b.x += dx * k; b.z += dz * k; } }
       /* 出現の 制御(2D と 同じ)*/
-      spT -= dt; const want = m.type === 'boss' && B.boss ? 14 : m.type === 'elite' ? Math.max(6, ST.maxE - 6) : ST.maxE;
-      if (B.phase === 'kill' && !B.calm && spT <= 0 && al.length < want && !(m.type === 'kill' && B.kills + al.length >= (m.goal || 60) + 30 && B.bossI >= m.bosses.length)) { spT = 0.3; spawn(rnd() < 0.04 ? 'elite' : rnd() < 0.18 ? 'tough' : 'mob'); }
+      spT -= dt; const want = m.type === 'boss' && B.boss ? Math.min(24, ST.crowd) : m.type === 'elite' ? Math.max(6, Math.min(30, ST.crowd - 6)) : ST.crowd;
+      if (B.phase === 'kill' && !B.calm && spT <= 0 && al.length < want && !(m.type === 'kill' && B.kills + al.length >= (m.goal || 60) + 30 && B.bossI >= m.bosses.length)) { if (rnd() < 0.05) { spawn('elite'); spT = 0.3; } else { squad(Math.min(want - al.length, 4 + Math.floor(rnd() * 5))); spT = al.length < want * 0.5 ? 0.35 : 0.9; } }
       if (B.phase === 'kill' && !B.calm && bossDue()) bossStart();
       if (B.lock && (!B.lock.on || B.lock.st === 'dead' || dist(B.lock, p) > 32)) lockOff();
       /* D84 3D 専用 ミッションの 進み方 */
@@ -31970,10 +31978,10 @@ function lk3dRun(form, L, opt) {
       else if (o.an && o.anD > 0) { o.anT = (o.anT || 0) + sdt; if (o.anT >= o.anD) o.an = null; }
       if (o.hit > 0) { fwd -= 0.15; rot += Math.sin(t * 70) * 0.06; sx *= 1.05; sy *= 0.95; }
       if (o.air > 0.05) rot += o.air * 0.8;
-      if (o.st === 'dead') { sy *= 0.6 + Math.max(0, o.stT) * 0.6; sx *= 1.15; }
+      if (o.st === 'dead') { if (o.fly) rot = o.fly.sp * o.fly.a; else { sy *= 0.6 + Math.max(0, o.stT) * 0.6; sx *= 1.15; } }
       const lift = fly ? 0.7 + Math.sin(t * 2 + ph) * 0.18 : 0;
       o.sp.position.set(o.x + fx * fwd, o.y + (o.air || 0) + hop + lift, o.z + fz * fwd); o.sp.center.set(0.5, 0.03);
-      o.sp.scale.set(h * sx * fl, h * sy, 1); o.sp.material.rotation = rot;
+      o.sp.scale.set(h * sx * fl, h * sy, 1); o.sp.material.rotation = rot; { const lim = Math.max(3, curDist - 2.5); if (dl < lim) o.sp.material.opacity *= Math.max(0.18, (dl - 1.5) / (lim - 1.5)); } /* D88 カメラの すぐ 前の 敵は 透かす(大群で 画面を ふさがない)*/
       o.sh.scale.setScalar(o.h * 0.22 * (fly ? 0.7 : 1) * (1 - hop / h)); }
     function anim(o, k, d, side, col) { o.an = k; o.anT = 0; o.anD = d; o.anS = side ? 1 : 0; if ((k === 'cast' || k === 'ult') && party.includes(o)) { o.circCol = col || (k === 'ult' ? '#ffd77a' : '#9cd8ff'); if (ST.fx !== 'low' || k === 'ult') circleFx(o, o.circCol, k === 'ult'); } }
     /* --- ミニマップ(左上・北が 上・まわり 40m)--- */
@@ -32038,10 +32046,10 @@ function lk3dRun(form, L, opt) {
         sel('stick', 'スティック', [['free', '指を おいた 所が 中心'], ['fix', '決まった 位置']]) + rg('ssz', 'スティックの 大きさ', 60, 160) + rg('mov', '操作の 感度', 60, 160) + rg('cam', 'カメラの 感度', 60, 160) +
         sel('follow', 'カメラの 追従', [['off', 'しない'], ['mid', 'ふつう'], ['hi', '強め']]) + sel('lockBoss', 'ロックオン: ボスを 優先', [[1, 'する'], [0, 'しない']]) + sel('autoLock', '攻撃で 近くの 敵を 向く', [[1, 'する'], [0, 'しない']]) +
         sel('q', '画質', [['low', 'かるい'], ['mid', 'ふつう'], ['hi', 'きれい']]) + sel('dist', '描画距離', [['near', '近い(かるい)'], ['mid', 'ふつう'], ['far', '遠い']]) + sel('shadow', '影', [[1, 'あり'], [0, 'なし']]) + sel('fx', 'エフェクト', [['low', 'ひかえめ'], ['hi', 'ふつう']]) +
-        sel('maxE', '敵の 同時表示数', [[15, '15'], [30, '30'], [45, '45']]) + sel('fps', 'フレームレート', [[30, '30(電池に やさしい)'], [60, '60']]) + '<button data-p="def">標準に もどす</button><button data-p="go">とじる</button>');
+        sel('crowd', '雑魚の 数(同時)', [[30, '30(軽い)'], [60, '60(標準)'], [90, '90(大群・重い)']]) + sel('fps', 'フレームレート', [[30, '30(電池に やさしい)'], [60, '60']]) + '<button data-p="def">標準に もどす</button><button data-p="go">とじる</button>');
       const save = () => { L.set3d = Object.assign({}, ST); try { const L2 = lkLoad(); L2.set3d = L.set3d; lkSave(L2); } catch (e) { } layout(); };
       o.addEventListener('input', e => { const t = e.target; if (t.dataset.s && t.type === 'range') { ST[t.dataset.s] = +t.value; const v = o.querySelector('[data-v="' + t.dataset.s + '"]'); if (v) v.textContent = t.value + '%'; save(); } });
-      o.addEventListener('change', e => { const t = e.target; if (t.dataset.s && t.tagName === 'SELECT') { const k = t.dataset.s, n = +t.value; ST[k] = ['lockBoss', 'shadow', 'autoLock', 'maxE', 'fps'].includes(k) ? n : t.value; save(); } });
+      o.addEventListener('change', e => { const t = e.target; if (t.dataset.s && t.tagName === 'SELECT') { const k = t.dataset.s, n = +t.value; ST[k] = ['lockBoss', 'shadow', 'autoLock', 'maxE', 'crowd', 'fps'].includes(k) ? n : t.value; save(); } });
       o.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; if (b.dataset.p === 'def') { ST = Object.assign({}, LK3_DEF); save(); o.remove(); settings(); } else { o.remove(); B.paused = false; } }); }
     document.addEventListener('visibilitychange', onVis); function onVis() { if (document.hidden && !B.paused && !B.over) pause(); }
     /* --- 終わり --- */
@@ -32061,7 +32069,7 @@ function lk3dRun(form, L, opt) {
     window.addEventListener('resize', resize);
     let raf = 0, last = performance.now(), acc = 0, mmT = 0, texT = 0, endT = 0;
     function frame(now) { raf = requestAnimationFrame(frame); const dtRaw = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; acc += dtRaw; if (ST.fps === 30 && acc < 1 / 31) return; const dt0 = Math.min(0.05, acc); acc = 0;
-      const dt = B.slow > 0 ? dt0 * 0.35 : dt0; if (!B.paused) B.slow = Math.max(0, B.slow - dt0);
+      let dt = B.slow > 0 ? dt0 * 0.35 : dt0; if (!B.paused) B.slow = Math.max(0, B.slow - dt0); if (B.hstop > 0) { B.hstop -= dt0; dt *= 0.08; } /* D88 ヒットストップ */
       puniTick(dt0); if (!B.paused && !B.over) update(dt); camUpdate(dt0);
       party.forEach(q => syncSprite(q, now / 1000)); E.forEach(e => { if (e.on) syncSprite(e, now / 1000); else if (e.md) e.md.root.visible = false; });
       if (B.lock && B.lock.on) { ring.visible = true; ring.position.set(B.lock.x, lk3H(B.lock.x, B.lock.z) + 0.08, B.lock.z); const s = B.lock.r * 1.2 + Math.sin(now / 150) * 0.1; ring.scale.set(s, 1, s); } else ring.visible = false;
