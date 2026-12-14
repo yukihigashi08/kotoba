@@ -31081,8 +31081,8 @@ function lk3Three() {
 }
 function lk3Gl() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 /* 設定(LK の セーブに あとから 足す 欄 set3d・D8)*/
-const LK3_DEF = { ctrl: 'puni', side: 'r', bsz: 100, bal: 85, stick: 'free', ssz: 100, cam: 100, mov: 100, lockBoss: 1, autoLock: 1, follow: 'mid', q: 'mid', dist: 'mid', shadow: 1, fx: 'hi', maxE: 30, fps: 60 };
-const LK3_OPT = { ctrl: ['puni', 'btn'], side: ['r', 'l'], stick: ['free', 'fix'], follow: ['off', 'mid', 'hi'], q: ['low', 'mid', 'hi'], dist: ['near', 'mid', 'far'], fx: ['low', 'hi'], maxE: [15, 30, 45], fps: [30, 60] };
+const LK3_DEF = { ctrl: 'puni', model: '3d', side: 'r', bsz: 100, bal: 85, stick: 'free', ssz: 100, cam: 100, mov: 100, lockBoss: 1, autoLock: 1, follow: 'mid', q: 'mid', dist: 'mid', shadow: 1, fx: 'hi', maxE: 30, fps: 60 };
+const LK3_OPT = { ctrl: ['puni', 'btn'], model: ['3d', 'board'], side: ['r', 'l'], stick: ['free', 'fix'], follow: ['off', 'mid', 'hi'], q: ['low', 'mid', 'hi'], dist: ['near', 'mid', 'far'], fx: ['low', 'hi'], maxE: [15, 30, 45], fps: [30, 60] };
 function lk3Set(L) {
   const s = Object.assign({}, LK3_DEF), v = (L && L.set3d && typeof L.set3d === 'object') ? L.set3d : {};
   for (const k in LK3_DEF) { if (!(k in v)) continue; const o = LK3_OPT[k];
@@ -31175,6 +31175,126 @@ const lk3Short = n => { const t = String(n || '').replace(/^奥義・/, '').repl
 /* ---------- 本体 ----------
    lk3dRun(form, L)            … 3D フィールドの 試走(D79。報酬なし・記録 r3d)
    lk3dRun(form, L, { m, tac, sus }) … 2D と 同じ ミッション(LK_M)を 3D で(D80)。結果は lkBattle と 同じ 形 → lkResult で 評価・報酬 */
+/* ---------- D83 ボクセルの 3D キャラ(本編の 絵 → 立体の ドット。頭・胴・腕・足を 関節で 動かす)---------- */
+/* 絵(128×128 の キャンバス)を 小さな 格子に して、まん中ほど 厚く ふくらませた 立体に する。
+   人: 頭 / 胴 / 左右の 腕 / 左右の 足 に 分けて、首・肩・股の 関節で 回す。
+   モンスター・ボス: 体 + 足(下の はしが 2つに 分かれて いれば)。体を のばし・ちぢめ・前のめりで 動かす。 */
+function lk3VoxKit(T, rq) { rq = rq || 1;
+  const GEO = new Map();
+  const srgb = (r, g, b) => new T.Color().setRGB(r / 255, g / 255, b / 255, T.SRGBColorSpace);
+  function grid(cv, N) {
+    const S = cv.width, H0 = cv.height, d = cv.getContext('2d').getImageData(0, 0, S, H0).data, A = (x, y) => d[(y * S + x) * 4 + 3];
+    let x0 = S, y0 = H0, x1 = -1, y1 = -1;
+    for (let y = 0; y < H0; y++) for (let x = 0; x < S; x++) if (A(x, y) > 100) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return null;
+    const ch = (y1 - y0 + 1) / N, cols = Math.max(1, Math.round((x1 - x0 + 1) / ch)), cw = (x1 - x0 + 1) / cols, M = [], C = [];
+    for (let r = 0; r < N; r++) { M.push([]); C.push([]); for (let c = 0; c < cols; c++) {
+      // セルの 中の 4点を 見て、半分 以上 色が あれば 埋める(色は いちばん 濃い 点)
+      let n = 0, best = null, ba = 0; for (const [fx, fy] of [[0.3, 0.3], [0.7, 0.3], [0.3, 0.7], [0.7, 0.7], [0.5, 0.5]]) { const px = Math.min(x1, Math.floor(x0 + (c + fx) * cw)), py = Math.min(y1, Math.floor(y0 + (r + fy) * ch)), a = A(px, py); if (a > 100) { n++; if (a >= ba) { ba = a; const i = (py * S + px) * 4; best = [d[i], d[i + 1], d[i + 2]]; } } }
+      M[r].push(n >= 3); C[r].push(best); } }
+    return { M, C, N, cols, hFrac: (y1 - y0 + 1) / H0, wFrac: (x1 - x0 + 1) / H0 };
+  }
+  // ふちからの きょり(4方向)
+  function distMap(M, N, cols) { const D = M.map(r => r.map(v => v ? 99 : 0)); const q = []; for (let r = 0; r < N; r++) for (let c = 0; c < cols; c++) if (M[r][c]) { const e = (rr, cc) => rr < 0 || cc < 0 || rr >= N || cc >= cols || !M[rr][cc]; if (e(r - 1, c) || e(r + 1, c) || e(r, c - 1) || e(r, c + 1)) { D[r][c] = 1; q.push([r, c]); } }
+    for (let i = 0; i < q.length; i++) { const [r, c] = q[i]; for (const [a, b] of [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) if (a >= 0 && b >= 0 && a < N && b < cols && D[a][b] > D[r][c] + 1) { D[a][b] = D[r][c] + 1; q.push([a, b]); } } return D; }
+  const runs = row => { const o = []; let s = -1; row.forEach((v, i) => { if (v && s < 0) s = i; if (!v && s >= 0) { o.push([s, i - 1]); s = -1; } }); if (s >= 0) o.push([s, row.length - 1]); return o; };
+  /* 部位わけ: 各セルに 部位名 */
+  function segment(G, kind) {
+    const { M, N, cols } = G, L = M.map(r => r.map(() => null)); let cx = 0, n = 0; M.forEach(r => r.forEach((v, c) => { if (v) { cx += c; n++; } })); cx = n ? cx / n : cols / 2;
+    if (kind !== 'hum') { // モンスター: 下の はしが 2つに 分かれて いれば 足
+      let fs = N; for (let r = N - 1; r >= Math.floor(N * 0.8); r--) { if (runs(M[r]).length >= 2) fs = r; else break; }
+      for (let r = 0; r < N; r++) for (let c = 0; c < cols; c++) if (M[r][c]) L[r][c] = r >= fs ? (c < cx ? 'legL' : 'legR') : 'torso';
+      return { L, cx, neck: 0, legTop: fs, armX: null };
+    }
+    const wd = r => M[r].filter(Boolean).length;
+    let neck = Math.round(N * 0.5), mn = 1e9; for (let r = Math.round(N * 0.36); r <= Math.round(N * 0.62); r++) { const w = wd(r); if (w > 0 && w < mn) { mn = w; neck = r; } }
+    // 首が 見つからない(頭と 胴が おなじ はば)ときは 5割
+    if (mn >= cols * 0.85) neck = Math.round(N * 0.5);
+    let legTop = N; for (let r = N - 1; r > neck + 2; r--) { if (runs(M[r]).length >= 2) legTop = r; else break; }
+    if (legTop >= N - 1) legTop = Math.round(N * 0.82);
+    // 胴の 芯 = 足の はば(なければ まん中 6割)
+    let lo = cols, hi = -1; for (let r = legTop; r < N; r++) M[r].forEach((v, c) => { if (v) { lo = Math.min(lo, c); hi = Math.max(hi, c); } });
+    if (hi < 0 || hi - lo < cols * 0.3) { lo = Math.floor(cx - cols * 0.3); hi = Math.ceil(cx + cols * 0.3); }
+    // 腕が 胴に くっついて いる 絵: 胴の 帯の 外がわ 2割を 腕に する
+    let tl = cols, tr = -1; for (let r = neck; r < legTop; r++) M[r].forEach((v, c) => { if (v) { tl = Math.min(tl, c); tr = Math.max(tr, c); } });
+    const aw = Math.max(1, Math.round((tr - tl + 1) * 0.17)); if (tr >= 0) { if (lo - tl < aw) lo = tl + aw; if (tr - hi < aw) hi = tr - aw; }
+    for (let r = 0; r < N; r++) for (let c = 0; c < cols; c++) if (M[r][c]) L[r][c] = r < neck ? 'head' : r >= legTop ? (c < cx ? 'legL' : 'legR') : c < lo ? 'armL' : c > hi ? 'armR' : 'torso';
+    return { L, cx, neck, legTop, lo, hi };
+  }
+  function hairOf(G, S) { const cnt = new Map(); for (let r = 0; r < Math.max(1, Math.round(S.neck * 0.3)); r++) G.C[r].forEach((c, i) => { if (c && G.M[r][i]) { const k = c.join(','); cnt.set(k, (cnt.get(k) || 0) + 1); } }); let b = null, bn = 0; cnt.forEach((v, k) => { if (v > bn) { bn = v; b = k; } }); return b ? b.split(',').map(Number) : null; }
+  /* 部位ごとの ジオメトリ(外に 見える 面だけ・色は 頂点色)*/
+  function build(key, cv, kind) {
+    if (GEO.has(key)) return GEO.get(key);
+    const N = Math.round((kind === 'hum' ? 30 : kind === 'boss' ? 34 : 24) * (kind === 'hum' ? Math.max(0.85, rq) : rq)), G = grid(cv, N); if (!G) return null;
+    const S = segment(G, kind), D = distMap(G.M, N, G.cols), hair = kind === 'hum' ? hairOf(G, S) : null;
+    const headW = kind === 'hum' ? Math.max(...G.M.slice(0, Math.max(1, S.neck)).map(r => r.filter(Boolean).length)) : 0;
+    const cap = { head: Math.max(2, Math.round(headW * 0.42)), torso: kind === 'hum' ? Math.max(2, Math.round(G.cols * 0.22)) : Math.max(2, Math.round(G.cols * 0.36)), armL: 1, armR: 1, legL: kind === 'hum' ? 1 : 2, legR: kind === 'hum' ? 1 : 2 };
+    const vox = {}; // 部位 → Map("x,y,z" → [r,g,b])
+    for (let r = 0; r < N; r++) for (let c = 0; c < G.cols; c++) { const p = S.L[r][c]; if (!p) continue; const col = G.C[r][c] || [128, 128, 128];
+      const dd = D[r][c], hz = Math.max(1, Math.min(cap[p], p === 'head' ? Math.round(1 + Math.sqrt(dd) * 1.6) : Math.round(0.6 + dd * 0.9)));
+      const m = vox[p] || (vox[p] = new Map()), y = N - 1 - r;
+      for (let z = -hz; z < hz; z++) { let cc = col; if (z < 0 && hair && p === 'head' && r < S.neck - 1) cc = hair; else if (z < -1 && hair && p === 'torso') cc = col.map(v => v * 0.85); m.set(c + ',' + y + ',' + z, cc); } }
+    // 関節の 位置(格子の 単位)
+    const yOf = r => N - r, pv = { head: [S.cx + 0.5, yOf(S.neck), 0], torso: [S.cx + 0.5, yOf(S.legTop), 0], legL: [S.cx - (S.cx - (S.lo ?? S.cx - 2)) * 0.5, yOf(S.legTop), 0], legR: [S.cx + 1 + ((S.hi ?? S.cx + 2) - S.cx) * 0.5, yOf(S.legTop), 0] };
+    if (kind === 'hum') { pv.armL = [(S.lo ?? 0) - 0.5, yOf(S.neck) - 0.5, 0]; pv.armR = [(S.hi ?? G.cols) + 1.5, yOf(S.neck) - 0.5, 0]; }
+    const sc = 1 / N, parts = {};
+    const FACES = [[[1, 0, 0], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]], 0.82], [[-1, 0, 0], [[0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 0, 0]], 0.82], [[0, 1, 0], [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], 1.0], [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], 0.6], [[0, 0, 1], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], 0.95], [[0, 0, -1], [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], 0.9]];
+    for (const p in vox) { const m = vox[p], pos = [], nor = [], colA = [], o = pv[p] || [S.cx, 0, 0];
+      m.forEach((cc, k) => { const [x, y, z] = k.split(',').map(Number);
+        for (const [n, q, sh] of FACES) { if (m.has((x + n[0]) + ',' + (y + n[1]) + ',' + (z + n[2]))) continue; const cl = srgb(cc[0] * sh, cc[1] * sh, cc[2] * sh);
+          for (const i of [0, 1, 2, 0, 2, 3]) { pos.push((x + q[i][0] - o[0]) * sc, (y + q[i][1] - o[1]) * sc, (z + q[i][2] - o[2]) * sc); nor.push(n[0], n[1], n[2]); colA.push(cl.r, cl.g, cl.b); } } });
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new T.Float32BufferAttribute(colA, 3)); g.computeBoundingSphere();
+      parts[p] = { g, pv: [(o[0] - (S.cx + 0.5)) * sc, o[1] * sc, o[2] * sc] }; }
+    const out = { parts, kind, hFrac: G.hFrac, tris: Object.values(parts).reduce((a, p) => a + p.g.attributes.position.count / 3, 0) };
+    GEO.set(key, out); return out;
+  }
+  /* 1体ぶんの モデル(ジオメトリは 共有・色あいは 1体ごと)。h = 板ポリの 高さ(m)*/
+  function make(key, cv, kind, h) {
+    const geo = build(key, cv, kind); if (!geo) return null;
+    const mat = new T.MeshLambertMaterial({ vertexColors: true, transparent: true });
+    const root = new T.Group(), H = h * geo.hFrac, body = new T.Group(), J = {}; root.add(body);
+    const tp = geo.parts.torso ? geo.parts.torso.pv : [0, 0, 0]; body.position.set(tp[0] * H, tp[1] * H, 0);
+    for (const p in geo.parts) { const P = geo.parts[p], j = new T.Group(), mesh = new T.Mesh(P.g, mat); mesh.scale.setScalar(H); j.add(mesh);
+      if (p === 'torso') { body.add(mesh); J.torso = mesh; continue; }
+      if (p === 'legL' || p === 'legR') { j.position.set(P.pv[0] * H, P.pv[1] * H, 0); root.add(j); }
+      else { j.position.set((P.pv[0] - tp[0]) * H, (P.pv[1] - tp[1]) * H, 0); body.add(j); }
+      J[p] = j; }
+    return { root, body, J, mat, kind, H, bodyY: body.position.y, ph: Math.random() * 6, an: null, rollT: 0, tris: geo.tris };
+  }
+  /* うごき。o = キャラ / 敵(x, y, z, face, moving, walk, st, atkT, dodge, air, hit, down, an, anT, anD)*/
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function pose(md, o, t, dt) {
+    const J = md.J, hum = md.kind === 'hum', dash = o.dash > 0 ? 1.4 : 1; const spd = md.lx == null || dt <= 0 ? 0 : Math.hypot(o.x - md.lx, o.z - md.lz) / dt; md.lx = o.x; md.lz = o.z; md.v = lerp(md.v || 0, spd, Math.min(1, dt * 10)); const mv = md.v > 0.6 ? 1 : 0;
+    md.ph += dt * (mv ? 11 * dash : 2.2); const s = Math.sin(md.ph), c = Math.cos(md.ph), H = md.H;
+    let lx = 0, rx = 0, alx = 0, arx = 0, alz = 0.08, arz = -0.08, bx = 0, by = 0, bry = 0, hx = 0, rootRx = 0, sy = 1, sxz = 1, up = 0;
+    if (mv) { lx = s * 0.8; rx = -s * 0.8; alx = -s * 0.7; arx = s * 0.7; up = Math.abs(c) * 0.05 * H; bx = 0.12 * dash; }
+    else { up = Math.sin(t * 2 + md.ph) * 0.012 * H; alz = 0.1 + Math.sin(t * 2) * 0.04; arz = -alz; }
+    if (!hum) { if (mv) { sy = 1 + s * 0.07; sxz = 1 - s * 0.035; up = Math.max(0, s) * 0.08 * H; bx = 0.1; lx = s * 0.6; rx = -s * 0.6; } else { sy = 1 + Math.sin(t * 2.6 + md.ph) * 0.03; sxz = 1 - (sy - 1) * 0.5; } }
+    // わざの うごき
+    if (o.an && o.anD > 0) { const u = Math.min(1, (o.anT || 0) / o.anD), side = o.anS ? -1 : 1;
+      if (o.an === 'swing') { const a = u < 0.3 ? -2.9 * (u / 0.3) : -2.9 + 2.4 * Math.min(1, (u - 0.3) / 0.35); if (side > 0) arx = a; else alx = a; bry = Math.sin(u * Math.PI) * 0.55 * side; bx = 0.15; }
+      else if (o.an === 'slam') { const a = u < 0.45 ? -3.0 * (u / 0.45) : -3.0 + 2.6 * Math.min(1, (u - 0.45) / 0.25); arx = alx = a; bx = u < 0.45 ? -0.15 : 0.35; up -= u > 0.45 ? 0.08 * H : 0; }
+      else if (o.an === 'cast') { arx = alx = -1.6 * Math.sin(Math.min(1, u * 2) * Math.PI / 2); alz = 0.3; arz = -0.3; bx = -0.08; up += Math.sin(u * Math.PI) * 0.06 * H; }
+      else if (o.an === 'ult') { arx = alx = -3.0; alz = 0.6; arz = -0.6; up += Math.sin(u * Math.PI) * 0.25 * H; bry = u * Math.PI * 2; }
+      else if (o.an === 'lunge') { bx = Math.sin(u * Math.PI) * 0.6; up += Math.sin(u * Math.PI) * 0.1 * H; sy = 1 - Math.sin(u * Math.PI) * 0.1; arx = alx = -1.4 * Math.sin(u * Math.PI); }
+      else if (o.an === 'pound') { up += (u < 0.5 ? u * 2 : (1 - u) * 2) * 0.5 * H; sy = u > 0.5 ? 1 - (1 - u) * 0.3 : 1 + u * 0.1; }
+      o.anT = (o.anT || 0) + dt; if (o.anT >= o.anD) o.an = null; }
+    if (o.st === 'tel') { bx = -0.25; arx = alx = -2.4; sy = 0.92; sxz = 1.05; }
+    if (o.air > 0.05 || (o.ground === false)) { lx = -0.7; rx = 0.4; if (!o.an) { arx = alx = -2.2; } }
+    if (o.hit > 0) { bx = -0.3; hx = -0.2; }
+    if (o.dodge > 0) { md.rollT = Math.min(1, md.rollT + dt / 0.3); rootRx = md.rollT * Math.PI * 2; } else md.rollT = 0;
+    const lying = o.down || o.st === 'dead'; md.lie = lerp(md.lie || 0, lying ? 1 : 0, Math.min(1, dt * 8));
+    // あてはめ(なめらかに)
+    const k = Math.min(1, dt * 18), set = (j, x, z) => { if (!j) return; j.rotation.x = lerp(j.rotation.x, x, k); if (z != null) j.rotation.z = lerp(j.rotation.z, z, k); };
+    set(J.legL, lx); set(J.legR, rx); set(J.armL, alx, alz); set(J.armR, arx, arz); set(J.head, hx);
+    md.body.rotation.x = lerp(md.body.rotation.x, bx, k); md.body.rotation.y = o.an === 'ult' ? bry : lerp(md.body.rotation.y, bry, k);
+    md.body.position.y = md.bodyY + up; md.body.scale.set(sxz, sy, sxz);
+    md.root.position.set(o.x, (o.y || 0) + (o.air || 0), o.z); md.root.rotation.set(rootRx - md.lie * Math.PI / 2, o.face || 0, 0, 'YXZ');
+    if (md.lie > 0.01) md.root.position.y += md.lie * 0.15 * H;
+  }
+  return { make, build, pose, GEO };
+}
+
 function lk3dRun(form, L, opt) {
   return new Promise(async res => {
     lk3Css(); const root = document.createElement('div'); root.id = 'lk3'; root.innerHTML = '<div class="ld">🧊 3D の 準備中…<small style="color:#c8bce8;font-weight:400">はじめの 1回だけ 少し 時間が かかる</small></div>'; document.body.appendChild(root);
@@ -31197,14 +31317,14 @@ function lk3dRun(form, L, opt) {
     { /* 地形(章ごとに 色が ちがう)*/ const N = 128, g = new T.PlaneGeometry(190, 190, N, N); g.rotateX(-Math.PI / 2); const p = g.attributes.position, col = new Float32Array(p.count * 3), c = new T.Color();
       for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), h = lk3H(x, z); p.setY(i, h); const sl = Math.abs(lk3H(x + 1, z) - h) + Math.abs(lk3H(x, z + 1) - h), road = Math.min(Math.abs(x + z) * 0.5, Math.hypot(x - M.lamp.x, z - M.lamp.z) - 6);
         if (h > 8) c.set('#8a8478'); else if (sl > 1.2) c.set('#7a6a52'); else if (road < 3) c.set('#b49a6a'); else c.setHSL(CH.h + Math.sin(x * 0.3 + z * 0.2) * 0.02, CH.s, CH.l + h * 0.012); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
-      g.setAttribute('color', new T.BufferAttribute(col, 3)); g.computeVertexNormals(); scene.add(new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true }))); }
+      g.setAttribute('color', new T.BufferAttribute(col, 3)); g.computeVertexNormals(); W.terr = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true })); scene.add(W.terr); }
     { /* 建物(崩れた 家)*/ const wall = new T.MeshLambertMaterial({ color: '#b8a888' }), roof = new T.MeshLambertMaterial({ color: '#7a3a2a' });
       for (const b of LK3_BLD) { const y = lk3H(b.x, b.z), mm = new T.Mesh(new T.BoxGeometry(b.w, b.h, b.d), wall); mm.position.set(b.x, y + b.h / 2 - 0.4, b.z); scene.add(mm);
         const r = new T.Mesh(new T.ConeGeometry(Math.hypot(b.w, b.d) / 2 * 0.95, 2.4, 4), roof); r.rotation.y = Math.PI / 4; r.scale.set(b.w / Math.hypot(b.w, b.d) * 1.42, 1, b.d / Math.hypot(b.w, b.d) * 1.42); r.position.set(b.x, y + b.h - 0.4 + 1.2, b.z); scene.add(r); } }
     const inst = (geo, mat, list, f) => { const im = new T.InstancedMesh(geo, mat, list.length), o = new T.Object3D(); list.forEach((t, i) => { f(o, t); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); scene.add(im); return im; };
     inst(new T.CylinderGeometry(0.25, 0.35, 2, 6), new T.MeshLambertMaterial({ color: '#6a4a2a' }), props.tree, (o, t) => { o.position.set(t.x, lk3H(t.x, t.z) + t.s, t.z); o.scale.set(t.s, t.s, t.s); o.rotation.set(0, 0, 0); });
     inst(new T.ConeGeometry(1.6, 3.6, 7), new T.MeshLambertMaterial({ color: m.ch === 3 ? '#3a4a5a' : '#2f6a3a' }), props.tree, (o, t) => { o.position.set(t.x, lk3H(t.x, t.z) + t.s * 3.4, t.z); o.scale.set(t.s, t.s, t.s); });
-    inst(new T.DodecahedronGeometry(1, 0), new T.MeshLambertMaterial({ color: '#8a8a90', flatShading: true }), props.rock, (o, t) => { o.position.set(t.x, lk3H(t.x, t.z) + t.r * 0.4, t.z); o.scale.set(t.r * t.s, t.r * t.s * 0.8, t.r * t.s); o.rotation.set(t.x, t.z, 0); });
+    W.rockMat = new T.MeshLambertMaterial({ color: '#8a8a90', flatShading: true }); inst(new T.DodecahedronGeometry(1, 0), W.rockMat, props.rock, (o, t) => { o.position.set(t.x, lk3H(t.x, t.z) + t.r * 0.4, t.z); o.scale.set(t.r * t.s, t.r * t.s * 0.8, t.r * t.s); o.rotation.set(t.x, t.z, 0); });
     inst(new T.CylinderGeometry(0.6, 0.7, 5, 8), new T.MeshLambertMaterial({ color: '#c8c0b0' }), props.pil, (o, t) => { o.position.set(t.x, lk3H(t.x, t.z) + 2.3, t.z); o.scale.set(1, 1, 1); o.rotation.set(0, 0, 0); });
     let orb = null;
     { /* ことばの 灯(拠点防衛で まもる)・拠点・目的地 */ const y = lk3H(M.lamp.x, M.lamp.z), tw = new T.Mesh(new T.CylinderGeometry(1, 1.5, 7, 10), new T.MeshLambertMaterial({ color: '#d8ccb0' })); tw.position.set(M.lamp.x, y + 3.5, M.lamp.z); scene.add(tw);
@@ -31375,13 +31495,14 @@ function lk3dRun(form, L, opt) {
     function faceTo(p, x, z) { p.face = Math.atan2(x - p.x, z - p.z); }
     const busy = ch => ch.down || ch.dodge > 0 || ch.st === 'hurt' || ch.atkT > 0;
     /* --- 攻撃(2D の lkBattle から)--- */
-    function attack(ch) { if (busy(ch)) return; const Wd = ch.Wp, step = ch.cmbT > 0 ? (ch.cmb + 1) % Wd.combo : 0, fin = step === Wd.combo - 1; ch.cmb = step; ch.cmbT = 0.6; ch.atkT = 0.22 / Wd.sp; ch.st = 'atk'; ch.stT = 0.16;
+    function attack(ch) { if (busy(ch)) return; anim(ch, ch.w === 'spell' ? 'cast' : 'swing', 0.34, (ch.cmbT > 0 ? ch.cmb + 1 : 0) % 2); const Wd = ch.Wp, step = ch.cmbT > 0 ? (ch.cmb + 1) % Wd.combo : 0, fin = step === Wd.combo - 1; ch.cmb = step; ch.cmbT = 0.6; ch.atkT = 0.22 / Wd.sp; ch.st = 'atk'; ch.stT = 0.16;
       const tg = aimOf(ch); if (tg) faceTo(ch, tg.x, tg.z);
       if (ch.w === 'spell') bolt(ch, fin ? 1.4 : 1, fin ? 2.24 : 1.2); else hitArc(ch, Wd.rng * 0.04, Wd.arc, fin ? 1.5 : 1, fin ? 9.6 : 3.6, 0, '#fff');
+      if (fin && ch.w !== 'spell') fxPic('slash', ch.x + Math.sin(ch.face) * 1.3, ch.y + 1.2, ch.z + Math.cos(ch.face) * 1.3, 3.4, '#ffffff', 0.35);
       if (ch === P()) try { sfx('hit'); } catch (er) { } }
     function bolt(ch, mult, r) { const tg = aimOf(ch) && dist(aimOf(ch), ch) < 11 ? aimOf(ch) : nearest(ch, 10.4, true); const tx = tg ? tg.x : ch.x + Math.sin(ch.face) * 6, tz = tg ? tg.z : ch.z + Math.cos(ch.face) * 6; if (tg) faceTo(ch, tx, tz);
       boltFx(ch, { x: tx, z: tz, y: tg ? tg.y + tg.air : null }, '#c8a0ff'); aoe(tx, tz, r, mult, ch, 3.6, 0); ringFx(tx, tz, r, '#c8a0ff', 0.25); }
-    function heavy(ch, dx, dz) { if (busy(ch)) return; const w = ch.w; ch.atkT = 0.55; ch.st = 'atk'; ch.stT = 0.3; if (ch === P()) B.camFx = 0.5;
+    function heavy(ch, dx, dz) { if (busy(ch)) return; anim(ch, 'slam', 0.6); const w = ch.w; ch.atkT = 0.55; ch.st = 'atk'; ch.stT = 0.3; if (ch === P()) B.camFx = 0.5;
       if (dx || dz) { ch.face = Math.atan2(dx, dz); ch.dash = 0.22; ch.dashHit = new Set(); pop(ch.x, ch.y + 2.8, ch.z, '突進!', '#ffd77a'); return; }
       const tg = aimOf(ch); if (tg) faceTo(ch, tg.x, tg.z);
       if (w === 'sword') hitArc(ch, 3.2, 6.3, 1.8, 10.4, 0, '#bfe8ff'); else if (w === 'axe') { hitArc(ch, 4.4, 1.9, 2.6, 16.8, 0, '#ffb070'); B.shake = 0.18; }
@@ -31390,13 +31511,14 @@ function lk3dRun(form, L, opt) {
       else { const t2 = tg || nearest(ch, 10, true), tx = t2 ? t2.x : ch.x + Math.sin(ch.face) * 5, tz = t2 ? t2.z : ch.z + Math.cos(ch.face) * 5; aoe(tx, tz, 4, 2, ch, 10.4); ringFx(tx, tz, 4, '#c8a0ff', 0.45); boltFx(ch, { x: tx, z: tz }, '#c8a0ff'); }
       try { if (ch === P()) sfx('lv'); } catch (er) { } }
     function dodge(ch, dx, dz) { if (ch.down || ch.dodge > 0) return; const l = Math.hypot(dx || 0, dz || 0); ch.dgx = l > 0.1 ? dx / l : -Math.sin(ch.face); ch.dgz = l > 0.1 ? dz / l : -Math.cos(ch.face); ch.dodge = 0.3; ch.inv = 0.38; ch.just = 0.18; ch.st = 'idle'; ch.atkT = 0; }
-    function special(ch) { if (ch.down || ch.sg < 100) return false; ch.sg = 0; ch.atkT = 0.5; ch.st = 'atk'; ch.stT = 0.5; ch.inv = 0.8; B.slow = 0.35; B.shake = 0.35; if (ch === P()) B.camFx = 1;
+    function special(ch) { if (ch.down || ch.sg < 100) return false; anim(ch, 'ult', 0.9); ch.sg = 0; ch.atkT = 0.5; ch.st = 'atk'; ch.stT = 0.5; ch.inv = 0.8; B.slow = 0.35; B.shake = 0.35; if (ch === P()) B.camFx = 1;
       const u = ch.ult; banner('必殺 ' + (u ? u.name : (ch.I.special || '')) + '!', u ? LK3_EL[u.el] || '#ffd77a' : '#ffd77a');
       if (u && u.heal) { heal(1); ringFx(ch.x, ch.z, 9.6, '#7affb0', 0.6); try { sfx('lv'); } catch (er) { } return true; } /* 癒しの 奥義: 本編と 同じ 全員 ぜんかいふく */
       if (u) useSk(ch, u, true); aoe(ch.x, ch.z, 9.6, 9, ch, 15.2, ch.w === 'fist' ? 12 : 0, 6 / 9); ringFx(ch.x, ch.z, 9.6, '#ffd77a', 0.6); ringFx(ch.x, ch.z, 6.4, '#ffffff', 0.5); spark(ch.x, ch.y + 1, ch.z, '#ffd77a', 16); try { sfx('lv'); } catch (er) { } return true; }
     /* スキル1・2 = 本編で 覚えた わざ */
     function heal(fr) { party.forEach(q => { if (q.down) return; const v = Math.round(q.mhp * fr); q.hp = Math.min(q.mhp, q.hp + v); ringFx(q.x, q.z, 1.6, '#7affb0', 0.6); spark(q.x, q.y + 1, q.z, '#aaffcc', 5); pop(q.x, q.y + 2.6, q.z, '+' + v, '#7aff9a'); }); partyUI(); }
-    function useSk(ch, k, big) { const col = LK3_EL[k.el] || '#ffffff', stat = k.mag ? (ch.I.mag || 5) : (ch.I.atk || 5), mult = (k.pow * k.mul + stat) / Math.max(4, stat) * (big ? 1.4 : 1);
+    function useSk(ch, k, big) { { const at = k.heal ? ch : (aimOf(ch) && dist(aimOf(ch), ch) < 14 ? aimOf(ch) : { x: ch.x + Math.sin(ch.face) * 3, y: ch.y, z: ch.z + Math.cos(ch.face) * 3 }); fxPic(elPic(k), at.x, (at.y || ch.y) + 1.3, at.z, big ? 8 : 4.6, elTint(k), big ? 0.8 : 0.55); }
+      const col = LK3_EL[k.el] || '#ffffff', stat = k.mag ? (ch.I.mag || 5) : (ch.I.atk || 5), mult = (k.pow * k.mul + stat) / Math.max(4, stat) * (big ? 1.4 : 1);
       if (k.heal) { heal(k.hf); banner(k.name + '(3人 かいふく)', '#7affb0'); return; }
       const fw = { x: Math.sin(ch.face), z: Math.cos(ch.face) }, tg = aimOf(ch), kb = k.el === 6 ? 13 : 7, lau = k.el === 5 ? 7 : 0;
       const side = hs => { for (const e of hs || []) { if (k.el === 4) e.slow = Math.max(e.slow, 2.5); if (k.el === 3 && e.kind !== 'boss') { e.stun = Math.max(e.stun, 0.7); if (e.st === 'tel') { e.st = 'walk'; telHide(e); } } } };
@@ -31408,11 +31530,11 @@ function lk3dRun(form, L, opt) {
       else if (k.kind === 'breath') side(hitArc(ch, 6.5, 1.0, mult, kb, lau, col));
       else { const t = at(); boltFx(ch, t, col); side(aoe(t.x, t.z, 1.4, mult * 1.25, ch, kb, lau)); ringFx(t.x, t.z, 1.4, col, 0.25); }
       if (big) ringFx(ch.x, ch.z, 6, col, 0.5); }
-    function skill(ch, n) { if (busy(ch)) return false; const k = ch.sks && ch.sks[n - 1], c = n === 1 ? 'cd1' : 'cd2'; if (!k || ch[c] > 0) return false; ch[c] = k.cd; const tg = aimOf(ch); if (tg && !k.heal) faceTo(ch, tg.x, tg.z);
+    function skill(ch, n) { if (busy(ch)) return false; const k = ch.sks && ch.sks[n - 1], c = n === 1 ? 'cd1' : 'cd2'; if (!k || ch[c] > 0) return false; ch[c] = k.cd; anim(ch, k.heal ? 'cast' : ({ slash: 'swing', vortex: 'ult', quake: 'slam', fall: 'slam' })[k.kind] || 'cast', 0.55); const tg = aimOf(ch); if (tg && !k.heal) faceTo(ch, tg.x, tg.z);
       ch.atkT = 0.4; ch.st = 'atk'; ch.stT = 0.3; pop(ch.x, ch.y + 3, ch.z, k.name, LK3_EL[k.el] || '#ffe08a', true); if (ch === P()) { B.camFx = 0.5; try { sfx('ok'); } catch (er) { } }
       useSk(ch, k, false); return true; }
     /* 交代攻撃(2D の swAttack)*/
-    function swAttack(ch) { const w = ch.w; ch.inv = 0.5; B.swAtk++; B.linkG = Math.min(100, B.linkG + 34); ch.atkT = 0; banner('交代 ' + ch.Wp.sw + '!', '#9cf'); ringFx(ch.x, ch.z, 3.6, '#9cf', 0.4);
+    function swAttack(ch) { anim(ch, 'swing', 0.34); const w = ch.w; ch.inv = 0.5; B.swAtk++; B.linkG = Math.min(100, B.linkG + 34); ch.atkT = 0; banner('交代 ' + ch.Wp.sw + '!', '#9cf'); ringFx(ch.x, ch.z, 3.6, '#9cf', 0.4);
       const tg = nearest(ch, 9, false); if (tg) faceTo(ch, tg.x, tg.z);
       if (w === 'sword') { ch.dash = 0.2; ch.dashHit = new Set(); } else if (w === 'axe') { hitArc(ch, 6, 6.3, 2.4, 20.8, 0, '#ffb070'); B.shake = 0.25; }
       else if (w === 'sickle') { for (let i = 0; i < 4; i++) later(i * 0.09, () => !ch.down && hitArc(ch, 3.4, 6.3, 0.9, 4.8, 0, '#d0ffb0')); }
@@ -31489,7 +31611,7 @@ function lk3dRun(form, L, opt) {
       else if (d < reach && Math.abs((t.y || 0) - e.y) < 2.5) { e.st = 'tel'; e.stT = e.kind === 'elite' ? 0.7 : 0.55; e.ta = a; e.mx = e.mz = 0; telShow(e); return; }
       if (far && !e.boss && !lamp) { if ((e.wt -= 0.5) <= 0) { e.wt = 2 + rnd() * 3; e.wx = e.x + (rnd() - 0.5) * 14; e.wz = e.z + (rnd() - 0.5) * 14; } const wa = Math.atan2(e.wx - e.x, e.wz - e.z); e.mx = Math.sin(wa) * 0.5; e.mz = Math.cos(wa) * 0.5; e.face = wa; return; }
       const a2 = a + (e.boss ? 0 : (rnd() - 0.5) * 0.5); if (d > reach * 0.8) { e.mx = Math.sin(a2); e.mz = Math.cos(a2); } else { e.mx = e.mz = 0; } e.face = a; }
-    function strike(e) { e.st = 'walk'; e.aiT = 0.3; telHide(e);
+    function strike(e) { e.st = 'walk'; e.aiT = 0.3; telHide(e); anim(e, e.kind === 'boss' && e.pat === 'slam' ? 'pound' : 'lunge', e.kind === 'boss' ? 0.6 : 0.4);
       if (e.kind === 'boss') {
         if (e.pat === 'slam') { ringFx(e.x, e.z, e.rr, '#ff6a4a', 0.4); B.shake = 0.3; for (const ch of party) if (!ch.down && dist(ch, e) < e.rr && ch.y - e.y < 2.5) hurt(ch, e.atk * 1.3, e); if (lamp && dist(lamp, e) < e.rr + 1.6) lamp.hp -= e.atk; spark(e.x, e.y + 0.5, e.z, '#ff8a6a', 12); }
         else if (e.pat === 'chg') { e.st = 'chg'; e.stT = 0.5; e.vx = Math.sin(e.ta) * 22; e.vz = Math.cos(e.ta) * 22; }
@@ -31585,7 +31707,36 @@ function lk3dRun(form, L, opt) {
     function syncSprite(o, t) { const ay = o.air || 0; o.sp.position.set(o.x, o.y + ay, o.z); o.sh.position.set(o.x, lk3H(o.x, o.z) + 0.04, o.z); const sx = Math.sin(o.face || 0), sz = Math.cos(o.face || 0), rx = Math.cos(camYaw), rz = -Math.sin(camYaw), side = sx * rx + sz * rz;
       const fl = side < -0.05 ? -1 : side > 0.05 ? 1 : Math.sign(o.sp.scale.x) || 1; o.sp.scale.x = Math.abs(o.sp.scale.x) * fl; const tx = (o.moving || o.walk) && Math.floor((o.walk || 0)) % 2 ? o.tx.b : o.tx.a; if (o.sp.material.map !== tx) { o.sp.material.map = tx; o.sp.material.needsUpdate = true; }
       o.sp.material.color.setRGB(1, o.hit > 0 ? 0.6 : 1, o.hit > 0 ? 0.6 : 1); if (o.inv > 0 && o === P()) o.sp.material.opacity = 0.55 + 0.45 * Math.round(Math.sin(t * 40) * 0.5 + 0.5); else if (o.on !== false && o.st !== 'dead') o.sp.material.opacity = o.down ? 0.35 : 1;
-      if (o.st === 'tel') o.sp.material.color.setRGB(1, 0.75, 0.45); else if (o.slow > 0) o.sp.material.color.setRGB(0.7, 0.85, 1); else if (o.buff > 0) o.sp.material.color.setRGB(1, 0.95, 0.75); if (o.dodge > 0) o.sp.material.opacity = 0.5; }
+      if (o.st === 'tel') o.sp.material.color.setRGB(1, 0.75, 0.45); else if (o.slow > 0) o.sp.material.color.setRGB(0.7, 0.85, 1); else if (o.buff > 0) o.sp.material.color.setRGB(1, 0.95, 0.75); if (o.dodge > 0) o.sp.material.opacity = 0.5; voxSync(o, t); }
+    /* --- D83 生成した 絵(fal.ai・lk3_sky / lk3_tex / lk3_fx)。絵が ない ときは 今までの 色のまま --- */
+    const CHN = Math.max(1, Math.min(3, (m && m.ch) || 1)), texL = new T.TextureLoader();
+    const artOf = (g, k, f) => { let u = null; try { u = typeof artUrl === 'function' ? artUrl(g, k) : null; } catch (e) { } if (!u) return false; texL.load(u, t => { if (done) { t.dispose(); return; } t.colorSpace = T.SRGBColorSpace; W.arts = (W.arts || []).concat(t); f(t); }); return true; };
+    W.sky = null;
+    artOf('lk3_sky', String(CHN), t => { t.wrapS = T.RepeatWrapping; t.repeat.set(2, 1); const geo = new T.CylinderGeometry(70, 70, 60, 48, 1, true), sk = new T.Mesh(geo, new T.MeshBasicMaterial({ map: t, side: T.BackSide, fog: false, depthWrite: false }));
+      sk.renderOrder = -1; sk.position.y = 18; scene.add(sk); W.sky = sk;
+      try { const c = document.createElement('canvas'); c.width = 32; c.height = 16; const x = c.getContext('2d'); x.drawImage(t.image, 0, 0, 32, 16); const d = x.getImageData(0, 10, 32, 1).data; let r = 0, g = 0, b = 0; for (let i = 0; i < 32; i++) { r += d[i * 4]; g += d[i * 4 + 1]; b += d[i * 4 + 2]; }
+        const fc = new T.Color().setRGB(r / 32 / 255, g / 32 / 255, b / 32 / 255, T.SRGBColorSpace); scene.fog.color.copy(fc); scene.background = fc; } catch (e) { } });
+    artOf('lk3_tex', 'g' + CHN, t => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(26, 26); t.anisotropy = 4; const mt = W.terr.material, ca = W.terr.geometry.attributes.color;
+      for (let i = 0; i < ca.array.length; i++) ca.array[i] = 0.62 + ca.array[i] * 0.55; ca.needsUpdate = true; mt.map = t; mt.needsUpdate = true; });
+    artOf('lk3_tex', 'r' + CHN, t => { W.rockMat.map = t; W.rockMat.color.set('#ffffff'); W.rockMat.needsUpdate = true; });
+    /* 技の エフェクト(黒い 背景の 絵を 足し算で 光らせる)*/
+    const FXT = {}, FXN = ['fire', 'ice', 'wind', 'thunder', 'ice', 'earth', 'wind', 'light', 'light', 'light', 'slash'], PICS = [];
+    ['fire', 'ice', 'wind', 'thunder', 'earth', 'light', 'slash', 'heal'].forEach(n => artOf('lk3_fx', n, t => { FXT[n] = t; }));
+    function fxPic(n, x, y, z, sz, col, life) { const t = FXT[n]; if (!t || PICS.length > (ST.fx === 'hi' ? 24 : 10)) return null;
+      const sp = new T.Sprite(new T.SpriteMaterial({ map: t, blending: T.AdditiveBlending, depthWrite: false, transparent: true, color: col || '#ffffff', fog: false })); sp.position.set(x, y, z); sp.material.rotation = rnd() * 6.28; sp.scale.setScalar(sz * 0.4); scene.add(sp); const o = { sp, a: 0, life: life || 0.5, sz }; PICS.push(o); return o; }
+    function picsUpdate(dt) { for (let i = PICS.length - 1; i >= 0; i--) { const o = PICS[i]; o.a += dt; const u = o.a / o.life; if (u >= 1) { scene.remove(o.sp); o.sp.material.dispose(); PICS.splice(i, 1); continue; } o.sp.scale.setScalar(o.sz * (0.4 + 0.75 * Math.sqrt(u))); o.sp.material.opacity = u < 0.15 ? u / 0.15 : 1 - (u - 0.15) / 0.85; o.sp.material.rotation += dt * 1.5; } }
+    const elPic = k => k.heal ? 'heal' : FXN[k.el] || 'light', elTint = k => (k.el === 8 || k.el === 9 || k.el === 1) ? (LK3_EL[k.el] || '#ffffff') : '#ffffff';
+    /* --- D83 立体の キャラ(板ポリの かわり)--- */
+    const VX = lk3VoxKit(T, ST.q === 'low' ? 0.7 : 1);
+    function voxSync(o, t) {
+      if (ST.model === 'board') { if (o.md) o.md.root.visible = false; o.sp.material.visible = true; return; }
+      if (o.md && o.md.key !== o.key) { scene.remove(o.md.root); o.md = null; }
+      if (!o.md && o.tx && o.tx.ok && o.vxFail !== o.key) { const kind = party.includes(o) ? 'hum' : o.kind === 'boss' ? 'boss' : 'mon';
+        try { const md = VX.make(o.key, o.tx.a.image, kind, o.h); if (md) { md.key = o.key; o.md = md; scene.add(md.root); } else o.vxFail = o.key; } catch (er) { o.vxFail = o.key; } }
+      const md = o.md; if (!md) { o.sp.material.visible = true; return; }
+      o.sp.material.visible = false; md.root.visible = o.sp.visible !== false; md.mat.color.copy(o.sp.material.color); md.mat.opacity = o.sp.material.opacity;
+      const dt = md.lt == null ? 0 : Math.max(0, Math.min(0.1, t - md.lt)); md.lt = t; VX.pose(md, o, t, B.slow > 0 ? dt * 0.35 : B.paused ? 0 : dt); }
+    function anim(o, k, d, side) { o.an = k; o.anT = 0; o.anD = d; o.anS = side ? 1 : 0; }
     /* --- ミニマップ(左上・北が 上・まわり 40m)--- */
     const mmBg = (() => { const c = document.createElement('canvas'); c.width = c.height = 190; const x = c.getContext('2d'), im = x.createImageData(190, 190);
       for (let j = 0; j < 190; j++) for (let i = 0; i < 190; i++) { const h = lk3H(i - 95, j - 95), o = (j * 190 + i) * 4, v = Math.max(0, Math.min(255, 70 + h * 14)); im.data[o] = h > 8 ? v : 40 + h * 6; im.data[o + 1] = h > 8 ? v : 90 + h * 10; im.data[o + 2] = h > 8 ? v : 50; im.data[o + 3] = 255; }
@@ -31642,7 +31793,7 @@ function lk3dRun(form, L, opt) {
     function settings() { B.paused = true;
       const sel = (k, n, opts) => '<label><span>' + n + '</span><select data-s="' + k + '">' + opts.map(([v, t]) => '<option value="' + v + '"' + (String(ST[k]) === String(v) ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>';
       const rg = (k, n, a, b) => '<label><span>' + n + ' <b data-v="' + k + '">' + ST[k] + '%</b></span><input type="range" data-s="' + k + '" min="' + a + '" max="' + b + '" step="5" value="' + ST[k] + '"></label>';
-      const o = box('<h2>⚙ 操作・画質の 設定</h2>' + sel('ctrl', '操作の しかた', [['puni', 'ぷにコン(どこでも スティック・タップ / 長おし / はじく)'], ['btn', 'ボタン(スティック + ボタン)']]) + sel('side', 'ボタンの 位置', [['r', '右(スティックは 左)'], ['l', '左(スティックは 右)']]) + rg('bsz', 'ボタンの 大きさ', 60, 160) + rg('bal', 'ボタンの 濃さ', 30, 100) +
+      const o = box('<h2>⚙ 操作・画質の 設定</h2>' + sel('ctrl', '操作の しかた', [['puni', 'ぷにコン(どこでも スティック・タップ / 長おし / はじく)'], ['btn', 'ボタン(スティック + ボタン)']]) + sel('model', 'キャラの 見た目', [['3d', '3D(立体の ドット・手足が うごく)'], ['board', '2D の 絵(かるい)']]) + sel('side', 'ボタンの 位置', [['r', '右(スティックは 左)'], ['l', '左(スティックは 右)']]) + rg('bsz', 'ボタンの 大きさ', 60, 160) + rg('bal', 'ボタンの 濃さ', 30, 100) +
         sel('stick', 'スティック', [['free', '指を おいた 所が 中心'], ['fix', '決まった 位置']]) + rg('ssz', 'スティックの 大きさ', 60, 160) + rg('mov', '操作の 感度', 60, 160) + rg('cam', 'カメラの 感度', 60, 160) +
         sel('follow', 'カメラの 追従', [['off', 'しない'], ['mid', 'ふつう'], ['hi', '強め']]) + sel('lockBoss', 'ロックオン: ボスを 優先', [[1, 'する'], [0, 'しない']]) + sel('autoLock', '攻撃で 近くの 敵を 向く', [[1, 'する'], [0, 'しない']]) +
         sel('q', '画質', [['low', 'かるい'], ['mid', 'ふつう'], ['hi', 'きれい']]) + sel('dist', '描画距離', [['near', '近い(かるい)'], ['mid', 'ふつう'], ['far', '遠い']]) + sel('shadow', '影', [[1, 'あり'], [0, 'なし']]) + sel('fx', 'エフェクト', [['low', 'ひかえめ'], ['hi', 'ふつう']]) +
@@ -31656,7 +31807,7 @@ function lk3dRun(form, L, opt) {
     let done = false, ending = false;
     function end(win) { if (B.over) return; B.over = true; B.win = !!win; B.clear = !!win; banner(win ? 'ミッション クリア!' : 'ミッション 失敗…', win ? '#ffd77a' : '#f88'); try { sfx(win ? 'win' : 'ng'); } catch (er) { } }
     function cleanup() { cancelAnimationFrame(raf); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', onVis);
-      try { rd.dispose(); rd.forceContextLoss && rd.forceContextLoss(); } catch (e) { } TEX.forEach(t => { t.a.dispose(); t.b.dispose(); }); root.remove(); window.__lk3 = null; }
+      try { rd.dispose(); rd.forceContextLoss && rd.forceContextLoss(); } catch (e) { } TEX.forEach(t => { t.a.dispose(); t.b.dispose(); }); try { VX.GEO.forEach(g => { for (const k in g.parts) g.parts[k].g.dispose(); }); (W.arts || []).forEach(t => t.dispose()); } catch (e) { } root.remove(); window.__lk3 = null; }
     function result(extra) { const tot = party.reduce((s, q) => s + q.mhp, 0); return Object.assign({ ok: true, d3: true, form: party.map(q => q.id), kills: B.kills, maxCombo: B.maxCombo, bosses: B.bosses, dmgRate: B.dmg / tot, t: B.t, swAtk: B.swAtk, links: B.links, why: B.why, win: B.win, clear: B.win }, extra || {}); }
     function finish(r) { if (done) return; done = true; B.over = true; r = r || {};
       try { const L2 = lkLoad(); L2.set3d = Object.assign({}, ST); if (TRIAL) { const rec = Object.assign({ plays: 0, clears: 0, best: 0 }, L2.r3d || {}); rec.plays++; if (r.win) { rec.clears++; if (!rec.best || B.t < rec.best) rec.best = Math.round(B.t); } L2.r3d = rec; } lkSave(L2); L.set3d = L2.set3d; if (L2.r3d) L.r3d = L2.r3d; } catch (e) { }
@@ -31671,16 +31822,16 @@ function lk3dRun(form, L, opt) {
     function frame(now) { raf = requestAnimationFrame(frame); const dtRaw = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; acc += dtRaw; if (ST.fps === 30 && acc < 1 / 31) return; const dt0 = Math.min(0.05, acc); acc = 0;
       const dt = B.slow > 0 ? dt0 * 0.35 : dt0; if (!B.paused) B.slow = Math.max(0, B.slow - dt0);
       puniTick(dt0); if (!B.paused && !B.over) update(dt); camUpdate(dt0);
-      party.forEach(q => syncSprite(q, now / 1000)); E.forEach(e => { if (e.on) syncSprite(e, now / 1000); });
+      party.forEach(q => syncSprite(q, now / 1000)); E.forEach(e => { if (e.on) syncSprite(e, now / 1000); else if (e.md) e.md.root.visible = false; });
       if (B.lock && B.lock.on) { ring.visible = true; ring.position.set(B.lock.x, lk3H(B.lock.x, B.lock.z) + 0.08, B.lock.z); const s = B.lock.r * 1.2 + Math.sin(now / 150) * 0.1; ring.scale.set(s, 1, s); } else ring.visible = false;
-      rd.render(scene, cam); hudUpdate(dt0); popsUpdate(dt0); if ((mmT += dt0) > 0.1) { mmT = 0; minimap(); }
+      if (W.sky) W.sky.position.set(cam.position.x, 18, cam.position.z); picsUpdate(B.paused ? 0 : dt0); rd.render(scene, cam); hudUpdate(dt0); popsUpdate(dt0); if ((mmT += dt0) > 0.1) { mmT = 0; minimap(); }
       if ((texT += dt0) > 2) { texT = 0; TEX.forEach((t, k) => { if (!t.ok) texOf(k, t.get); }); }
       if (B.over && !ending && !done) { endT += dt0; if (endT > 1.1) { ending = true; finish({ win: B.win }); } } }
     partyUI(); layout(); resize(); raf = requestAnimationFrame(frame);
     if (TRIAL) try { music('cas_fight'); } catch (e) { }
     /* テスト用 */
     window.__lk3 = { B, E, party, m, get lamp() { return lamp; }, get ctl() { return ctl; }, get ST() { return ST; }, get tac() { return tac; }, set tac(v) { tac = v; }, P, act, lockOn, lockOff, swap, link, special, skill, hurt, dmgTo, attack, heavy, end, pause, settings, finish, lk3H, W, key: (c, v) => { K[c] = v; }, stick: (x, y) => { S3.dx = x; S3.dy = y; },
-      cam: () => ({ yaw: camYaw, pitch: camPitch, dist: curDist, ok: W.camOk, x: cam.position.x, y: cam.position.y, z: cam.position.z }), setYaw: v => { camYaw = v; }, spawn, alive, skSet, lk3Skills, get S3() { return S3; }, info: () => ({ calls: rd.info.render.calls, tris: rd.info.render.triangles, pr: rd.getPixelRatio(), fx: fx.length }) };
+      cam: () => ({ yaw: camYaw, pitch: camPitch, dist: curDist, ok: W.camOk, x: cam.position.x, y: cam.position.y, z: cam.position.z }), setYaw: v => { camYaw = v; }, spawn, alive, skSet, lk3Skills, get S3() { return S3; }, VX, arts: () => ({ sky: !!W.sky, terr: !!(W.terr && W.terr.material.map), rock: !!W.rockMat.map, fx: Object.keys(FXT).sort(), pics: PICS.length }), models: () => [...party, ...E.filter(e => e.on)].map(o => ({ k: o.key, md: !!o.md, vis: !!(o.md && o.md.root.visible), sp: o.sp.material.visible, tris: o.md ? o.md.tris : 0, an: o.an || '', rx: o.md && o.md.J.armR ? +o.md.J.armR.rotation.x.toFixed(2) : null, lx: o.md && o.md.J.legL ? +o.md.J.legL.rotation.x.toFixed(2) : null, roll: o.md ? +o.md.root.rotation.x.toFixed(2) : 0 })), info: () => ({ calls: rd.info.render.calls, tris: rd.info.render.triangles, pr: rd.getPixelRatio(), fx: fx.length }) };
   });
 }
 /*/LK3D*/
@@ -32044,7 +32195,7 @@ TITLES2.push(
   ['lk_first', '失われた 王国の 旅人', 'THE LOST KINGDOM で ミッションを クリア', () => Object.values(lkLoad().prog).some(p => p.clear), { items: { bigherb: 2 }, coins: 200 }],
   ['lk_trio', '無双の 三人', 'THE LOST KINGDOM で ランク S', () => Object.values(lkLoad().prog).some(p => p.rank >= 4), { items: { mpwater: 2 }, coins: 300 }]
 );
-window.__lk = { run3d: (f, o) => lk3dRun(f || lkRecommend(LK_M[0], lkLoad()), lkLoad(), o), result: (m, r) => { const ov = document.createElement('div'); ov.id = 'lk'; document.body.appendChild(ov); lkCss(); lkResult(ov, m, r, lkLoad(), () => ov.remove()); return ov; }, run: () => lkRun(), battle: (m, f, t, s) => lkBattle(m, f, t, s), load: lkLoad, save: lkSave, info: id => lkInfo(id, lkLoad()), roster: () => lkRoster(lkLoad()), M: LK_M, score: lkScore, rec: m => lkRecommend(m, lkLoad()), bossOf: lkBossOf };
+window.__lk = { vx: () => ({ three: lk3Three, kit: lk3VoxKit, chr: lkCharSpr, mon: lkMonSpr }), run3d: (f, o) => lk3dRun(f || lkRecommend(LK_M[0], lkLoad()), lkLoad(), o), result: (m, r) => { const ov = document.createElement('div'); ov.id = 'lk'; document.body.appendChild(ov); lkCss(); lkResult(ov, m, r, lkLoad(), () => ov.remove()); return ov; }, run: () => lkRun(), battle: (m, f, t, s) => lkBattle(m, f, t, s), load: lkLoad, save: lkSave, info: id => lkInfo(id, lkLoad()), roster: () => lkRoster(lkLoad()), M: LK_M, score: lkScore, rec: m => lkRecommend(m, lkLoad()), bossOf: lkBossOf };
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
 /* =====================================================================
    V136: 本編の 選択場面を ふやす —

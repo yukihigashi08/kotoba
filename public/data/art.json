@@ -1366,6 +1366,29 @@
   "lh_6": "public/art/lhouse/lh_6.webp",
   "lh_7": "public/art/lhouse/lh_7.webp"
  },
+ "lk3_fx": {
+  "earth": "public/art/lk3_fx/earth.webp",
+  "fire": "public/art/lk3_fx/fire.webp",
+  "heal": "public/art/lk3_fx/heal.webp",
+  "ice": "public/art/lk3_fx/ice.webp",
+  "light": "public/art/lk3_fx/light.webp",
+  "slash": "public/art/lk3_fx/slash.webp",
+  "thunder": "public/art/lk3_fx/thunder.webp",
+  "wind": "public/art/lk3_fx/wind.webp"
+ },
+ "lk3_sky": {
+  "1": "public/art/lk3_sky/1.webp",
+  "2": "public/art/lk3_sky/2.webp",
+  "3": "public/art/lk3_sky/3.webp"
+ },
+ "lk3_tex": {
+  "g1": "public/art/lk3_tex/g1.webp",
+  "g2": "public/art/lk3_tex/g2.webp",
+  "g3": "public/art/lk3_tex/g3.webp",
+  "r1": "public/art/lk3_tex/r1.webp",
+  "r2": "public/art/lk3_tex/r2.webp",
+  "r3": "public/art/lk3_tex/r3.webp"
+ },
  "mats": {
   "0": "public/art/mats/0.webp",
   "1": "public/art/mats/1.webp",
@@ -1696,7 +1719,7 @@
  "stage": {
   "contest": "public/art/stage/contest.webp"
  },
- "updated_at": "2026-12-08T14:24:31Z",
+ "updated_at": "2026-12-14T03:20:43Z",
  "vehicles": {
   "plane_base": "public/art/vehicles/plane_base.webp",
   "plane_lamp": "public/art/vehicles/plane_lamp.webp",
