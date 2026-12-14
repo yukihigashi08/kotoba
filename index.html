@@ -17112,6 +17112,7 @@ Object.assign(EQ, {
   t_roul: { name: '運命の ルーレット盤', slot: 'x', atk: 12, mag: 12, ltd: 1 },
   t_card: { name: 'ロイヤルフラッシュの 指輪', slot: 'x', atk: 14, def: 7, ltd: 1 },
   t_table: { name: '天和の 数珠', slot: 'x', mag: 16, mp: 24, ltd: 1 },
+  t_lk3: { name: 'ことばの標の かけら', slot: 'x', atk: 9, mag: 9, hp: 40, ltd: 1 },
   t_fight: { name: 'チャンピオンベルト', slot: 'a', def: 26, hp: 90, atk: 6, ltd: 1 },
   t_bug: { name: '黄金カブトの 角飾り', slot: 'x', atk: 16, hp: 36, ltd: 1 },
   t_rich: { name: 'ゴールデンクラウン', slot: 'x', atk: 12, mag: 12, def: 12, hp: 60, ltd: 1 },
@@ -17140,7 +17141,9 @@ const TITLES2 = [
   ['cgs' + g, CG_NM[g] + ' 店舗チャンピオン', CG_NM[g] + 'の 店舗大会で 優勝', () => cgShopWin(g), { items: { lifeleaf: 2, bigherb: 3, mpwater: 5 }, sp: 2 }],
   ['cgw' + g, CG_NM[g] + ' 世界王者', CG_NM[g] + 'の 世界大会で 優勝', () => cgWorldWin(g), { eq: 't_cg' + g }],
   ['cgv' + g, CG_NM[g] + ' 百戦錬磨', CG_NM[g] + 'で 100勝', () => cgWins(g) >= 100, { items: { mpwater: 5, lifeleaf: 2 }, coins: 1000 }]
-])).concat([['master', '三界の カードマスター', '3つの カードゲーム すべてで 世界王者', () => [0, 1, 2].every(cgWorldWin), { eq: 't_master', sp: 5 }]]);
+])).concat([['master', '三界の カードマスター', '3つの カードゲーム すべてで 世界王者', () => [0, 1, 2].every(cgWorldWin), { eq: 't_master', sp: 5 }],
+  ['lk3all', '失われた 王国の 解放者', 'THE LOST KINGDOM の 3D 専用 ミッションを すべて クリア', () => LK3_M.every(x => lkCl(x.id)), { eq: 't_lk3' }],
+  ['lk3s', '王国の 記憶の 守り手', 'THE LOST KINGDOM の 3D 専用 ミッション すべてで ランク S', () => { const P = lkLoad().prog; return LK3_M.every(x => P[x.id] && P[x.id].rank >= 4); }, { items: { lifeleaf: 2, bigherb: 3, mpwater: 3 }, sp: 2 }]]);
 function rewardText(r) { const a = []; if (r.eq) a.push('限定装備「' + EQ[r.eq].name + '」(' + eqDesc(EQ[r.eq]) + ')'); if (r.items) a.push(Object.keys(r.items).map(k => ({ lifeleaf: 'いのちの葉', bigherb: '上やくそう', mpwater: 'まほうの水' }[k] + '×' + r.items[k])).join('・')); if (r.sp) a.push('全員 SP +' + r.sp); if (r.coins) a.push('ことばコイン +' + r.coins); return a.join(' / '); }
 async function titleCheck() {
   S.ttl2 = S.ttl2 || {}; const got = [];
@@ -30909,14 +30912,42 @@ const LK_M = [
   { id: 'm4', name: '嵐の岬の ことばの灯', area: '嵐の岬', ch: 2, type: 'defend', goal: 0, time: 120, bosses: [[2, 2], [2, 4]], rank: 2, open: () => lkProg(2, 4), rec: 'プレイヤー護衛・防御重視で 灯を まもる', desc: '2分 ことばの灯を まもりぬく。ふね番ウルフ と うみなりの ぬしが せまる。' },
   { id: 'm5', name: '王城の 門の 影', area: '王城の 門', ch: 3, type: 'boss', goal: 40, time: 0, bosses: [[3, 2], [3, 3]], rank: 3, open: () => lkProg(3, 3), rec: '3人の 交代攻撃で 連携を ねらう', desc: '鏡の 騎士 → 王の影 の 連戦。' }
 ];
-const LK_ACH = [['first', '初陣', 'ミッションを 1つ クリア'], ['k1000', '千の しずめ手', '合計 1000体 しずめる'], ['c100', '百連撃', '1回の 戦闘で 100コンボ'], ['link', '三つ星の きずな', '連携技を 10回'], ['allS', '失われた 王国の 英雄', 'すべての ミッションで S'], ['boss5', 'ぬし しずめ', 'ボスを 5回 しずめる']];
+const LK_ACH = [['first', '初陣', 'ミッションを 1つ クリア'], ['k1000', '千の しずめ手', '合計 1000体 しずめる'], ['c100', '百連撃', '1回の 戦闘で 100コンボ'], ['link', '三つ星の きずな', '連携技を 10回'], ['allS', '失われた 王国の 英雄', 'すべての ミッションで S'], ['boss5', 'ぬし しずめ', 'ボスを 5回 しずめる'], ['x3d1', '王国の 記憶', '3D 専用 ミッションを 1つ クリア'], ['x3dall', '記憶を つなぐ 者', '3D 専用 ミッションを すべて クリア']];
+/* ---------- D84 3D 専用 ミッション「王国の 記憶」(3D でしか 遊べない。2D の LK_M は そのまま)。map = 3D の 地図(lk3d.js の LK3_MAPS)---------- */
+const lkCl = k => { try { return !!(lkLoad().prog[k] || {}).clear; } catch (e) { return false; } };
+const LK3_M = [
+  { id: 'x1', only3d: 1, map: 'ruins', name: '消えた 標の 道', area: '月夜の遺跡', ch: 1, type: 'march', goal: 0, time: 300, bosses: [[1, 2]], rank: 1, open: () => lkProg(1, 2), first: { lifeleaf: 1 }, rec: '足の 速い 仲間で 標を めぐる', desc: '遺跡の 3つの「ことばの標」に 立って(1.5秒)光を もどす。3つ ともると 月影オオカミが 来る。5分以内。' },
+  { id: 'x2', only3d: 1, map: 'forest', name: '森の 強敵集団', area: 'ことばの森', ch: 1, type: 'elite', goal: 5, time: 360, bosses: [[1, 1]], rank: 2, open: () => lkProg(1, 4), first: { bigherb: 2 }, rec: '敵将優先の 作戦・重い 一撃', desc: '敵将が ひきいる 集団を 5つ しずめる。最後に こまりゴブリン。6分以内。' },
+  { id: 'x3', only3d: 1, map: 'cape', name: '岬の 野営地', area: '嵐の岬', ch: 2, type: 'rescue', goal: 30, time: 300, guards: 6, bosses: [[2, 1]], rank: 2, open: () => lkProg(2, 2), first: { lifeleaf: 1, mpwater: 2 }, rec: '2人でも 戦える 前衛', desc: '3人目(編成の 3番め)が はなれた 野営地で 動けない。見張りを しずめて そばに 立ち(2.5秒)助けだし、30体 しずめる。5分以内。' },
+  { id: 'x4', only3d: 1, map: 'cape', name: 'うみなりの 三重奏', area: '嵐の岬', ch: 2, type: 'multi', grp: [2, 1], goal: 40, time: 0, bosses: [[2, 0], [2, 3], [2, 4]], rank: 3, open: () => lkProg(2, 4), first: { bigherb: 2, mpwater: 2 }, rec: '範囲攻撃と 交代攻撃', desc: 'しおスライム と 灯台守のゴーレムが 同時に あらわれる。2体を しずめると うみなりのぬし。' },
+  { id: 'x5', only3d: 1, map: 'castle', name: 'だれも たおれない 誓い', area: '王城の 門', ch: 3, type: 'special', rule: 'nodown', goal: 60, time: 300, bosses: [[3, 0]], rank: 3, open: () => lkProg(3, 1), first: { lifeleaf: 2 }, rec: '防御重視の 作戦・回復技', desc: '特殊条件: 1人でも 戦闘不能に なったら 失敗。5分で 60体 しずめ、関所のことば番兵も しずめる。' },
+  { id: 'x6', only3d: 1, map: 'castle', name: '王の影の 残響', area: '王城の 門', ch: 3, type: 'multi', grp: [2, 1], goal: 50, time: 0, bosses: [[3, 2], [3, 0], [3, 3]], rank: 4, open: () => lkProg(3, 3) && lkCl('x4') && lkCl('x5'), first: { lifeleaf: 2, bigherb: 2, mpwater: 3 }, rec: '3人の 交代攻撃と 連携技', desc: '鏡の騎士 と 関所のことば番兵が 同時に。2体を しずめると 王の影の こだま。(x4・x5 を クリアで 開く)' }
+];
+const LK_MT = { kill: '大量討伐', time: '時間制限', boss: 'ボス連戦', defend: '拠点防衛', rescue: '仲間救出', march: '標の 進軍', elite: '強敵集団戦', multi: '複数ボス戦', special: '特殊条件' };
+const lkMAll = () => LK_M.concat(LK3_M);
+/* お話(本編の 寄り道。本編の できごと・設定は 変えない。仲間の せりふは 仲間に なって いる ときだけ)*/
+const LK3_STORY = {
+  x1: { pre: [['n', '遺跡の あちこちに、ことばを きざんだ 石柱 ―「ことばの標」が 立って いる。どれも 光を うしなって いる。'], ['hero', 'この 石、むかしは 道しるべ だったのかな。'], ['poko', '標に 手を あてれば、きっと 思いだすぽん。']],
+    post: [['n', '3つの 標に 光が もどり、遺跡の 奥へ つづく 古い 道が うかびあがった。'], ['hero', 'だいじょうぶ、なんとかなる! この 道を たどって みよう。']] },
+  x2: { pre: [['n', '森の 奥で、敵将に ひきいられた 群れが いくつも うごいて いる。ばらばらに しずめても、すぐに また 集まって しまう。'], ['bardo', '……フン。頭を おさえれば 群れは ちる。']],
+    post: [['n', '群れを ひきいて いた 敵将たちが しずまり、森に しずけさが もどった。'], ['poko', 'みんな 森へ 帰って いったぽん。']] },
+  x3: { pre: [['n', '嵐の 岬。はぐれた 仲間が、モンスターの 野営地の まんなかで 動けなく なって いる。'], ['hero', 'すぐ 行く! まってて!']],
+    post: [['n', '見張りが しずまり、はぐれた 仲間と ぶじに 合流できた。'], ['poko', 'みんな そろうと やっぱり 心強いぽん。']] },
+  x4: { pre: [['n', '岬の 浜に、3つの 大きな 声が かさなって ひびく。まるで 歌の ように。'], ['poko', 'ことばを なくした ぬしたちが、いっしょに さけんで いるぽん…']],
+    post: [['n', 'うみなりが やみ、波の 音だけが のこった。']] },
+  x5: { pre: [['n', '王城の 門の 前に、古い 誓いの ことばが きざまれて いる ―「だれも おいて いかない」。'], ['hero', 'この 誓い、まもって みせる。'], ['bardo', '……フン。たおれるなよ。']],
+    post: [['n', '誓いの 石が かすかに 光った。だれひとり 欠けずに、門の 前に 立って いる。']] },
+  x6: { pre: [['n', '門の 奥に、王の影が ふたたび 立って いた。それは 本物では なく、ことばを うしなった 王国に のこった「こだま」の ような もの。'], ['poko', '影の ことばを、しずかに 聞いて あげるぽん。']],
+    post: [['n', '王の影は 声に ならない ことばを のこして、霧の ように 消えた。王国の 記憶が すこしだけ もどった 気が する。'], ['hero', 'だいじょうぶ、なんとかなる! …いつか、この 王国の ことばも。']] }
+};
+const lkStoryLines = (id, k) => ((LK3_STORY[id] || {})[k] || []).filter(([w]) => w === 'n' || (S.chars && S.chars[w]));
 function lkLoad() {
   const d = { v: 1, form: [], tac: 'bal', prog: {}, rec: { kills: 0, plays: 0, links: 0, boss: 0, combo: 0 }, xp: {}, ach: {}, susp: null };
   try { const v = JSON.parse(localStorage.getItem(LK_KEY) || 'null'); if (!v || typeof v !== 'object') return d;
     if (Array.isArray(v.form)) d.form = v.form.filter(x => typeof x === 'string').slice(0, 3); if (LK_TAC.some(t => t[0] === v.tac)) d.tac = v.tac;
     if (v.prog && typeof v.prog === 'object') for (const k in v.prog) { const p = v.prog[k]; if (p && typeof p === 'object') d.prog[k] = { clear: +p.clear || 0, rank: Math.max(0, Math.min(4, +p.rank || 0)), best: +p.best || 0 }; }
     if (v.rec) for (const k in d.rec) d.rec[k] = Math.max(0, +v.rec[k] || 0); if (v.xp) for (const k in v.xp) d.xp[k] = Math.max(0, +v.xp[k] || 0); if (v.ach) for (const k in v.ach) d.ach[k] = +v.ach[k] || 1;
-    if (v.susp && typeof v.susp === 'object' && LK_M.some(m => m.id === v.susp.m)) d.susp = v.susp;
+    if (v.susp && typeof v.susp === 'object' && lkMAll().some(m => m.id === v.susp.m)) d.susp = v.susp;
     for (const k in v) if (!(k in d)) d[k] = v[k];
   } catch (e) { try { localStorage.setItem(LK_KEY + '-broken', localStorage.getItem(LK_KEY)); } catch (e2) { } }
   return d;
@@ -30990,15 +31021,16 @@ function lkCss() {
 function lkRun() {
   return new Promise(res => {
     lkCss(); let L = lkLoad(); const ov = document.createElement('div'); ov.id = 'lk'; document.body.appendChild(ov);
-    const close = () => { lkSave(L); ov.remove(); res(); };
+    const close = () => { lkSave(L); ov.remove(); res(); try { titleCheck().catch(() => { }); } catch (e) { } }; /* D84: 3D 専用の 称号 */
     const port = id => { try { return portrait(id); } catch (e) { return ''; } };
     const head = (t, back) => `<div class="hd">${back ? '<button data-a="back" style="background:#3a2e5a;padding:4px 10px">◀</button>' : ''}<b>${t}</b></div>`;
     function top() {
-      const susp = L.susp && LK_M.find(m => m.id === L.susp.m);
+      const susp = L.susp && lkMAll().find(m => m.id === L.susp.m);
       ov.innerHTML = head('THE LOST KINGDOM') + `<div class="bd"><div class="ttl">THE LOST KINGDOM</div><div class="sub">仲間たちと共に大軍勢へ挑む、もうひとつの冒険。</div>
         <p style="font-size:12px;color:#c8bce8;background:#1a1428;border-radius:10px;padding:8px">ことばの 森の はずれに 眠る、ことばを なくした 古い 王国の 跡。そこから あふれだした モンスターの 大群を、ソラたちが しずめに いく ― 本編の 寄り道の お話。</p>
         ${susp ? `<button class="bt pri" data-a="resume">▶ つづきから<small>${esc(susp.name)}${L.susp.d3 ? '(3D)' : ''}(中断した ところから)</small></button>` : ''}
         <button class="bt pri" data-a="go">⚔ 出撃<small>ミッションを えらぶ</small></button>
+        <button class="bt pri" data-a="x3">🏰 王国の 記憶(3D 専用)<small>3D でしか 遊べない ミッション ${LK3_M.length}つ ― 仲間救出・標の 進軍・強敵集団・複数ボス・特殊条件。クリア ${LK3_M.filter(x => L.prog[x.id] && L.prog[x.id].clear).length}/${LK3_M.length}</small></button>
         <button class="bt" data-a="3d">🧊 3D フィールド 試走<small>3D の 戦場を 自由に 動く 練習(報酬なし)。ミッションは「出撃」→ 編成で「🧊 3D で 出撃」</small></button>
         <button class="bt" data-a="form">👥 編成<small>${L.form.length === 3 ? L.form.map(i => esc((S.chars[i] || {}).name || '?')).join('・') : '3人を えらぶ'}</small></button>
         <button class="bt" data-a="tac">🧭 作戦<small>仲間 AI: ${LK_TAC.find(t => t[0] === L.tac)[1]}</small></button>
@@ -31006,9 +31038,9 @@ function lkRun() {
         <button class="bt" data-a="help">？ 操作の しかた</button>
         <button class="bt" data-a="back">🎮 ゲームセンターへ もどる</button></div>`;
     }
-    function missions() {
-      ov.innerHTML = head('ミッション', 1) + '<div class="bd">' + LK_M.map(m => { const op = m.open(), p = L.prog[m.id];
-        return `<button class="bt${op ? '' : ''}" data-a="${op ? 'm:' + m.id : 'lock'}" ${op ? '' : 'disabled'}><b>${op ? esc(m.name) : '？？？'}</b>${p && p.clear ? ` <span class="tag">ランク ${LK_RANKS[p.rank]}</span>` : ''}<small>${op ? esc(m.area) + '・' + ({ kill: '大量討伐', time: '時間制限', boss: 'ボス連戦', defend: '拠点防衛' }[m.type]) + ' ― ' + esc(m.desc) + (m.bosses.length ? '<br>ボス: ' + m.bosses.map(b => esc(lkBossOf(b[0], b[1]).name)).join(' → ') : '') : '本編を 進めると 開く'}</small></button>`; }).join('') + '</div>';
+    function missions(x3) { const LST = x3 ? LK3_M : LK_M;
+      ov.innerHTML = head(x3 ? '王国の 記憶(3D 専用)' : 'ミッション', 1) + '<div class="bd">' + (x3 ? '<p style="font-size:12px;color:#c8bce8;background:#1a1428;border-radius:10px;padding:8px">古い 王国の 跡を 3D で めぐる 寄り道。地図は 4つ(森・遺跡・岬・王城)。評価・報酬の しくみは ほかの ミッションと 同じで、はじめての クリアには 道具の ごほうびも。</p><button class="bt" data-a="st3">📖 これまでの お話を 読みかえす</button>' : '') + LST.map(m => { const op = m.open(), p = L.prog[m.id];
+        return `<button class="bt${op ? '' : ''}" data-a="${op ? 'm:' + m.id : 'lock'}" ${op ? '' : 'disabled'}><b>${op ? esc(m.name) : '？？？'}</b>${p && p.clear ? ` <span class="tag">ランク ${LK_RANKS[p.rank]}</span>` : ''}<small>${op ? esc(m.area) + '・' + LK_MT[m.type] + (m.only3d ? '・🧊 3D 専用' : '') + ' ― ' + esc(m.desc) + (m.bosses.length ? '<br>ボス: ' + m.bosses.map(b => esc(lkBossOf(b[0], b[1]).name)).join(' → ') : '') : '本編を 進めると 開く'}</small></button>`; }).join('') + '</div>';
     }
     let pick = null;
     function form(m) {
@@ -31022,29 +31054,34 @@ function lkRun() {
           <span class="tag">HP ${i.hp}</span><span class="tag">攻撃 ${i.atk}</span><span class="tag">魔力 ${i.mag}</span><span class="tag">防御 ${i.def}</span><br>
           <span class="tag">武器 ${i.W.n}</span><span class="tag">${i.W.type}</span><span class="tag">ことば ${esc(i.lang)}</span><br>
           覚えた 技: ${esc(i.skills.join('・') || 'なし')}<br>必殺技: <b style="font-size:12px">${esc(i.special)}</b> / 交代攻撃: ${i.W.sw}<br><span style="color:#c8bce8">${esc(i.desc)}</span></div></div>`).join('')}
-        <button class="bt pri" data-a="${m ? 'sortie' : 'fsave'}" ${pick.length === 3 ? '' : 'disabled'}>${m ? '⚔ この 3人で 出撃(2D)' : '💾 編成を 保存'}<small>${pick.length === 3 ? '' : 'あと ' + (3 - pick.length) + '人 えらんでね(3人 そろわないと 出撃できない)'}</small></button>${m ? `<button class="bt pri" data-a="sortie3" ${pick.length === 3 ? '' : 'disabled'}>🧊 この 3人で 3D で 出撃<small>同じ ミッションを 3D の 戦場で(評価・報酬は 2D と 同じ)。スキル1・2 も 使える</small></button>` : ''}</div>`;
+        ${m && m.only3d ? '' : `<button class="bt pri" data-a="${m ? 'sortie' : 'fsave'}" ${pick.length === 3 ? '' : 'disabled'}>${m ? '⚔ この 3人で 出撃(2D)' : '💾 編成を 保存'}<small>${pick.length === 3 ? '' : 'あと ' + (3 - pick.length) + '人 えらんでね(3人 そろわないと 出撃できない)'}</small></button>`}${m ? `<button class="bt pri" data-a="sortie3" ${pick.length === 3 ? '' : 'disabled'}>🧊 この 3人で 3D で 出撃<small>${m.only3d ? '3D 専用 ミッション。' + (m.type === 'rescue' ? '3番めの 仲間は 野営地で まって いる。' : '') : '同じ ミッションを 3D の 戦場で(評価・報酬は 2D と 同じ)。'}スキル1・2 も 使える${pick.length === 3 ? '' : '(あと ' + (3 - pick.length) + '人)'}</small></button>` : ''}</div>`;
       ov._m = m;
     }
     function tac() { ov.innerHTML = head('作戦(仲間 AI)', 1) + '<div class="bd"><p style="font-size:12px;color:#c8bce8">操作して いない 2人の 動き方。</p>' + LK_TAC.map(([k, n]) => `<button class="bt${L.tac === k ? ' pri' : ''}" data-a="t:${k}">${n}<small>${{ agg: '近い 敵に どんどん しかける', bal: 'プレイヤーの まわりの 敵を 中心に 戦う', def: 'プレイヤーの 近くで 守りながら 戦う(受ける ダメージ 少なめ)', boss: 'エリート・ボスを まっさきに ねらう', guard: 'プレイヤーを ねらう 敵から 倒す' }[k]}</small></button>`).join('') + '</div>'; }
     function recs() {
       ov.innerHTML = head('記録・実績', 1) + `<div class="bd"><p>しずめた 数 ${L.rec.kills}・遊んだ 回数 ${L.rec.plays}・最大コンボ ${L.rec.combo}・連携技 ${L.rec.links}・ボス ${L.rec.boss}</p>` +
-        LK_M.map(m => { const p = L.prog[m.id]; return `<div class="cd"><div class="tx"><b>${m.open() ? esc(m.name) : '？？？'}</b><br>${p && p.clear ? 'クリア ' + p.clear + '回・最高 ランク ' + LK_RANKS[p.rank] + '・スコア ' + p.best : 'まだ'}</div></div>`; }).join('') +
+        lkMAll().map(m => { const p = L.prog[m.id]; return `<div class="cd"><div class="tx"><b>${m.open() ? esc(m.name) : '？？？'}</b><br>${p && p.clear ? 'クリア ' + p.clear + '回・最高 ランク ' + LK_RANKS[p.rank] + '・スコア ' + p.best : 'まだ'}</div></div>`; }).join('') +
         '<h3>実績</h3>' + LK_ACH.map(([k, n, d]) => `<div class="cd${L.ach[k] ? ' on' : ''}"><div class="tx"><b>${L.ach[k] ? '🏅 ' : '・'}${n}</b><br>${d}</div></div>`).join('') + '</div>';
     }
+    function story(m, k, next) { const ls = lkStoryLines(m.id, k); L.st3 = L.st3 || {}; L.st3[m.id] = Object.assign({}, L.st3[m.id], { [k]: 1 }); lkSave(L); if (!ls.length) return next();
+      ov.innerHTML = head('📖 ' + esc(m.name) + (k === 'pre' ? '' : ' ― その あと'), 0) + '<div class="bd">' + ls.map(([w, t]) => w === 'n' ? `<p style="font-size:13px;color:#c8bce8;background:#1a1428;border-radius:10px;padding:8px">${esc(t)}</p>` : `<div class="cd"><img src="${port(w)}"><div class="tx"><b>${esc(S.chars[w].name)}</b><br>「${esc(t)}」</div></div>`).join('') + '<button class="bt pri" data-a="stn">つぎへ</button></div>'; ov._next = next; }
+    function stories() { const seen = LK3_M.filter(m => (L.st3 || {})[m.id]); ov.innerHTML = head('📖 王国の 記憶 ― お話', 1) + '<div class="bd">' + (seen.length ? seen.map(m => '<h3>' + esc(m.name) + '</h3>' + ['pre', 'post'].filter(k => L.st3[m.id][k]).map(k => lkStoryLines(m.id, k).map(([w, t]) => '<p style="font-size:12px">' + (w === 'n' ? '' : '<b>' + esc(S.chars[w].name) + '</b>「') + esc(t) + (w === 'n' ? '' : '」') + '</p>').join('')).join('<hr style="border-color:#3a2e5a">')).join('') : '<p>まだ ない。3D 専用 ミッションに 出撃すると 読める。</p>') + '</div>'; }
     function help() { ov.innerHTML = head('操作の しかた', 1) + `<div class="bd"><p><b>ぷにコン</b>: 画面の どこでも さわった 所に スティック。<b>ドラッグ</b> = 移動・<b>タップ</b> = 攻撃・<b>長おし</b> = 強攻撃・<b>はじく</b> = その 向きに 回避。動きながら 2本目の 指で タップ = 攻撃。(3D は 設定で ボタン操作にも できる)<br>右がわ: <b>攻撃</b>(連打で コンボ)・<b>強</b>(強攻撃。スティックを 倒しながら = 突進攻撃。拳は 打ち上げ → 空中コンボ)・<b>回避</b>(敵の 攻撃の 直前で 見切り = カウンター)・<b>必殺</b>(ゲージ 満タン)。<br>上: 仲間の 顔を タップで <b>交代</b>(交代した 瞬間に 交代攻撃)。交代攻撃で「連携」が たまると <b>連携技</b>。<br>キーボード: 移動 WASD / 矢印、攻撃 J、強 K、回避 L、必殺 I、連携 U、交代 1 2 3、一時停止 Esc。<br>敵は 倒すのでは なく「しずめる」― おとなしく なって 森へ 帰って いく。</p></div>`; }
     ov.addEventListener('click', async e => {
       const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; try { sfx('ok'); } catch (er) { }
       if (a === 'back') { if (ov.querySelector('.ttl')) return close(); pick = null; return top(); }
       if (a === '3d') { const fm = L.form.length === 3 && L.form.every(i => S.chars[i]) ? L.form : lkRecommend(LK_M[0], L); ov.style.display = 'none'; await lk3dRun(fm, L); ov.style.display = ''; try { music('ba_casino'); } catch (er) { } L = lkLoad(); return top(); }
+      if (a === 'stn') { const f = ov._next; ov._next = null; return f && f(); }
+      if (a === 'x3') return missions(1); if (a === 'st3') return stories();
       if (a === 'go') return missions(); if (a === 'form') { pick = null; return form(null); } if (a === 'tac') return tac(); if (a === 'rec') { if (ov._m) { pick = lkRecommend(ov._m, L); return form(ov._m); } return recs(); } if (a === 'help') return help();
       if (a.startsWith('t:')) { L.tac = a.slice(2); lkSave(L); return tac(); }
-      if (a.startsWith('m:')) { pick = null; return form(LK_M.find(m => m.id === a.slice(2))); }
+      if (a.startsWith('m:')) { pick = null; const m = lkMAll().find(m => m.id === a.slice(2)); if (m && m.only3d && !((L.st3 || {})[m.id] || {}).pre) return story(m, 'pre', () => form(m)); return form(m); }
       if (a.startsWith('p:')) { const id = a.slice(2); if (pick.includes(id)) pick = pick.filter(x => x !== id); else if (pick.length < 3) pick.push(id); return form(ov._m); }
       if (a.startsWith('rm:')) { pick.splice(+a.slice(3), 1); return form(ov._m); }
       if (a.startsWith('up:')) { const i = +a.slice(3); if (i > 0) [pick[i - 1], pick[i]] = [pick[i], pick[i - 1]]; else pick.push(pick.shift()); return form(ov._m); }
       if (a === 'fsave') { L.form = pick.slice(); lkSave(L); pick = null; return top(); }
       if (a === 'sortie' || a === 'sortie3' || a === 'resume') {
-        let m, sus = null; if (a === 'resume') { sus = L.susp; m = LK_M.find(x => x.id === sus.m); if (!sus.form.every(i => S.chars[i])) { L.susp = null; lkSave(L); return top(); } } else { m = ov._m; L.form = pick.slice(); }
+        let m, sus = null; if (a === 'resume') { sus = L.susp; m = lkMAll().find(x => x.id === sus.m); if (!m || !sus.form.every(i => S.chars[i])) { L.susp = null; lkSave(L); return top(); } } else { m = ov._m; L.form = pick.slice(); }
         L.susp = null; lkSave(L); ov.style.display = 'none';
         try { music(m.bosses.length ? 'boss' : 'cas_fight'); } catch (er) { }
         const d3 = a === 'sortie3' || !!(sus && sus.d3);
@@ -31052,7 +31089,7 @@ function lkRun() {
         ov.style.display = ''; try { music('ba_casino'); } catch (er) { }
         L = lkLoad(); if (r.susp) { L.susp = r.susp; lkSave(L); return top(); }
         if (r.ok === false) { if (sus) { L.susp = sus; lkSave(L); } pick = null; return top(); } /* 3D が 使えない 端末: 中断データは のこす */
-        lkResult(ov, m, r, L, () => { pick = null; top(); });
+        lkResult(ov, m, r, L, () => { pick = null; if (m.only3d && r.win && !((L.st3 || {})[m.id] || {}).post) return story(m, 'post', top); top(); });
       }
     });
     top();
@@ -31090,35 +31127,57 @@ function lk3Set(L) {
     else { const n = +v[k]; if (Number.isFinite(n)) s[k] = Math.max(k === 'bal' ? 30 : 60, Math.min(k === 'bal' ? 100 : 160, Math.round(n))); } }
   return s;
 }
-/* ---------- 地図(1 = 1m。真ん中が 0,0。北 = -z) ---------- */
-const LK3_MAP = { half: 95, base: { x: -62, z: 62 }, goal: { x: 58, z: -64 }, lamp: { x: -6, z: 4 }, mesa: { x: 34, z: 22, r: 16, h: 6 }, hill: { x: -38, z: -36, r: 20, h: 4 } };
+/* ---------- 地図(1 = 1m。真ん中が 0,0。北 = -z)。D84: 4種類(森・遺跡・岬・王城)を lk3UseMap で 切りかえ ---------- */
+const lk3B = a => a.map(([x, z, w, d, h, nr]) => ({ x, z, w, d, h, roof: !nr }));
+const LK3_MAPS = {
+  forest: { id: 'forest', name: 'ことばの 森', seed: 79, base: { x: -62, z: 62 }, goal: { x: 58, z: -64 }, lamp: { x: -6, z: 4 }, hills: [{ x: -38, z: -36, r: 20, h: 4 }], mesas: [{ x: 34, z: 22, r: 16, h: 6 }], road: (x, z) => Math.abs(x + z) * 0.5, trees: 140, rocks: 40, pilR: 11, pilN: 8,
+    bld: lk3B([[-48, 40, 8, 6, 4], [-36, 52, 6, 6, 3.6], [-52, 24, 7, 5, 4.2], [-30, 30, 5, 7, 3.4], [-20, 48, 6, 5, 3.8], [12, -30, 9, 6, 5], [24, -42, 6, 6, 4], [-4, -46, 7, 7, 4.6], [40, -12, 5, 8, 3.6], [-64, -6, 6, 9, 4.4], [62, 28, 7, 6, 4]]),
+    camp: { x: 50, z: -40 }, marks: [{ x: -40, z: 20 }, { x: 46, z: 50 }, { x: 20, z: -52 }] },
+  ruins: { id: 'ruins', name: '月夜の 遺跡', seed: 131, night: true, base: { x: -64, z: 62 }, goal: { x: 62, z: -62 }, lamp: { x: 0, z: 0 }, arena: 20, hills: [{ x: -46, z: -40, r: 18, h: 5 }, { x: 52, z: 44, r: 16, h: 4 }], mesas: [{ x: 50, z: -20, r: 12, h: 5 }], road: (x, z) => Math.min(Math.abs(x + z) * 0.5, Math.abs(x - z) * 0.5), trees: 46, rocks: 70, pilR: 24, pilN: 16, pilGap: 4, broken: 18,
+    bld: lk3B([[-40, 30, 10, 2, 2.4, 1], [-28, 44, 2, 9, 2, 1], [30, -44, 12, 2, 2.6, 1], [44, -36, 2, 8, 2.2, 1], [-36, -8, 3, 12, 3, 1], [22, 40, 9, 3, 2.2, 1], [-58, -20, 7, 7, 5.5], [64, 10, 6, 8, 5]]),
+    camp: { x: 46, z: 20 }, marks: [{ x: -44, z: 34 }, { x: 40, z: 52 }, { x: -20, z: -56 }] },
+  cape: { id: 'cape', name: '嵐の 岬', seed: 211, sea: { x: 50 }, base: { x: -64, z: 56 }, goal: { x: 30, z: -66 }, lamp: { x: -18, z: -8 }, hills: [{ x: -50, z: -46, r: 22, h: 5 }], mesas: [{ x: 14, z: 30, r: 14, h: 6 }], road: (x, z) => Math.abs(z + x * 0.55 - 10) * 0.6, trees: 70, rocks: 80, pilR: 9, pilN: 6,
+    bld: lk3B([[-50, 30, 7, 6, 4], [-38, 42, 6, 5, 3.6], [-60, 14, 6, 7, 4], [36, -10, 6, 6, 4.2], [30, -26, 5, 7, 3.8], [40, 52, 14, 5, 3, 1], [44, 60, 5, 3, 6, 1]]),
+    camp: { x: 34, z: -46 }, marks: [{ x: -46, z: -20 }, { x: 22, z: 4 }, { x: -10, z: -50 }] },
+  castle: { id: 'castle', name: '王城の 門', seed: 307, base: { x: 0, z: 74 }, goal: { x: 0, z: -72 }, lamp: { x: 0, z: -6 }, plaza: 16, hills: [{ x: -54, z: 56, r: 16, h: 3 }], mesas: [{ x: -52, z: 14, r: 13, h: 5 }, { x: 52, z: 14, r: 13, h: 5 }], road: (x, z) => Math.abs(x), trees: 40, rocks: 26, pilR: 13, pilN: 8,
+    bld: lk3B([[-49, -32, 82, 3, 7, 1], [49, -32, 82, 3, 7, 1], [-9, -32, 5, 5, 10, 1], [9, -32, 5, 5, 10, 1], [-30, 40, 8, 6, 4], [28, 44, 7, 6, 4], [-22, 56, 6, 5, 3.6], [24, 60, 6, 6, 3.8], [-30, -54, 10, 8, 6], [30, -54, 10, 8, 6], [0, -60, 14, 6, 8, 1]]),
+    camp: { x: -30, z: -46 }, marks: [{ x: -52, z: 14 }, { x: 52, z: 14 }, { x: 0, z: -48 }] },
+};
+let LK3_MAP = LK3_MAPS.forest, LK3_BLD = LK3_MAP.bld;
+function lk3UseMap(id) { LK3_MAP = LK3_MAPS[id] || LK3_MAPS.forest; LK3_BLD = LK3_MAP.bld; return LK3_MAP; }
 function lk3Smooth(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 function lk3H(x, z) {
   const M = LK3_MAP; let h = Math.sin(x * 0.045) * 1.1 + Math.cos(z * 0.05) * 1.0 + Math.sin((x + z) * 0.021) * 1.4;
   const flat = (p, r) => lk3Smooth(r + 8, r, Math.hypot(x - p.x, z - p.z));
-  h *= 1 - Math.max(flat(M.base, 10), flat(M.lamp, 9), flat(M.goal, 8));
-  { const d = Math.hypot(x - M.hill.x, z - M.hill.z); h += M.hill.h * lk3Smooth(M.hill.r + 14, M.hill.r * 0.3, d); } /* なだらかな 丘(歩いて のぼれる)*/
-  { const m = M.mesa, d = Math.hypot(x - m.x, z - m.z); let k = lk3Smooth(m.r + 1.6, m.r, d); /* 切り立った 台地(崖)*/
+  let fl = Math.max(flat(M.base, 10), flat(M.lamp, M.arena || M.plaza || 9), flat(M.goal, 8), flat(M.camp, 7)); for (const k of M.marks) fl = Math.max(fl, flat(k, 4));
+  h *= 1 - fl;
+  if (M.arena) h -= 0.8 * lk3Smooth(M.arena + 3, M.arena - 1, Math.hypot(x - M.lamp.x, z - M.lamp.z)); /* 遺跡: 少し くぼんだ 円形の 広場 */
+  for (const hl of M.hills) { const d = Math.hypot(x - hl.x, z - hl.z); h += hl.h * lk3Smooth(hl.r + 14, hl.r * 0.3, d); } /* なだらかな 丘(歩いて のぼれる)*/
+  for (const m of M.mesas) { const d = Math.hypot(x - m.x, z - m.z); let k = lk3Smooth(m.r + 1.6, m.r, d); /* 切り立った 台地(崖)*/
     const along = x - m.x, side = Math.abs(z - m.z - m.r - 6); if (along > -4 && along < 4 && z > m.z) k = Math.max(k, lk3Smooth(m.r + 14, m.r, z - m.z) * (side < 30 ? 1 : 0) * lk3Smooth(4, 2.5, Math.abs(along))); /* 南がわの 坂道 */
     h += m.h * k; }
-  const e = Math.max(Math.abs(x), Math.abs(z)); h += lk3Smooth(84, 96, e) * 14; /* まわりの 山 */
+  const sk = M.sea ? lk3Smooth(M.sea.x - 8, M.sea.x + 4, x) : 0; /* 岬: 東は 海(浜 → 海の 底)*/
+  const e = Math.max(M.sea ? -x : Math.abs(x), Math.abs(z)); h += lk3Smooth(84, 96, e) * 14 * (1 - sk); /* まわりの 山 */
+  if (sk) h = h * (1 - sk) - 4.5 * sk;
   return h;
 }
-const LK3_BLD = [[-48, 40, 8, 6, 4], [-36, 52, 6, 6, 3.6], [-52, 24, 7, 5, 4.2], [-30, 30, 5, 7, 3.4], [-20, 48, 6, 5, 3.8], [12, -30, 9, 6, 5], [24, -42, 6, 6, 4], [-4, -46, 7, 7, 4.6], [40, -12, 5, 8, 3.6], [-64, -6, 6, 9, 4.4], [62, 28, 7, 6, 4]].map(([x, z, w, d, h]) => ({ x, z, w, d, h }));
+function lk3MapOf(m) { if (!m) return 'forest'; if (m.map && LK3_MAPS[m.map]) return m.map; const a = m.area || ''; return /遺跡/.test(a) ? 'ruins' : /岬/.test(a) ? 'cape' : /王城/.test(a) ? 'castle' : 'forest'; }
 function lk3Rng(seed) { let r = seed >>> 0; return () => { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; }; }
 function lk3Props() {
-  const R = lk3Rng(79), M = LK3_MAP, out = { tree: [], rock: [], pil: [] };
-  const free = (x, z, r) => Math.abs(x) < 82 && Math.abs(z) < 82 && !LK3_BLD.some(b => Math.abs(x - b.x) < b.w / 2 + r + 1.5 && Math.abs(z - b.z) < b.d / 2 + r + 1.5) && [M.base, M.goal, M.lamp].every(p => Math.hypot(x - p.x, z - p.z) > 12) && Math.hypot(x - M.mesa.x, z - M.mesa.z) > M.mesa.r + 3 && !(Math.abs(x - M.mesa.x) < 6 && z > M.mesa.z && z < M.mesa.z + M.mesa.r + 16) && Math.abs(x + z) > 6;
-  for (let i = 0; i < 900 && out.tree.length < 140; i++) { const x = (R() - 0.5) * 170, z = (R() - 0.5) * 170; if (free(x, z, 1)) out.tree.push({ x, z, r: 0.8, s: 0.8 + R() * 0.7 }); }
-  for (let i = 0; i < 500 && out.rock.length < 40; i++) { const x = (R() - 0.5) * 170, z = (R() - 0.5) * 170; if (free(x, z, 1.4)) out.rock.push({ x, z, r: 1 + R() * 0.8, s: 0.8 + R() * 0.9 }); }
-  for (let a = 0; a < 8; a++) out.pil.push({ x: M.lamp.x + Math.cos(a * 0.785) * 11, z: M.lamp.z + Math.sin(a * 0.785) * 11, r: 0.7 });
+  const M = LK3_MAP, R = lk3Rng(M.seed || 79), out = { tree: [], rock: [], pil: [] };
+  const free = (x, z, r) => Math.abs(x) < 82 && Math.abs(z) < 82 && (!M.sea || x < M.sea.x - 10) && !LK3_BLD.some(b => Math.abs(x - b.x) < b.w / 2 + r + 1.5 && Math.abs(z - b.z) < b.d / 2 + r + 1.5) && [M.base, M.goal, M.camp].concat(M.marks).every(p => Math.hypot(x - p.x, z - p.z) > 12) && Math.hypot(x - M.lamp.x, z - M.lamp.z) > Math.max(12, (M.arena || M.plaza || 0) + 6)
+    && M.mesas.every(m => Math.hypot(x - m.x, z - m.z) > m.r + 3 && !(Math.abs(x - m.x) < 6 && z > m.z && z < m.z + m.r + 16)) && M.road(x, z) > 3;
+  for (let i = 0; i < 900 && out.tree.length < M.trees; i++) { const x = (R() - 0.5) * 170, z = (R() - 0.5) * 170; if (free(x, z, 1)) out.tree.push({ x, z, r: 0.8, s: 0.8 + R() * 0.7 }); }
+  for (let i = 0; i < 600 && out.rock.length < M.rocks; i++) { const x = (R() - 0.5) * 170, z = (R() - 0.5) * 170; if (free(x, z, 1.4)) out.rock.push({ x, z, r: 1 + R() * 0.8, s: 0.8 + R() * 0.9 }); }
+  const n = M.pilN || 8; for (let a = 0; a < n; a++) { if (M.pilGap && a % M.pilGap === 1) continue; const t = a * 6.283 / n; out.pil.push({ x: M.lamp.x + Math.cos(t) * M.pilR, z: M.lamp.z + Math.sin(t) * M.pilR, r: 0.7 }); } /* 遺跡は 柱の 輪に 入り口 */
+  for (let i = 0; i < 300 && out.pil.length < n + (M.broken || 0); i++) { const x = (R() - 0.5) * 160, z = (R() - 0.5) * 160; if (free(x, z, 1)) out.pil.push({ x, z, r: 0.7, s: 0.3 + R() * 0.5 }); } /* 折れた 柱 */
   return out;
 }
 /* 円(x,z,r)を 障害物の 外へ 押しだす */
 function lk3Push(p, r, W) {
   for (const b of LK3_BLD) { const hx = b.w / 2 + r, hz = b.d / 2 + r, dx = p.x - b.x, dz = p.z - b.z; if (Math.abs(dx) < hx && Math.abs(dz) < hz && (p.y == null || p.y < lk3H(b.x, b.z) + b.h)) { const ox = hx - Math.abs(dx), oz = hz - Math.abs(dz); if (ox < oz) p.x = b.x + Math.sign(dx || 1) * hx; else p.z = b.z + Math.sign(dz || 1) * hz; } }
   for (const c of W.circ) { const dx = p.x - c.x, dz = p.z - c.z, rr = c.r + r; if (Math.abs(dx) < rr && Math.abs(dz) < rr) { const d = Math.hypot(dx, dz); if (d < rr && d > 0.0001) { p.x = c.x + dx / d * rr; p.z = c.z + dz / d * rr; } } }
-  const lim = 88; p.x = Math.max(-lim, Math.min(lim, p.x)); p.z = Math.max(-lim, Math.min(lim, p.z));
+  const lim = 88; p.x = Math.max(-lim, Math.min(LK3_MAP.sea ? LK3_MAP.sea.x - 3 : lim, p.x)); p.z = Math.max(-lim, Math.min(lim, p.z));
 }
 function lk3Css() {
   if (document.getElementById('lk3-css')) return; const st = document.createElement('style'); st.id = 'lk3-css'; st.textContent = `
@@ -31283,7 +31342,7 @@ function lk3VoxKit(T, rq) { rq = rq || 1;
     if (o.air > 0.05 || (o.ground === false)) { lx = -0.7; rx = 0.4; if (!o.an) { arx = alx = -2.2; } }
     if (o.hit > 0) { bx = -0.3; hx = -0.2; }
     if (o.dodge > 0) { md.rollT = Math.min(1, md.rollT + dt / 0.3); rootRx = md.rollT * Math.PI * 2; } else md.rollT = 0;
-    const lying = o.down || o.st === 'dead'; md.lie = lerp(md.lie || 0, lying ? 1 : 0, Math.min(1, dt * 8));
+    const lying = (o.down && !o.held) || o.st === 'dead'; md.lie = lerp(md.lie || 0, lying ? 1 : 0, Math.min(1, dt * 8));
     // あてはめ(なめらかに)
     const k = Math.min(1, dt * 18), set = (j, x, z) => { if (!j) return; j.rotation.x = lerp(j.rotation.x, x, k); if (z != null) j.rotation.z = lerp(j.rotation.z, z, k); };
     set(J.legL, lx); set(J.legR, rx); set(J.armL, alx, alz); set(J.armR, arx, arz); set(J.head, hx);
@@ -31301,7 +31360,7 @@ function lk3dRun(form, L, opt) {
     const fail = msg => { root.innerHTML = '<div class="ov"><div class="bx"><h2>3D を ひらけなかった</h2><p>' + esc(msg) + '</p><p style="font-size:12px;color:#c8bce8">2D の ミッションは そのまま 遊べる。</p><button data-q>もどる</button></div></div>'; root.querySelector('[data-q]').onclick = () => { root.remove(); res({ ok: false }); }; };
     if (!lk3Gl()) return fail('この 端末・ブラウザでは 3D(WebGL)が 使えない。');
     let T; try { T = await lk3Three(); } catch (e) { return fail(e && e.message || String(e)); }
-    let ST = lk3Set(L); const M = LK3_MAP, rnd = Math.random;
+    let ST = lk3Set(L); const M = lk3UseMap(lk3MapOf(opt && opt.m)), rnd = Math.random;
     /* --- ミッション(m が ない ときは 試走: 20体 → ボス → 目的地)--- */
     const OPT = opt || {}, TRIAL = !OPT.m, sus = OPT.sus || null;
     const m = OPT.m || { id: 'f3', name: '3D フィールド 試走', ch: 1, type: 'kill', goal: 20, time: 0, bosses: [[1, 3]], rank: 0 };
@@ -31310,22 +31369,26 @@ function lk3dRun(form, L, opt) {
     /* --- three の 準備 --- */
     let rd; try { rd = new T.WebGLRenderer({ antialias: ST.q === 'hi', powerPreference: 'high-performance' }); } catch (e) { return fail('3D の 画面を 作れなかった(' + (e && e.message || e) + ')'); }
     rd.domElement.className = 'gl'; root.innerHTML = ''; root.appendChild(rd.domElement); rd.outputColorSpace = T.SRGBColorSpace;
+    if (M.night) CH.sky = '#2a3358';
     const scene = new T.Scene(), sky = new T.Color(CH.sky); scene.background = sky; scene.fog = new T.Fog(sky, 30, 90);
     const cam = new T.PerspectiveCamera(55, 1, 0.1, 200);
-    scene.add(new T.HemisphereLight('#dfefff', '#4a5a30', 1.25)); const sun = new T.DirectionalLight('#fff4dd', 1.6); sun.position.set(-40, 60, 20); scene.add(sun);
+    scene.add(new T.HemisphereLight(M.night ? '#a8b8ff' : '#dfefff', '#4a5a30', M.night ? 0.8 : 1.25)); const sun = new T.DirectionalLight(M.night ? '#c8d4ff' : '#fff4dd', M.night ? 0.9 : 1.6); sun.position.set(-40, 60, 20); scene.add(sun);
     const W = { circ: [] }, props = lk3Props(); props.tree.forEach(t => W.circ.push({ x: t.x, z: t.z, r: 0.7 })); props.rock.forEach(t => W.circ.push({ x: t.x, z: t.z, r: t.r * t.s * 0.9 })); props.pil.forEach(t => W.circ.push(t)); W.circ.push({ x: M.lamp.x, z: M.lamp.z, r: 1.6 }); W.circ.push({ x: M.base.x - 4, z: M.base.z + 2, r: 2.6 }, { x: M.base.x, z: M.base.z, r: 0.3 });
     { /* 地形(章ごとに 色が ちがう)*/ const N = 128, g = new T.PlaneGeometry(190, 190, N, N); g.rotateX(-Math.PI / 2); const p = g.attributes.position, col = new Float32Array(p.count * 3), c = new T.Color();
-      for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), h = lk3H(x, z); p.setY(i, h); const sl = Math.abs(lk3H(x + 1, z) - h) + Math.abs(lk3H(x, z + 1) - h), road = Math.min(Math.abs(x + z) * 0.5, Math.hypot(x - M.lamp.x, z - M.lamp.z) - 6);
-        if (h > 8) c.set('#8a8478'); else if (sl > 1.2) c.set('#7a6a52'); else if (road < 3) c.set('#b49a6a'); else c.setHSL(CH.h + Math.sin(x * 0.3 + z * 0.2) * 0.02, CH.s, CH.l + h * 0.012); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
-      g.setAttribute('color', new T.BufferAttribute(col, 3)); g.computeVertexNormals(); W.terr = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true })); scene.add(W.terr); }
-    { /* 建物(崩れた 家)*/ const wall = new T.MeshLambertMaterial({ color: '#b8a888' }), roof = new T.MeshLambertMaterial({ color: '#7a3a2a' });
-      for (const b of LK3_BLD) { const y = lk3H(b.x, b.z), mm = new T.Mesh(new T.BoxGeometry(b.w, b.h, b.d), wall); mm.position.set(b.x, y + b.h / 2 - 0.4, b.z); scene.add(mm);
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), h = lk3H(x, z); p.setY(i, h); const sl = Math.abs(lk3H(x + 1, z) - h) + Math.abs(lk3H(x, z + 1) - h), road = Math.min(M.road(x, z), Math.hypot(x - M.lamp.x, z - M.lamp.z) - (M.arena || M.plaza ? (M.arena || M.plaza) + 2 : 6));
+        if (M.sea && x > M.sea.x - 9) c.set(h < -2.6 ? '#7a8a8a' : '#d0c090'); else if (M.plaza && road < 0) c.set('#a8a090'); else if (M.arena && road < 0) c.set('#8a8a96'); else if (h > 8) c.set('#8a8478'); else if (sl > 1.2) c.set('#7a6a52'); else if (road < 3) c.set('#b49a6a'); else c.setHSL(CH.h + Math.sin(x * 0.3 + z * 0.2) * 0.02, CH.s, CH.l + h * 0.012); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+      g.setAttribute('color', new T.BufferAttribute(col, 3)); g.computeVertexNormals(); W.terr = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, color: M.night ? '#6a74a8' : '#ffffff' })); scene.add(W.terr); }
+    { /* 建物(崩れた 家)*/ const wall = new T.MeshLambertMaterial({ color: M.id === 'castle' ? '#a8a49c' : M.id === 'ruins' ? '#9a98a8' : '#b8a888' }), roof = new T.MeshLambertMaterial({ color: '#7a3a2a' });
+      for (const b of LK3_BLD) { const y = lk3H(b.x, b.z), mm = new T.Mesh(new T.BoxGeometry(b.w, b.h, b.d), wall); mm.position.set(b.x, y + b.h / 2 - 0.4, b.z); scene.add(mm); if (!b.roof) continue;
         const r = new T.Mesh(new T.ConeGeometry(Math.hypot(b.w, b.d) / 2 * 0.95, 2.4, 4), roof); r.rotation.y = Math.PI / 4; r.scale.set(b.w / Math.hypot(b.w, b.d) * 1.42, 1, b.d / Math.hypot(b.w, b.d) * 1.42); r.position.set(b.x, y + b.h - 0.4 + 1.2, b.z); scene.add(r); } }
     const inst = (geo, mat, list, f) => { const im = new T.InstancedMesh(geo, mat, list.length), o = new T.Object3D(); list.forEach((t, i) => { f(o, t); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); scene.add(im); return im; };
     inst(new T.CylinderGeometry(0.25, 0.35, 2, 6), new T.MeshLambertMaterial({ color: '#6a4a2a' }), props.tree, (o, t) => { o.position.set(t.x, lk3H(t.x, t.z) + t.s, t.z); o.scale.set(t.s, t.s, t.s); o.rotation.set(0, 0, 0); });
     inst(new T.ConeGeometry(1.6, 3.6, 7), new T.MeshLambertMaterial({ color: m.ch === 3 ? '#3a4a5a' : '#2f6a3a' }), props.tree, (o, t) => { o.position.set(t.x, lk3H(t.x, t.z) + t.s * 3.4, t.z); o.scale.set(t.s, t.s, t.s); });
     W.rockMat = new T.MeshLambertMaterial({ color: '#8a8a90', flatShading: true }); inst(new T.DodecahedronGeometry(1, 0), W.rockMat, props.rock, (o, t) => { o.position.set(t.x, lk3H(t.x, t.z) + t.r * 0.4, t.z); o.scale.set(t.r * t.s, t.r * t.s * 0.8, t.r * t.s); o.rotation.set(t.x, t.z, 0); });
-    inst(new T.CylinderGeometry(0.6, 0.7, 5, 8), new T.MeshLambertMaterial({ color: '#c8c0b0' }), props.pil, (o, t) => { o.position.set(t.x, lk3H(t.x, t.z) + 2.3, t.z); o.scale.set(1, 1, 1); o.rotation.set(0, 0, 0); });
+    inst(new T.CylinderGeometry(0.6, 0.7, 5, 8), new T.MeshLambertMaterial({ color: '#c8c0b0' }), props.pil, (o, t) => { const s = t.s || 1; o.position.set(t.x, lk3H(t.x, t.z) + 2.5 * s - 0.2, t.z); o.scale.set(1, s, 1); o.rotation.set(0, 0, 0); });
+    if (M.sea) { const sea = new T.Mesh(new T.PlaneGeometry(80, 200).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: '#3a6a8e', transparent: true, opacity: 0.86 })); sea.position.set(M.sea.x + 34, -1.6, 0); scene.add(sea); W.sea = sea;
+      const hull = new T.Mesh(new T.BoxGeometry(5, 3, 14), new T.MeshLambertMaterial({ color: '#6a4a30' })); hull.position.set(M.sea.x + 10, -0.6, -24); hull.rotation.set(0.12, 0.4, 0.18); scene.add(hull); const mast = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 9, 6), new T.MeshLambertMaterial({ color: '#5a3a22' })); mast.position.set(M.sea.x + 10, 3.5, -24); mast.rotation.z = 0.3; scene.add(mast); } /* 岬: 海と 座礁した 船 */
+    if (M.night) { const moon = new T.Mesh(new T.SphereGeometry(4, 16, 12), new T.MeshBasicMaterial({ color: '#f4f0d8', fog: false })); moon.position.set(-60, 70, -120); scene.add(moon); W.moon = moon; }
     let orb = null;
     { /* ことばの 灯(拠点防衛で まもる)・拠点・目的地 */ const y = lk3H(M.lamp.x, M.lamp.z), tw = new T.Mesh(new T.CylinderGeometry(1, 1.5, 7, 10), new T.MeshLambertMaterial({ color: '#d8ccb0' })); tw.position.set(M.lamp.x, y + 3.5, M.lamp.z); scene.add(tw);
       orb = new T.Mesh(new T.SphereGeometry(1.1, 16, 12), new T.MeshBasicMaterial({ color: '#ffe08a' })); orb.position.set(M.lamp.x, y + 8, M.lamp.z); scene.add(orb); const pl = new T.PointLight('#ffd070', 30, 30); pl.position.copy(orb.position); scene.add(pl);
@@ -31354,11 +31417,16 @@ function lk3dRun(form, L, opt) {
     party.forEach(p => { p.y = lk3H(p.x, p.z); });
     let ctl = 0; const P = () => party[ctl];
     /* --- 状態(2D の lkBattle と 同じ 数え方)--- */
-    const E = [], B = { t: 0, kills: 0, boss: null, bossDone: false, bossI: 0, bosses: 0, phase: 'kill', clear: false, win: false, over: false, paused: false, lock: null, camFx: 0, shake: 0, slow: 0, combo: 0, comboT: 0, maxCombo: 0, hits: 0, dmg: 0, swAtk: 0, links: 0, linkG: 0, swCD: 0, why: '', q: [] };
-    if (sus) { ['t', 'kills', 'maxCombo', 'dmg', 'swAtk', 'links', 'linkG', 'bossI', 'bosses'].forEach(k => { if (Number.isFinite(+sus[k])) B[k] = +sus[k]; }); if (lamp && sus.lamp != null) lamp.hp = +sus.lamp;
+    const E = [], B = { t: 0, kills: 0, boss: null, bossDone: false, bossI: 0, bosses: 0, phase: 'kill', clear: false, win: false, over: false, paused: false, lock: null, camFx: 0, shake: 0, slow: 0, combo: 0, comboT: 0, maxCombo: 0, hits: 0, dmg: 0, swAtk: 0, links: 0, linkG: 0, swCD: 0, why: '', q: [], res: 0, freed: 0, mk: 0, sq: 0, sqN: 0 };
+    const X3 = ['rescue', 'march', 'elite', 'multi', 'special'].includes(m.type), bits = v => { let n = 0; for (let i = 0; i < 8; i++) n += (v >> i) & 1; return n; };
+    if (sus) { ['t', 'kills', 'maxCombo', 'dmg', 'swAtk', 'links', 'linkG', 'bossI', 'bosses', 'freed', 'mk', 'sq'].forEach(k => { if (Number.isFinite(+sus[k])) B[k] = +sus[k]; }); if (lamp && sus.lamp != null) lamp.hp = +sus.lamp;
       (sus.ch || []).forEach((h, i) => { const q = party[i]; if (!q) return; q.hp = Math.max(0, Math.min(q.mhp, +h.hp || 0)); q.sg = Math.max(0, Math.min(100, +h.sp || 0)); q.down = q.hp <= 0; });
       if (party[sus.ctl | 0] && !party[sus.ctl | 0].down) ctl = sus.ctl | 0; else { const n = party.findIndex(q => !q.down); ctl = n < 0 ? 0 : n; } }
     const later = (s, f) => B.q.push({ t: s, f });
+    B.sqN = B.sq;
+    /* --- D84 3D 専用: 救出(3人目が はなれた 野営地に 捕まっている)--- */
+    const capt = m.type === 'rescue' && !B.freed && party.length >= 2 ? party[party.length - 1] : null;
+    if (capt) { capt.held = true; capt.down = true; capt.x = M.camp.x; capt.z = M.camp.z; capt.y = lk3H(capt.x, capt.z); if (ctl === party.length - 1) ctl = 0; }
     /* --- 敵 --- */
     let mons = []; try { mons = SPECIES.filter(s => s.ch === m.ch && s.rank <= (m.rank || 0) + 1); if (!mons.length) mons = SPECIES.filter(s => s.ch <= 2); } catch (e) { } if (!mons.length) try { mons = SPECIES.slice(0, 30); } catch (e) { mons = []; }
     const KIND_H = { mob: 2.2, tough: 2.6, elite: 3.3, boss: 7 };
@@ -31375,15 +31443,16 @@ function lk3dRun(form, L, opt) {
       const key = kind === 'boss' ? 'b:' + bd.name : 'm:' + (sp ? sp.id : 'x'), get = kind === 'boss' ? (() => { try { return lkBossSpr(bd); } catch (er) { return lkMonSpr(mons[0] ? mons[0].id : 1); } }) : () => lkMonSpr(sp ? sp.id : 1);
       if (!e) { e = body(key, get, h); E.push(e); } else { e.tx = texOf(key, get); e.sp.material.map = e.tx.a; e.sp.material.needsUpdate = true; e.key = key; e.h = h; e.sp.scale.set(h, h, 1); e.sh.scale.setScalar(h * 0.22); e.sp.visible = true; e.sh.visible = !!ST.shadow; }
       const lv = 1 + (m.rank || 0), hpB = sp ? sp.base.hp : 60, atkB = sp ? sp.base.atk : 60, isB = kind === 'boss';
-      Object.assign(e, { on: true, kind, boss: isB, bd: isB ? bd : null, spc: sp, name: isB ? bd.name : kind === 'elite' ? '敵将 ' + (sp ? sp.name : '') : (sp ? sp.name : 'モンスター'), x, z, y: lk3H(x, z), air: 0, vair: 0, vx: 0, vz: 0, st: 'walk', stT: 0, aiT: rnd() * 0.3, hit: 0, stun: 0, slow: 0, pat: null, ph: 1, pcd: 1.5, lampT: 0, mx: 0, mz: 0, tgt: null, face: 0, walk: 0, wx: x, wz: z, wt: 0,
+      Object.assign(e, { on: true, guard: false, sq: false, kind, boss: isB, bd: isB ? bd : null, spc: sp, name: isB ? bd.name : kind === 'elite' ? '敵将 ' + (sp ? sp.name : '') : (sp ? sp.name : 'モンスター'), x, z, y: lk3H(x, z), air: 0, vair: 0, vx: 0, vz: 0, st: 'walk', stT: 0, aiT: rnd() * 0.3, hit: 0, stun: 0, slow: 0, pat: null, ph: 1, pcd: 1.5, lampT: 0, mx: 0, mz: 0, tgt: null, face: 0, walk: 0, wx: x, wz: z, wt: 0,
         r: isB ? 2.2 : kind === 'elite' ? 0.95 : 0.65, spd: isB ? 2.8 : (sp ? 1.5 + sp.base.spd * 0.018 : 2.4) * (kind === 'elite' ? 0.85 : 1) });
       if (isB) { e.mhp = Math.round(bd.hp * 9 * (1 + (m.rank || 0) * 0.3)); e.atk = bd.atk * 2.4; }
       else { const mul = kind === 'elite' ? 5 : kind === 'tough' ? 2 : 1; e.mhp = Math.round((14 + hpB * 0.25) * lv * mul); e.atk = (4 + atkB * 0.06) * (1 + (m.rank || 0) * 0.35) * (kind === 'elite' ? 1.8 : 1); }
       e.hp = e.mhp; e.sp.material.opacity = 1; if (e.tm) e.tm.visible = false; if (e.tr) e.tr.visible = false; return e;
     }
     const alive = () => E.filter(e => e.on && e.st !== 'dead');
-    function bossStart() { const b0 = m.bosses[B.bossI]; if (!b0) return; let d; try { d = lkBossOf(b0[0], b0[1]); } catch (er) { return; } const e = spawn('boss', d); if (!e) return; B.boss = e; banner('⚠ ' + d.name + ' が あらわれた!', '#ff8a6a'); B.shake = 0.4; try { sfx('boss'); } catch (er) { } }
-    const bossDue = () => { if (B.boss || B.bossI >= m.bosses.length) return false; if (m.type === 'boss') return B.kills >= (B.bossI === 0 ? 12 : 0) || B.t > 20; if (m.type === 'defend') return B.t > (B.bossI === 0 ? 40 : 85); if (m.type === 'time') return B.kills >= 50; return B.kills >= (m.goal || 60) * 0.75; };
+    function bossStart() { let a = 0; const ends = (m.grp || []).map(n => a += n), stop = Math.min(m.bosses.length, ends.find(x => x > B.bossI) || B.bossI + 1), nm = []; /* D84: grp で 2体 同時 など */
+      for (let i = B.bossI; i < stop; i++) { const b0 = m.bosses[i]; let d; try { d = lkBossOf(b0[0], b0[1]); } catch (er) { continue; } const e = spawn('boss', d); if (!e) continue; if (!B.boss) B.boss = e; nm.push(d.name); } if (!nm.length) return; banner('⚠ ' + nm.join(' と ') + ' が あらわれた!', '#ff8a6a'); B.shake = 0.4; try { sfx('boss'); } catch (er) { } }
+    const bossDue = () => { if (B.boss || B.bossI >= m.bosses.length) return false; if (m.type === 'boss') return B.kills >= (B.bossI === 0 ? 12 : 0) || B.t > 20; if (m.type === 'defend') return B.t > (B.bossI === 0 ? 40 : 85); if (m.type === 'time') return B.kills >= 50; if (m.type === 'rescue') return B.freed && B.kills >= m.goal * 0.5; if (m.type === 'march') return bits(B.mk) >= M.marks.length; if (m.type === 'elite') return B.sq >= m.goal; if (m.type === 'multi') return B.bossI > 0 || B.kills >= 10 || B.t > 25; if (m.type === 'special') return B.kills >= m.goal * 0.6; return B.kills >= (m.goal || 60) * 0.75; };
     /* --- ロックオンの 目じるし・予告(赤い 範囲)--- */
     const ring = new T.Mesh(new T.RingGeometry(0.9, 1.15, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ff5a5a', transparent: true, opacity: 0.9, depthWrite: false })); ring.visible = false; scene.add(ring);
     const TELM = new T.MeshBasicMaterial({ color: '#ff3a2a', transparent: true, opacity: 0.3, depthWrite: false }), TELC = new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2), TELR = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
@@ -31391,6 +31460,10 @@ function lk3dRun(form, L, opt) {
       if (e.kind === 'boss' && e.pat === 'chg') { if (!e.tr) { e.tr = new T.Mesh(TELR, TELM); scene.add(e.tr); } e.tr.visible = true; e.tr.position.set(e.x, y, e.z); e.tr.rotation.y = e.ta; e.tr.scale.set(2.9, 1, 12); if (e.tm) e.tm.visible = false; return; }
       if (!e.tm) { e.tm = new T.Mesh(TELC, TELM); scene.add(e.tm); } const r = e.kind === 'boss' ? (e.pat === 'slam' ? e.rr : 3) : e.kind === 'elite' ? 2.6 : e.r + 1.05; e.tm.visible = true; e.tm.position.set(e.x, y, e.z); e.tm.scale.set(r, 1, r); }
     const telHide = e => { if (e.tm) e.tm.visible = false; if (e.tr) e.tr.visible = false; };
+    if (capt) for (let i = 0; i < (m.guards || 6); i++) { const a = i * 6.283 / (m.guards || 6), gx = Math.sin(a) * 6, gz = Math.cos(a) * 6, e = spawn(i < 2 ? 'elite' : 'tough', null, { x: M.camp.x + gx, z: M.camp.z + gz }); if (e) Object.assign(e, { guard: true, gx, gz }); }
+    if (capt) { const pm = new T.MeshLambertMaterial({ color: '#5a4a3a' }); for (let i = 0; i < 6; i++) { const a = i * 1.047, po = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 3.2, 5), pm); po.position.set(M.camp.x + Math.sin(a) * 1.6, lk3H(M.camp.x, M.camp.z) + 1.6, M.camp.z + Math.cos(a) * 1.6); scene.add(po); (W.cage = W.cage || []).push(po); } }
+    W.mks = m.type === 'march' ? M.marks.map((k, i) => { const y = lk3H(k.x, k.z), st = new T.Mesh(new T.BoxGeometry(1.4, 3.2, 0.7), new T.MeshLambertMaterial({ color: '#6a6a78' })); st.position.set(k.x, y + 1.5, k.z); scene.add(st);
+      const bm = new T.Mesh(new T.CylinderGeometry(1.4, 1.4, 26, 16, 1, true), new T.MeshBasicMaterial({ color: '#9ae8ff', transparent: true, opacity: 0.22, side: T.DoubleSide, depthWrite: false })); bm.position.set(k.x, y + 13, k.z); bm.visible = !!((B.mk >> i) & 1); scene.add(bm); if (bm.visible) st.material.color.set('#bfe8ff'); return { st, bm, t: 0 }; }) : null; /* ことばの標 */
     for (let i = 0; i < Math.min(ST.maxE, 12); i++) spawn('mob');
     /* --- 画面(HUD・ボタン)--- */
     const hud = document.createElement('div'); root.appendChild(hud);
@@ -31482,8 +31555,8 @@ function lk3dRun(form, L, opt) {
       B.combo++; B.comboT = 2.2; B.maxCombo = Math.max(B.maxCombo, B.combo); B.hits++; if (from && from.sg != null) from.sg = Math.min(100, from.sg + 1.1);
       if (pops.length < 16) pop(e.x, e.y + e.air + e.h * 0.8, e.z, String(amt), crit ? '#ffd23a' : '#fff'); if (rnd() < 0.5) spark(e.x, e.y + e.air + e.h * 0.4, e.z, '#ffe08a', 3);
       if (e.hp <= 0) { e.st = 'dead'; e.stT = 0.6; telHide(e); B.kills++; spark(e.x, e.y + 1, e.z, '#bff', 8);
-        if (e.kind === 'boss') { B.bosses++; if (B.boss === e) B.boss = null; B.bossI++; if (B.bossI >= m.bosses.length) B.bossDone = true; banner(e.name + ' は しずまった…', '#bff'); B.slow = 0.6; B.shake = 0.5; try { sfx('win'); } catch (er) { } }
-        else if (e.kind === 'elite') pop(e.x, e.y + 3.5, e.z, '敵将を しずめた!', '#ffd77a', true);
+        if (e.kind === 'boss') { B.bosses++; if (B.boss === e) B.boss = E.find(q => q !== e && q.on && q.kind === 'boss' && q.st !== 'dead') || null; B.bossI++; if (B.bossI >= m.bosses.length) B.bossDone = true; banner(e.name + ' は しずまった…', '#bff'); B.slow = 0.6; B.shake = 0.5; try { sfx('win'); } catch (er) { } }
+        else if (e.kind === 'elite') { pop(e.x, e.y + 3.5, e.z, '敵将を しずめた!', '#ffd77a', true); if (e.sq) { B.sq++; banner('⚔ 強敵集団 ' + Math.min(B.sq, m.goal) + '/' + m.goal + ' を しずめた', '#ffd77a'); } }
         if (B.lock === e) lockOff(); } }
     /* 扇形(arc ≥ 6.2 で まわり ぜんぶ)*/
     function hitArc(ch, rng, arc, mult, kb, launch, col) { const n = [];
@@ -31604,6 +31677,7 @@ function lk3dRun(form, L, opt) {
       if (e.st === 'tel') { e.stT -= dt * (e.slow > 0 ? 0.6 : 1); telShow(e); if (e.stT <= 0) strike(e); return; }
       if (e.st === 'chg') { e.stT -= dt; for (const ch of party) if (!ch.down && dist(ch, e) < e.r + 0.8 && Math.abs(ch.y - e.y) < 2.5) hurt(ch, e.atk * 1.4, e); if (e.stT <= 0) { e.st = 'walk'; e.vx *= 0.2; e.vz *= 0.2; } return; }
       if (e.aiT > 0) return; e.aiT = far ? 0.5 : e.kind === 'boss' ? 0.1 : 0.22;
+      if (e.guard && dist(e, p) > 16) { const gx = M.camp.x + (e.gx || 0), gz = M.camp.z + (e.gz || 0), dd = Math.hypot(gx - e.x, gz - e.z); if (dd > 1.5) { const wa = Math.atan2(gx - e.x, gz - e.z); e.mx = Math.sin(wa) * 0.6; e.mz = Math.cos(wa) * 0.6; e.face = wa; } else { e.mx = e.mz = 0; e.face = angTo(e, p); } return; } /* 見張り: 野営地から はなれない */
       const tg = party.filter(ch => !ch.down).concat(lamp && lamp.hp > 0 && e.kind !== 'boss' ? [lamp] : []);
       let t = tg.sort((a, b) => dist(e, a) - dist(e, b))[0]; if (lamp && lamp.hp > 0 && e.kind !== 'boss' && (e.lampT || (e.lampT = rnd() < 0.5 ? 1 : 2)) === 1) t = lamp; e.tgt = t; if (!t) { e.mx = e.mz = 0; return; }
       const d = dist(e, t), a = angTo(e, t), reach = e.kind === 'boss' ? 3.6 : e.r + (t === lamp ? 2.3 : 1);
@@ -31656,22 +31730,35 @@ function lk3dRun(form, L, opt) {
         if (e.vx || e.vz) { stepTo(e, e.x + e.vx * dt, e.z + e.vz * dt, e.r); const f = Math.pow(e.st === 'chg' ? 0.5 : 0.004, dt); e.vx *= f; e.vz *= f; if (Math.abs(e.vx) + Math.abs(e.vz) < 0.05) e.vx = e.vz = 0; }
         e.y = lk3H(e.x, e.z);
         if (e.kind === 'boss' && e.ph === 1 && e.hp < e.mhp / 2) { e.ph = 2; e.spd *= 1.3; banner(e.name + ' の いかり!', '#ff6a4a'); B.shake = 0.4; }
-        if (dist(e, p) > 60 && e.kind !== 'boss') { e.on = false; e.sp.visible = false; e.sh.visible = false; telHide(e); } }
+        if (dist(e, p) > 60 && e.kind !== 'boss' && !e.guard && !e.sq) { e.on = false; e.sp.visible = false; e.sh.visible = false; telHide(e); } }
       /* ゆるい 押しあい(近い 敵どうしが 重ならない)*/
       const al = alive(); for (let i = 0; i < al.length; i++) for (let j = i + 1; j < al.length; j++) { const a = al[i], b = al[j], dx = b.x - a.x, dz = b.z - a.z, rr = a.r + b.r; if (Math.abs(dx) > rr || Math.abs(dz) > rr) continue; const d = Math.hypot(dx, dz); if (d > 0 && d < rr) { const k = (rr - d) / d * 0.5; a.x -= dx * k; a.z -= dz * k; b.x += dx * k; b.z += dz * k; } }
       /* 出現の 制御(2D と 同じ)*/
-      spT -= dt; const want = m.type === 'boss' && B.boss ? 14 : ST.maxE;
+      spT -= dt; const want = m.type === 'boss' && B.boss ? 14 : m.type === 'elite' ? Math.max(6, ST.maxE - 6) : ST.maxE;
       if (B.phase === 'kill' && !B.calm && spT <= 0 && al.length < want && !(m.type === 'kill' && B.kills + al.length >= (m.goal || 60) + 30 && B.bossI >= m.bosses.length)) { spT = 0.3; spawn(rnd() < 0.04 ? 'elite' : rnd() < 0.18 ? 'tough' : 'mob'); }
       if (B.phase === 'kill' && !B.calm && bossDue()) bossStart();
       if (B.lock && (!B.lock.on || B.lock.st === 'dead' || dist(B.lock, p) > 32)) lockOff();
+      /* D84 3D 専用 ミッションの 進み方 */
+      if (capt && capt.held) { capt.x = M.camp.x; capt.z = M.camp.z; capt.y = lk3H(capt.x, capt.z); const near = dist(p, capt) < 3.6, gd = E.some(e => e.on && e.st !== 'dead' && e.guard && dist(e, capt) < 12);
+        if (near && !gd) { B.res += dt; if (B.res >= 2.5) { capt.held = false; capt.down = false; capt.hp = Math.max(capt.hp, capt.mhp * 0.6); B.freed = 1; (W.cage || []).forEach(o => o.visible = false); banner(capt.I.name + ' を 助けだした!', '#9effc0'); B.slow = 0.4; partyUI(); try { sfx('win'); } catch (er) { } } }
+        else { B.res = Math.max(0, B.res - dt * 0.5); if (near && gd && !B.gdMsg) { B.gdMsg = 1; banner('見張りを しずめてから!', '#ffb08a'); } } }
+      if (W.mks) W.mks.forEach((k, i) => { if ((B.mk >> i) & 1) return; if (dist(p, M.marks[i]) < 3.4) { k.t += dt; if (k.t >= 1.5) { B.mk |= 1 << i; k.bm.visible = true; k.st.material.color.set('#bfe8ff'); banner('🪨 ことばの標 ' + bits(B.mk) + '/' + M.marks.length + ' に 光が もどった', '#9ae8ff'); try { sfx('ok'); } catch (er) { } } } else k.t = 0; });
+      if (m.type === 'elite' && !B.calm && B.sqN < m.goal && E.filter(e => e.on && e.st !== 'dead' && e.sq).length < 2) { const a = rnd() * 6.28, r = 26 + rnd() * 8, at = { x: Math.max(-78, Math.min(78, p.x + Math.sin(a) * r)), z: Math.max(-78, Math.min(78, p.z + Math.cos(a) * r)) };
+        const ld = spawn('elite', null, at); if (ld) { ld.sq = true; B.sqN++; for (let i = 0; i < 3; i++) { const f = spawn('tough', null, { x: ld.x, z: ld.z }); if (f) f.sq = false; } pop(ld.x, ld.y + 4, ld.z, '強敵集団', '#ff9a6a', true); } }
       /* 勝ち負け(2D と 同じ)*/
       if (party.every(q => q.down)) { B.why = '3人 とも 戦闘不能に なった'; return end(false); }
       if (lamp && lamp.hp <= 0) { B.why = 'ことばの灯が 消えて しまった'; return end(false); }
+      if (m.rule === 'nodown' && party.some(q => q.down && !q.held)) { B.why = 'だれかが 戦闘不能に なった(特殊条件)'; return end(false); }
+      if (X3 && m.time && B.t >= m.time) { B.why = '時間切れ'; return end(false); }
       const bossDone = B.bossI >= m.bosses.length && !B.boss;
       if (TRIAL) { if (B.phase === 'kill' && B.kills >= m.goal && bossDone) { B.phase = 'goal'; banner('光の 柱(目的地)へ!', '#ffd77a'); } if (B.phase === 'goal' && Math.hypot(p.x - M.goal.x, p.z - M.goal.z) < 3.5) { B.phase = 'done'; return end(true); } }
       else if (m.type === 'kill' && B.kills >= m.goal && bossDone) return end(true);
       else if (m.type === 'boss' && bossDone && B.kills >= m.goal) return end(true);
       else if (m.type === 'time') { if (B.kills >= m.goal && bossDone) return end(true); if (B.t >= m.time) { B.why = '時間切れ(' + B.kills + '/' + m.goal + '体)'; return end(false); } }
+      else if (m.type === 'rescue') { if (B.freed && B.kills >= m.goal && bossDone) return end(true); }
+      else if (m.type === 'march') { if (bits(B.mk) >= M.marks.length && bossDone) return end(true); }
+      else if (m.type === 'elite') { if (B.sq >= m.goal && bossDone) return end(true); }
+      else if (m.type === 'multi' || m.type === 'special') { if (B.kills >= m.goal && bossDone) return end(true); }
       else if (m.type === 'defend' && B.t >= m.time) { if (bossDone) return end(true); if (B.t >= m.time + 60) { B.why = 'ぬしを しずめられなかった'; return end(false); } }
       /* 効果 */
       for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; const k = Math.max(0, f.life / f.max);
@@ -31713,9 +31800,9 @@ function lk3dRun(form, L, opt) {
     const artOf = (g, k, f) => { let u = null; try { u = typeof artUrl === 'function' ? artUrl(g, k) : null; } catch (e) { } if (!u) return false; texL.load(u, t => { if (done) { t.dispose(); return; } t.colorSpace = T.SRGBColorSpace; W.arts = (W.arts || []).concat(t); f(t); }); return true; };
     W.sky = null;
     artOf('lk3_sky', String(CHN), t => { t.wrapS = T.RepeatWrapping; t.repeat.set(2, 1); const geo = new T.CylinderGeometry(70, 70, 60, 48, 1, true), sk = new T.Mesh(geo, new T.MeshBasicMaterial({ map: t, side: T.BackSide, fog: false, depthWrite: false }));
-      sk.renderOrder = -1; sk.position.y = 18; scene.add(sk); W.sky = sk;
+      sk.renderOrder = -1; sk.position.y = 18; scene.add(sk); W.sky = sk; if (M.night) sk.material.color.set('#4a5290');
       try { const c = document.createElement('canvas'); c.width = 32; c.height = 16; const x = c.getContext('2d'); x.drawImage(t.image, 0, 0, 32, 16); const d = x.getImageData(0, 10, 32, 1).data; let r = 0, g = 0, b = 0; for (let i = 0; i < 32; i++) { r += d[i * 4]; g += d[i * 4 + 1]; b += d[i * 4 + 2]; }
-        const fc = new T.Color().setRGB(r / 32 / 255, g / 32 / 255, b / 32 / 255, T.SRGBColorSpace); scene.fog.color.copy(fc); scene.background = fc; } catch (e) { } });
+        const fc = new T.Color().setRGB(r / 32 / 255, g / 32 / 255, b / 32 / 255, T.SRGBColorSpace); if (M.night) fc.multiply(new T.Color('#4a5290')); scene.fog.color.copy(fc); scene.background = fc; } catch (e) { } });
     artOf('lk3_tex', 'g' + CHN, t => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(26, 26); t.anisotropy = 4; const mt = W.terr.material, ca = W.terr.geometry.attributes.color;
       for (let i = 0; i < ca.array.length; i++) ca.array[i] = 0.62 + ca.array[i] * 0.55; ca.needsUpdate = true; mt.map = t; mt.needsUpdate = true; });
     artOf('lk3_tex', 'r' + CHN, t => { W.rockMat.map = t; W.rockMat.color.set('#ffffff'); W.rockMat.needsUpdate = true; });
@@ -31740,11 +31827,11 @@ function lk3dRun(form, L, opt) {
     /* --- ミニマップ(左上・北が 上・まわり 40m)--- */
     const mmBg = (() => { const c = document.createElement('canvas'); c.width = c.height = 190; const x = c.getContext('2d'), im = x.createImageData(190, 190);
       for (let j = 0; j < 190; j++) for (let i = 0; i < 190; i++) { const h = lk3H(i - 95, j - 95), o = (j * 190 + i) * 4, v = Math.max(0, Math.min(255, 70 + h * 14)); im.data[o] = h > 8 ? v : 40 + h * 6; im.data[o + 1] = h > 8 ? v : 90 + h * 10; im.data[o + 2] = h > 8 ? v : 50; im.data[o + 3] = 255; }
-      x.putImageData(im, 0, 0); x.fillStyle = '#d8c8a0'; LK3_BLD.forEach(b => x.fillRect(b.x + 95 - b.w / 2, b.z + 95 - b.d / 2, b.w, b.d)); return c; })();
+      x.putImageData(im, 0, 0); if (M.sea) { x.fillStyle = '#3a6a9a'; x.fillRect(M.sea.x + 95 - 2, 0, 190, 190); } x.fillStyle = '#d8c8a0'; LK3_BLD.forEach(b => x.fillRect(b.x + 95 - b.w / 2, b.z + 95 - b.d / 2, b.w, b.d)); return c; })();
     function minimap() { const p = P(), s = 224, sc = s / 80; mg.save(); mg.clearRect(0, 0, s, s); mg.beginPath(); mg.arc(s / 2, s / 2, s / 2 - 2, 0, 6.29); mg.clip(); mg.fillStyle = '#123'; mg.fillRect(0, 0, s, s);
       mg.drawImage(mmBg, (p.x + 95 - 40), (p.z + 95 - 40), 80, 80, 0, 0, s, s); const X = x => (x - p.x) * sc + s / 2, Y = z => (z - p.z) * sc + s / 2;
       const dot = (x, z, r, c) => { mg.fillStyle = c; mg.beginPath(); mg.arc(Math.max(8, Math.min(s - 8, X(x))), Math.max(8, Math.min(s - 8, Y(z))), r, 0, 6.29); mg.fill(); };
-      dot(M.base.x, M.base.z, 7, '#4ac06a'); dot(M.lamp.x, M.lamp.z, lamp ? 10 : 7, '#ffe08a'); if (TRIAL) { if (B.phase === 'goal') dot(M.goal.x, M.goal.z, 9, '#ffd77a'); else dot(M.goal.x, M.goal.z, 6, '#b89a4a'); }
+      dot(M.base.x, M.base.z, 7, '#4ac06a'); if (capt && capt.held) dot(M.camp.x, M.camp.z, 10, '#ff8a4a'); if (W.mks) M.marks.forEach((k, i) => dot(k.x, k.z, 9, (B.mk >> i) & 1 ? '#9ae8ff' : '#8a8a9a')); dot(M.lamp.x, M.lamp.z, lamp ? 10 : 7, '#ffe08a'); if (TRIAL) { if (B.phase === 'goal') dot(M.goal.x, M.goal.z, 9, '#ffd77a'); else dot(M.goal.x, M.goal.z, 6, '#b89a4a'); }
       for (const e of E) if (e.on && e.st !== 'dead' && dist(e, p) < 44) dot(e.x, e.z, e.kind === 'boss' ? 9 : e.kind === 'elite' ? 6 : 4, e.kind === 'boss' ? '#ff3a6a' : e.kind === 'elite' ? '#ffb020' : '#ff6a5a');
       party.forEach(q => { if (q !== p) dot(q.x, q.z, 5, q.down ? '#666' : '#6ab8ff'); });
       mg.translate(s / 2, s / 2); const fa = Math.atan2(-Math.cos(camYaw), -Math.sin(camYaw)); mg.fillStyle = '#ffffff30'; mg.beginPath(); mg.moveTo(0, 0); mg.arc(0, 0, 70, fa - 0.5, fa + 0.5); mg.closePath(); mg.fill();
@@ -31754,9 +31841,11 @@ function lk3dRun(form, L, opt) {
     const PB = k => pad.querySelector('[data-k="' + k + '"]'); let uiT = 0;
     function hudUpdate(dt) { const p = P(); hpB.style.width = (100 * p.hp / p.mhp) + '%'; gB.style.width = p.sg + '%'; lgB.style.width = B.linkG + '%'; const left = s => Math.max(0, Math.ceil(s)), tm = Math.floor(B.t / 60) + ':' + String(Math.floor(B.t % 60)).padStart(2, '0');
       msE.textContent = (TRIAL ? (B.phase === 'kill' ? '🎯 しずめる ' + Math.min(B.kills, m.goal) + '/' + m.goal + (B.boss ? '・ボスを しずめる' : '') : B.phase === 'goal' ? '🚩 光の 柱(目的地)へ' : '✨ クリア')
-        : m.type === 'time' ? '⏱ のこり ' + left(m.time - B.t) + '秒・' + B.kills + '/' + m.goal : m.type === 'defend' ? '💡 灯を まもる のこり ' + left(m.time - B.t) + '秒' + (B.t >= m.time && !(B.bossI >= m.bosses.length && !B.boss) ? '・ぬしを しずめる' : '') : m.type === 'boss' ? '👑 ボス ' + B.bosses + '/' + m.bosses.length + '・しずめた ' + B.kills + '/' + m.goal : '🎯 しずめた ' + B.kills + '/' + m.goal) + (m.type !== 'time' ? '  ⏱ ' + tm : '');
+        : m.type === 'time' ? '⏱ のこり ' + left(m.time - B.t) + '秒・' + B.kills + '/' + m.goal : m.type === 'defend' ? '💡 灯を まもる のこり ' + left(m.time - B.t) + '秒' + (B.t >= m.time && !(B.bossI >= m.bosses.length && !B.boss) ? '・ぬしを しずめる' : '') : m.type === 'boss' || m.type === 'multi' ? '👑 ボス ' + B.bosses + '/' + m.bosses.length + '・しずめた ' + B.kills + '/' + m.goal : m.type === 'rescue' ? (B.freed ? '🎯 しずめた ' + B.kills + '/' + m.goal : '⛓ 仲間を 助けだす(野営地)' + (B.res > 0 ? ' ' + Math.round(B.res / 2.5 * 100) + '%' : ''))
+        : m.type === 'march' ? '🪨 ことばの標 ' + bits(B.mk) + '/' + M.marks.length + (W.mks && W.mks.some(k => k.t > 0) ? ' …' + Math.round(Math.max(...W.mks.map(k => k.t)) / 1.5 * 100) + '%' : '') : m.type === 'elite' ? '⚔ 強敵集団 ' + B.sq + '/' + m.goal : m.type === 'special' ? '🛡 だれも たおれずに ' + B.kills + '/' + m.goal : '🎯 しずめた ' + B.kills + '/' + m.goal)
+        + (X3 && m.time ? '  ⏱ のこり ' + left(m.time - B.t) + '秒' : m.type !== 'time' ? '  ⏱ ' + tm : '') + (X3 && m.bosses.length && B.bossI >= m.bosses.length ? '' : X3 && B.boss ? '・ぬしを しずめる' : '');
       cbE.textContent = B.combo >= 2 ? B.combo + ' COMBO' : '';
-      if (B.boss && B.boss.on && B.boss.st !== 'dead') { bsE.style.display = 'block'; bnmE.textContent = '👑 ' + B.boss.name + (B.boss.ph === 2 ? '(いかり)' : ''); bhE.style.width = Math.max(0, 100 * B.boss.hp / B.boss.mhp) + '%'; } else bsE.style.display = 'none';
+      if (B.boss && B.boss.on && B.boss.st !== 'dead') { bsE.style.display = 'block'; const nb = E.filter(q => q.on && q.kind === 'boss' && q.st !== 'dead').length; bnmE.textContent = '👑 ' + B.boss.name + (B.boss.ph === 2 ? '(いかり)' : '') + (nb > 1 ? ' ほか' + (nb - 1) + '体' : ''); bhE.style.width = Math.max(0, 100 * B.boss.hp / B.boss.mhp) + '%'; } else bsE.style.display = 'none';
       if (lamp) { lsE.style.display = 'block'; lhE.style.width = Math.max(0, 100 * lamp.hp / lamp.mhp) + '%'; } else lsE.style.display = 'none';
       if (B.lock && B.lock.on && B.lock !== B.boss) { lkE.style.display = 'block'; lnE.textContent = '🎯 ' + B.lock.name; lkhE.style.width = Math.max(0, 100 * B.lock.hp / B.lock.mhp) + '%'; } else lkE.style.display = 'none';
       if (bnT > 0) { bnT -= dt; if (bnT <= 0) bnE.style.opacity = 0; }
@@ -31773,7 +31862,7 @@ function lk3dRun(form, L, opt) {
       o.addEventListener('click', e => { const t = e.target.closest('[data-t]'); if (t) { tac = t.dataset.t; if (!TRIAL) { const L2 = lkLoad(); L2.tac = tac; lkSave(L2); L.tac = tac; } o.remove(); B.paused = false; pause(); return; }
         const b = e.target.closest('[data-p]'); if (!b) return; const k = b.dataset.p; o.remove(); B.paused = false;
         if (k === 'sk') skSet(); else if (k === 'set') settings(); else if (k === 'help') help(); else if (k === 'susp') finish({ susp: suspData() }); else if (k === 'quit') { if (TRIAL) finish({ win: false }); else { B.why = 'あきらめた'; end(false); } } }); }
-    const suspData = () => ({ m: m.id, form: party.map(q => q.id), d3: 1, t: B.t, kills: B.kills, maxCombo: B.maxCombo, dmg: B.dmg, swAtk: B.swAtk, links: B.links, linkG: B.linkG, bossI: B.bossI, bosses: B.bosses, ctl, lamp: lamp ? lamp.hp : null, ch: party.map(q => ({ hp: Math.max(0, Math.round(q.hp)), sp: Math.round(q.sg) })), at: Date.now() });
+    const suspData = () => ({ m: m.id, form: party.map(q => q.id), d3: 1, t: B.t, kills: B.kills, maxCombo: B.maxCombo, dmg: B.dmg, swAtk: B.swAtk, links: B.links, linkG: B.linkG, bossI: B.bossI, bosses: B.bosses, freed: B.freed, mk: B.mk, sq: B.sq, ctl, lamp: lamp ? lamp.hp : null, ch: party.map(q => ({ hp: Math.max(0, Math.round(q.hp)), sp: Math.round(q.sg) })), at: Date.now() });
     /* 技の セット: 本編で 覚えた わざから スキル1・2 を えらぶ(LK の セーブ sk3d に のこる)*/
     function skSet() { B.paused = true;
       const row = q => { const all = lk3Skills(q.id), opt = cur => '<option value="">(なし)</option>' + all.map(k => '<option value="' + k.id + '"' + (cur && cur.id === k.id ? ' selected' : '') + '>' + esc(k.name) + (k.heal ? '(かいふく)' : '・威力 ' + k.pow) + '・' + k.cd + '秒</option>').join('');
@@ -31808,7 +31897,7 @@ function lk3dRun(form, L, opt) {
     function end(win) { if (B.over) return; B.over = true; B.win = !!win; B.clear = !!win; banner(win ? 'ミッション クリア!' : 'ミッション 失敗…', win ? '#ffd77a' : '#f88'); try { sfx(win ? 'win' : 'ng'); } catch (er) { } }
     function cleanup() { cancelAnimationFrame(raf); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', onVis);
       try { rd.dispose(); rd.forceContextLoss && rd.forceContextLoss(); } catch (e) { } TEX.forEach(t => { t.a.dispose(); t.b.dispose(); }); try { VX.GEO.forEach(g => { for (const k in g.parts) g.parts[k].g.dispose(); }); (W.arts || []).forEach(t => t.dispose()); } catch (e) { } root.remove(); window.__lk3 = null; }
-    function result(extra) { const tot = party.reduce((s, q) => s + q.mhp, 0); return Object.assign({ ok: true, d3: true, form: party.map(q => q.id), kills: B.kills, maxCombo: B.maxCombo, bosses: B.bosses, dmgRate: B.dmg / tot, t: B.t, swAtk: B.swAtk, links: B.links, why: B.why, win: B.win, clear: B.win }, extra || {}); }
+    function result(extra) { const tot = party.reduce((s, q) => s + q.mhp, 0); return Object.assign({ ok: true, d3: true, form: party.map(q => q.id), kills: B.kills, maxCombo: B.maxCombo, bosses: B.bosses, dmgRate: B.dmg / tot, t: B.t, swAtk: B.swAtk, links: B.links, why: B.why, win: B.win, clear: B.win, map: M.id, x3: X3 ? { freed: B.freed, mk: bits(B.mk), sq: B.sq, nodown: m.rule === 'nodown' } : null }, extra || {}); }
     function finish(r) { if (done) return; done = true; B.over = true; r = r || {};
       try { const L2 = lkLoad(); L2.set3d = Object.assign({}, ST); if (TRIAL) { const rec = Object.assign({ plays: 0, clears: 0, best: 0 }, L2.r3d || {}); rec.plays++; if (r.win) { rec.clears++; if (!rec.best || B.t < rec.best) rec.best = Math.round(B.t); } L2.r3d = rec; } lkSave(L2); L.set3d = L2.set3d; if (L2.r3d) L.r3d = L2.r3d; } catch (e) { }
       if (!TRIAL) { cleanup(); res(result(r)); return; }
@@ -31830,7 +31919,7 @@ function lk3dRun(form, L, opt) {
     partyUI(); layout(); resize(); raf = requestAnimationFrame(frame);
     if (TRIAL) try { music('cas_fight'); } catch (e) { }
     /* テスト用 */
-    window.__lk3 = { B, E, party, m, get lamp() { return lamp; }, get ctl() { return ctl; }, get ST() { return ST; }, get tac() { return tac; }, set tac(v) { tac = v; }, P, act, lockOn, lockOff, swap, link, special, skill, hurt, dmgTo, attack, heavy, end, pause, settings, finish, lk3H, W, key: (c, v) => { K[c] = v; }, stick: (x, y) => { S3.dx = x; S3.dy = y; },
+    window.__lk3 = { B, E, party, m, M, capt, X3, get lamp() { return lamp; }, get ctl() { return ctl; }, get ST() { return ST; }, get tac() { return tac; }, set tac(v) { tac = v; }, P, act, lockOn, lockOff, swap, link, special, skill, hurt, dmgTo, attack, heavy, end, pause, settings, finish, lk3H, W, key: (c, v) => { K[c] = v; }, stick: (x, y) => { S3.dx = x; S3.dy = y; },
       cam: () => ({ yaw: camYaw, pitch: camPitch, dist: curDist, ok: W.camOk, x: cam.position.x, y: cam.position.y, z: cam.position.z }), setYaw: v => { camYaw = v; }, spawn, alive, skSet, lk3Skills, get S3() { return S3; }, VX, arts: () => ({ sky: !!W.sky, terr: !!(W.terr && W.terr.material.map), rock: !!W.rockMat.map, fx: Object.keys(FXT).sort(), pics: PICS.length }), models: () => [...party, ...E.filter(e => e.on)].map(o => ({ k: o.key, md: !!o.md, vis: !!(o.md && o.md.root.visible), sp: o.sp.material.visible, tris: o.md ? o.md.tris : 0, an: o.an || '', rx: o.md && o.md.J.armR ? +o.md.J.armR.rotation.x.toFixed(2) : null, lx: o.md && o.md.J.legL ? +o.md.J.legL.rotation.x.toFixed(2) : null, roll: o.md ? +o.md.root.rotation.x.toFixed(2) : 0 })), info: () => ({ calls: rd.info.render.calls, tris: rd.info.render.triangles, pr: rd.getPixelRatio(), fx: fx.length }) };
   });
 }
@@ -31845,14 +31934,14 @@ function lkScore(m, r) {
 function lkResult(ov, m, r, L, done) {
   const { sc, rank } = lkScore(m, r), first = r.win && !(L.prog[m.id] && L.prog[m.id].clear);
   const coins = r.win ? [60, 120, 200, 300, 400][rank] * (first ? 2 : 1) : 30, items = {};
-  if (r.win && rank >= 3) items.bigherb = 1; if (r.win && rank >= 4) items.mpwater = 1;
+  if (r.win && rank >= 3) items.bigherb = 1; if (r.win && rank >= 4) items.mpwater = 1; if (first && m.first) Object.keys(m.first).forEach(k => { items[k] = (items[k] || 0) + m.first[k]; }); /* D84 3D 専用: はじめての クリアの ごほうび */
   const M = GC(); M.gc += coins; Object.keys(items).forEach(k => bagAdd(k, items[k]));
   const xpEach = r.kills * 2 + (r.win ? 40 + rank * 20 : 10), ups = [];
   for (const id of r.form) { const a = lkMlv(L.xp[id]); L.xp[id] = (L.xp[id] || 0) + xpEach; if (lkMlv(L.xp[id]) > a) ups.push(S.chars[id].name + ' 無双Lv' + lkMlv(L.xp[id])); }
   L.rec.kills += r.kills; L.rec.plays++; L.rec.links += r.links; L.rec.boss += r.bosses; L.rec.combo = Math.max(L.rec.combo, r.maxCombo);
   if (r.win) { const p = L.prog[m.id] || { clear: 0, rank: 0, best: 0 }; p.clear++; p.rank = Math.max(p.rank, rank); p.best = Math.max(p.best, sc); L.prog[m.id] = p; }
   const newA = []; const chk = (k, ok) => { if (ok && !L.ach[k]) { L.ach[k] = Date.now(); newA.push(LK_ACH.find(x => x[0] === k)[1]); } };
-  chk('first', Object.values(L.prog).some(p => p.clear)); chk('k1000', L.rec.kills >= 1000); chk('c100', r.maxCombo >= 100); chk('link', L.rec.links >= 10); chk('allS', LK_M.every(x => L.prog[x.id] && L.prog[x.id].rank >= 4)); chk('boss5', L.rec.boss >= 5);
+  chk('first', Object.values(L.prog).some(p => p.clear)); chk('k1000', L.rec.kills >= 1000); chk('c100', r.maxCombo >= 100); chk('link', L.rec.links >= 10); chk('allS', LK_M.every(x => L.prog[x.id] && L.prog[x.id].rank >= 4)); chk('boss5', L.rec.boss >= 5); chk('x3d1', LK3_M.some(x => L.prog[x.id] && L.prog[x.id].clear)); chk('x3dall', LK3_M.every(x => L.prog[x.id] && L.prog[x.id].clear));
   lkSave(L); try { save(); } catch (e) { }
   ov.innerHTML = `<div class="hd"><b>${r.win ? 'ミッション クリア!' : 'ミッション 失敗…'}</b></div><div class="bd" style="text-align:center">
     ${r.win ? `<div style="font-size:64px;font-weight:900;color:${['#aaa', '#8ad', '#6c6', '#fc6', '#ff6'][rank]};text-shadow:3px 3px 0 #000">${LK_RANKS[rank]}</div><p>スコア ${sc}</p>` : `<p>${esc(r.why || '')}</p>`}
@@ -32195,7 +32284,7 @@ TITLES2.push(
   ['lk_first', '失われた 王国の 旅人', 'THE LOST KINGDOM で ミッションを クリア', () => Object.values(lkLoad().prog).some(p => p.clear), { items: { bigherb: 2 }, coins: 200 }],
   ['lk_trio', '無双の 三人', 'THE LOST KINGDOM で ランク S', () => Object.values(lkLoad().prog).some(p => p.rank >= 4), { items: { mpwater: 2 }, coins: 300 }]
 );
-window.__lk = { vx: () => ({ three: lk3Three, kit: lk3VoxKit, chr: lkCharSpr, mon: lkMonSpr }), run3d: (f, o) => lk3dRun(f || lkRecommend(LK_M[0], lkLoad()), lkLoad(), o), result: (m, r) => { const ov = document.createElement('div'); ov.id = 'lk'; document.body.appendChild(ov); lkCss(); lkResult(ov, m, r, lkLoad(), () => ov.remove()); return ov; }, run: () => lkRun(), battle: (m, f, t, s) => lkBattle(m, f, t, s), load: lkLoad, save: lkSave, info: id => lkInfo(id, lkLoad()), roster: () => lkRoster(lkLoad()), M: LK_M, score: lkScore, rec: m => lkRecommend(m, lkLoad()), bossOf: lkBossOf };
+window.__lk = { vx: () => ({ three: lk3Three, kit: lk3VoxKit, chr: lkCharSpr, mon: lkMonSpr }), run3d: (f, o) => lk3dRun(f || lkRecommend(LK_M[0], lkLoad()), lkLoad(), o), result: (m, r) => { const ov = document.createElement('div'); ov.id = 'lk'; document.body.appendChild(ov); lkCss(); lkResult(ov, m, r, lkLoad(), () => ov.remove()); return ov; }, run: () => lkRun(), battle: (m, f, t, s) => lkBattle(m, f, t, s), load: lkLoad, save: lkSave, info: id => lkInfo(id, lkLoad()), roster: () => lkRoster(lkLoad()), M: LK_M, M3: LK3_M, story: LK3_STORY, title: () => titleCheck(), EQ: k => EQ[k], score: lkScore, rec: m => lkRecommend(m, lkLoad()), bossOf: lkBossOf };
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
 /* =====================================================================
    V136: 本編の 選択場面を ふやす —
