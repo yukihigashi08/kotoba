@@ -30913,7 +30913,7 @@ const LK_M = [
   { id: 'm4', name: '嵐の岬の ことばの灯', area: '嵐の岬', ch: 2, type: 'defend', goal: 0, time: 120, bosses: [[2, 2], [2, 4]], rank: 2, open: () => lkProg(2, 4), rec: 'プレイヤー護衛・防御重視で 灯を まもる', desc: '2分 ことばの灯を まもりぬく。ふね番ウルフ と うみなりの ぬしが せまる。' },
   { id: 'm5', name: '王城の 門の 影', area: '王城の 門', ch: 3, type: 'boss', goal: 40, time: 0, bosses: [[3, 2], [3, 3]], rank: 3, open: () => lkProg(3, 3), rec: '3人の 交代攻撃で 連携を ねらう', desc: '鏡の 騎士 → 王の影 の 連戦。' }
 ];
-const LK_ACH = [['first', '初陣', 'ミッションを 1つ クリア'], ['k1000', '千の しずめ手', '合計 1000体 しずめる'], ['c100', '百連撃', '1回の 戦闘で 100コンボ'], ['link', '三つ星の きずな', '連携技を 10回'], ['allS', '失われた 王国の 英雄', 'すべての ミッションで S'], ['boss5', 'ぬし しずめ', 'ボスを 5回 しずめる'], ['x3d1', '王国の 記憶', '3D 専用 ミッションを 1つ クリア'], ['x3dall', '記憶を つなぐ 者', '3D 専用 ミッションを すべて クリア']];
+const LK_ACH = [['first', '初陣', 'ミッションを 1つ クリア'], ['k1000', '千の しずめ手', '合計 1000体 しずめる'], ['c100', '百連撃', '1回の 戦闘で 100コンボ'], ['link', '三つ星の きずな', '連携技を 10回'], ['allS', '失われた 王国の 英雄', 'すべての ミッションで S'], ['boss5', 'ぬし しずめ', 'ボスを 5回 しずめる'], ['x3d1', '王国の 記憶', '3D 専用 ミッションを 1つ クリア'], ['x3dall', '記憶を つなぐ 者', '3D 専用 ミッション(第一部)を すべて クリア'], ['x3d2', '王国の 歌を 聞く 者', '第二部「王国の 記憶」を すべて クリア'], ['xhard', 'むずかしさに いどむ', '3D 専用 ミッションを むずかしい 以上で クリア'], ['xoni', '修羅の しずめ手', '3D 専用 ミッションを 修羅で クリア']];
 /* ---------- D84 3D 専用 ミッション「王国の 記憶」(3D でしか 遊べない。2D の LK_M は そのまま)。map = 3D の 地図(lk3d.js の LK3_MAPS)---------- */
 const lkCl = k => { try { return !!(lkLoad().prog[k] || {}).clear; } catch (e) { return false; } };
 const LK3_M = [
@@ -30922,7 +30922,12 @@ const LK3_M = [
   { id: 'x3', only3d: 1, map: 'cape', name: '岬の 野営地', area: '嵐の岬', ch: 2, type: 'rescue', goal: 30, time: 300, guards: 6, bosses: [[2, 1]], rank: 2, open: () => lkProg(2, 2), first: { lifeleaf: 1, mpwater: 2 }, rec: '2人でも 戦える 前衛', desc: '3人目(編成の 3番め)が はなれた 野営地で 動けない。見張りを しずめて そばに 立ち(2.5秒)助けだし、30体 しずめる。5分以内。' },
   { id: 'x4', only3d: 1, map: 'cape', name: 'うみなりの 三重奏', area: '嵐の岬', ch: 2, type: 'multi', grp: [2, 1], goal: 40, time: 0, bosses: [[2, 0], [2, 3], [2, 4]], rank: 3, open: () => lkProg(2, 4), first: { bigherb: 2, mpwater: 2 }, rec: '範囲攻撃と 交代攻撃', desc: 'しおスライム と 灯台守のゴーレムが 同時に あらわれる。2体を しずめると うみなりのぬし。' },
   { id: 'x5', only3d: 1, map: 'castle', name: 'だれも たおれない 誓い', area: '王城の 門', ch: 3, type: 'special', rule: 'nodown', goal: 60, time: 300, bosses: [[3, 0]], rank: 3, open: () => lkProg(3, 1), first: { lifeleaf: 2 }, rec: '防御重視の 作戦・回復技', desc: '特殊条件: 1人でも 戦闘不能に なったら 失敗。5分で 60体 しずめ、関所のことば番兵も しずめる。' },
-  { id: 'x6', only3d: 1, map: 'castle', name: '王の影の 残響', area: '王城の 門', ch: 3, type: 'multi', grp: [2, 1], goal: 50, time: 0, bosses: [[3, 2], [3, 0], [3, 3]], rank: 4, open: () => lkProg(3, 3) && lkCl('x4') && lkCl('x5'), first: { lifeleaf: 2, bigherb: 2, mpwater: 3 }, rec: '3人の 交代攻撃と 連携技', desc: '鏡の騎士 と 関所のことば番兵が 同時に。2体を しずめると 王の影の こだま。(x4・x5 を クリアで 開く)' }
+  { id: 'x6', only3d: 1, map: 'castle', name: '王の影の 残響', area: '王城の 門', ch: 3, type: 'multi', grp: [2, 1], goal: 50, time: 0, bosses: [[3, 2], [3, 0], [3, 3]], rank: 4, open: () => lkProg(3, 3) && lkCl('x4') && lkCl('x5'), first: { lifeleaf: 2, bigherb: 2, mpwater: 3 }, rec: '3人の 交代攻撃と 連携技', desc: '鏡の騎士 と 関所のことば番兵が 同時に。2体を しずめると 王の影の こだま。(x4・x5 を クリアで 開く)' },
+  /* D89 第二部「王国の 記憶」(3D 専用・本編の 寄り道。本編の できごとは 変えない)*/
+  { id: 'x7', only3d: 1, part: 2, map: 'forest', name: 'ざわめく 森の 大群', area: 'ことばの森', ch: 1, type: 'kill', goal: 300, time: 0, bosses: [[1, 3], [1, 4]], rank: 3, open: () => lkCl('x6'), first: { bigherb: 3, mpwater: 2 }, rec: '範囲攻撃・必殺技で まとめて', desc: '森じゅうの モンスターが ざわめいて 押しよせる。300体 しずめ、まよいの番人 と 沈黙のぬしも しずめる。(x6 クリアで 開く)' },
+  { id: 'x8', only3d: 1, part: 2, map: 'ruins', name: '月が しずむまでに', area: '月夜の遺跡', ch: 1, type: 'time', goal: 200, time: 240, bosses: [[1, 2]], rank: 3, open: () => lkCl('x7'), first: { lifeleaf: 2, mpwater: 2 }, rec: '足の 速い 仲間・連携技', desc: '月が しずむ 前に 遺跡の 奥の 扉を ひらく。4分以内に 200体 しずめ、月影オオカミも しずめる。' },
+  { id: 'x9', only3d: 1, part: 2, map: 'cape', name: '灯台の 長い 夜', area: '嵐の岬', ch: 2, type: 'defend', goal: 0, time: 150, bosses: [[2, 2], [2, 3]], rank: 4, open: () => lkCl('x8'), first: { bigherb: 3, lifeleaf: 2 }, rec: '防御重視の 作戦・まわりを まもる', desc: '岬の 灯を 2分30秒 まもりぬく。ふね番ウルフ と 灯台守の ゴーレムが 灯を ねらって くる。' },
+  { id: 'x10', only3d: 1, part: 2, map: 'castle', name: '王国の 記憶', area: '王城の 門', ch: 3, type: 'multi', grp: [2, 1, 1], goal: 80, time: 0, bosses: [[3, 1], [3, 0], [3, 2], [3, 3]], rank: 4, open: () => lkCl('x9'), first: { lifeleaf: 3, bigherb: 3, mpwater: 3 }, rec: '3人の 交代攻撃と 連携技・必殺技', desc: 'うわさ屋の コボルト と 関所の ことば番兵が 同時に。つづいて 鏡の 騎士、最後に 王の影。80体 しずめる。' }
 ];
 const LK_MT = { kill: '大量討伐', time: '時間制限', boss: 'ボス連戦', defend: '拠点防衛', rescue: '仲間救出', march: '標の 進軍', elite: '強敵集団戦', multi: '複数ボス戦', special: '特殊条件' };
 const lkMAll = () => LK_M.concat(LK3_M);
@@ -30939,7 +30944,16 @@ const LK3_STORY = {
   x5: { pre: [['n', '王城の 門の 前に、古い 誓いの ことばが きざまれて いる ―「だれも おいて いかない」。'], ['hero', 'この 誓い、まもって みせる。'], ['bardo', '……フン。たおれるなよ。']],
     post: [['n', '誓いの 石が かすかに 光った。だれひとり 欠けずに、門の 前に 立って いる。']] },
   x6: { pre: [['n', '門の 奥に、王の影が ふたたび 立って いた。それは 本物では なく、ことばを うしなった 王国に のこった「こだま」の ような もの。'], ['poko', '影の ことばを、しずかに 聞いて あげるぽん。']],
-    post: [['n', '王の影は 声に ならない ことばを のこして、霧の ように 消えた。王国の 記憶が すこしだけ もどった 気が する。'], ['hero', 'だいじょうぶ、なんとかなる! …いつか、この 王国の ことばも。']] }
+    post: [['n', '王の影は 声に ならない ことばを のこして、霧の ように 消えた。王国の 記憶が すこしだけ もどった 気が する。'], ['hero', 'だいじょうぶ、なんとかなる! …いつか、この 王国の ことばも。']] },
+  /* D89 第二部「王国の 記憶」*/
+  x7: { pre: [['n', '王の影が 消えた 夜から、森の モンスターたちが ざわめきはじめた。のこされた ことばの かけらに ひきよせられて いる らしい。'], ['poko', 'こんなに たくさん…! でも、ひとつずつ しずめて いけば いいぽん。'], ['bardo', '……フン。数で くるなら、まとめて しずめるまでだ。']],
+    post: [['n', '大群が しずまると、森の 奥に 小さな 光る 石が のこって いた。古い 王国の 紋が きざまれて いる。'], ['hero', 'これ… 遺跡の 扉と おなじ 紋だ。']] },
+  x8: { pre: [['n', '月夜の 遺跡。光る 石を かかげると、奥の 扉が かすかに こたえた。けれど 扉が ひらくのは 月が 空に ある あいだ だけ。'], ['hero', 'だいじょうぶ、なんとかなる! 月が しずむ 前に 行こう!']],
+    post: [['n', '扉の 奥には 壁画が あった。岬の 灯台から 王城へ、ことばの 光を とどけて いた むかしの 人びとの すがた。'], ['poko', '灯台は ことばを はこぶ 道しるべ だったぽん…!']] },
+  x9: { pre: [['n', '嵐の 岬。灯台に 光る 石を そなえると、灯が ともった。その 光を ねらって、闇の 中から 影が あつまって くる。'], ['bardo', '……フン。灯は まもる。だれも 通さん。'], ['hero', '朝まで、この 灯を まもろう!']],
+    post: [['n', '夜が あけた。灯台の 光は 海を こえ、遠くの 王城の 塔を まっすぐ てらして いた。'], ['poko', '光の 道が 王城まで つづいて いるぽん!']] },
+  x10: { pre: [['n', '光の 道を たどって 王城の 門へ。そこには ことばを うしなった ものたちが、ふたたび 集まって いた。その 奥で、王の影が しずかに 待って いる。'], ['hero', '今度は、ちゃんと 聞かせて。あなたが のこしたかった ことばを。']],
+    post: [['n', '王の影は もう 霧に ならなかった。光の 中で、ひとことだけ ことばを のこした ―「ありがとう」。そして 王国の 古い 歌が、城の あちこちから かすかに 聞こえはじめた。'], ['poko', '王国の 記憶、ちゃんと とどいたぽん…!'], ['bardo', '……フン。わるくない 夜だった。'], ['hero', 'だいじょうぶ、なんとかなる! ―ほらね。']] }
 };
 const lkStoryLines = (id, k) => ((LK3_STORY[id] || {})[k] || []).filter(([w]) => w === 'n' || (S.chars && S.chars[w]));
 function lkLoad() {
@@ -31040,8 +31054,8 @@ function lkRun() {
         <button class="bt" data-a="back">🎮 ゲームセンターへ もどる</button></div>`;
     }
     function missions(x3) { const LST = x3 ? LK3_M : LK_M;
-      ov.innerHTML = head(x3 ? '王国の 記憶(3D 専用)' : 'ミッション', 1) + '<div class="bd">' + (x3 ? '<p style="font-size:12px;color:#c8bce8;background:#1a1428;border-radius:10px;padding:8px">古い 王国の 跡を 3D で めぐる 寄り道。地図は 4つ(森・遺跡・岬・王城)。評価・報酬の しくみは ほかの ミッションと 同じで、はじめての クリアには 道具の ごほうびも。</p><button class="bt" data-a="st3">📖 これまでの お話を 読みかえす</button>' : '') + LST.map(m => { const op = m.open(), p = L.prog[m.id];
-        return `<button class="bt${op ? '' : ''}" data-a="${op ? 'm:' + m.id : 'lock'}" ${op ? '' : 'disabled'}><b>${op ? esc(m.name) : '？？？'}</b>${p && p.clear ? ` <span class="tag">ランク ${LK_RANKS[p.rank]}</span>` : ''}<small>${op ? esc(m.area) + '・' + LK_MT[m.type] + (m.only3d ? '・🧊 3D 専用' : '') + ' ― ' + esc(m.desc) + (m.bosses.length ? '<br>ボス: ' + m.bosses.map(b => esc(lkBossOf(b[0], b[1]).name)).join(' → ') : '') : '本編を 進めると 開く'}</small></button>`; }).join('') + '</div>';
+      ov.innerHTML = head(x3 ? '王国の 記憶(3D 専用)' : 'ミッション', 1) + '<div class="bd">' + (x3 ? '<p style="font-size:12px;color:#c8bce8;background:#1a1428;border-radius:10px;padding:8px">古い 王国の 跡を 3D で めぐる 寄り道。地図は 4つ(森・遺跡・岬・王城)。評価・報酬の しくみは ほかの ミッションと 同じで、はじめての クリアには 道具の ごほうびも。</p><button class="bt" data-a="st3">📖 これまでの お話を 読みかえす</button>' + lkDifRow(L) : '') + LST.map((m, i) => { const op = m.open(), p = L.prog[m.id], d3b = x3 && L.dif3 && L.dif3[m.id] && L.dif3[m.id] !== 'norm' && typeof LK3_DIF !== 'undefined' && LK3_DIF[L.dif3[m.id]];
+        return (x3 && m.part === 2 && !(LST[i - 1] || {}).part ? '<h3 style="color:#ffd77a;margin:14px 0 4px">第二部 ― 王国の 記憶</h3><p style="font-size:12px;color:#c8bce8">王の影が 消えた あとの お話。第一部(x1〜x6)を ぜんぶ ではなく「王の影の 残響」を クリアすると 開く。</p>' : '') + `<button class="bt${op ? '' : ''}" data-a="${op ? 'm:' + m.id : 'lock'}" ${op ? '' : 'disabled'}><b>${op ? esc(m.name) : '？？？'}</b>${p && p.clear ? ` <span class="tag">ランク ${LK_RANKS[p.rank]}</span>` : ''}${d3b ? ` <span class="tag">${esc(d3b.name)}</span>` : ''}<small>${op ? esc(m.area) + '・' + LK_MT[m.type] + (m.only3d ? '・🧊 3D 専用' : '') + ' ― ' + esc(m.desc) + (m.bosses.length ? '<br>ボス: ' + m.bosses.map(b => esc(lkBossOf(b[0], b[1]).name)).join(' → ') : '') : (m.part ? 'まえの ミッションを クリアすると 開く' : '本編を 進めると 開く')}</small></button>`; }).join('') + '</div>';
     }
     let pick = null;
     function form(m) {
@@ -31073,7 +31087,7 @@ function lkRun() {
       if (a === 'back') { if (ov.querySelector('.ttl')) return close(); pick = null; return top(); }
       if (a === '3d') { const fm = L.form.length === 3 && L.form.every(i => S.chars[i]) ? L.form : lkRecommend(LK_M[0], L); ov.style.display = 'none'; await lk3dRun(fm, L); ov.style.display = ''; try { music('ba_casino'); } catch (er) { } L = lkLoad(); return top(); }
       if (a === 'stn') { const f = ov._next; ov._next = null; return f && f(); }
-      if (a === 'x3') return missions(1); if (a === 'st3') return stories();
+      if (a === 'x3') return missions(1); if (a === 'st3') return stories(); if (a.startsWith('dif:')) { const v = a.slice(4); L.set3d = Object.assign({}, L.set3d || {}, { dif: v }); try { const L2 = lkLoad(); L2.set3d = Object.assign({}, L2.set3d || {}, { dif: v }); lkSave(L2); } catch (e) { } return missions(1); }
       if (a === 'go') return missions(); if (a === 'form') { pick = null; return form(null); } if (a === 'tac') return tac(); if (a === 'rec') { if (ov._m) { pick = lkRecommend(ov._m, L); return form(ov._m); } return recs(); } if (a === 'help') return help();
       if (a.startsWith('t:')) { L.tac = a.slice(2); lkSave(L); return tac(); }
       if (a.startsWith('m:')) { pick = null; const m = lkMAll().find(m => m.id === a.slice(2)); if (m && m.only3d && !((L.st3 || {})[m.id] || {}).pre) return story(m, 'pre', () => form(m)); return form(m); }
@@ -31119,8 +31133,10 @@ function lk3Three() {
 }
 function lk3Gl() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 /* 設定(LK の セーブに あとから 足す 欄 set3d・D8)*/
-const LK3_DEF = { ctrl: 'puni', model: '3d', mon: 'dex', side: 'r', bsz: 100, bal: 85, stick: 'free', ssz: 100, cam: 100, mov: 100, lockBoss: 1, autoLock: 1, follow: 'mid', q: 'mid', dist: 'mid', shadow: 1, fx: 'hi', maxE: 30, crowd: 60, fps: 60 };
-const LK3_OPT = { ctrl: ['puni', 'btn'], model: ['3d', 'board'], mon: ['dex', 'vox'], side: ['r', 'l'], stick: ['free', 'fix'], follow: ['off', 'mid', 'hi'], q: ['low', 'mid', 'hi'], dist: ['near', 'mid', 'far'], fx: ['low', 'hi'], maxE: [15, 30, 45], crowd: [30, 60, 90], fps: [30, 60] };
+const LK3_DEF = { ctrl: 'puni', model: '3d', mon: 'dex', side: 'r', bsz: 100, bal: 85, stick: 'free', ssz: 100, cam: 100, mov: 100, lockBoss: 1, autoLock: 1, follow: 'mid', q: 'mid', dist: 'mid', shadow: 1, fx: 'hi', maxE: 30, crowd: 60, fps: 60, dif: 'norm' };
+/* D89 難易度: atk/hp = 敵の 強さ、cap = 同時に 攻撃する 雑魚、pc = ボスの 間合い(大きいほど ゆっくり)、coin = コイン倍率 */
+const LK3_DIF = { easy: { name: 'やさしい', atk: 0.55, hp: 0.75, cap: 3, pc: 1.25, coin: 0.8 }, norm: { name: 'ふつう', atk: 1, hp: 1, cap: 5, pc: 1, coin: 1 }, hard: { name: 'むずかしい', atk: 1.35, hp: 1.3, cap: 7, pc: 0.8, coin: 1.3 }, oni: { name: '修羅', atk: 1.8, hp: 1.7, cap: 9, pc: 0.65, coin: 1.6 } };
+const LK3_OPT = { ctrl: ['puni', 'btn'], model: ['3d', 'board'], mon: ['dex', 'vox'], side: ['r', 'l'], stick: ['free', 'fix'], follow: ['off', 'mid', 'hi'], q: ['low', 'mid', 'hi'], dist: ['near', 'mid', 'far'], fx: ['low', 'hi'], maxE: [15, 30, 45], crowd: [30, 60, 90], fps: [30, 60], dif: ['easy', 'norm', 'hard', 'oni'] };
 function lk3Set(L) {
   const s = Object.assign({}, LK3_DEF), v = (L && L.set3d && typeof L.set3d === 'object') ? L.set3d : {};
   for (const k in LK3_DEF) { if (!(k in v)) continue; const o = LK3_OPT[k];
@@ -31449,7 +31465,7 @@ function lk3dRun(form, L, opt) {
     const fail = msg => { root.innerHTML = '<div class="ov"><div class="bx"><h2>3D を ひらけなかった</h2><p>' + esc(msg) + '</p><p style="font-size:12px;color:#c8bce8">2D の ミッションは そのまま 遊べる。</p><button data-q>もどる</button></div></div>'; root.querySelector('[data-q]').onclick = () => { root.remove(); res({ ok: false }); }; };
     if (!lk3Gl()) return fail('この 端末・ブラウザでは 3D(WebGL)が 使えない。');
     let T; try { T = await lk3Three(); } catch (e) { return fail(e && e.message || String(e)); }
-    let ST = lk3Set(L); const M = lk3UseMap(lk3MapOf(opt && opt.m)), rnd = Math.random;
+    let ST = lk3Set(L); if (opt && LK3_DIF[opt.dif]) ST.dif = opt.dif; const DF = () => LK3_DIF[ST.dif] || LK3_DIF.norm; const M = lk3UseMap(lk3MapOf(opt && opt.m)), rnd = Math.random;
     /* --- ミッション(m が ない ときは 試走: 20体 → ボス → 目的地)--- */
     const OPT = opt || {}, TRIAL = !OPT.m, sus = OPT.sus || null;
     const m = OPT.m || { id: 'f3', name: '3D フィールド 試走', ch: 1, type: 'kill', goal: 20, time: 0, bosses: [[1, 3]], rank: 0 };
@@ -31534,8 +31550,8 @@ function lk3dRun(form, L, opt) {
       const lv = 1 + (m.rank || 0), hpB = sp ? sp.base.hp : 60, atkB = sp ? sp.base.atk : 60, isB = kind === 'boss';
       Object.assign(e, { on: true, guard: false, sq: false, kind, boss: isB, bd: isB ? bd : null, spc: sp, name: isB ? bd.name : kind === 'elite' ? '敵将 ' + (sp ? sp.name : '') : (sp ? sp.name : 'モンスター'), x, z, y: lk3H(x, z), air: 0, vair: 0, vx: 0, vz: 0, st: 'walk', stT: 0, aiT: rnd() * 0.3, hit: 0, stun: 0, slow: 0, pat: null, ph: 1, pcd: 1.5, lampT: 0, mx: 0, mz: 0, tgt: null, face: 0, walk: 0, wx: x, wz: z, wt: 0,
         r: isB ? 2.2 : kind === 'elite' ? 0.95 : 0.65, spd: isB ? 2.8 : (sp ? 1.5 + sp.base.spd * 0.018 : 2.4) * (kind === 'elite' ? 0.85 : 1) });
-      if (isB) { e.mhp = Math.round(bd.hp * 9 * (1 + (m.rank || 0) * 0.3)); e.atk = bd.atk * 2.4; }
-      else { const mul = kind === 'elite' ? 5 : kind === 'tough' ? 1.6 : 0.55; /* D88 雑魚は もろく(なぎ倒す)*/ e.mhp = Math.round((14 + hpB * 0.25) * lv * mul); e.atk = (4 + atkB * 0.06) * (1 + (m.rank || 0) * 0.35) * (kind === 'elite' ? 1.8 : 1); }
+      if (isB) { e.mhp = Math.round(bd.hp * 9 * (1 + (m.rank || 0) * 0.3) * DF().hp); e.atk = bd.atk * 2.4 * DF().atk; }
+      else { const mul = kind === 'elite' ? 5 : kind === 'tough' ? 1.6 : 0.55; /* D88 雑魚は もろく(なぎ倒す)*/ e.mhp = Math.max(1, Math.round((14 + hpB * 0.25) * lv * mul * DF().hp)); e.atk = ((4 + atkB * 0.06) * (1 + (m.rank || 0) * 0.35) * (kind === 'elite' ? 1.8 : 1)) * DF().atk; }
       e.hp = e.mhp; e.sp.material.opacity = 1; if (e.tm) e.tm.visible = false; if (e.tr) e.tr.visible = false; return e;
     }
     /* D88 群れで 出す: 自分(か 標)から 少し はなれた 所に 4〜8体 まとめて */
@@ -31576,6 +31592,7 @@ function lk3dRun(form, L, opt) {
     const portr = id => { try { return portrait(id); } catch (e) { return ''; } };
     function partyUI() { $q('.pt').innerHTML = party.map((p, i) => '<button data-k="sw' + i + '" class="' + (i === ctl ? 'cur' : '') + (p.down ? ' dead' : '') + '" aria-label="' + esc(p.I.name) + 'に 交代"><img src="' + portr(p.id) + '"><s><b style="width:' + Math.round(p.sg) + '%"></b></s><i><b style="width:' + Math.max(0, Math.round(100 * p.hp / p.mhp)) + '%"></b></i></button>').join(''); }
     let bnT = 0; const bnE = $q('[data-bnr]'); function banner(t, col) { bnE.textContent = t; bnE.style.color = col || '#ffd77a'; bnE.style.opacity = 1; bnT = 1.6; }
+    if (ST.dif !== 'norm') banner('難易度: ' + DF().name, ST.dif === 'easy' ? '#9fe' : ST.dif === 'oni' ? '#ff7a6a' : '#ffb04a');
     /* --- 入力 --- */
     const K = {}, S3 = { id: null, ox: 0, oy: 0, dx: 0, dy: 0, mag: 0 }, CAM = { id: null, lx: 0, ly: 0, t: 9 };
     const stkHome = () => { const r = root.getBoundingClientRect(), s = 60 * ST.ssz / 100; S3.ox = ST.side === 'r' ? 24 + s + 10 : r.width - 24 - s - 10; S3.oy = r.height - 40 - s - 30; stk.style.left = S3.ox + 'px'; stk.style.top = S3.oy + 'px'; knob.style.transform = ''; };
@@ -31777,8 +31794,8 @@ function lk3dRun(form, L, opt) {
       const tg = party.filter(ch => !ch.down).concat(lamp && lamp.hp > 0 && e.kind !== 'boss' ? [lamp] : []);
       let t = tg.sort((a, b) => dist(e, a) - dist(e, b))[0]; if (lamp && lamp.hp > 0 && e.kind !== 'boss' && (e.lampT || (e.lampT = rnd() < 0.5 ? 1 : 2)) === 1) t = lamp; e.tgt = t; if (!t) { e.mx = e.mz = 0; return; }
       const d = dist(e, t), a = angTo(e, t), reach = e.kind === 'boss' ? 3.6 : e.r + (t === lamp ? 2.3 : 1);
-      if (e.kind === 'boss') { e.pcd -= 0.1; if (e.pcd <= 0 && d < 24) { const pats = e.ph === 2 ? ['slam', 'chg', 'call', 'slam'] : ['chg', 'slam', 'call']; e.pat = pats[Math.floor(rnd() * pats.length)]; e.st = 'tel'; e.stT = e.pat === 'slam' ? (e.ph === 2 ? 0.8 : 1.0) : 0.75; e.rr = e.ph === 2 ? 6.8 : 5.2; e.ta = a; e.pcd = e.ph === 2 ? 1.4 : 2.1; e.mx = e.mz = 0; telShow(e); return; } }
-      else if (d < reach && Math.abs((t.y || 0) - e.y) < 2.5 && e.kind !== 'elite' && t !== lamp && E.reduce((n, q) => n + (q.on && q.st === 'tel' && q.kind !== 'boss' ? 1 : 0), 0) >= 5) { const sd = (e.x * 7 + e.z) % 2 > 1 ? 1 : -1; e.mx = Math.cos(a) * 0.45 * sd - Math.sin(a) * 0.15; e.mz = -Math.sin(a) * 0.45 * sd - Math.cos(a) * 0.15; e.face = a; return; } /* D88 一度に おそうのは 5体まで(ほかは まわりを かこむ)*/
+      if (e.kind === 'boss') { e.pcd -= 0.1; if (e.pcd <= 0 && d < 24) { const pats = e.ph === 2 ? ['slam', 'chg', 'call', 'slam'] : ['chg', 'slam', 'call']; e.pat = pats[Math.floor(rnd() * pats.length)]; e.st = 'tel'; e.stT = (e.pat === 'slam' ? (e.ph === 2 ? 0.8 : 1.0) : 0.75) * Math.max(0.8, DF().pc); e.rr = e.ph === 2 ? 6.8 : 5.2; e.ta = a; e.pcd = (e.ph === 2 ? 1.4 : 2.1) * DF().pc; e.mx = e.mz = 0; telShow(e); return; } }
+      else if (d < reach && Math.abs((t.y || 0) - e.y) < 2.5 && e.kind !== 'elite' && t !== lamp && E.reduce((n, q) => n + (q.on && q.st === 'tel' && q.kind !== 'boss' ? 1 : 0), 0) >= DF().cap) { const sd = (e.x * 7 + e.z) % 2 > 1 ? 1 : -1; e.mx = Math.cos(a) * 0.45 * sd - Math.sin(a) * 0.15; e.mz = -Math.sin(a) * 0.45 * sd - Math.cos(a) * 0.15; e.face = a; return; } /* D88 一度に おそうのは 5体まで(ほかは まわりを かこむ)*/
       else if (d < reach && Math.abs((t.y || 0) - e.y) < 2.5) { e.st = 'tel'; e.stT = e.kind === 'elite' ? 0.7 : 0.55; e.ta = a; e.mx = e.mz = 0; telShow(e); return; }
       if (far && !e.boss && !lamp) { if ((e.wt -= 0.5) <= 0) { e.wt = 2 + rnd() * 3; e.wx = e.x + (rnd() - 0.5) * 14; e.wz = e.z + (rnd() - 0.5) * 14; } const wa = Math.atan2(e.wx - e.x, e.wz - e.z); e.mx = Math.sin(wa) * 0.5; e.mz = Math.cos(wa) * 0.5; e.face = wa; return; }
       const a2 = a + (e.boss ? 0 : (rnd() - 0.5) * 0.5); if (d > reach * 0.8) { e.mx = Math.sin(a2); e.mz = Math.cos(a2); } else { e.mx = e.mz = 0; } e.face = a; }
@@ -32046,7 +32063,7 @@ function lk3dRun(form, L, opt) {
         sel('stick', 'スティック', [['free', '指を おいた 所が 中心'], ['fix', '決まった 位置']]) + rg('ssz', 'スティックの 大きさ', 60, 160) + rg('mov', '操作の 感度', 60, 160) + rg('cam', 'カメラの 感度', 60, 160) +
         sel('follow', 'カメラの 追従', [['off', 'しない'], ['mid', 'ふつう'], ['hi', '強め']]) + sel('lockBoss', 'ロックオン: ボスを 優先', [[1, 'する'], [0, 'しない']]) + sel('autoLock', '攻撃で 近くの 敵を 向く', [[1, 'する'], [0, 'しない']]) +
         sel('q', '画質', [['low', 'かるい'], ['mid', 'ふつう'], ['hi', 'きれい']]) + sel('dist', '描画距離', [['near', '近い(かるい)'], ['mid', 'ふつう'], ['far', '遠い']]) + sel('shadow', '影', [[1, 'あり'], [0, 'なし']]) + sel('fx', 'エフェクト', [['low', 'ひかえめ'], ['hi', 'ふつう']]) +
-        sel('crowd', '雑魚の 数(同時)', [[30, '30(軽い)'], [60, '60(標準)'], [90, '90(大群・重い)']]) + sel('fps', 'フレームレート', [[30, '30(電池に やさしい)'], [60, '60']]) + '<button data-p="def">標準に もどす</button><button data-p="go">とじる</button>');
+        sel('dif', '難易度(つぎの 敵から)', [['easy', 'やさしい'], ['norm', 'ふつう'], ['hard', 'むずかしい'], ['oni', '修羅']]) + sel('crowd', '雑魚の 数(同時)', [[30, '30(軽い)'], [60, '60(標準)'], [90, '90(大群・重い)']]) + sel('fps', 'フレームレート', [[30, '30(電池に やさしい)'], [60, '60']]) + '<button data-p="def">標準に もどす</button><button data-p="go">とじる</button>');
       const save = () => { L.set3d = Object.assign({}, ST); try { const L2 = lkLoad(); L2.set3d = L.set3d; lkSave(L2); } catch (e) { } layout(); };
       o.addEventListener('input', e => { const t = e.target; if (t.dataset.s && t.type === 'range') { ST[t.dataset.s] = +t.value; const v = o.querySelector('[data-v="' + t.dataset.s + '"]'); if (v) v.textContent = t.value + '%'; save(); } });
       o.addEventListener('change', e => { const t = e.target; if (t.dataset.s && t.tagName === 'SELECT') { const k = t.dataset.s, n = +t.value; ST[k] = ['lockBoss', 'shadow', 'autoLock', 'maxE', 'crowd', 'fps'].includes(k) ? n : t.value; save(); } });
@@ -32057,7 +32074,7 @@ function lk3dRun(form, L, opt) {
     function end(win) { if (B.over) return; B.over = true; B.win = !!win; B.clear = !!win; banner(win ? 'ミッション クリア!' : 'ミッション 失敗…', win ? '#ffd77a' : '#f88'); try { sfx(win ? 'win' : 'ng'); } catch (er) { } }
     function cleanup() { cancelAnimationFrame(raf); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', onVis);
       try { rd.dispose(); rd.forceContextLoss && rd.forceContextLoss(); } catch (e) { } TEX.forEach(t => { t.a.dispose(); t.b.dispose(); }); try { VX.GEO.forEach(g => { for (const k in g.parts) g.parts[k].g.dispose(); }); (W.arts || []).forEach(t => t.dispose()); } catch (e) { } root.remove(); window.__lk3 = null; }
-    function result(extra) { const tot = party.reduce((s, q) => s + q.mhp, 0); return Object.assign({ ok: true, d3: true, form: party.map(q => q.id), kills: B.kills, maxCombo: B.maxCombo, bosses: B.bosses, dmgRate: B.dmg / tot, t: B.t, swAtk: B.swAtk, links: B.links, why: B.why, win: B.win, clear: B.win, map: M.id, x3: X3 ? { freed: B.freed, mk: bits(B.mk), sq: B.sq, nodown: m.rule === 'nodown' } : null }, extra || {}); }
+    function result(extra) { const tot = party.reduce((s, q) => s + q.mhp, 0); return Object.assign({ ok: true, d3: true, dif: ST.dif, form: party.map(q => q.id), kills: B.kills, maxCombo: B.maxCombo, bosses: B.bosses, dmgRate: B.dmg / tot, t: B.t, swAtk: B.swAtk, links: B.links, why: B.why, win: B.win, clear: B.win, map: M.id, x3: X3 ? { freed: B.freed, mk: bits(B.mk), sq: B.sq, nodown: m.rule === 'nodown' } : null }, extra || {}); }
     function finish(r) { if (done) return; done = true; B.over = true; r = r || {};
       try { const L2 = lkLoad(); L2.set3d = Object.assign({}, ST); if (TRIAL) { const rec = Object.assign({ plays: 0, clears: 0, best: 0 }, L2.r3d || {}); rec.plays++; if (r.win) { rec.clears++; if (!rec.best || B.t < rec.best) rec.best = Math.round(B.t); } L2.r3d = rec; } lkSave(L2); L.set3d = L2.set3d; if (L2.r3d) L.r3d = L2.r3d; } catch (e) { }
       if (!TRIAL) { cleanup(); res(result(r)); return; }
@@ -32091,22 +32108,26 @@ function lkScore(m, r) {
   if (m.time && m.type !== 'defend') s += r.t < m.time * 0.6 ? 8 : 4; else s += r.t < 150 ? 8 : r.t < 260 ? 4 : 0;
   s = Math.round(Math.min(100, s)); return { sc: s, rank: s >= 88 ? 4 : s >= 74 ? 3 : s >= 60 ? 2 : s >= 46 ? 1 : 0 };
 }
+/* D89 3D の 難易度 えらび(LK の セーブの set3d.dif)*/
+function lkDifRow(L) { const cur = (L.set3d && L.set3d.dif) || 'norm'; if (typeof LK3_DIF === 'undefined') return '';
+  return '<p style="font-size:12px;margin:8px 0 4px">難易度(3D):</p><div style="display:flex;gap:6px;flex-wrap:wrap">' + Object.keys(LK3_DIF).map(k => '<button class="bt' + (k === cur ? ' pri' : '') + '" data-a="dif:' + k + '" style="flex:1;min-width:70px;text-align:center;padding:6px">' + LK3_DIF[k].name + '<small>コイン ×' + LK3_DIF[k].coin + '</small></button>').join('') + '</div><p style="font-size:11px;color:#c8bce8">やさしい = 敵の こうげきが よわく 数も ひかえめ / 修羅 = 敵が とても 強く、いっせいに せめて くる。戦闘中の ⚙ 設定でも かえられる(つぎに 出る 敵から)。</p>'; }
 function lkResult(ov, m, r, L, done) {
   const { sc, rank } = lkScore(m, r), first = r.win && !(L.prog[m.id] && L.prog[m.id].clear);
-  const coins = r.win ? [60, 120, 200, 300, 400][rank] * (first ? 2 : 1) : 30, items = {};
+  const LKD = typeof LK3_DIF !== 'undefined' ? LK3_DIF : {}, dif = r.d3 && LKD[r.dif] ? r.dif : 'norm', difI = ['easy', 'norm', 'hard', 'oni'].indexOf(dif), dmul = (LKD[dif] || { coin: 1 }).coin; /* D89 難易度 */
+  const coins = r.win ? Math.round([60, 120, 200, 300, 400][rank] * (first ? 2 : 1) * dmul) : 30, items = {};
   if (r.win && rank >= 3) items.bigherb = 1; if (r.win && rank >= 4) items.mpwater = 1; if (first && m.first) Object.keys(m.first).forEach(k => { items[k] = (items[k] || 0) + m.first[k]; }); /* D84 3D 専用: はじめての クリアの ごほうび */
   const M = GC(); M.gc += coins; Object.keys(items).forEach(k => bagAdd(k, items[k]));
   const xpEach = r.kills * 2 + (r.win ? 40 + rank * 20 : 10), ups = [];
   for (const id of r.form) { const a = lkMlv(L.xp[id]); L.xp[id] = (L.xp[id] || 0) + xpEach; if (lkMlv(L.xp[id]) > a) ups.push(S.chars[id].name + ' 無双Lv' + lkMlv(L.xp[id])); }
   L.rec.kills += r.kills; L.rec.plays++; L.rec.links += r.links; L.rec.boss += r.bosses; L.rec.combo = Math.max(L.rec.combo, r.maxCombo);
-  if (r.win) { const p = L.prog[m.id] || { clear: 0, rank: 0, best: 0 }; p.clear++; p.rank = Math.max(p.rank, rank); p.best = Math.max(p.best, sc); L.prog[m.id] = p; }
+  if (r.win) { const p = L.prog[m.id] || { clear: 0, rank: 0, best: 0 }; p.clear++; p.rank = Math.max(p.rank, rank); p.best = Math.max(p.best, sc); L.prog[m.id] = p; if (r.d3) { L.dif3 = (L.dif3 && typeof L.dif3 === 'object') ? L.dif3 : {}; const o = ['easy', 'norm', 'hard', 'oni'].indexOf(L.dif3[m.id]); if (difI > o) L.dif3[m.id] = dif; } }
   const newA = []; const chk = (k, ok) => { if (ok && !L.ach[k]) { L.ach[k] = Date.now(); newA.push(LK_ACH.find(x => x[0] === k)[1]); } };
-  chk('first', Object.values(L.prog).some(p => p.clear)); chk('k1000', L.rec.kills >= 1000); chk('c100', r.maxCombo >= 100); chk('link', L.rec.links >= 10); chk('allS', LK_M.every(x => L.prog[x.id] && L.prog[x.id].rank >= 4)); chk('boss5', L.rec.boss >= 5); chk('x3d1', LK3_M.some(x => L.prog[x.id] && L.prog[x.id].clear)); chk('x3dall', LK3_M.every(x => L.prog[x.id] && L.prog[x.id].clear));
+  chk('first', Object.values(L.prog).some(p => p.clear)); chk('k1000', L.rec.kills >= 1000); chk('c100', r.maxCombo >= 100); chk('link', L.rec.links >= 10); chk('allS', LK_M.every(x => L.prog[x.id] && L.prog[x.id].rank >= 4)); chk('boss5', L.rec.boss >= 5); chk('x3d1', LK3_M.some(x => L.prog[x.id] && L.prog[x.id].clear)); chk('x3dall', LK3_M.filter(x => !x.part).every(x => L.prog[x.id] && L.prog[x.id].clear)); chk('x3d2', LK3_M.filter(x => x.part === 2).every(x => L.prog[x.id] && L.prog[x.id].clear)); chk('xhard', r.win && m.only3d && difI >= 2); chk('xoni', r.win && m.only3d && difI >= 3);
   lkSave(L); try { save(); } catch (e) { }
   ov.innerHTML = `<div class="hd"><b>${r.win ? 'ミッション クリア!' : 'ミッション 失敗…'}</b></div><div class="bd" style="text-align:center">
     ${r.win ? `<div style="font-size:64px;font-weight:900;color:${['#aaa', '#8ad', '#6c6', '#fc6', '#ff6'][rank]};text-shadow:3px 3px 0 #000">${LK_RANKS[rank]}</div><p>スコア ${sc}</p>` : `<p>${esc(r.why || '')}</p>`}
     <p style="text-align:left;background:#1a1428;border-radius:10px;padding:8px">しずめた 数 ${r.kills}・最大コンボ ${r.maxCombo}・ボス ${r.bosses}<br>受けた ダメージ ${Math.round(r.dmgRate * 100)}%・時間 ${Math.floor(r.t / 60)}:${String(Math.floor(r.t % 60)).padStart(2, '0')}<br>交代攻撃 ${r.swAtk}・連携技 ${r.links}</p>
-    <p>🪙 ゲームコイン +${coins}${first ? '(はじめての クリア ×2)' : ''}${Object.keys(items).map(k => '・' + (ITEMS[k] ? ITEMS[k].name : k) + ' ×' + items[k]).join('')}</p>
+    ${r.d3 ? `<p>難易度: <b>${esc((LKD[dif] || {}).name || 'ふつう')}</b>${dmul !== 1 ? '(コイン ×' + dmul + ')' : ''}</p>` : ''}<p>🪙 ゲームコイン +${coins}${first ? '(はじめての クリア ×2)' : ''}${Object.keys(items).map(k => '・' + (ITEMS[k] ? ITEMS[k].name : k) + ' ×' + items[k]).join('')}</p>
     <p>番外編の 経験値 +${xpEach}(3人)${ups.length ? '<br>⬆ ' + ups.map(esc).join('・') : ''}</p>${newA.length ? '<p style="color:#ffd77a">🏅 実績: ' + newA.join('・') + '</p>' : ''}
     <button class="bt pri" data-r="ok" style="text-align:center">OK</button></div>`;
   ov.querySelector('[data-r]').onclick = () => done();
