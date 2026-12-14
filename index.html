@@ -9145,19 +9145,19 @@ async function babaGame(M) {
    ゲームセンター: 格闘ゲーム「モンスター・ファイターズ」
    ===================================================================== */
 const FIGHTERS = [
-  { n: 'カイト', t: 'かぜの 拳士', d: 'バランス型。風の 弾で じわじわ せめる。', hp: 136, spd: 1, pw: 1.24, rc: 0, hair: 0, skin: '#f0c49a', hc: '#4a2a1a', top: '#2a9a9a', bot: '#1a1a2a', acc: '#ffd23a', s1: ['かぜだま', 'proj', 14, '#9affd8'], s2: ['そらげり', 'rise', 20] },
-  { n: 'ミナ', t: 'しなやかな 脚', d: 'スピード型。連続キックが 持ち味。', hp: 109, spd: 1.25, pw: 1.01, rc: 4, hair: 1, skin: '#ffd9b0', hc: '#e0702a', top: '#58c8a8', bot: '#2a3a6a', acc: '#ffe066', s1: ['あられげり', 'multi', 7], s2: ['つむじ風', 'rush', 13] },
-  { n: 'ゴウタ', t: '大地の 投げ師', d: 'パワー型。つかんだら 逃がさない。', hp: 133, spd: .8, pw: 1.41, rc: -2, hair: 2, skin: '#d8a070', hc: '#3a2a1a', top: '#3a6a3a', bot: '#2a2a2a', acc: '#ffd23a', s1: ['だいちの 投げ', 'grab', 30], s2: ['ぶちかまし', 'rush', 18] },
-  { n: 'ユエ', t: '棒術の 達人', d: 'リーチが 長い。遠くから ちくちく。', hp: 120, spd: 1, pw: 1.02, rc: 22, hair: 4, skin: '#f0d0a8', hc: '#1a1a2a', top: '#8a58c8', bot: '#4a2a7a', acc: '#e8e0a0', s1: ['ぼうの 衝撃', 'proj', 12, '#d8b8ff'], s2: ['天地ざん', 'rise', 18] },
-  { n: 'ザック', t: 'ボクサー', d: 'パンチが 速くて 重い。足は おそめ。', hp: 124, spd: .95, pw: 1.25, rc: 0, hair: 2, skin: '#8a5a3a', hc: '#101010', top: '#f0f0f0', bot: '#e8702a', acc: '#d81818', s1: ['ストレート・ラッシュ', 'multi', 8], s2: ['フック・ダッシュ', 'rush', 16] },
-  { n: 'ヒナ', t: 'テレポート 少女', d: 'トリッキー。うしろに 回りこむ!', hp: 111, spd: 1.15, pw: 1.02, rc: 0, hair: 1, skin: '#ffe0c8', hc: '#ff8ac8', top: '#ff8ac8', bot: '#8a58c8', acc: '#fff', s1: ['しゅんかん移動', 'warp', 16], s2: ['ほしの ひかり', 'proj', 10, '#ffe9a0'] },
-  { n: 'ドラゴ', t: '火を ふく 竜人', d: '火炎で ひろく せめる。', hp: 82, spd: .95, pw: 1.02, rc: 2, hair: 6, skin: '#5ab04a', hc: '#7a2a1a', top: '#a83a1a', bot: '#4a2a1a', acc: '#ffb02a', s1: ['ドラゴン・ブレス', 'proj', 16, '#ff7a2a'], s2: ['りゅうの つめ', 'rise', 21] },
-  { n: 'ルナ', t: '月の 魔女', d: '魔法の 弾が 2つ。守りは もろい。', hp: 69, spd: 1.05, pw: .86, rc: 0, hair: 8, skin: '#f8e0d0', hc: '#6a58c8', top: '#3a2a6a', bot: '#2a1a4a', acc: '#d8c8ff', s1: ['ムーン・ショット', 'proj', 11, '#d8c8ff'], s2: ['みかづき', 'proj', 14, '#ffe9a0'] },
-  { n: 'ボルト', t: 'いなずまの 青年', d: '雷を おとす。当たると 大ダメージ。', hp: 84, spd: 1.1, pw: .94, rc: 0, hair: 0, skin: '#f0c49a', hc: '#ffe02a', top: '#2a5ac8', bot: '#1a2a5a', acc: '#ffe02a', s1: ['いかずちおとし', 'bolt', 22], s2: ['いなびかりダッシュ', 'rush', 14] },
-  { n: 'クマゴロー', t: '森の 怪力', d: '超パワー。ただし とても おそい。', hp: 109, spd: .7, pw: 1.25, rc: 0, hair: 7, skin: '#8a5a2a', hc: '#5a3a1a', top: '#c85a2a', bot: '#4a3a1a', acc: '#ffd23a', s1: ['ベア・ハグ', 'grab', 34], s2: ['どすこい 突進', 'rush', 22] },
-  { n: 'アヤメ', t: 'くノ一', d: '素早い。分身と 突進で かく乱。', hp: 104, spd: 1.3, pw: 1.06, rc: 2, hair: 1, skin: '#ffe0c8', hc: '#d82a6a', top: '#d82a6a', bot: '#2a1a2a', acc: '#fff', s1: ['手裏剣', 'proj', 9, '#c8c8d8'], s2: ['かげぶんしん', 'warp', 14] },
-  { n: 'テツジ', t: '鋼の 重戦士', d: 'ガードが すごく かたい。反撃が 得意。', hp: 92, spd: .85, pw: 1.01, rc: 4, hair: 9, skin: '#d8b898', hc: '#8a8a9a', top: '#6a7a8a', bot: '#3a4a5a', acc: '#ffd23a', s1: ['アイアン・ブロー', 'rise', 24], s2: ['メガトン・ダッシュ', 'rush', 20] },
-  { n: 'ソウマ', t: '双棍の 武闘家', d: 'テクニック型。二本の 棍で 連打と 対空。', hp: 103, spd: 1.1, pw: 1.03, rc: 6, hair: 0, skin: '#f0c8a0', hc: '#141418', top: '#2a3a7a', bot: '#2a3a7a', acc: '#c8283a', s1: ['双棍 れんげき', 'multi', 8], s2: ['つむじ棍', 'rise', 21], s3: ['ひこう棍', 'proj', 13, '#8ab0ff', 1], seq: 12, q: '棍の 一打に 心を こめる!', wq: '修行を つんで 出直してこい。', bio: '古い 寺町で 双棍術を 受けついだ 若き 武闘家。', sup: '蒼天 双棍乱舞' },
+  { n: 'カイト', t: 'かぜの 拳士', d: 'バランス型。風の 弾で じわじわ せめる。', hp: 110, spd: 1, pw: 1.53, rc: 0, hair: 0, skin: '#f0c49a', hc: '#4a2a1a', top: '#2a9a9a', bot: '#1a1a2a', acc: '#ffd23a', s1: ['かぜだま', 'proj', 14, '#9affd8'], s2: ['そらげり', 'rise', 20] },
+  { n: 'ミナ', t: 'しなやかな 脚', d: 'スピード型。連続キックが 持ち味。', hp: 110, spd: 1.25, pw: 1.04, rc: 4, hair: 1, skin: '#ffd9b0', hc: '#e0702a', top: '#58c8a8', bot: '#2a3a6a', acc: '#ffe066', s1: ['あられげり', 'multi', 7], s2: ['つむじ風', 'rush', 13] },
+  { n: 'ゴウタ', t: '大地の 投げ師', d: 'パワー型。つかんだら 逃がさない。', hp: 110, spd: .8, pw: 1.71, rc: -2, hair: 2, skin: '#d8a070', hc: '#3a2a1a', top: '#3a6a3a', bot: '#2a2a2a', acc: '#ffd23a', s1: ['だいちの 投げ', 'grab', 30], s2: ['ぶちかまし', 'rush', 18] },
+  { n: 'ユエ', t: '棒術の 達人', d: 'リーチが 長い。遠くから ちくちく。', hp: 110, spd: 1, pw: 1.13, rc: 22, hair: 4, skin: '#f0d0a8', hc: '#1a1a2a', top: '#8a58c8', bot: '#4a2a7a', acc: '#e8e0a0', s1: ['ぼうの 衝撃', 'proj', 12, '#d8b8ff'], s2: ['天地ざん', 'rise', 18] },
+  { n: 'ザック', t: 'ボクサー', d: 'パンチが 速くて 重い。足は おそめ。', hp: 110, spd: .95, pw: 1.35, rc: 0, hair: 2, skin: '#8a5a3a', hc: '#101010', top: '#f0f0f0', bot: '#e8702a', acc: '#d81818', s1: ['ストレート・ラッシュ', 'multi', 8], s2: ['フック・ダッシュ', 'rush', 16] },
+  { n: 'ヒナ', t: 'テレポート 少女', d: 'トリッキー。うしろに 回りこむ!', hp: 110, spd: 1.15, pw: .98, rc: 0, hair: 1, skin: '#ffe0c8', hc: '#ff8ac8', top: '#ff8ac8', bot: '#8a58c8', acc: '#fff', s1: ['しゅんかん移動', 'warp', 16], s2: ['ほしの ひかり', 'proj', 10, '#ffe9a0'] },
+  { n: 'ドラゴ', t: '火を ふく 竜人', d: '火炎で ひろく せめる。', hp: 110, spd: .95, pw: .8, rc: 2, hair: 6, skin: '#5ab04a', hc: '#7a2a1a', top: '#a83a1a', bot: '#4a2a1a', acc: '#ffb02a', s1: ['ドラゴン・ブレス', 'proj', 16, '#ff7a2a'], s2: ['りゅうの つめ', 'rise', 21] },
+  { n: 'ルナ', t: '月の 魔女', d: '魔法の 弾が 2つ。一発は 軽いが 弾で 寄せつけない。', hp: 110, spd: 1.05, pw: .51, rc: 0, hair: 8, skin: '#f8e0d0', hc: '#6a58c8', top: '#3a2a6a', bot: '#2a1a4a', acc: '#d8c8ff', s1: ['ムーン・ショット', 'proj', 11, '#d8c8ff'], s2: ['みかづき', 'proj', 14, '#ffe9a0'] },
+  { n: 'ボルト', t: 'いなずまの 青年', d: '雷を おとす。当たると 大ダメージ。', hp: 110, spd: 1.1, pw: .73, rc: 0, hair: 0, skin: '#f0c49a', hc: '#ffe02a', top: '#2a5ac8', bot: '#1a2a5a', acc: '#ffe02a', s1: ['いかずちおとし', 'bolt', 22], s2: ['いなびかりダッシュ', 'rush', 14] },
+  { n: 'クマゴロー', t: '森の 怪力', d: '超パワー。ただし とても おそい。', hp: 110, spd: .7, pw: 1.23, rc: 0, hair: 7, skin: '#8a5a2a', hc: '#5a3a1a', top: '#c85a2a', bot: '#4a3a1a', acc: '#ffd23a', s1: ['ベア・ハグ', 'grab', 34], s2: ['どすこい 突進', 'rush', 22] },
+  { n: 'アヤメ', t: 'くノ一', d: '素早い。分身と 突進で かく乱。', hp: 110, spd: 1.3, pw: .96, rc: 2, hair: 1, skin: '#ffe0c8', hc: '#d82a6a', top: '#d82a6a', bot: '#2a1a2a', acc: '#fff', s1: ['手裏剣', 'proj', 9, '#c8c8d8'], s2: ['かげぶんしん', 'warp', 14] },
+  { n: 'テツジ', t: '鋼の 重戦士', d: 'ガードが すごく かたい。反撃が 得意。', hp: 110, spd: .85, pw: .86, rc: 4, hair: 9, skin: '#d8b898', hc: '#8a8a9a', top: '#6a7a8a', bot: '#3a4a5a', acc: '#ffd23a', s1: ['アイアン・ブロー', 'rise', 24], s2: ['メガトン・ダッシュ', 'rush', 20] },
+  { n: 'ソウマ', t: '双棍の 武闘家', d: 'テクニック型。二本の 棍で 連打と 対空。', hp: 110, spd: 1.1, pw: 1, rc: 6, hair: 0, skin: '#f0c8a0', hc: '#141418', top: '#2a3a7a', bot: '#2a3a7a', acc: '#c8283a', s1: ['双棍 れんげき', 'multi', 8], s2: ['つむじ棍', 'rise', 21], s3: ['ひこう棍', 'proj', 13, '#8ab0ff', 1], seq: 12, q: '棍の 一打に 心を こめる!', wq: '修行を つんで 出直してこい。', bio: '古い 寺町で 双棍術を 受けついだ 若き 武闘家。', sup: '蒼天 双棍乱舞' },
 ];
 /* 全員に 飛び道具(↓→+K / ボタン操作の 技3)。もともと 弾を もつ キャラは 大きな 溜め弾 */
 [['しんくう波', 15, '#9affd8'], ['けりかぜ', 11, '#ffb0e0'], ['岩つぶて', 16, '#d8a86a'], ['こうりん弾', 15, '#d8b8ff'], ['音速ジャブ', 11, '#ffd8a0'], ['ほしくず ばくだん', 14, '#fff0a0'], ['ほのおの 大玉', 19, '#ff8a3a'], ['まんげつ ほう', 16, '#e8d8ff'], ['らいきゅう', 15, '#fff27a'], ['どんぐり ショット', 13, '#c89a5a'], ['くない 乱れうち', 10, '#c8d8e8'], ['てっきゅう', 17, '#a8b0c0']].forEach((x, i) => { if (FIGHTERS[i]) FIGHTERS[i].s3 = [x[0], 'proj', x[1], x[2], 1]; });
@@ -13980,9 +13980,9 @@ function cgShuf(a, s) { for (let i = a.length - 1; i > 0; i--) { const j = Math.
   const FXL = ['none', 'bless', 'curse', 'high', 'storm', 'low', 'gate', 'rich', 'war', 'ruin', 'late', 'cheap', 'gravity'];
   E.FX = FX;
   E.init = function (decks, seed) {
-    const s = { g: 2, rs: seed >>> 0, cur: 0, tn: 1, rd: 1, win: -1, log: [], L: [], P: [], done: [false, false], first: 0 };
+    const s = { g: 2, rs: seed >>> 0, cur: 0, tn: 1, rd: 1, win: -1, log: [], L: [], P: [], done: [false, false], first: 0, cm: 0, tt: 0 }; /* D104: cm = 共有コストの ゲージ(− あなた側 / + 相手側)。先攻の 1ターン目は 0 */
     for (let i = 0; i < 5; i++) cgRnd(s); for (let l = 0; l < 3; l++) { const f0 = FXL[(cgHash('lane:' + seed + ':' + l) + Math.floor(cgRnd(s) * 997)) % FXL.length]; s.L.push({ fx: l === 0 ? f0 : 'hide', fx0: f0, S: [[], []], Q: [[], []], f: [0, 0] }); } s.qn = 0;
-    for (let p = 0; p < 2; p++) { const P = { deck: decks[p].main.map(cgCard), hand: [], en: 1, ex: 0 }; cgShuf(P.deck, s); for (let i = 0; i < 3; i++) P.hand.push(P.deck.pop()); s.P.push(P); }
+    for (let p = 0; p < 2; p++) { const P = { deck: decks[p].main.map(cgCard), hand: [], en: 0, ex: 0 }; cgShuf(P.deck, s); for (let i = 0; i < 3; i++) P.hand.push(P.deck.pop()); s.P.push(P); }
     s.P[0].hand.push(s.P[0].deck.pop()); s.P[1].hand.push(s.P[1].deck.pop()); return s;
   };
   const effPw = (s, l, p, i) => { const L = s.L[l], x = L.S[p][i]; if (!x) return 0; let v = x.pw; L.S[p].forEach((y, j) => { if (j !== i) { if (y.c.ef && y.c.ef.k === 'aura') v += y.c.ef.v; if (x.c.sy && y.c.tg === x.c.tg && x.c.tg !== '*') v += 1; } }); return Math.max(0, v); };
@@ -14012,9 +14012,9 @@ function cgShuf(a, s) { for (let i = a.length - 1; i > 0; i--) { const j = Math.
   E.moves = function (s) {
     const p = s.cur, P = s.P[p], M = []; if (s.win >= 0) return M;
     const okL = l => cnt(s, l, p) < maxC(s, l) && !(s.L[l].fx === 'ruin' && s.rd >= 4) && !(s.L[l].seal && s.L[l].seal.p === p && s.L[l].seal.rd === s.rd);
-    P.hand.forEach((c, h) => { if (c.co <= P.en) for (let l = 0; l < 3; l++) if (okL(l)) M.push({ k: 'play', h, l }); });
-    /* D101: 転戦 ― ラウンドに 1回・⚡1 で 公開ずみの 自分の カード 1枚を となりの 戦場へ */
-    if (P.en >= 1 && (s.mvR || [])[p] !== s.rd && s.rd >= 2) for (let l = 0; l < 3; l++) s.L[l].S[p].forEach((x, i) => { for (const q of [l - 1, l + 1]) if (q >= 0 && q < 3 && okL(q)) M.push({ k: 'march', f: l, i, l: q }); });
+    const lim = s.fin ? Math.max(0, (s.finB || 0) - (s.finU || 0)) : 99; P.hand.forEach((c, h) => { if (c.co <= lim) for (let l = 0; l < 3; l++) if (okL(l)) M.push({ k: 'play', h, l }); }); /* D104: 自分の 番なら どの コストでも 出せる(使った ぶん ゲージが 相手側へ)*/
+    /* D101: 転戦 ― ラウンドに 1回・コスト1 で 公開ずみの 自分の カード 1枚を となりの 戦場へ */
+    if ((s.mvR || [])[p] !== s.rd && s.rd >= 2 && 1 <= lim) for (let l = 0; l < 3; l++) s.L[l].S[p].forEach((x, i) => { for (const q of [l - 1, l + 1]) if (q >= 0 && q < 3 && okL(q)) M.push({ k: 'march', f: l, i, l: q }); });
     M.push({ k: 'end' }); return M;
   };
   function onPlay(s, p, l, x) {
@@ -14039,9 +14039,8 @@ function cgShuf(a, s) { for (let i = a.length - 1; i > 0; i--) { const j = Math.
     s.rd++; s.tn++; if (s.rd > 6) { finish(s); return; }
     if (s.rd <= 3) { const L = s.L[s.rd - 1]; if (L.fx === 'hide') { L.fx = L.fx0; lg(s, '戦場' + s.rd + 'の 効果が 明らかに! 「' + FX[L.fx][0] + '」' + FX[L.fx][1]); } }
     /* D101: 中間報告(ラウンド3の 終わり)― 勝っている 戦場が 少ない 側に 補給 +1 */
-    let sup = -1; if (s.rd === 4) { let w0 = 0, w1 = 0; for (let l = 0; l < 3; l++) { const d = laneLead(s, l) * (s.L[l].fx === 'war' ? 2 : 1); if (d > 0) w0 += d; else if (d < 0) w1 -= d; } sup = w0 < w1 ? 0 : w1 < w0 ? 1 : -1; lg(s, '📣 中間報告: とった 戦場 あなた ' + w0 + ' − ' + w1 + ' 相手' + (sup >= 0 ? '。' + (sup ? '相手' : 'あなた') + 'に 補給(次の ラウンド ⚡+1)' : '(互角)')); }
-    for (let p = 0; p < 2; p++) { const P = s.P[p], keep = Math.max(0, Math.min(1, P.en | 0)); /* D101: 使わなかった ⚡は 1つまで 次へ(たくわえ)*/ P.en = s.rd + P.ex + keep + (sup === p ? 1 : 0); P.kept = keep; P.ex = 0; if (P.deck.length) P.hand.push(P.deck.pop()); }
-    s.first = (s.rd % 2 ? 0 : 1) ^ (s.jk || 0); s.cur = s.first; s.done = [false, false];
+    let sup = -1; if (s.rd === 4) { let w0 = 0, w1 = 0; for (let l = 0; l < 3; l++) { const d = laneLead(s, l) * (s.L[l].fx === 'war' ? 2 : 1); if (d > 0) w0 += d; else if (d < 0) w1 -= d; } sup = w0 < w1 ? 0 : w1 < w0 ? 1 : -1; lg(s, '📣 中間報告: とった 戦場 あなた ' + w0 + ' − ' + w1 + ' 相手' + (sup >= 0 ? '。' + (sup ? '相手' : 'あなた') + 'に 補給(次の 番 ゲージ +1)' : '(互角)')); }
+    if (sup >= 0) s.P[sup].ex += 1; /* D104: 補給は 次の 自分の 番に ゲージ +1 */ s.done = [false, false];
   }
   function finish(s) {
     for (let l = 0; l < 3; l++) for (let p = 0; p < 2; p++) s.L[l].S[p].forEach(x => { if (x.c.ef && x.c.ef.k === 'last' && s.L[l].S[p].length >= 2) x.pw += x.c.ef.v; });
@@ -14050,35 +14049,53 @@ function cgShuf(a, s) { for (let i = a.length - 1; i > 0; i--) { const j = Math.
   }
   E.apply = function (s, m) {
     if (s.win >= 0) return; const p = s.cur, P = s.P[p];
-    if (m.k === 'play') { const c = P.hand.splice(m.h, 1)[0]; P.en -= c.co; const x = { c, pw: c.pw, q: ++s.qn }; if (!s.L[m.l].Q) s.L[m.l].Q = [[], []]; s.L[m.l].Q[p].push(x); lg(s, (p ? '相手は どこかに カードを 1枚 ふせた' : 'あなたは ' + c.n + ' を 戦場' + (m.l + 1) + 'に ふせた')); }
-    else if (m.k === 'march') { const x = s.L[m.f].S[p].splice(m.i, 1)[0]; if (x) { s.L[m.l].S[p].push(x); P.en -= 1; (s.mvR = s.mvR || [0, 0])[p] = s.rd; lg(s, '🚩 転戦! ' + (p ? '相手' : 'あなた') + 'の ' + x.c.n + ' が 戦場' + (m.f + 1) + ' → 戦場' + (m.l + 1)); } }
-    else if (m.k === 'end') { s.done[p] = true; if (s.done[0] && s.done[1]) endRound(s); else s.cur = 1 - p; }
+    if (m.k === 'play') { const c = P.hand.splice(m.h, 1)[0]; if (s.fin) s.finU = (s.finU || 0) + c.co; const x = { c, pw: c.pw, q: ++s.qn }; if (!s.L[m.l].Q) s.L[m.l].Q = [[], []]; s.L[m.l].Q[p].push(x); lg(s, (p ? '相手は どこかに カードを 1枚 ふせた' : 'あなたは ' + c.n + ' を 戦場' + (m.l + 1) + 'に ふせた')); push(s, p, c.co); }
+    else if (m.k === 'march') { const x = s.L[m.f].S[p].splice(m.i, 1)[0]; if (x) { s.L[m.l].S[p].push(x); if (s.fin) s.finU = (s.finU || 0) + 1; (s.mvR = s.mvR || [0, 0])[p] = s.rd; lg(s, '🚩 転戦! ' + (p ? '相手' : 'あなた') + 'の ' + x.c.n + ' が 戦場' + (m.f + 1) + ' → 戦場' + (m.l + 1)); push(s, p, 1); } }
+    else if (m.k === 'end') { if (!s.fin) s.cm = p === 0 ? Math.max(1, s.cm) : Math.min(-1, s.cm); lg(s, (p ? '相手' : 'あなた') + 'は ターン終了(ゲージは 相手側の 1へ)'); turnEnd(s, p); }
+    syncEn(s);
   };
+  /* D104: 共有コスト ― 使った コストの ぶん ゲージが 相手側へ 動き、相手側の 1 以上に なったら ターン終了 */
+  const own = (s, p) => p === 0 ? -s.cm : s.cm; E.own = own;
+  function syncEn(s) { s.P[0].en = Math.max(0, -s.cm); s.P[1].en = Math.max(0, s.cm); }
+  function push(s, p, v) { s.cm += p === 0 ? v : -v; if ((own(s, p) <= -1 || (s.fin && !E.moves(s).some(m => m.k !== 'end'))) && s.win < 0) turnEnd(s, p); }
+  function turnEnd(s, p) { s.done[p] = true; s.tt = (s.tt || 0) + 1; const q = 1 - p;
+    if (s.fin) { s.fin = 0; s.tt = 0; endRound(s); return; }
+    if (s.tt >= 2) { if (s.rd >= 6) { s.fin = 1; s.finU = 0; s.finB = Math.ceil(Math.max(0, own(s, q)) / 2); lg(s, '— 決着の 番: ' + (q ? '相手' : 'あなた') + 'は ゲージが 自分側に ある ぶんの 半分(切り上げ)まで 使える(こえる カードは 出せない)—'); } /* D104: 最後の はみ出しを 返す 番(先攻・後攻の 勝率 53%)*/ else { s.tt = 0; endRound(s); if (s.win >= 0) return; } }
+    const Q = s.P[q]; s.cur = q; s.tn++;
+    if (Q.ex) { s.cm += q === 0 ? -Q.ex : Q.ex; lg(s, (q ? '相手' : 'あなた') + 'の ゲージ +' + Q.ex + '(ボーナス)'); Q.ex = 0; } if (Q.deck.length) Q.hand.push(Q.deck.pop()); syncEn(s); }
+  E.push = push;
   E.src = m => m.k === 'end' ? 'end' : m.k === 'march' ? 'L' + m.f + '_0_' + m.i : 'h' + m.h;
-  E.label = (s, m) => m.k === 'end' ? 'ターン終了' : m.k === 'march' ? '🚩 戦場' + (m.l + 1) + ' へ 転戦(⚡1・ラウンドに 1回)' : '戦場' + (m.l + 1) + ' (' + FX[s.L[m.l].fx][0] + ') に ふせる';
+  E.label = (s, m) => m.k === 'end' ? 'ターン終了' : m.k === 'march' ? '🚩 戦場' + (m.l + 1) + ' へ 転戦(コスト1・ラウンドに 1回)' : '戦場' + (m.l + 1) + ' (' + FX[s.L[m.l].fx][0] + ') に ふせる';
   /* AI の 評価: 自分の ふせ札は 中身を 数え、相手の ふせ札は 枚数だけ(中身は 見ない) */
   E.eval = function (s, p) { if (s.win >= 0) return s.win === p ? 1e4 : -1e4; let v = 0; for (let l = 0; l < 3; l++) { const L = s.L[l], Q = L.Q || [[], []]; const oq = s.L.reduce((t, L2) => t + ((L2.Q || [[], []])[1 - p].length), 0); let a = lanePw(s, l, p) + Q[p].reduce((t, x) => t + x.pw + (x.c.ef ? 1 : 0), 0), b = lanePw(s, l, 1 - p) + oq * (2 + s.rd * 0.5) / 3;
     const na = L.S[p].length + Q[p].length, nb = L.S[1 - p].length + oq / 3; let d = a - b; if (L.fx === 'low') d = !na ? -6 : !nb ? 6 : b - a; if (L.fx === 'gravity') d -= Q[p].filter(x => x.pw >= 6).length * 3; if (L.fx === 'rich') v += Q[p].length * .6; if (L.fx === 'late' && s.rd >= 5) d += Q[p].length * 3; if (L.fx === 'cheap') d += Q[p].filter(x => x.c.co <= 1).length * 2;
-    const k = L.fx === 'war' ? 2 : 1; v += k * (Math.max(-9, Math.min(9, d)) * .7 + (d > 0 ? 3 : d < 0 ? -3 : 0) * (s.rd >= 5 ? 1.5 : 1)); } return v + (s.P[p].hand.length - s.P[1 - p].hand.length) * .25 + s.P[p].en * -0.15; };
+    const k = L.fx === 'war' ? 2 : 1; v += k * (Math.max(-9, Math.min(9, d)) * .7 + (d > 0 ? 3 : d < 0 ? -3 : 0) * (s.rd >= 5 ? 1.5 : 1)); } return v + (s.P[p].hand.length - s.P[1 - p].hand.length) * .25 + Math.max(-8, Math.min(8, own(s, p))) * (s.rd >= 6 ? .15 : .45); }; /* D104: ゲージが 自分側に ある ほど 有利 */
 })();
 
 function cgLaneInfo(s, E, hint) { let w0 = 0, w1 = 0; for (let l = 0; l < 3; l++) { const d = E.laneLead ? E.laneLead(s, l) * (s.L[l].fx === 'war' ? 2 : 1) : 0; if (d > 0) w0 += d; else if (d < 0) w1 -= d; } let t0 = 0, t1 = 0; for (let l = 0; l < 3; l++) { t0 += E.lanePw(s, l, 0); t1 += E.lanePw(s, l, 1); } const f = w0 > w1 ? 0 : w1 > w0 ? 1 : t0 > t1 ? 0 : t1 > t0 ? 1 : s.first;
-  if (!document.getElementById('cgq-css')) { const st = document.createElement('style'); st.id = 'cgq-css'; st.textContent = '#cgb .u.pend{opacity:.62;outline:2px dashed #ffe066;outline-offset:-2px}#cgb .lbsc{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:center;font-size:12px;color:#fff;background:rgba(10,6,30,.72);border-radius:8px;padding:3px 6px;margin:2px 4px}#cgb .lbsc .scb{font-size:14px}#cgb .lbsc .rdb{color:#ffe066;font-weight:900}#cgb .rlb{min-height:30px;padding:2px 10px;font-size:12px;border-radius:14px;background:#2a2a6a;color:#fff;border:1px solid #8a8aff}#cgb .lbhint{margin:3px 6px;padding:5px 8px;border-radius:8px;background:linear-gradient(90deg,#ffe066,#ffb84a);color:#2a1a00;font-weight:900;font-size:13px;text-align:center}#cgb.g2 .hand .cgc.nocost{filter:grayscale(.7) brightness(.62)}#cgb .lane .won{font-size:13px;font-weight:900}#cgb .lane .pwn{font-size:15px;font-weight:900}#cgb .lane .u.mvok{outline:2px solid #9aff9a;outline-offset:-2px}#cgb .pu .lbr{text-align:left;font-size:13px;line-height:1.5;margin:5px 0;padding:5px 7px;border-radius:7px;background:rgba(255,255,255,.07)}#cgb .u.qb{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:40px;background:repeating-linear-gradient(45deg,#3a2a6a 0 6px,#2a1a50 6px 12px);border:2px solid #a88aff;border-radius:6px;color:#ffe066;font-weight:900}'; document.head.appendChild(st); }
+  if (!document.getElementById('cgq-css')) { const st = document.createElement('style'); st.id = 'cgq-css'; st.textContent = '#cgb .u.pend{opacity:.62;outline:2px dashed #ffe066;outline-offset:-2px}#cgb .lbgz{margin:3px 6px;padding:4px 6px;border-radius:8px;background:rgba(10,6,30,.78);color:#fff;font-size:11px}#cgb .gzt{display:flex;justify-content:space-between;font-size:11px}#cgb .gzr{display:flex;gap:1px;margin:3px 0}#cgb .gz{flex:1;height:16px;border-radius:3px;font-style:normal;font-size:10px;line-height:16px;text-align:center}#cgb .gzm{background:#1d3a6a}#cgb .gzo{background:#6a1d2a}#cgb .gz0{background:#4a4a5a}#cgb .gzc{background:#ffe066;color:#222;font-weight:900}#cgb .gzs{text-align:center;color:#ffe9a8}#cgb .cgc.overc{position:relative}#cgb .cgc.overc::after{content:\"こえる\";position:absolute;z-index:5;left:4px;top:30px;font-size:9px;background:#ff8a3a;color:#fff;border-radius:4px;padding:0 3px}#cgb .lbsc{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:center;font-size:12px;color:#fff;background:rgba(10,6,30,.72);border-radius:8px;padding:3px 6px;margin:2px 4px}#cgb .lbsc .scb{font-size:14px}#cgb .lbsc .rdb{color:#ffe066;font-weight:900}#cgb .rlb{min-height:30px;padding:2px 10px;font-size:12px;border-radius:14px;background:#2a2a6a;color:#fff;border:1px solid #8a8aff}#cgb .lbhint{margin:3px 6px;padding:5px 8px;border-radius:8px;background:linear-gradient(90deg,#ffe066,#ffb84a);color:#2a1a00;font-weight:900;font-size:13px;text-align:center}#cgb.g2 .hand .cgc.nocost{filter:grayscale(.7) brightness(.62)}#cgb .lane .won{font-size:13px;font-weight:900}#cgb .lane .pwn{font-size:15px;font-weight:900}#cgb .lane .u.mvok{outline:2px solid #9aff9a;outline-offset:-2px}#cgb .pu .lbr{text-align:left;font-size:13px;line-height:1.5;margin:5px 0;padding:5px 7px;border-radius:7px;background:rgba(255,255,255,.07)}#cgb .u.qb{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:40px;background:repeating-linear-gradient(45deg,#3a2a6a 0 6px,#2a1a50 6px 12px);border:2px solid #a88aff;border-radius:6px;color:#ffe066;font-weight:900}'; document.head.appendChild(st); }
   const oq = s.L.reduce((t, L) => t + ((L.Q || [[], []])[1].length), 0);
   /* D101: わかりやすく ― いまの 勝ち負けを 大きく・次に する ことを 1行で */
   const rd = Math.min(6, s.rd), res = w0 > w1 ? '<b style="color:#9aff9a">このままなら あなたの 勝ち</b>' : w1 > w0 ? '<b style="color:#ff9a9a">このままなら 相手の 勝ち</b>' : '<b style="color:#ffe066">いまは 互角</b>';
   return '<div class="lbsc"><span class="rdb">ラウンド ' + rd + '/6' + (rd === 6 ? ' <b>最後!</b>' : '') + '</span><span class="scb">とった 戦場 <b style="color:#9ad8ff">あなた ' + w0 + '</b> − <b style="color:#ff9a9a">' + w1 + ' 相手</b></span><span>' + res + '</span><button class="rlb" data-x="lbrule">📖 ルール</button></div>'
     + (hint ? '<div class="lbhint">' + hint + '</div>' : '')
     + '<div class="lg" style="text-align:center;font-size:10px;color:#ffe9a8;padding:1px">' + (oq ? '<b style="color:#ff9a9a">相手は どこかに ' + oq + '枚 ふせている</b> ・ ' : '') + 'ふせた カードは ラウンドの 終わりに 公開(先に めくるのは <b>' + (f === 0 ? 'あなた' : '相手') + '</b>)</div>'; }
+/* D104: 共有コストの ゲージ(左 = あなた側 / 右 = 相手側。● が いまの 位置)*/
+function cgLbGauge(s) { const N = Math.max(6, Math.min(12, Math.abs(s.cm | 0) + 2)), cm = s.cm | 0, me = s.cur === 0; let cells = '';
+  for (let i = -N; i <= N; i++) cells += '<i class="gz' + (i < 0 ? ' gzm' : i > 0 ? ' gzo' : ' gz0') + (i === cm ? ' gzc' : '') + '">' + (i === cm ? '●' : i === 0 ? '0' : '') + '</i>';
+  const own = me ? -cm : cm;
+  return '<div class="lbgz"><div class="gzt"><span style="color:#9ad8ff">◀ あなた側</span><b>共有コスト</b><span style="color:#ff9a9a">相手側 ▶</span></div><div class="gzr">' + cells + '</div><div class="gzs">' + (s.win >= 0 ? '' : s.fin ? '⚑ 決着の 番(' + (me ? 'あなた' : '相手') + ')・ あと <b>' + Math.max(0, (s.finB || 0) - (s.finU || 0)) + '</b> まで(こえる カードは 出せない)' : me ? (own > 0 ? 'あなたの 番 ・ あと <b>' + own + '</b> は 相手側に こえずに 使える(こえたら そこで ターン終了)' : 'あなたの 番 ・ ゲージ 0: どれを 出しても 相手側に こえる → <b>1枚 出すと ターン終了</b>(重い カードほど 相手に 多く 使わせる)') : '相手の 番 ・ 相手は あと ' + own + ' 使える') + (s.P[0].ex ? ' ・ 次の 番 ボーナス +' + s.P[0].ex : '') + '</div></div>'; }
 /* D101: ラインバトルの ルール(短く・順番に)*/
 const CG_LB_RULE = '<div style="font-weight:900;color:#ffd86a;font-size:16px;margin-bottom:6px">📖 ラインバトルの ルール</div>'
   + '<div class="lbr"><b>🏆 勝ち方</b> 6ラウンド たたかって、3つの 戦場の うち <b>2つ以上で パワーの 合計が 相手より 多い</b> ほうが 勝ち(同じなら パワーの 総合計)。</div>'
-  + '<div class="lbr"><b>⚡ エネルギー</b> ラウンド1は ⚡1、ラウンド2は ⚡2 … と ふえる。カードの 左下の C が 必要な ⚡。<b>使わなかった ⚡は 1つまで 次の ラウンドへ たくわえ</b>られる。</div>'
+  + '<div class="lbr"><b>⚖ 共有コスト</b> 2人で 1本の ゲージを 使う。<b>先攻の 1ターン目は 0</b> から(ラウンドが かわると 0 に もどり、<b>先に 動く 人が 交代</b>)。カードを 出すと、その コスト(左下の C)の ぶん ゲージが <b>相手側へ</b> 動く。<b>相手側の 1 以上に 入ったら、そこで ターン終了</b>。つぎの 人は、ゲージが 自分側に ある ぶん だけ 使える(それを こえる 1枚で また 交代)。</div>'
+  + '<div class="lbr"><b>💡 ゲージの コツ</b> 重い カードを 出すと 相手に たくさん 使わせて しまう。軽い カードで 刻むか、重い 1枚で 押しきるか。「ターン終了」は ゲージを 相手側の 1へ 送る。</div>'
   + '<div class="lbr"><b>① 置く</b> 手札の カードを タップ → 光った 戦場を タップで <b>ふせて</b> 置く(1つの 戦場に 4枚まで)。</div>'
-  + '<div class="lbr"><b>② ターン終了</b> 置き終わったら「ターン終了」。2人とも 終わると <b>ふせた カードが 一斉に 公開</b>され、効果が 発動する。相手が どこに 置いたかは 公開まで わからない。</div>'
+  + '<div class="lbr"><b>② 公開</b> 2人が 1回ずつ 番を 終えると 1ラウンド。<b>ふせた カードが 一斉に 公開</b>され、効果が 発動する。相手が どこに 置いたかは 公開まで わからない。</div>'
+  + '<div class="lbr"><b>⚑ 決着の 番</b> ラウンド6の あと、<b>先攻</b>に 最後の 番が ある。ゲージが 自分側に ある ぶんの <b>半分(切り上げ)まで</b> 使える(こえる カードは 出せない)。後攻の 最後の はみ出しを 返す 番。</div>'
   + '<div class="lbr"><b>🗺 戦場の 効果</b> 戦場ごとに 特別な 効果が ある(上の 名前)。はじめは「？？？」で、ラウンド1〜3で 1つずつ わかる。</div>'
-  + '<div class="lbr"><b>🚩 転戦</b> ラウンド2から、ラウンドに 1回 ⚡1 で 公開ずみの 自分の カード 1枚を <b>となりの 戦場へ 動かせる</b>(カードを タップ → 戦場を タップ)。</div>'
-  + '<div class="lbr"><b>📣 中間報告</b> ラウンド3の 終わりに、とった 戦場が 少ない ほうに <b>補給 ⚡+1</b>(逆転の チャンス)。</div>'
+  + '<div class="lbr"><b>🚩 転戦</b> ラウンド2から、ラウンドに 1回 コスト1 で 公開ずみの 自分の カード 1枚を <b>となりの 戦場へ 動かせる</b>(カードを タップ → 戦場を タップ)。</div>'
+  + '<div class="lbr"><b>📣 中間報告</b> ラウンド3の 終わりに、とった 戦場が 少ない ほうに <b>補給 ゲージ +1</b>(次の 番に 自分側へ 1 動く。逆転の チャンス)。</div>'
   + '<div class="lbr"><b>💡 コツ</b> 3つ 全部 勝たなくて いい。2つに 力を 集めて、1つは あきらめるのも 作戦。最後の ラウンドの 大きな カードで ひっくり返せる。</div>';
 /* ---- V92: ラインバトルの シリーズ特性(シリーズごとに 戦術が ちがう) ---- */
 const CG_TRAIT2 = {
@@ -14832,7 +14849,7 @@ function cgBattleUI(parent, g, myDeck, oppDeck, oppName, noise) {
         }
         h += '</div>';
       } else {
-        const myT2 = s.cur === 0 && !busy && s.win < 0, selC = sel ? cardAt(sel) : null, hint = W ? '' : !myT2 ? (s.win < 0 ? '⏳ 相手の 番…' : '') : sel && sel[0] === 'h' ? (selMv.length ? '② 光っている 戦場を タップして「' + esc(selC ? selC.n : '') + '」を ふせる' : '⚡が 足りない(この カードは C' + (selC ? selC.co : '?') + ')。ほかの カードを えらぼう') : sel && sel[0] === 'L' ? (selMv.some(m => m.k === 'march') ? '🚩 となりの 光っている 戦場を タップで 転戦(⚡1)' : 'この カードの 情報') : mv.some(m => m.k === 'play') ? '① 手札から 出す カードを タップ(⚡' + me.en + ' あるよ)→ 置き終わったら「ターン終了」' : me.hand.length && me.hand.every(c => c.co > me.en) && !s.L.some(L => (L.Q || [[], []])[0].length) ? '⚡' + me.en + ' で 出せる カードが ない →「ターン終了」(⚡は 1つ 次へ たくわえ られる)' : '✅ 置き終わり!「ターン終了」で 公開へ';
+        const myT2 = s.cur === 0 && !busy && s.win < 0, selC = sel ? cardAt(sel) : null, hint = W ? '' : !myT2 ? (s.win < 0 ? '⏳ 相手の 番…' : '') : sel && sel[0] === 'h' ? (selMv.length ? '② 光っている 戦場を タップして「' + esc(selC ? selC.n : '') + '」を ふせる' + (selC && selC.co > E.own(s, 0) ? '(<b>C' + selC.co + ' で ゲージが 相手側へ こえるので ターン終了</b>)' : '') : 'いまは 置けない') : sel && sel[0] === 'L' ? (selMv.some(m => m.k === 'march') ? '🚩 となりの 光っている 戦場を タップで 転戦(コスト1)' : 'この カードの 情報') : mv.some(m => m.k === 'play') ? '① 手札から 出す カードを タップ(ゲージ あなた側 ' + E.own(s, 0) + ' ・ これを こえて 相手側に 入ると ターン終了)' : '「ターン終了」で 相手の 番へ';
         h += cgLaneInfo(s, E, hint) + '<div class="lanes">' + s.L.map((L, l) => { const a = E.lanePw(s, l, 0), b = E.lanePw(s, l, 1), ld = E.laneLead ? E.laneLead(s, l) : (a > b ? 1 : a < b ? -1 : 0), Q = L.Q || [[], []], lt = selMv.some(m => m.l === l); return '<div class="lane ' + (lt ? 'tg' : '') + '" data-lane="' + l + '"><div class="hd2" title="' + esc(E.FX[L.fx][1]) + '">' + esc(E.FX[L.fx][0]) + '</div><div class="lg" style="font-size:9px;line-height:1.15;color:#e8dcff">' + esc(E.FX[L.fx][1]) + '</div><div style="color:#ff9a9a;font-weight:700">敵 <span class="pwn">' + b + '</span></div><div>' + L.S[1].map((x, j) => unit(x.c, 'L' + l + '_1_' + j, '', '', E.effPw(s, l, 1, j), null)).join('') + '</div><div class="won" style="color:' + (ld > 0 ? '#9aff9a' : ld < 0 ? '#ff9a9a' : '#ccc') + '">' + (ld > 0 ? '👑 味方が 勝ち中' : ld < 0 ? '敵が 勝ち中' : '互角') + (L.fx === 'war' ? ' ×2' : '') + '</div><div>' + L.S[0].map((x, j) => unit(x.c, 'L' + l + '_0_' + j, '', (mv.some(m => m.k === 'march' && E.src(m) === 'L' + l + '_0_' + j) ? 'mvok ' : '') + (sel === 'L' + l + '_0_' + j ? 'sel' : ''), E.effPw(s, l, 0, j), null)).join('') + Q[0].map((x, j) => unit(x.c, 'Q' + l + '_' + j, '', 'pend', x.pw, null)).join('') + '</div><div style="color:#9ad8ff;font-weight:700">味方 <span class="pwn">' + a + '</span>' + (Q[0].length ? ' <span style="color:#ffe066">+ふせ' + Q[0].length + '</span>' : '') + '</div></div>'; }).join('') + '</div>';
       }
       h += '<div class="log">' + (s.log.length ? esc(s.log[s.log.length - 1]) : '') + '</div>';
@@ -14840,16 +14857,16 @@ function cgBattleUI(parent, g, myDeck, oppDeck, oppName, noise) {
         h += '<div class="ctl">' + (g === 0 ? cgPhaseStrip(s) : '') + '<button class="sur" data-x="sur">こうさん</button>' + (me.hand.length ? '<button class="ssdb" data-x="hl">🂠 手札 ' + me.hand.length + '枚 一覧</button>' : '') + (g < 2 && me.ex.length ? '<button class="ssdb" data-x="ssd">SSデッキ ' + me.ex.length + (nEx ? ' <b>✦' + nEx + '体 召喚可</b>' : '') + '</button>' : '') + '<span style="flex:1"></span>' + (g === 0 && myT && ph === 2 && E.moves(s).some(m => m.k === 'bp') ? '<button class="phb" data-x="bp">⚔ バトルへ</button>' : '') + (g === 0 && myT && ph === 3 ? '<button class="phb" data-x="m2">メイン2へ</button>' : '') + '<button class="endb" data-x="end" ' + (myT ? '' : 'disabled') + '>ターン終了</button>' + (g === 1 ? '<div class="manab">星脈 ' + me.mana.filter(m => !m.tap).length + '/' + me.mana.length + '<div>' + me.mana.map(m => '<i class="orb ' + (m.tap ? 'off' : '') + '" style="background:' + (m.c.civ < 0 ? '#ccc' : CG_CIVC[m.c.civ]) + '"></i>').join('') + '</div><small>' + (me.ch ? '置き済' : '置けます') + '</small></div>' : '') + '</div>'; }
       // 自分のリーダーと資源
       h += '@@SHEET@@' + leader(0, false);
-      if (g === 2) h += '<div class="res">⚡ のこり <b style="color:#ffe066;font-size:15px">' + Math.max(me.en, 0) + '</b> ' + Array.from({ length: Math.max(me.en, 0) }, () => '<i class="orb" style="background:#ffe066"></i>').join('') + (me.kept ? ' <small style="color:#ffe9a8">(たくわえ +' + me.kept + ')</small>' : '') + ((s.mvR || [])[0] === s.rd ? ' <small>🚩転戦ずみ</small>' : '') + '</div>';
+      if (g === 2) h += cgLbGauge(s) + ((s.mvR || [])[0] === s.rd ? '<div class="res"><small>🚩転戦ずみ</small></div>' : '');
       // シート(選択中カードの行動)
       let sheetH = ''; if (sel) { const c = cardAt(sel); if (c) sheetH = '<div class="sheet"><div class="th" data-x="info">' + cgCardHTML(c, {}) + '</div><div class="tx"><b>' + esc(c.n) + '</b> ' + esc(cgText(c)) + '</div>' + selMv.map((m, i) => '<button data-mv="' + i + '">' + esc(E.label(s, m)) + '</button>').join('') + (selMv.some(m => tgKey(m)) ? '<span class="lg">光っている 相手を タップで こうげき</span>' : (selMv.length ? '' : '<span class="lg">いまは できる行動が ない</span>')) + '<button data-x="info">詳細</button><button data-x="cl">とじる</button></div>'; }
       h = h.replace('@@SHEET@@', sheetH);
       /* 手札は 何枚でも: 重ねすぎず(どの カードも 半分 以上 見える)、はみ出したら 横に スクロール。一覧ボタンで 全部 ならべて 見られる */
       const n = me.hand.length, cw = 128, aw = Math.min(680, window.innerWidth) - 20, ml = n > 1 ? -Math.min(cw * 0.45, Math.max(6, (n * cw - aw) / (n - 1))) : 0, fan = n <= 7;
-      h += '<div class="hand' + (n * (cw + ml) - ml > aw ? ' many' : '') + '">' + me.hand.map((c, i) => { const k = 'h' + i, rot = fan ? (i - (n - 1) / 2) * 3 : 0, dy = fan ? Math.abs(i - (n - 1) / 2) * 2 : 0; return cgCardHTML(c, { k, cls: (canSrc.has(k) ? 'can ' : '') + (g === 2 && c.co > me.en ? 'nocost ' : '') + (sel === k ? 'sel' : ''), st: 'margin-left:' + (i ? ml : 0) + 'px;transform:rotate(' + rot + 'deg) translateY(' + dy + 'px);z-index:' + (i + 1) });
+      h += '<div class="hand' + (n * (cw + ml) - ml > aw ? ' many' : '') + '">' + me.hand.map((c, i) => { const k = 'h' + i, rot = fan ? (i - (n - 1) / 2) * 3 : 0, dy = fan ? Math.abs(i - (n - 1) / 2) * 2 : 0; return cgCardHTML(c, { k, cls: (canSrc.has(k) ? 'can ' : '') + (g === 2 && s.cur === 0 && c.co > E.own(s, 0) ? 'overc ' : '') + (sel === k ? 'sel' : ''), st: 'margin-left:' + (i ? ml : 0) + 'px;transform:rotate(' + rot + 'deg) translateY(' + dy + 'px);z-index:' + (i + 1) });
       }).join('') + '</div></div>';
       if (W) h = h.replace(/>味方 /g, '>' + esc(W.nm[0]) + ' ').replace(/>敵 /g, '>' + esc(W.nm[1]) + ' '); main.innerHTML = h; ov._mv = selMv;
-      if (g === 2 && !W && !s._rl) { s._rl = 1; let seen = 1; try { seen = localStorage.getItem('kt_lbrule101'); localStorage.setItem('kt_lbrule101', '1'); } catch (e) { } if (!seen) setTimeout(() => { const b = ov.querySelector('[data-x=lbrule]'); if (b && alive) b.click(); }, 350); } /* D101: はじめての ラインバトルは ルールを 自動で 開く */
+      if (g === 2 && !W && !s._rl) { s._rl = 1; let seen = 1; try { seen = localStorage.getItem('kt_lbrule104'); localStorage.setItem('kt_lbrule104', '1'); } catch (e) { } if (!seen) setTimeout(() => { const b = ov.querySelector('[data-x=lbrule]'); if (b && alive) b.click(); }, 350); } /* D101: はじめての ラインバトルは ルールを 自動で 開く */
       if (s.cur !== lastCur && s.win < 0) { lastCur = s.cur; banner(W ? W.nm[s.cur] + ' の ターン' : s.cur === 0 ? 'あなたの ターン' : '相手の ターン'); }
       if (W) cgWatchDeco(W, s, g, main, esc);
     }
