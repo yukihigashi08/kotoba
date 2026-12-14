@@ -31883,7 +31883,7 @@ function lk3dRun(form, L, opt) {
     function syncSprite(o, t) { const ay = o.air || 0; o.sp.position.set(o.x, o.y + ay, o.z); o.sh.position.set(o.x, lk3H(o.x, o.z) + 0.04, o.z); const sx = Math.sin(o.face || 0), sz = Math.cos(o.face || 0), rx = Math.cos(camYaw), rz = -Math.sin(camYaw), side = sx * rx + sz * rz;
       const fl = side < -0.05 ? -1 : side > 0.05 ? 1 : Math.sign(o.sp.scale.x) || 1; o.sp.scale.x = Math.abs(o.sp.scale.x) * fl; const tx = (o.moving || o.walk) && Math.floor((o.walk || 0)) % 2 ? o.tx.b : o.tx.a; if (!o.dex && o.sp.material.map !== tx) { o.sp.material.map = tx; o.sp.material.needsUpdate = true; }
       o.sp.material.color.setRGB(1, o.hit > 0 ? 0.6 : 1, o.hit > 0 ? 0.6 : 1); if (o.inv > 0 && o === P()) o.sp.material.opacity = 0.55 + 0.45 * Math.round(Math.sin(t * 40) * 0.5 + 0.5); else if (o.on !== false && o.st !== 'dead') o.sp.material.opacity = o.down ? 0.35 : 1;
-      if (o.st === 'tel') o.sp.material.color.setRGB(1, 0.75, 0.45); else if (o.slow > 0) o.sp.material.color.setRGB(0.7, 0.85, 1); else if (o.buff > 0) o.sp.material.color.setRGB(1, 0.95, 0.75); if (o.dodge > 0) o.sp.material.opacity = 0.5; if (o.spc && ST.mon !== 'vox') dexSync(o, t); else o.dex = false; voxSync(o, t); }
+      if (o.st === 'tel') o.sp.material.color.setRGB(1, 0.75, 0.45); else if (o.slow > 0) o.sp.material.color.setRGB(0.7, 0.85, 1); else if (o.buff > 0) o.sp.material.color.setRGB(1, 0.95, 0.75); if (o.dodge > 0) o.sp.material.opacity = 0.5; if ((o.spc || (o.bd && FOEK[o.bd.sprite])) && ST.mon !== 'vox') dexSync(o, t); else o.dex = false; voxSync(o, t); }
     /* --- D83 生成した 絵(fal.ai・lk3_sky / lk3_tex / lk3_fx)。絵が ない ときは 今までの 色のまま --- */
     const CHN = Math.max(1, Math.min(3, (m && m.ch) || 1)), texL = new T.TextureLoader();
     const artOf = (g, k, f) => { let u = null; try { u = typeof artUrl === 'function' ? artUrl(g, k) : null; } catch (e) { } if (!u) return false; texL.load(u, t => { if (done) { t.dispose(); return; } t.colorSpace = T.SRGBColorSpace; W.arts = (W.arts || []).concat(t); f(t); }); return true; };
@@ -31943,9 +31943,16 @@ function lk3dRun(form, L, opt) {
     function dexOf(spc) { let d = DEXT.get(spc.id); if (!d) { d = { at: -9 }; DEXT.set(spc.id, d); } const now = performance.now();
       if ((!d.f || !d.s || !d.b) && now - d.at > 400) { d.at = now; try { const f = typeof monPic === 'function' ? monPic(spc.id) : null, sd = typeof sidePic === 'function' ? sidePic(spc.id) : null, b = typeof backPic === 'function' ? backPic(spc.id) : null;
         if (f && f.naturalWidth && !d.f) d.f = dexTex(f); if (sd && sd.naturalWidth && !d.s) d.s = dexTex(sd); if (b && b.naturalWidth && !d.b) d.b = dexTex(b); d.dir = typeof MON_DIR === 'function' ? MON_DIR(spc.id) : 0; } catch (er) { } } return d; }
+    /* D86 ボス: 本編の 物語の 敵の イラスト(foes = 斜め 横 / foes_f = 正面 / foes_b = 後ろ)。色ちがいの ボスは 本編と 同じく 色を のせる */
+    const FOEK = { slime: 1, goblin: 1, wolf: 1, guard: 1, boss: 1, skybird: 1 }, FOEFLY = { boss: 1, skybird: 1 };
+    const foeTint = (k, im, col) => { if (!col) return im; const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; const x = cv.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = k === 'slime' || k === 'skybird' ? 0.42 : 0.2; x.fillStyle = col; x.fillRect(0, 0, cv.width, cv.height); return cv; };
+    function foeOf(bd) { const k = bd.sprite, col = Array.isArray(bd.col) ? bd.col[0] : null, key = 'b:' + k + ':' + (col || ''); let d = DEXT.get(key); if (!d) { d = { at: -9 }; DEXT.set(key, d); } const now = performance.now();
+      if ((!d.f || !d.s || !d.b || d.ff) && now - d.at > 400 && typeof artPic === 'function') { d.at = now; try { const f = artPic('foes_f', k), sd = artPic('foes', k), b = artPic('foes_b', k);
+        if (sd && !d.s) d.s = dexTex(foeTint(k, sd, col)); if (f && (!d.f || d.ff)) { d.f = dexTex(foeTint(k, f, col)); d.ff = 0; d.dir = 0; } else if (!d.f && d.s) { d.f = d.s; d.ff = 1; d.dir = -1; } if (b && !d.b) d.b = dexTex(foeTint(k, b, col)); } catch (er) { } } return d; }
+    try { if (typeof artReady === 'function') { const ks = Object.keys(FOEK); artReady('foes', ks, 3000); artReady('foes_f', ks, 3000); artReady('foes_b', ks, 3000); } } catch (er) { }
     try { const ids = [...new Set(mons.map(q => q.id))].slice(0, 80); if (typeof monPicReady === 'function') monPicReady(ids, 3000); if (typeof sideReady === 'function') sideReady(ids, 3000); if (typeof backReady === 'function') backReady(ids, 3000); } catch (er) { }
     function dexSync(o, t) {
-      const d = dexOf(o.spc); if (!d.f) { o.dex = false; return; } o.dex = true;
+      const d = o.spc ? dexOf(o.spc) : foeOf(o.bd); if (!d.f) { o.dex = false; return; } o.dex = true;
       const dt = o.dlt == null ? 0 : Math.max(0, Math.min(0.1, t - o.dlt)); o.dlt = t; const sdt = B.paused ? 0 : B.slow > 0 ? dt * 0.35 : dt;
       const dx = o.x - cam.position.x, dz = o.z - cam.position.z, dl = Math.hypot(dx, dz) || 1, vx = dx / dl, vz = dz / dl, fx = Math.sin(o.face || 0), fz = Math.cos(o.face || 0);
       const tw = -(fx * vx + fz * vz), rg = fx * -vz + fz * vx; /* tw > 0: こちらを 向く・rg > 0: 画面の 右へ */
@@ -31953,12 +31960,14 @@ function lk3dRun(form, L, opt) {
       const tex = (v === 'b' && d.b) || (v === 's' && d.s) || d.f; let fl = 1;
       if (tex === d.s) fl = rg > 0 ? -1 : 1; else if (tex === d.b) fl = rg < 0 ? -1 : 1; else if (d.dir) fl = (d.dir > 0 && rg < -0.2) || (d.dir < 0 && rg > 0.2) ? -1 : 1; /* 横の 絵は 左向き・後ろの 絵は 右向き */
       if (o.sp.material.map !== tex) { o.sp.material.map = tex; o.sp.material.needsUpdate = true; } if (o.sp.material.alphaTest !== 0.4) { o.sp.material.alphaTest = 0.4; o.sp.material.needsUpdate = true; }
-      const h = o.h * 1.12, ph = (o.spc.id % 7) * 0.9, mv = o.moving && !o.down && o.st !== 'dead', fly = FLY.test(o.spc.name || '') ? 1 : 0;
+      const h = o.h * 1.12, ph = ((o.spc ? o.spc.id : o.bd.sprite.length) % 7) * 0.9, mv = o.moving && !o.down && o.st !== 'dead', fly = (o.spc ? FLY.test(o.spc.name || '') : FOEFLY[o.bd.sprite]) ? 1 : 0;
       let sx = 1, sy = 1, hop = 0, rot = 0, fwd = 0;
       if (mv) { const w = (o.walk || 0) * 1.5; hop = Math.abs(Math.sin(w)) * 0.09 * h; sy = 1 + Math.abs(Math.sin(w)) * 0.05 - (Math.abs(Math.sin(w)) < 0.25 ? 0.06 : 0); sx = 2 - sy; rot = -Math.sign(rg) * 0.07 * Math.min(1, Math.abs(rg) * 2) + Math.sin(w) * 0.05; }
       else { const b = Math.sin(t * 2.4 + ph); sy = 1 + b * 0.025; sx = 1 - b * 0.012; rot = Math.sin(t * 1.3 + ph) * 0.025; }
       if (o.st === 'tel') { sy *= 0.86; sx *= 1.1; rot += Math.sin(t * 40) * 0.03; } /* 力を ためる */
-      if (o.an === 'lunge' && o.anD > 0) { const u = Math.min(1, (o.anT || 0) / o.anD); fwd = Math.sin(u * Math.PI) * 0.9; sy *= 1 + Math.sin(u * Math.PI) * 0.12; sx *= 1 - Math.sin(u * Math.PI) * 0.06; hop += Math.sin(u * Math.PI) * 0.25; o.anT = (o.anT || 0) + sdt; if (o.anT >= o.anD) o.an = null; }
+      if (o.an === 'pound' && o.anD > 0) { const u = Math.min(1, (o.anT || 0) / o.anD), up = u < 0.55 ? Math.sin(u / 0.55 * Math.PI / 2) : 1 - (u - 0.55) / 0.15; hop += Math.max(0, up) * 0.9; if (u > 0.68) { const q = Math.min(1, (u - 0.68) / 0.12); sy *= 1 - 0.22 * (1 - q * 0.6); sx *= 1 + 0.18 * (1 - q * 0.6); } else { sy *= 1 + up * 0.08; } o.anT = (o.anT || 0) + sdt; if (o.anT >= o.anD) o.an = null; } /* とびあがって 地面を たたく */
+      else if (o.an === 'lunge' && o.anD > 0) { const u = Math.min(1, (o.anT || 0) / o.anD); fwd = Math.sin(u * Math.PI) * 0.9; sy *= 1 + Math.sin(u * Math.PI) * 0.12; sx *= 1 - Math.sin(u * Math.PI) * 0.06; hop += Math.sin(u * Math.PI) * 0.25; o.anT = (o.anT || 0) + sdt; if (o.anT >= o.anD) o.an = null; }
+      else if (o.an && o.anD > 0) { o.anT = (o.anT || 0) + sdt; if (o.anT >= o.anD) o.an = null; }
       if (o.hit > 0) { fwd -= 0.15; rot += Math.sin(t * 70) * 0.06; sx *= 1.05; sy *= 0.95; }
       if (o.air > 0.05) rot += o.air * 0.8;
       if (o.st === 'dead') { sy *= 0.6 + Math.max(0, o.stT) * 0.6; sx *= 1.15; }

@@ -570,6 +570,22 @@
   "slime": "public/art/foes/slime.webp",
   "wolf": "public/art/foes/wolf.webp"
  },
+ "foes_b": {
+  "boss": "public/art/foes_b/boss.webp",
+  "goblin": "public/art/foes_b/goblin.webp",
+  "guard": "public/art/foes_b/guard.webp",
+  "skybird": "public/art/foes_b/skybird.webp",
+  "slime": "public/art/foes_b/slime.webp",
+  "wolf": "public/art/foes_b/wolf.webp"
+ },
+ "foes_f": {
+  "boss": "public/art/foes_f/boss.webp",
+  "goblin": "public/art/foes_f/goblin.webp",
+  "guard": "public/art/foes_f/guard.webp",
+  "skybird": "public/art/foes_f/skybird.webp",
+  "slime": "public/art/foes_f/slime.webp",
+  "wolf": "public/art/foes_f/wolf.webp"
+ },
  "fort_b": {
   "ally_1": "public/art/fort_b/ally_1.webp",
   "ally_2": "public/art/fort_b/ally_2.webp",
@@ -1719,7 +1735,7 @@
  "stage": {
   "contest": "public/art/stage/contest.webp"
  },
- "updated_at": "2026-12-14T03:20:43Z",
+ "updated_at": "2026-12-14T09:05:20Z",
  "vehicles": {
   "plane_base": "public/art/vehicles/plane_base.webp",
   "plane_lamp": "public/art/vehicles/plane_lamp.webp",
