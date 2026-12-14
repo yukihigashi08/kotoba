@@ -31152,10 +31152,21 @@ function lk3Css() {
 #lk3 .bx .row{display:flex;flex-wrap:wrap;gap:4px}#lk3 .bx .row button{flex:1;min-width:90px;margin:0;padding:6px;min-height:38px;font-size:12px}#lk3 .bx .row button.on{background:#e8b84a;color:#2a1600}`;
   document.head.appendChild(st);
 }
-/* スキル(武器ごと・D80): [スキル1 = 武技, スキル2 = ことだま]。名前は オリジナル。回復は しない(攻撃・補助・妨害のみ)*/
-const LK3_SK = { sword: ['ひかり一閃', 'ふるいたつ ことば'], axe: ['大地くだき', 'ふるいたつ ことば'], sickle: ['つむじ舞い', 'ひきよせの ことば'], whip: ['からめ取り', 'しずけさの ことば'], fist: ['流星連打', 'ひきよせの ことば'], spell: ['ことだまの 雨', 'しずけさの ことば'] };
-const LK3_SKS = { 'ひかり一閃': '一閃', '大地くだき': 'くだき', 'つむじ舞い': 'つむじ', 'からめ取り': 'からめ', '流星連打': '流星', 'ことだまの 雨': '雨', 'ふるいたつ ことば': 'ふるい', 'しずけさの ことば': 'しずか', 'ひきよせの ことば': 'ひきよせ' };
-const LK3_CD = [7, 15];
+/* スキル1・2・必殺は 本編で 覚えた わざ(D80・読むだけ。S.chars の 習熟 pts と SKILLS・SKFX・RANKM・mpCost を 使う)
+   強さ = (わざの 威力 × 熟練(改 1.25・極 1.5)+ 攻撃 または 魔力)。種類(SKFX: 斬る / 竜巻 / 地ゆれ / 落とす / 息 / 玉)で 当たり方、属性で 追加の 効き目(氷 = おそく・雷 = しびれ・風 = ふきとばし・地 = 打ち上げ)。
+   癒しの わざは 本編と 同じく 3人 かいふく(奥義は 全員 ぜんかいふく)。待ち時間は 本編の MP が 多い わざほど 長い。 */
+const LK3_EL = ['#ff7a3a', '#4ab0ff', '#6ad06a', '#ffe04a', '#bfefff', '#c8a070', '#b0ffd0', '#fff2a0', '#a070ff', '#b05ad0', '#ffffff'];
+function lk3SkOne(c, s) { let lab = s.name, rk = 1, mp = 5, fx = ['', 10, 1], mag = false; try { lab = skillLabel(c, s); } catch (e) { } try { rk = rankOf(c, s.id); } catch (e) { } try { mp = mpCost(s); } catch (e) { } try { fx = SKFX[s.name] || fx; } catch (e) { } try { mag = isMagCat(s.cat); } catch (e) { }
+  let hf = 0; if (s.heal) { try { hf = s.ult ? 1 : Math.min(0.8, healAmt(c, s) / Math.max(1, maxHp(c))); } catch (e) { hf = s.ult ? 1 : 0.3; } }
+  return { id: s.id, name: lab, base: s.name, pow: s.pow || 0, heal: !!s.heal, hf, ult: !!s.ult, kind: fx[0], el: fx[1], phys: !!fx[2] && !mag, mag, rk, mul: [1, 1.25, 1.5][rk - 1] || 1, cd: Math.round((3 + mp * 0.6) * 10) / 10, cat: s.cat, tier: s.tier || 1 }; }
+function lk3Skills(id) { const c = (typeof S !== 'undefined' && S.chars) ? S.chars[id] : null; if (!c) return []; let a = []; try { a = unlocked(c); } catch (e) { return []; }
+  return a.filter(s => !s.ult).map(s => lk3SkOne(c, s)).sort((x, y) => y.pow - x.pow || y.tier - x.tier); }
+function lk3Ult(id) { const c = (typeof S !== 'undefined' && S.chars) ? S.chars[id] : null; if (!c) return null; try { const u = unlocked(c).filter(s => s.ult).sort((x, y) => (y.pow || 0) - (x.pow || 0))[0]; return u ? lk3SkOne(c, u) : null; } catch (e) { return null; } }
+/* スキル1・2 の わりあて: 保存した えらび(L.sk3d[id] = [id1, id2])が あれば それ、なければ いちばん 強い こうげき + (癒しが あれば 癒し、なければ 2番目)*/
+function lk3Slots(id, L) { const all = lk3Skills(id), pick = (L && L.sk3d && Array.isArray(L.sk3d[id])) ? L.sk3d[id] : null, by = k => all.find(s => s.id === k);
+  if (pick) { const a = pick.map(by); if (a[0] || a[1]) return [a[0] || null, a[1] || null]; }
+  const atk = all.filter(s => !s.heal), hl = all.filter(s => s.heal); const s1 = atk[0] || hl[0] || null, s2 = hl.find(s => s !== s1) || atk.find(s => s !== s1) || null; return [s1, s2]; }
+const lk3Short = n => { const t = String(n || '').replace(/^奥義・/, '').replace(/・(改|極)$/, ''); return t.length > 4 ? t.slice(0, 4) : t; };
 /* ---------- 本体 ----------
    lk3dRun(form, L)            … 3D フィールドの 試走(D79。報酬なし・記録 r3d)
    lk3dRun(form, L, { m, tac, sus }) … 2D と 同じ ミッション(LK_M)を 3D で(D80)。結果は lkBattle と 同じ 形 → lkResult で 評価・報酬 */
@@ -31212,7 +31223,7 @@ function lk3dRun(form, L, opt) {
     /* --- 仲間(3人)--- */
     const st0 = lamp ? { x: M.lamp.x + 3, z: M.lamp.z + 6 } : { x: M.base.x + 4, z: M.base.z - 6 };
     const party = form.filter(id => S.chars[id]).slice(0, 3).map((id, i) => { const I = lkI(id) || { name: id, hp: 30, atk: 6, mag: 6, def: 0, w: 'sword', W: LK_W.sword, mlv: 1 }; const mhp = Math.round(I.hp * 9 + 160), Wp = I.W || LK_W.sword, w = LK_W[I.w] ? I.w : 'sword';
-      const b = body('c:' + id, () => lkCharSpr(id), 2.6); return Object.assign(b, { id, I, w, Wp, sk: LK3_SK[w], x: st0.x + i * 2, z: st0.z - i, y: 0, vy: 0, ground: true, face: Math.PI, hp: mhp, mhp, pw: Math.max(4, w === 'spell' ? I.mag : I.atk) * (1 + ((I.mlv || 1) - 1) * 0.06), def: I.def || 0,
+      const b = body('c:' + id, () => lkCharSpr(id), 2.6); return Object.assign(b, { id, I, w, Wp, sks: lk3Slots(id, L), ult: lk3Ult(id), x: st0.x + i * 2, z: st0.z - i, y: 0, vy: 0, ground: true, face: Math.PI, hp: mhp, mhp, pw: Math.max(4, w === 'spell' ? I.mag : I.atk) * (1 + ((I.mlv || 1) - 1) * 0.06), def: I.def || 0,
         sg: 0, st: 'idle', stT: 0, atkT: 0, cmb: 0, cmbT: 0, inv: 0, just: 0, dodge: 0, dash: 0, kx: 0, kz: 0, walk: 0, down: false, aiT: rnd() * 0.2, cd1: 0, cd2: 0, buff: 0, stuck: 0 }); });
     if (!party.length) return fail('仲間が いない(編成で 3人 えらんでね)。');
     party.forEach(p => { p.y = lk3H(p.x, p.z); });
@@ -31320,10 +31331,10 @@ function lk3dRun(form, L, opt) {
         else if (e.kind === 'elite') pop(e.x, e.y + 3.5, e.z, '敵将を しずめた!', '#ffd77a', true);
         if (B.lock === e) lockOff(); } }
     /* 扇形(arc ≥ 6.2 で まわり ぜんぶ)*/
-    function hitArc(ch, rng, arc, mult, kb, launch, col) { let n = 0;
-      for (const e of E) { if (!e.on || e.st === 'dead') continue; const d = dist(ch, e) - e.r; if (d > rng || Math.abs(e.y + e.air - ch.y) > 3) continue; if (arc < 6.2 && adiff(angTo(ch, e), ch.face) > arc / 2 && d > 0.55) continue; dmgTo(e, ch.pw * mult, ch, kb, launch); n++; }
+    function hitArc(ch, rng, arc, mult, kb, launch, col) { const n = [];
+      for (const e of E) { if (!e.on || e.st === 'dead') continue; const d = dist(ch, e) - e.r; if (d > rng || Math.abs(e.y + e.air - ch.y) > 3) continue; if (arc < 6.2 && adiff(angTo(ch, e), ch.face) > arc / 2 && d > 0.55) continue; dmgTo(e, ch.pw * mult, ch, kb, launch); n.push(e); }
       arcFx(ch, rng, arc, col || '#fff'); return n; }
-    function aoe(x, z, r, mult, ch, kb, launch, bossMul) { let n = 0; const c = { x, z }; for (const e of E) if (e.on && e.st !== 'dead' && dist(c, e) < r + e.r) { dmgTo(e, ch.pw * mult * (e.kind === 'boss' && bossMul ? bossMul : 1), Object.assign({ x, z }, { sg: null, buff: ch.buff }), kb, launch); if (ch.sg != null) ch.sg = Math.min(100, ch.sg + 0.6); n++; } return n; }
+    function aoe(x, z, r, mult, ch, kb, launch, bossMul) { const n = []; const c = { x, z }; for (const e of E) if (e.on && e.st !== 'dead' && dist(c, e) < r + e.r) { dmgTo(e, ch.pw * mult * (e.kind === 'boss' && bossMul ? bossMul : 1), Object.assign({ x, z }, { sg: null, buff: ch.buff }), kb, launch); if (ch.sg != null) ch.sg = Math.min(100, ch.sg + 0.6); n.push(e); } return n; }
     function nearest(p, rng, front) { let best = null, bd = 1e9; for (const e of E) { if (!e.on || e.st === 'dead') continue; const d = dist(e, p); if (d > rng) continue; let s = d; if (front) s += adiff(angTo(p, e), p.face) * 2; if (s < bd) { bd = s; best = e; } } return best; }
     const aimOf = ch => ch === P() && B.lock && B.lock.on && B.lock.st !== 'dead' ? B.lock : ch === P() ? (ST.autoLock ? nearest(ch, 6, true) : null) : ch.tgt && ch.tgt.on && ch.tgt.st !== 'dead' ? ch.tgt : null;
     function faceTo(p, x, z) { p.face = Math.atan2(x - p.x, z - p.z); }
@@ -31345,22 +31356,26 @@ function lk3dRun(form, L, opt) {
       try { if (ch === P()) sfx('lv'); } catch (er) { } }
     function dodge(ch, dx, dz) { if (ch.down || ch.dodge > 0) return; const l = Math.hypot(dx || 0, dz || 0); ch.dgx = l > 0.1 ? dx / l : -Math.sin(ch.face); ch.dgz = l > 0.1 ? dz / l : -Math.cos(ch.face); ch.dodge = 0.3; ch.inv = 0.38; ch.just = 0.18; ch.st = 'idle'; ch.atkT = 0; }
     function special(ch) { if (ch.down || ch.sg < 100) return false; ch.sg = 0; ch.atkT = 0.5; ch.st = 'atk'; ch.stT = 0.5; ch.inv = 0.8; B.slow = 0.35; B.shake = 0.35; if (ch === P()) B.camFx = 1;
-      banner('必殺 ' + (ch.I.special || '') + '!', '#ffd77a'); aoe(ch.x, ch.z, 9.6, 9, ch, 15.2, ch.w === 'fist' ? 12 : 0, 6 / 9); ringFx(ch.x, ch.z, 9.6, '#ffd77a', 0.6); ringFx(ch.x, ch.z, 6.4, '#ffffff', 0.5); spark(ch.x, ch.y + 1, ch.z, '#ffd77a', 16); try { sfx('lv'); } catch (er) { } return true; }
-    /* スキル1(武技)・スキル2(ことだま)― D80 で 新しく */
-    function skill(ch, n) { if (busy(ch)) return false; const k = n === 1 ? 'cd1' : 'cd2'; if (ch[k] > 0) return false; ch[k] = LK3_CD[n - 1]; const name = ch.sk[n - 1], tg = aimOf(ch); if (tg) faceTo(ch, tg.x, tg.z);
-      ch.atkT = 0.4; ch.st = 'atk'; ch.stT = 0.3; pop(ch.x, ch.y + 3, ch.z, name, n === 1 ? '#ffe08a' : '#9fe', true); if (ch === P()) { B.camFx = 0.5; try { sfx('ok'); } catch (er) { } }
-      const fw = { x: Math.sin(ch.face), z: Math.cos(ch.face) };
-      if (name === 'ひかり一閃') { for (const e of E) { if (!e.on || e.st === 'dead') continue; const dx = e.x - ch.x, dz = e.z - ch.z, along = dx * fw.x + dz * fw.z, side = Math.abs(dx * fw.z - dz * fw.x); if (along > -0.5 && along < 7.5 && side < 1.3 + e.r) dmgTo(e, ch.pw * 2.4, ch, 8); } lineFx(ch, 7.5, 2.4, '#bfe8ff'); }
-      else if (name === '大地くだき') { ch.vy = 6; ch.ground = false; later(0.32, () => { if (ch.down) return; aoe(ch.x, ch.z, 4, 2.8, ch, 14, 6); ringFx(ch.x, ch.z, 4, '#ffb070', 0.45); B.shake = 0.3; }); }
-      else if (name === 'つむじ舞い') { for (let i = 0; i < 5; i++) later(i * 0.12, () => !ch.down && hitArc(ch, 3, 6.3, 0.9, 2, 0, '#d0ffb0')); }
-      else if (name === 'からめ取り') { const px = ch.x + fw.x * 1.6, pz = ch.z + fw.z * 1.6; for (const e of E) { if (!e.on || e.st === 'dead' || e.kind === 'boss') continue; if (dist(ch, e) < 7.5 && adiff(angTo(ch, e), ch.face) < 0.75) { const q = { x: px + (rnd() - 0.5), z: pz + (rnd() - 0.5) }; lk3Push(q, e.r, W); e.x = q.x; e.z = q.z; e.y = lk3H(e.x, e.z); } }
-        later(0.12, () => !ch.down && hitArc(ch, 3, 1.6, 1.6, 4, 0, '#ffe08a')); lineFx(ch, 7.5, 0.4, '#ffe08a'); }
-      else if (name === '流星連打') { for (let i = 0; i < 6; i++) later(i * 0.09, () => !ch.down && hitArc(ch, 2.2, 1.6, 0.7, i === 5 ? 6 : 1, i === 5 ? 12 : 0, '#ffd0a0')); }
-      else if (name === 'ことだまの 雨') { const t2 = tg && dist(tg, ch) < 12 ? tg : nearest(ch, 12, true), tx = t2 ? t2.x : ch.x + fw.x * 5, tz = t2 ? t2.z : ch.z + fw.z * 5; for (let i = 0; i < 3; i++) later(i * 0.25, () => { if (ch.down) return; aoe(tx, tz, 3.6, 1.3, ch, 2); ringFx(tx, tz, 3.6, '#c8a0ff', 0.3); spark(tx, lk3H(tx, tz) + 3, tz, '#c8a0ff', 6); }); }
-      else if (name === 'ふるいたつ ことば') { party.forEach(q => { if (!q.down) { q.buff = 8; ringFx(q.x, q.z, 1.6, '#ffd77a', 0.5); } }); banner('ふるいたつ ことば ― 3人の 攻撃 1.3倍(8秒)', '#ffd77a'); }
-      else if (name === 'しずけさの ことば') { for (const e of E) if (e.on && e.st !== 'dead' && dist(ch, e) < 8 + e.r) { e.slow = 4; if (e.st === 'tel') { if (e.kind === 'boss') e.stT += 0.4; else { e.st = 'walk'; telHide(e); } } } ringFx(ch.x, ch.z, 8, '#9cf', 0.6); }
-      else if (name === 'ひきよせの ことば') { for (const e of E) if (e.on && e.st !== 'dead' && e.kind !== 'boss' && dist(ch, e) < 9) { const d = dist(ch, e) || 1; e.vx -= (e.x - ch.x) / d * Math.min(14, d * 2.2); e.vz -= (e.z - ch.z) / d * Math.min(14, d * 2.2); } later(0.35, () => { if (ch.down) return; hitArc(ch, 3, 6.3, 0.6, 1, 0, '#ff9ad0'); }); ringFx(ch.x, ch.z, 9, '#ff9ad0', 0.5); }
-      return true; }
+      const u = ch.ult; banner('必殺 ' + (u ? u.name : (ch.I.special || '')) + '!', u ? LK3_EL[u.el] || '#ffd77a' : '#ffd77a');
+      if (u && u.heal) { heal(1); ringFx(ch.x, ch.z, 9.6, '#7affb0', 0.6); try { sfx('lv'); } catch (er) { } return true; } /* 癒しの 奥義: 本編と 同じ 全員 ぜんかいふく */
+      if (u) useSk(ch, u, true); aoe(ch.x, ch.z, 9.6, 9, ch, 15.2, ch.w === 'fist' ? 12 : 0, 6 / 9); ringFx(ch.x, ch.z, 9.6, '#ffd77a', 0.6); ringFx(ch.x, ch.z, 6.4, '#ffffff', 0.5); spark(ch.x, ch.y + 1, ch.z, '#ffd77a', 16); try { sfx('lv'); } catch (er) { } return true; }
+    /* スキル1・2 = 本編で 覚えた わざ */
+    function heal(fr) { party.forEach(q => { if (q.down) return; const v = Math.round(q.mhp * fr); q.hp = Math.min(q.mhp, q.hp + v); ringFx(q.x, q.z, 1.6, '#7affb0', 0.6); spark(q.x, q.y + 1, q.z, '#aaffcc', 5); pop(q.x, q.y + 2.6, q.z, '+' + v, '#7aff9a'); }); partyUI(); }
+    function useSk(ch, k, big) { const col = LK3_EL[k.el] || '#ffffff', stat = k.mag ? (ch.I.mag || 5) : (ch.I.atk || 5), mult = (k.pow * k.mul + stat) / Math.max(4, stat) * (big ? 1.4 : 1);
+      if (k.heal) { heal(k.hf); banner(k.name + '(3人 かいふく)', '#7affb0'); return; }
+      const fw = { x: Math.sin(ch.face), z: Math.cos(ch.face) }, tg = aimOf(ch), kb = k.el === 6 ? 13 : 7, lau = k.el === 5 ? 7 : 0;
+      const side = hs => { for (const e of hs || []) { if (k.el === 4) e.slow = Math.max(e.slow, 2.5); if (k.el === 3 && e.kind !== 'boss') { e.stun = Math.max(e.stun, 0.7); if (e.st === 'tel') { e.st = 'walk'; telHide(e); } } } };
+      const at = () => { const t2 = tg && dist(tg, ch) < 13 ? tg : nearest(ch, 12, true); return t2 ? { x: t2.x, z: t2.z, y: t2.y + t2.air } : { x: ch.x + fw.x * 5, z: ch.z + fw.z * 5 }; };
+      if (k.kind === 'slash') side(hitArc(ch, 3.4, 2.1, mult, kb, lau, col));
+      else if (k.kind === 'vortex') { side(hitArc(ch, 4.4, 6.3, mult * 0.55, kb * 0.5, lau, col)); later(0.16, () => !ch.down && side(hitArc(ch, 4.4, 6.3, mult * 0.55, kb, lau, col))); }
+      else if (k.kind === 'quake') { side(aoe(ch.x, ch.z, 4.8, mult, ch, kb + 3, Math.max(lau, 4))); ringFx(ch.x, ch.z, 4.8, col, 0.45); B.shake = Math.max(B.shake, 0.3); }
+      else if (k.kind === 'fall') { const t = at(); fxAdd(BOLTG, col, 0.22, me => me.position.set(t.x, lk3H(t.x, t.z) + 9, t.z), { k: 'b', ax: t.x, ay: lk3H(t.x, t.z) + 9, az: t.z, bx: t.x, by: lk3H(t.x, t.z), bz: t.z }); later(0.2, () => { if (ch.down) return; side(aoe(t.x, t.z, 3.4, mult, ch, kb, lau)); ringFx(t.x, t.z, 3.4, col, 0.4); spark(t.x, lk3H(t.x, t.z) + 0.5, t.z, col, 8); }); }
+      else if (k.kind === 'breath') side(hitArc(ch, 6.5, 1.0, mult, kb, lau, col));
+      else { const t = at(); boltFx(ch, t, col); side(aoe(t.x, t.z, 1.4, mult * 1.25, ch, kb, lau)); ringFx(t.x, t.z, 1.4, col, 0.25); }
+      if (big) ringFx(ch.x, ch.z, 6, col, 0.5); }
+    function skill(ch, n) { if (busy(ch)) return false; const k = ch.sks && ch.sks[n - 1], c = n === 1 ? 'cd1' : 'cd2'; if (!k || ch[c] > 0) return false; ch[c] = k.cd; const tg = aimOf(ch); if (tg && !k.heal) faceTo(ch, tg.x, tg.z);
+      ch.atkT = 0.4; ch.st = 'atk'; ch.stT = 0.3; pop(ch.x, ch.y + 3, ch.z, k.name, LK3_EL[k.el] || '#ffe08a', true); if (ch === P()) { B.camFx = 0.5; try { sfx('ok'); } catch (er) { } }
+      useSk(ch, k, false); return true; }
     /* 交代攻撃(2D の swAttack)*/
     function swAttack(ch) { const w = ch.w; ch.inv = 0.5; B.swAtk++; B.linkG = Math.min(100, B.linkG + 34); ch.atkT = 0; banner('交代 ' + ch.Wp.sw + '!', '#9cf'); ringFx(ch.x, ch.z, 3.6, '#9cf', 0.4);
       const tg = nearest(ch, 9, false); if (tg) faceTo(ch, tg.x, tg.z);
@@ -31412,7 +31427,8 @@ function lk3dRun(form, L, opt) {
       ch.aiT -= dt; if (ch.aiT > 0) return; ch.aiT = 0.12 + rnd() * 0.06; const p = P(), al = alive(), near = al.filter(e => dist(ch, e) < 6.8);
       const threat = al.find(e => e.st === 'tel' && dist(ch, e) < (e.kind === 'boss' ? (e.pat === 'slam' ? e.rr + 1.2 : e.pat === 'chg' ? 6 : 4.8) : 2.4));
       if (threat && rnd() < (tac === 'def' ? 0.85 : 0.55)) { const a = angTo(threat, ch); dodge(ch, Math.sin(a), Math.cos(a)); return; }
-      if (ch.sg >= 100 && (near.length >= 5 || (B.boss && B.boss.on && dist(ch, B.boss) < 8))) { special(ch); return; }
+      if (ch.sg >= 100 && (near.length >= 5 || (B.boss && B.boss.on && dist(ch, B.boss) < 8) || (ch.ult && ch.ult.heal && party.some(q => !q.down && q.hp < q.mhp * 0.35)))) { special(ch); return; }
+      for (const n of [1, 2]) { const k = ch.sks && ch.sks[n - 1]; if (k && k.heal && ch['cd' + n] <= 0 && party.some(q => !q.down && q.hp < q.mhp * 0.5) && !busy(ch)) { skill(ch, n); return; } }
       let pool2 = al; const lead = lamp || p;
       if (tac === 'bal') pool2 = al.filter(e => dist(e, lead) < 12); else if (tac === 'def' || tac === 'guard') pool2 = al.filter(e => dist(e, lead) < (tac === 'def' ? 6 : 8.8));
       if (tac === 'boss') { const big = al.filter(e => e.kind === 'boss' || e.kind === 'elite'); if (big.length) pool2 = big; }
@@ -31422,8 +31438,8 @@ function lk3dRun(form, L, opt) {
       const d = dist(ch, ch.tgt), rng = ch.w === 'spell' ? 7.2 : Math.max(1.4, ch.Wp.rng * 0.04 * 0.7 + ch.tgt.r);
       ch.goal = d > rng ? [ch.tgt.x, ch.tgt.z] : null;
       if (!ch.goal) { faceTo(ch, ch.tgt.x, ch.tgt.z);
-        if (ch.cd1 <= 0 && near.length >= 3 && rnd() < 0.3) skill(ch, 1);
-        else if (ch.cd2 <= 0 && (near.length >= 4 || (ch.tgt.kind === 'boss' && rnd() < 0.2)) && rnd() < 0.25) skill(ch, 2);
+        const want = n => { const k = ch.sks && ch.sks[n - 1]; if (!k || ch['cd' + n] > 0) return false; return k.heal ? party.some(q => !q.down && q.hp < q.mhp * 0.5) : (near.length >= 3 || ch.tgt.kind === 'boss' || ch.tgt.kind === 'elite') && rnd() < 0.3; };
+        if (want(1)) skill(ch, 1); else if (want(2)) skill(ch, 2);
         else if (rnd() < 0.22 && near.length >= 3) heavy(ch, 0, 0); else attack(ch); } }
     /* --- 敵 AI(遠い 敵ほど 考える 回数を へらす)--- */
     function enemyAI(e, dt) {
@@ -31560,21 +31576,31 @@ function lk3dRun(form, L, opt) {
       if (bnT > 0) { bnT -= dt; if (bnT <= 0) bnE.style.opacity = 0; }
       if ((uiT -= dt) > 0) return; uiT = 0.2; partyUI();
       const s = PB('sp'); s.classList.toggle('rdy', p.sg >= 100); s.textContent = p.sg >= 100 ? '必殺!' : '必殺 ' + Math.floor(p.sg) + '%';
-      [1, 2].forEach(n => { const b = PB('s' + n), c = p['cd' + n]; b.innerHTML = esc(LK3_SKS[p.sk[n - 1]] || ('スキル' + n)) + (c > 0 ? '<br>' + Math.ceil(c) : ''); b.classList.toggle('cd', c > 0); b.title = p.sk[n - 1]; });
+      [1, 2].forEach(n => { const b = PB('s' + n), c = p['cd' + n]; const k = p.sks && p.sks[n - 1]; b.innerHTML = esc(k ? lk3Short(k.name) : 'なし') + (c > 0 ? '<br>' + Math.ceil(c) : ''); b.classList.toggle('cd', c > 0 || !k); b.title = k ? k.name : ''; });
       lnkB.style.display = B.linkG >= 100 && party.filter(q => !q.down).length >= 2 ? 'block' : 'none'; }
     function popsUpdate(dt) { const r = root.getBoundingClientRect(), v = new T.Vector3(); for (let i = pops.length - 1; i >= 0; i--) { const o = pops[i]; o.a += dt; v.set(o.x, o.y + o.a * 1.5, o.z).project(cam); if (o.a > (o.big ? 1.3 : 0.8) || v.z > 1) { o.d.remove(); pops.splice(i, 1); continue; } o.d.style.left = ((v.x + 1) / 2 * r.width) + 'px'; o.d.style.top = ((1 - v.y) / 2 * r.height) + 'px'; o.d.style.opacity = String(Math.min(1, 1.6 - o.a)); } }
     /* --- 一時停止・設定 --- */
     function box(html) { const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = '<div class="bx">' + html + '</div>'; root.appendChild(o); return o; }
     function pause() { if (B.over || root.querySelector('.ov')) return; B.paused = true;
       const o = box('<h2>⏸ 一時停止</h2><p style="font-size:12px;margin:4px 0">' + esc(m.name) + '・しずめた ' + B.kills + '・' + Math.floor(B.t) + '秒</p><p style="font-size:12px;margin:4px 0">仲間 AI の 作戦:</p><div class="row">' + LK_TAC.map(([k, n]) => '<button data-t="' + k + '" class="' + (tac === k ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
-        '<button data-p="go">▶ つづける</button><button data-p="set">⚙ 操作・画質の 設定</button><button data-p="help">？ 操作の しかた</button>' + (TRIAL ? '<button data-p="quit">🏳 撤退(記録しない)</button>' : '<button data-p="susp">💾 中断して もどる(つづきから 再開できる)</button><button data-p="quit">🏳 あきらめる</button>'));
+        '<button data-p="go">▶ つづける</button><button data-p="sk">🗡 技の セット(スキル1・2)</button><button data-p="set">⚙ 操作・画質の 設定</button><button data-p="help">？ 操作の しかた</button>' + (TRIAL ? '<button data-p="quit">🏳 撤退(記録しない)</button>' : '<button data-p="susp">💾 中断して もどる(つづきから 再開できる)</button><button data-p="quit">🏳 あきらめる</button>'));
       o.addEventListener('click', e => { const t = e.target.closest('[data-t]'); if (t) { tac = t.dataset.t; if (!TRIAL) { const L2 = lkLoad(); L2.tac = tac; lkSave(L2); L.tac = tac; } o.remove(); B.paused = false; pause(); return; }
         const b = e.target.closest('[data-p]'); if (!b) return; const k = b.dataset.p; o.remove(); B.paused = false;
-        if (k === 'set') settings(); else if (k === 'help') help(); else if (k === 'susp') finish({ susp: suspData() }); else if (k === 'quit') { if (TRIAL) finish({ win: false }); else { B.why = 'あきらめた'; end(false); } } }); }
+        if (k === 'sk') skSet(); else if (k === 'set') settings(); else if (k === 'help') help(); else if (k === 'susp') finish({ susp: suspData() }); else if (k === 'quit') { if (TRIAL) finish({ win: false }); else { B.why = 'あきらめた'; end(false); } } }); }
     const suspData = () => ({ m: m.id, form: party.map(q => q.id), d3: 1, t: B.t, kills: B.kills, maxCombo: B.maxCombo, dmg: B.dmg, swAtk: B.swAtk, links: B.links, linkG: B.linkG, bossI: B.bossI, bosses: B.bosses, ctl, lamp: lamp ? lamp.hp : null, ch: party.map(q => ({ hp: Math.max(0, Math.round(q.hp)), sp: Math.round(q.sg) })), at: Date.now() });
+    /* 技の セット: 本編で 覚えた わざから スキル1・2 を えらぶ(LK の セーブ sk3d に のこる)*/
+    function skSet() { B.paused = true;
+      const row = q => { const all = lk3Skills(q.id), opt = cur => '<option value="">(なし)</option>' + all.map(k => '<option value="' + k.id + '"' + (cur && cur.id === k.id ? ' selected' : '') + '>' + esc(k.name) + (k.heal ? '(かいふく)' : '・威力 ' + k.pow) + '・' + k.cd + '秒</option>').join('');
+        return '<div style="background:#1a1428;border-radius:10px;padding:6px 8px;margin:6px 0"><b>' + esc(q.I.name) + '</b><span style="font-size:11px;color:#c8bce8"> 覚えた わざ ' + all.length + '・必殺: ' + esc(q.ult ? q.ult.name : (q.I.special || '')) + '</span>' +
+          (all.length ? '<label><span>スキル1</span><select data-c="' + q.id + '" data-n="0">' + opt(q.sks[0]) + '</select></label><label><span>スキル2</span><select data-c="' + q.id + '" data-n="1">' + opt(q.sks[1]) + '</select></label>' : '<p style="font-size:12px;margin:4px 0">まだ わざを 覚えて いない(本編で 習熟を 上げると 覚える)</p>') + '</div>'; };
+      const o = box('<h2>🗡 技の セット</h2><p style="font-size:12px;margin:4px 0">本編で 覚えた わざから えらぶ。待ち時間は 本編の MP が 多い わざほど 長い。</p>' + party.map(row).join('') + '<button data-p="go">とじる</button>');
+      o.addEventListener('change', e => { const t = e.target.closest('select[data-c]'); if (!t) return; const q = party.find(x => x.id === t.dataset.c); if (!q) return; const all = lk3Skills(q.id), n = +t.dataset.n;
+        q.sks[n] = all.find(k => k.id === t.value) || null; if (q.sks[n] && q.sks[1 - n] && q.sks[1 - n].id === q.sks[n].id) q.sks[1 - n] = null; q['cd' + (n + 1)] = 0;
+        try { const L2 = lkLoad(); L2.sk3d = Object.assign({}, L2.sk3d || {}); L2.sk3d[q.id] = q.sks.map(k => k ? k.id : ''); lkSave(L2); L.sk3d = L2.sk3d; } catch (er) { } uiT = 0; o.remove(); skSet(); });
+      o.addEventListener('click', e => { if (e.target.closest('[data-p]')) { o.remove(); B.paused = false; } }); }
     function help() { B.paused = true; const o = box('<h2>？ 操作の しかた</h2><p style="font-size:12px">左がわ: 指を おいた 所が 中心の スティック(ぷにコン)。たおす 強さで 歩く ⇄ 走る、いっぱいに たおすと ダッシュ。右がわの 空いた ところを なぞる: カメラ。<br>' +
       '<b>攻撃</b>(連打で コンボ・武器ごとに 回数が ちがう)・<b>強</b>(スティックを たおしながら = 突進。拳は 打ち上げ → 空中コンボ)・<b>回避</b>(敵の 攻撃の 直前 = 見切り カウンター)・<b>ジャンプ</b>・<b>ロック</b>(タップ = ロックオン / もう一度 = 次の 敵 / 長おし = 解除)。<br>' +
-      '<b>スキル1</b> = 武器の 技、<b>スキル2</b> = ことだま(ふるいたつ: 3人の 攻撃 1.3倍 / しずけさ: 敵を おそく・予告を とめる / ひきよせ: まわりの 敵を あつめる)。<b>必殺</b> = ゲージ 満タンで。<br>' +
+      '<b>スキル1・2</b> = 本編で 覚えた わざ(威力・熟練の 改 / 極・種類・属性も 本編どおり。癒しの わざは 3人 かいふく)。どの わざに するかは 一時停止 →「🗡 技の セット」。<b>必殺</b> = ゲージ 満タンで(奥義を 覚えて いれば 奥義)。<br>' +
       '左の 顔: <b>交代</b>(交代した 瞬間に 交代攻撃)。交代攻撃で 連携ゲージ(ピンク)が たまると <b>✦ 連携技</b>。操作して いない 2人は 作戦(一時停止で かえられる)どおりに 戦う。<br>' +
       '赤い 範囲 = 敵の 攻撃の 予告。<br>キーボード: WASD / 矢印・Shift ダッシュ・J 攻撃・K 強・U 回避・Space ジャンプ・L ロック・X 解除・Q スキル1・E スキル2・I 必殺・R 連携・1〜3 交代・Esc 一時停止。</p><button data-p="go">もどる</button>');
       o.addEventListener('click', e => { if (e.target.closest('[data-p]')) { o.remove(); B.paused = false; } }); }
@@ -31619,7 +31645,7 @@ function lk3dRun(form, L, opt) {
     if (TRIAL) try { music('cas_fight'); } catch (e) { }
     /* テスト用 */
     window.__lk3 = { B, E, party, m, get lamp() { return lamp; }, get ctl() { return ctl; }, get ST() { return ST; }, get tac() { return tac; }, set tac(v) { tac = v; }, P, act, lockOn, lockOff, swap, link, special, skill, hurt, dmgTo, attack, heavy, end, pause, settings, finish, lk3H, W, key: (c, v) => { K[c] = v; }, stick: (x, y) => { S3.dx = x; S3.dy = y; },
-      cam: () => ({ yaw: camYaw, pitch: camPitch, dist: curDist, ok: W.camOk, x: cam.position.x, y: cam.position.y, z: cam.position.z }), setYaw: v => { camYaw = v; }, spawn, alive, info: () => ({ calls: rd.info.render.calls, tris: rd.info.render.triangles, pr: rd.getPixelRatio(), fx: fx.length }) };
+      cam: () => ({ yaw: camYaw, pitch: camPitch, dist: curDist, ok: W.camOk, x: cam.position.x, y: cam.position.y, z: cam.position.z }), setYaw: v => { camYaw = v; }, spawn, alive, skSet, lk3Skills, info: () => ({ calls: rd.info.render.calls, tris: rd.info.render.triangles, pr: rd.getPixelRatio(), fx: fx.length }) };
   });
 }
 /*/LK3D*/
