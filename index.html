@@ -9179,11 +9179,41 @@ const FSTYLE = [
 ];
 try { window.__fstyle = FSTYLE; } catch (e) { }
 function fWeap(f, a, k) {
-  const s = FSTYLE[f.ch]; if (!s || !a) return a; const m = s[k] || s.P; const o = m[1] || {};
+  const s = FSTYLE[f.ch]; if (!s || !a) return a; { const A = farch(f.ch); if (A.rng && !a.air) a.rng += A.rng; } const m = s[k] || s.P; const o = m[1] || {};
   a.wn = (a.low ? 'しゃがみ ' : a.air ? 'とび ' : '') + m[0]; a.wt = k === 'K' ? s.kw : s.pw; a.wc = s.col;
   if (o.rng) a.rng = Math.max(24, a.rng + o.rng); if (o.su) a.su *= o.su; if (o.rc) a.rc *= o.rc; if (o.dmg) a.dmg *= o.dmg; if (o.kb) a.kb = (a.kb || 0) + o.kb; if (o.multi && !a.air && !a.dashA) { a.multi = o.multi; a.ac = Math.max(a.ac, .14); }
   return a;
 }
+/* D96: キャラごとの 戦い方(得意な 間合い)― 近距離・遠距離・中距離(リーチ)・投げ・鉄壁・トリッキー・連打・バランス
+   k: 型 / lb: 表示 / tip: 説明 / near・mid・far: その 間合いの 打撃の 威力× / sh: 飛び道具の 威力× / sv: 弾の 速さ× / thr: 投げの 間合い(ふつう 64)・thd: 投げの 威力× / arm: 突進・対空わざに 1発 耐える アーマー / ai: [好きな 間合い 下限, 上限] */
+const FARCH_T = {
+  bal: { lb: 'バランス', col: '#9affd8', tip: 'どの 間合いでも 戦える。ULT が たまりやすい。' },
+  rush: { lb: '近距離', col: '#ff7a5a', tip: 'ふところに 入ると 強い。飛び道具は 弱め。' },
+  zone: { lb: '遠距離', col: '#8ab0ff', tip: '弾が 速くて 強い。近づかれると 弱い。' },
+  mid: { lb: '中距離', col: '#d8b8ff', tip: 'リーチが 長く、少し はなれた 間合いで 強い。' },
+  grap: { lb: '投げ', col: '#e0b070', tip: '遠くから つかめる 強い 投げ。突進は 1発 耐える。' },
+  wall: { lb: '鉄壁', col: '#c8d0e0', tip: 'ガードで ほとんど 削られない。ガード直後の 反撃が 強い。' },
+  trick: { lb: 'トリッキー', col: '#ff8ac8', tip: '回避・瞬間移動の あとの 一撃が 強い。回避の 無敵が 長い。' },
+  tech: { lb: '連打', col: '#8ab0ff', tip: '連続で 当てるほど 威力が 上がる。' }
+};
+const FARCH = [
+  { k: 'bal', sg: 1.2, ai: [70, 140] },
+  { k: 'rush', near: 1.22, mid: .95, far: .9, sh: .7, ai: [0, 60] },
+  { k: 'grap', near: 1.05, sh: .7, thr: 92, thd: 1.45, arm: 1, ai: [0, 55] },
+  { k: 'mid', near: .9, mid: 1.22, far: 1.05, sh: .9, rng: 10, ai: [70, 105] },
+  { k: 'rush', near: 1.25, mid: .95, far: .9, sh: .65, ai: [0, 55] },
+  { k: 'trick', tr: 1.35, dg: 1.5, ai: [60, 140] },
+  { k: 'zone', near: .95, sh: 1.3, sv: 1.25, ai: [120, 210] },
+  { k: 'zone', near: .85, sh: 1.4, sv: 1.35, ps: .72, ai: [140, 230] },
+  { k: 'zone', near: .95, sh: 1.25, sv: 1.2, ps: .85, ai: [120, 200] },
+  { k: 'grap', near: 1.05, sh: .6, thr: 96, thd: 1.5, arm: 1, ai: [0, 55] },
+  { k: 'trick', near: 1.08, tr: 1.3, dg: 1.4, ai: [40, 120] },
+  { k: 'wall', gc: 1.4, chip: .35, arm: 1, ai: [50, 100] },
+  { k: 'tech', cmb: 1.18, ai: [40, 95] }
+];
+const farch = ch => FARCH[ch] || { k: 'bal', ai: [60, 130] };
+const farchLb = ch => { const A = farch(ch), T = FARCH_T[A.k] || FARCH_T.bal; return '<b style="color:' + T.col + '">【' + T.lb + '】</b>' + T.tip; };
+try { window.__farch = FARCH; window.__farchLb = farchLb; } catch (e) { }
 function fightLevelAI(lv) { return { react: .45 - lv * .09, aggr: .35 + lv * .1, block: .35 + lv * .15 }; }
 /* D76: 格闘の 改修 ― 状況を 見る AI の 強さ(lv 0〜3)。かくりつは 1秒あたりの 目安 */
 function fightBrain(lv) { const k = Math.max(0, Math.min(3, lv | 0)); return { punish: [.25, .5, .75, .9][k], evade: [.12, .3, .5, .65][k], thr: [.12, .25, .4, .5][k], tech: [.08, .3, .5, .65][k], combo: [.2, .45, .7, .85][k], oki: [.2, .45, .7, .85][k], space: [.3, .5, .7, .8][k] }; }
@@ -9210,7 +9240,7 @@ async function fightMatch(M, pc, ec, lv) {
     const relTok = (f, o, inp) => { const fw = f.dir === 1 ? inp.R : inp.L, bw = f.dir === 1 ? inp.L : inp.R; const d = inp.D ? 'D' : ''; return d + (fw ? 'F' : bw ? 'B' : inp.U ? 'U' : ''); };
     const pushTok = (f, tok, now) => { if (f.lastDir !== tok) { f.lastDir = tok; f.buf.push({ tok, t: now }); if (f.buf.length > 8) f.buf.shift(); } };
     const seq = (f, now, arr, win) => { const b = f.buf.filter(x => now - x.t < win).map(x => x.tok); let k = 0; for (const t of b) { if (t === arr[k] || (arr[k] === 'F' && t === 'DF') || (arr[k] === 'B' && t === 'DB')) { k++; if (k === arr.length) return true; } } return false; };
-    const startAtk = (f, a) => { if (f.st === 'hit' || f.st === 'knock' || f.st === 'ko' || f.st === 'atk' || f.st === 'sp' || ['down', 'getup', 'throw', 'thrown', 'dodge'].includes(f.st)) return false; { const o0 = f === P ? E : P; if (o0 && a.sk !== 'warp' && !a.dashA) f.dir = o0.x >= f.x ? 1 : -1; else if (o0 && a.dashA && f.ground) f.dir = o0.x >= f.x ? 1 : -1; } /* D92: 攻撃は かならず 相手の ほうを 向いて */ f.atk = a; f.at = 0; f.hit = false; f.hitN = 0; f.spawned = false; f.st = a.kind === 's' ? 'sp' : 'atk'; if (a.kind === 's' && a.sk === 'warp') { f.warped = false; } return true; };
+    const startAtk = (f, a) => { if (f.st === 'hit' || f.st === 'knock' || f.st === 'ko' || f.st === 'atk' || f.st === 'sp' || ['down', 'getup', 'throw', 'thrown', 'dodge'].includes(f.st)) return false; { const o0 = f === P ? E : P; if (o0 && a.sk !== 'warp' && !a.dashA) f.dir = o0.x >= f.x ? 1 : -1; else if (o0 && a.dashA && f.ground) f.dir = o0.x >= f.x ? 1 : -1; } /* D92: 攻撃は かならず 相手の ほうを 向いて */ f.atk = a; f.at = 0; f.hit = false; f.hitN = 0; f.spawned = false; f._arm = 0; f.st = a.kind === 's' ? 'sp' : 'atk'; if (a.kind === 's' && a.sk === 'warp') { f.warped = false; f._tr = 1.2; } return true; };
     const NORMALS = (f, k, low, air) => { const F = FIGHTERS[f.ch]; return k === 'P' ? { kind: 'p', su: low ? .07 : .08 / F.spd, ac: .07, rc: low ? .12 : .16 / F.spd, dmg: (low ? 5 : 7) * F.pw, rng: 36 + F.rc, low, kb: 14, h: low ? 'l' : 'm' } : { kind: 'k', su: low ? .16 : .14 / F.spd, ac: .09, rc: low ? .3 : .24 / F.spd, dmg: (low ? 8 : 10) * F.pw, rng: 46 + F.rc * 1.3, low, kb: low ? 40 : 22, kd: low, h: low ? 'l' : 'h' }; };
     function attackInput(f, o, k) {
       if (busy(f)) { /* D92 かんたん操作: 当たったら P を 押すだけで P → K → 技2 と つながる */ if (!f.ai && (S.fightCtl || 'cmd') === 'btn' && f.st === 'atk' && f.atk && (f.hit || f.hitN > 0) && !f.atk.air && !f.atk.whiff && (f.atk.kind === 'p' || f.atk.kind === 'k') && f.at >= f.atk.su + f.atk.ac * .4 && (f.chN || 0) < 2) { const n = f.chN = (f.chN || 0) + 1; f.st = 'idle'; f.atk = null; if (n === 1) startAtk(f, fWeap(f, NORMALS(f, 'K', 0), 'K')); else special(f, FIGHTERS[f.ch].s2, 'b'); f.chN = n; return; } if (!f.ai && f.st !== 'ko') f._qk = { k, t: O.t }; return; } /* 先行入力: 動けない あいだに 押した ボタンは 0.22秒 おぼえて おく */
@@ -9227,7 +9257,7 @@ async function fightMatch(M, pc, ec, lv) {
     function special(f, S, tag) {
       const F = FIGHTERS[f.ch], kind = S[1], dmg = S[2] * F.pw;
       const base = { kind: 's', sk: kind, su: .16, ac: .14, rc: .3, dmg, rng: 40, kb: 26, h: 'm', name: S[0], col: S[3] };
-      if (kind === 'proj') { base.rc = .32; base.rng = 0; base.spawn = true; if (S[4]) { base.su = .22; base.big = 1; } }
+      if (kind === 'proj') { base.rc = .32; base.rng = 0; base.spawn = true; if (S[4]) { base.su = .22; base.big = 1; } const A = farch(f.ch); if (A.ps) { base.su *= A.ps; base.rc *= A.ps; } }
       if (kind === 'rush') { base.su = .1; base.ac = .22; base.rng = 46; base.dashA = 220; base.kb = 40; }
       if (kind === 'rise') { base.su = .06; base.ac = .22; base.rc = .45; base.rng = 40; base.kb = 40; base.kd = true; base.up = true; }
       if (kind === 'multi') { base.su = .1; base.ac = .5; base.rc = .3; base.rng = 48; base.multi = 4; base.dmg = dmg * .5; base.kb = 8; }
@@ -9239,11 +9269,11 @@ async function fightMatch(M, pc, ec, lv) {
     }
     /* D76: 投げ(つかんで 持ち上げ → うしろへ 叩きつけ。ガード 不可・投げぬけ あり)・回避(短い 無敵の ステップ)・演出 */
     const tryThrow = (f, o) => { if (phase !== 'fight' || cutT > 0 || !f.ground || busy(f)) return false; f.dir = o.x >= f.x ? 1 : -1;
-      if (Math.abs(o.x - f.x) > 64 || !o.ground || ['knock', 'down', 'getup', 'ko', 'thrown', 'throw'].includes(o.st) || o.inv > 0) { f.atk = { kind: 'p', su: .06, ac: .06, rc: .36, dmg: 0, rng: 0, kb: 0, h: 'm', whiff: 1 }; f.at = 0; f.hit = true; f.st = 'atk'; sfx('fwh'); return false; } /* 空ぶり = すきが 大きい */
+      if (Math.abs(o.x - f.x) > (farch(f.ch).thr || 64) || !o.ground || ['knock', 'down', 'getup', 'ko', 'thrown', 'throw'].includes(o.st) || o.inv > 0) { f.atk = { kind: 'p', su: .06, ac: .06, rc: .36, dmg: 0, rng: 0, kb: 0, h: 'm', whiff: 1 }; f.at = 0; f.hit = true; f.st = 'atk'; sfx('fwh'); return false; } /* 空ぶり = すきが 大きい */
       f.st = 'throw'; f.thT = 0; f.thO = o; o.st = 'thrown'; o.atk = null; o.thT = 0; o.techW = .26; o._tk = 0; o.vx = 0; sfx('fthr'); if (!f.ai) info = 'つかんだ!'; return true; };
     const techThrow = f => { if (f.st !== 'thrown' || f.thT > f.techW) return false; const o = f === P ? E : P; [f, o].forEach(q => { q._thR = 0; q._thL = 0; q._thW = 0; q.st = 'hit'; q.stun = .22; q.vx = (q.x >= (q === f ? o.x : f.x) ? 1 : -1) * 230; q.y = GY; q.ground = true; q.thO = null; });
       spark((f.x + o.x) / 2, GY - 50, '#ffffff', 10); sparks.push({ txt: 'なげぬけ!', x: (f.x + o.x) / 2, y: GY - 96, vx: 0, vy: -40, life: .9, big: true }); sfx('fct'); hitstop = .08; AIS.tech += f.ai ? 1 : 0; return true; };
-    const tryDodge = f => { if (phase !== 'fight' || cutT > 0 || !f.ground || busy(f)) return false; const inp = f.ai ? f.aiInp : input(), fw = f.dir === 1 ? inp.R : inp.L; f.st = 'dodge'; f.dT = 0; f.dFw = fw ? 1 : 0; f.inv = .24; sfx('fwh'); dust(f.x, 5, .6); return true; };
+    const tryDodge = f => { if (phase !== 'fight' || cutT > 0 || !f.ground || busy(f)) return false; const inp = f.ai ? f.aiInp : input(), fw = f.dir === 1 ? inp.R : inp.L; f.st = 'dodge'; f.dT = 0; f.dFw = fw ? 1 : 0; f.inv = .24 * (farch(f.ch).dg || 1); if (farch(f.ch).tr) f._tr = 1.0; sfx('fwh'); dust(f.x, 5, .6); return true; };
     const dust = (x, n, k) => { for (let i = 0; i < n; i++) fx2.push({ k: 'dust', x: x + (Math.random() - .5) * 34, y: GY - 2, vx: (Math.random() - .5) * 150 * k, vy: -Math.random() * 46 * k, life: .45 + Math.random() * .35, max: .8, r: 4 + Math.random() * 7 * k }); };
     const landFx = (f, hard) => { dust(f.x, hard ? 16 : 7, hard ? 1.3 : .8); if (hard) { fx2.push({ k: 'shock', x: f.x, y: GY, life: .4, max: .4 }); for (let i = 0; i < 7; i++) fx2.push({ k: 'rock', x: f.x + (Math.random() - .5) * 20, y: GY - 4, vx: (Math.random() - .5) * 220, vy: -120 - Math.random() * 180, life: .7, max: .7, r: 2 + Math.random() * 3 }); O.shake = Math.max(O.shake || 0, 11); sfx('fhv'); camK = Math.max(camK, .18); camAt = { x: f.x, y: GY - 30 }; } else { O.shake = Math.max(O.shake || 0, 4); } };
     const wind = (x, y, dir, n) => { for (let i = 0; i < n; i++) { const a = (Math.random() - .5) * 1.4 + (dir > 0 ? 0 : Math.PI); fx2.push({ k: 'wind', x, y: y + (Math.random() - .5) * 40, a, len: 22 + Math.random() * 30, life: .22, max: .22 }); } };
@@ -9252,8 +9282,15 @@ async function fightMatch(M, pc, ec, lv) {
       const inp = def.ai ? def.aiInp : input(); const bw = (def.dir === 1 ? (def.ai ? def.aiInp.L : inp.L) : (def.ai ? def.aiInp.R : inp.R)) || (!def.ai && inp.G);
       const crouching = def.st === 'crouch' || (def.st === 'block' && def.crouchB);
       let blocked = !a.grab && !a.bolt && bw && def.ground && (def.st === 'idle' || def.st === 'walk' || def.st === 'block' || def.st === 'crouch') && (a.h === 'l' ? crouching : true);
-      const d = a.dmg * (dmgMul || 1); atk.sg = Math.min(100, (atk.sg || 0) + (blocked ? 3 : 9)); def.sg = Math.min(100, (def.sg || 0) + (blocked ? 2 : 7));
-      if (blocked) { def.hp -= d * .08; def.st = 'block'; def.stun = .22; def.crouchB = crouching; def.vx = atk.dir * (a.kb || 10) * 2.2; sfx('hit'); spark(def.x - atk.dir * 6, def.y - 40, '#8ac8ff', 6); hitstop = .04; return; }
+      let d = a.dmg * (dmgMul || 1); { const A = farch(atk.ch), ds = Math.abs(atk.x - def.x), shot = a.shot || a.bolt; let m = 1; /* D96 得意な 間合い */
+        if (!shot) m *= ds < 70 ? (A.near || 1) : ds < 140 ? (A.mid || 1) : (A.far || 1);
+        if (A.k === 'trick' && atk._tr > 0) { m *= A.tr; atk._tr = 0; if (!blocked) sparks.push({ txt: 'すきあり!', x: def.x, y: def.y - 110, vx: 0, vy: -30, life: .7 }); }
+        if (A.k === 'wall' && atk._gc > 0 && !shot) { m *= A.gc; atk._gc = 0; if (!blocked) sparks.push({ txt: 'ガード反撃!', x: def.x, y: def.y - 110, vx: 0, vy: -30, life: .7 }); }
+        if (A.k === 'tech' && (pt - (atk.lastHitT || -9) < 1.0) && (atk.cmbN || 0) >= 2) m *= A.cmb;
+        if (A.k === 'bal') m *= 1.05; d *= m; atk._dm = m; }
+      { const B = farch(def.ch); if (B.arm && !blocked && def.st === 'sp' && def.atk && (def.atk.sk === 'rush' || def.atk.sk === 'rise' || def.atk.sk === 'grab') && !def._arm) { def._arm = 1; def.hp -= d * .5; spark(def.x, def.y - 50, '#ffe9a0', 8); sparks.push({ txt: 'アーマー!', x: def.x, y: def.y - 104, vx: 0, vy: -36, life: .8, big: true }); sfx('hit'); hitstop = .05; return; } }
+      atk.sg = Math.min(100, (atk.sg || 0) + (blocked ? 3 : 9) * (farch(atk.ch).sg || 1)); def.sg = Math.min(100, (def.sg || 0) + (blocked ? 2 : 7));
+      if (blocked) { const B = farch(def.ch); def.hp -= d * .08 * (B.chip || 1); def.st = 'block'; def.stun = .22 * (B.chip ? .8 : 1); if (B.k === 'wall') def._gc = .9; def.crouchB = crouching; def.vx = atk.dir * (a.kb || 10) * 2.2; sfx('hit'); spark(def.x - atk.dir * 6, def.y - 40, '#8ac8ff', 6); hitstop = .04; return; }
       const ctr = (def.st === 'atk' || def.st === 'sp') && def.atk && !def.atk.whiff && def.at < def.atk.su + def.atk.ac * .5, cm = ctr ? 1.25 : 1, wt = a.kd || a.super || d > 14 ? 3 : d >= 9 ? 2 : 1; const ctrKeep = !!(lastHit && lastHit.ctr && fLastA === a); fLastA = a; lastHit = { ctr: ctr || ctrKeep, wt, d: Math.round(d * cm), by: atk === P ? 'P' : 'E' }; /* D92: 連続で 当たる 通常技(双棍)は 1発目の カウンターを 引きつぐ */
       def.hp -= d * cm - d; def.hp -= d; atk.combo = (def.combo || 0); atk.cmbN = (pt - (atk.lastHitT || -9) < 1.0 ? (atk.cmbN || 0) : 0) + 1; atk.lastHitT = pt; sparks.push({ txt: Math.round(d * 10), x: def.x + (Math.random() - .5) * 14, y: def.y - 82, vx: 0, vy: -50, life: .8, big: d > 14 }); def.st = a.kd ? 'knock' : 'hit'; def.stun = (a.kd ? .9 : .32) + (ctr ? .16 : 0); def.vx = atk.dir * (a.kb || 10) * 3.4; def.hit = true; def.at = 0; if (a.up) { def.vy = -260; def.ground = false; } else if (a.kd) { def.vy = -(a.kb >= 40 ? 210 : 150); def.ground = false; if (a.super || a.bolt) def.slam = 1; }
       sfx('hit'); spark(def.x - atk.dir * 6, def.y - 40, '#ffe066', 12); O.shake = a.kd || d > 14 ? 9 : 4; hitstop = [0, .05, .08, .13][wt] + (ctr ? .06 : 0); flash = a.kd ? .12 : 0; if (wt >= 3 || ctr) { camK = Math.max(camK, ctr ? .26 : .2); camAt = { x: def.x, y: def.y - 40 }; wind(def.x, def.y - 40, atk.dir, wt >= 3 ? 9 : 6); fx2.push({ k: 'shock', x: def.x - atk.dir * 4, y: def.y - 40, air: 1, life: .3, max: .3 }); sfx(ctr ? 'fct' : 'fhv'); }
@@ -9278,7 +9315,7 @@ async function fightMatch(M, pc, ec, lv) {
           f._thL = sty === 'suplex' ? -f.dir * .62 * Math.sin(Math.min(1, u * 1.15) * Math.PI * .5 + (u > .85 ? (u - .85) * 4 : 0)) : sty === 'float' ? -f.dir * .15 * Math.sin(th) : f.dir * (.1 + .38 * e);
           if (!f._thW && u > .2) { f._thW = 1; sfx('fwh'); wind(f.x, GY - 70, -f.dir, 5); } }
         if (tt >= G + SW) { const Fh = FIGHTERS[f.ch], R2 = sty === 'suplex' ? 30 : 26; o2.x = Math.max(X0, Math.min(X1, f.x - f.dir * R2)); o2.y = GY - 4; o2.ground = false; o2.vy = 360; o2.vx = -f.dir * 70; o2.st = 'knock'; o2.stun = .45; o2.slam = 1; o2.thO = null; o2._thR = 0; f._thW = 0;
-          const dmg = 13 * Fh.pw; o2.hp -= dmg; f.sg = Math.min(100, (f.sg || 0) + 12); o2.sg = Math.min(100, (o2.sg || 0) + 8); f.cmbN = 1; f.lastHitT = pt; lastHit = { ctr: false, wt: 3, d: Math.round(dmg), by: f === P ? 'P' : 'E', thr: 1, style: sty };
+          const dmg = 13 * Fh.pw * (farch(f.ch).thd || 1); o2.hp -= dmg; f.sg = Math.min(100, (f.sg || 0) + 12); o2.sg = Math.min(100, (o2.sg || 0) + 8); f.cmbN = 1; f.lastHitT = pt; lastHit = { ctr: false, wt: 3, d: Math.round(dmg), by: f === P ? 'P' : 'E', thr: 1, style: sty };
           sparks.push({ txt: Math.round(dmg * 10), x: o2.x, y: GY - 90, vx: 0, vy: -50, life: .8, big: true }); sparks.push({ txt: TS[0] + '!', x: (f.x + o2.x) / 2, y: GY - 122, vx: 0, vy: -26, life: 1, big: true }); f.st = 'idle'; f.thO = null; f._thL = 0; hitstop = .08; O.shake = 12; camK = Math.max(camK, .22); camAt = { x: o2.x, y: GY - 30 }; if (f.ai) AIS.thr++;
           if (o2.hp <= 0) { o2.hp = 0; o2.st = 'ko'; o2.stun = 9; o2.vx = -f.dir * 120; } }
         return; }
@@ -9297,8 +9334,8 @@ async function fightMatch(M, pc, ec, lv) {
           if (a.dashA) f.x += f.dir * a.dashA * F.spd * dt;
           if (a.sk === 'warp' && !f.warped) { f.warped = true; f.x = Math.max(X0, Math.min(X1, o.x + o.dir * 46)); f.dir = -f.dir; spark(f.x, f.y - 36, '#ff8ae0', 10); }
           if (a.up && f.ground) { f.vy = -330; f.ground = false; }
-          if (a.spawn && !f.spawned) { f.spawned = true; shots.push({ x: f.x + f.dir * 24, y: f.y - 38, vx: f.dir * (a.big ? 260 : 230), dmg: a.dmg, col: a.col || '#7ad8ff', nm: a.name, sup: !!a.super, by: f, r: a.super ? 22 : a.big ? 15 : 10, life: 2.2 }); if (f.ch === 7) shots.push({ x: f.x + f.dir * 24, y: f.y - 60, vx: f.dir * 190, dmg: a.dmg, col: a.col || '#fff', nm: a.name, sup: !!a.super, by: f, r: 8, life: 2.2 }); }
-          if (a.bolt && !f.spawned) { f.spawned = true; shots.push({ bolt: true, x: o.x, t: 0, dmg: a.dmg, nm: a.name, gy: GY, by: f, col: '#fff27a', life: .6 }); }
+          if (a.spawn && !f.spawned) { f.spawned = true; shots.push({ x: f.x + f.dir * 24, y: f.y - 38, vx: f.dir * (a.big ? 260 : 230) * (farch(f.ch).sv || 1), dmg: a.dmg * (farch(f.ch).sh || 1), col: a.col || '#7ad8ff', nm: a.name, sup: !!a.super, by: f, r: a.super ? 22 : a.big ? 15 : 10, life: 2.2 }); if (f.ch === 7) shots.push({ x: f.x + f.dir * 24, y: f.y - 60, vx: f.dir * 190, dmg: a.dmg, col: a.col || '#fff', nm: a.name, sup: !!a.super, by: f, r: 8, life: 2.2 }); }
+          if (a.bolt && !f.spawned) { f.spawned = true; shots.push({ bolt: true, x: o.x, t: 0, dmg: a.dmg * (farch(f.ch).sh || 1), nm: a.name, gy: GY, by: f, col: '#fff27a', life: .6 }); }
           if (a.multi ? ((f.hitN || 0) < a.multi && Math.floor((f.at - a.su) / (a.ac / a.multi)) >= (f.hitN || 0)) : !f.hit) { /* 連打技は 決まった 回数(multi)だけ 当たる(前は 毎フレーム 当たって 一瞬で KO に なる ことが あった) */
             const dx = (o.x - f.x) * f.dir, inRange = a.rng > 0 && dx > -6 && dx < a.rng + 20 && Math.abs(o.y - f.y) < (a.air ? 70 : 52);
             const airHit = !o.ground && a.h === 'l' ? false : true;
@@ -9335,18 +9372,22 @@ async function fightMatch(M, pc, ec, lv) {
         if (oRec && dist < rng0 + 14 && R1(AI.punish)) { AIS.punish++; f.aiBrainT = .25; if (dist < 60 && Math.random() < .5) attackInput(f, o, 'P'); else if (F.s2[1] === 'rush' || F.s2[1] === 'rise') special(f, F.s2, 'b'); else attackInput(f, o, 'K'); return; }
         if (shotIn && R1(AI.evade)) { AIS.evade++; f.aiBrainT = .4; if (Math.random() < .5) tryDodge(f); else { f.aiInp = { L: 0, R: 0, U: 1, D: 0 }; f.aiInp[fwdKey] = 1; } return; }
         if (oThreat && !oRec && dist < 60 && o.atk && o.at < o.atk.su && R1(AI.evade * .6)) { AIS.evade++; f.aiBrainT = .4; tryDodge(f); return; }
-        if (dist < 62 && o.ground && (o.st === 'block' || o.st === 'crouch' || o.st === 'idle') && R1(AI.thr)) { f.aiBrainT = .5; tryThrow(f, o); return; }
+        if (dist < (farch(f.ch).thr || 64) - 2 && o.ground && (o.st === 'block' || o.st === 'crouch' || o.st === 'idle') && R1(AI.thr * (farch(f.ch).k === 'grap' ? 2.2 : 1))) { f.aiBrainT = .5; tryThrow(f, o); return; }
         if ((o.st === 'down' || o.st === 'getup') && R1(AI.oki)) { f.aiBrainT = .2; if (dist > 62) { f.plan = 'adv'; } else if (o.st === 'getup' && o.dT > .16) { AIS.oki++; if (Math.random() < .4) tryThrow(f, o); else attackInput(f, o, 'K'); return; } }
         if (o.st === 'hit' && pt - (f.lastHitT || -9) < .3 && dist < rng0 + 20 && R1(AI.combo)) { AIS.combo++; f.aiBrainT = .3; if (Math.random() < .5) special(f, F.s2, 'b'); else attackInput(f, o, 'K'); return; }
         if (!o.ground && dist < 100 && R1(AI.punish * .8)) { AIS.anti++; f.aiBrainT = .4; special(f, F.s2, 'b'); return; }
-        if (!oThreat && R1(AI.space * .5)) { const want = dist > rng0 + 40 ? 'adv' : dist < rng0 - 18 ? 'back' : null; if (want) { AIS.space++; f.plan = want; f.aiT = .3; } }
+        if (!oThreat && R1(AI.space * .5)) { const ar = farch(f.ch).ai, want = dist > Math.max(rng0 + 40, ar[1]) ? 'adv' : dist < Math.max(0, Math.min(rng0 - 18, ar[0] - 10)) || (ar[0] > 100 && dist < ar[0]) ? 'back' : null; if (want) { AIS.space++; f.plan = want; f.aiT = .3; } }
       }
       if (oThreat && dist < 80 && Math.random() < AI.block * dt * 6) f.aiBlock = .3;
       f.aiBlock = Math.max(0, (f.aiBlock || 0) - dt);
       if (f.aiBlock > 0) inp[bwKey] = 1;
       else if (f.aiT <= 0) {
         f.aiT = AI.react * (.5 + Math.random()); const r = Math.random();
-        if (dist > 120) { f.plan = r < .55 ? 'adv' : r < .8 ? 'proj' : 'idle'; }
+        const AK = farch(f.ch).k;
+        if (AK === 'zone' && dist > 110) { f.plan = r < .62 ? 'proj' : r < .75 ? 'back' : r < .85 ? 'adv' : 'idle'; }
+        else if (AK === 'zone' && dist <= 110) { f.plan = dist < 60 && r < .2 ? 'sp2' : r < .7 ? 'back' : r < .82 ? 'proj' : (r < .91 ? 'k' : 'p'); }
+        else if ((AK === 'rush' || AK === 'grap') && dist > 60) { f.plan = r < .75 ? 'adv' : r < .85 ? 'sp2' : 'idle'; }
+        else if (dist > 120) { f.plan = r < .55 ? 'adv' : r < .8 ? 'proj' : 'idle'; }
         else if (dist > 60) { f.plan = r < .4 ? 'adv' : r < .6 ? 'k' : r < .75 ? 'sp2' : r < .9 ? 'back' : 'idle'; }
         else { f.plan = r < AI.aggr ? (r < AI.aggr * .5 ? 'p' : 'k') : r < AI.aggr + .15 ? 'low' : r < AI.aggr + .3 ? 'back' : 'idle'; }
         if (!o.ground && dist < 90 && Math.random() < .5) f.plan = 'rise';
@@ -9357,7 +9398,7 @@ async function fightMatch(M, pc, ec, lv) {
       if (f.aiT > AI.react * .45 || f.st === 'atk' || f.st === 'sp' || f.st === 'hit' || f.st === 'knock') return;
       if (pl === 'p') { attackInput(f, o, 'P'); f.plan = 'idle'; } else if (pl === 'k') { attackInput(f, o, 'K'); f.plan = 'idle'; }
       else if (pl === 'low') { f.aiInp.D = 1; attackInput(f, o, Math.random() < .5 ? 'P' : 'K'); f.plan = 'idle'; }
-      else if (pl === 'proj') { special(f, F.s1, 'a'); f.plan = 'idle'; }
+      else if (pl === 'proj') { if (F.s1[1] === 'proj' || F.s1[1] === 'bolt') special(f, F.s1, 'a'); else special(f, F.s3 || F.s1, 'c'); f.plan = 'idle'; }
       else if (pl === 'sp2' || pl === 'rise') { special(f, F.s2, 'b'); f.plan = 'idle'; }
     };
     O.draw = (t, dt) => {
@@ -9370,11 +9411,11 @@ async function fightMatch(M, pc, ec, lv) {
       if (phase === 'vs') { bT -= dt; if (bT <= 0) { phase = 'intro'; banner = 'ROUND 1'; bT = 1.4; sfx('lv'); } }
       else if (phase === 'intro') { bT -= dt; if (bT <= 0) { phase = 'fight'; banner = 'FIGHT!'; bT = .9; sfx('lv'); } }
       else if (phase === 'fight') {
-        timer -= dt; if (!window.__fAIoff) aiThink(E, P, dt); else E.aiInp = { L: 0, R: 0, U: 0, D: 0 }; if (window.__fAIboth) { P.ai = true; aiThink(P, E, dt); } if (E.sg >= 100 && Math.abs(E.x - P.x) < 170 && Math.random() < dt * .6) doSuper(E, P); updF(P, E, dt); updF(E, P, dt);
+        timer -= dt; [P, E].forEach(q => { if (q._tr > 0) q._tr -= dt; if (q._gc > 0) q._gc -= dt; }); if (!window.__fAIoff) aiThink(E, P, dt); else E.aiInp = { L: 0, R: 0, U: 0, D: 0 }; if (window.__fAIboth) { P.ai = true; aiThink(P, E, dt); } if (E.sg >= 100 && Math.abs(E.x - P.x) < 170 && Math.random() < dt * .6) doSuper(E, P); updF(P, E, dt); updF(E, P, dt);
         P.shotNear = shots.some(s => s.by === E && !s.bolt && Math.abs(s.x - P.x) < 90); E.shotNear = shots.some(s => s.by === P && !s.bolt && Math.abs(s.x - E.x) < 90);
         for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i], tg = s.by === P ? E : P; s.life -= dt;
           if (s.bolt) { s.t += dt; if (s.t > .35 && !s.done) { s.done = true; O.shake = 10; flash = .15; sfx('hit'); if (Math.abs(tg.x - s.x) < 22) hurt(tg, s.by, { dmg: s.dmg, kb: 20, kd: true, h: 'm', bolt: true }, 1); } if (s.life <= 0) shots.splice(i, 1); continue; }
-          s.x += s.vx * dt; if (Math.abs(s.x - tg.x) < 20 && Math.abs(s.y - (tg.y - (tg.st === 'crouch' ? 24 : 38))) < 28 && tg.st !== 'ko' && !(tg.inv > 0) && !['down', 'getup', 'thrown'].includes(tg.st)) { hurt(tg, s.by, { dmg: s.dmg, kb: 16, h: 'm' }, 1); shots.splice(i, 1); continue; } if (s.life <= 0 || s.x < -20 || s.x > 380) shots.splice(i, 1); }
+          s.x += s.vx * dt; if (Math.abs(s.x - tg.x) < 20 && Math.abs(s.y - (tg.y - (tg.st === 'crouch' ? 24 : 38))) < 28 && tg.st !== 'ko' && !(tg.inv > 0) && !['down', 'getup', 'thrown'].includes(tg.st)) { hurt(tg, s.by, { dmg: s.dmg, kb: 16, h: 'm', shot: 1 }, 1); shots.splice(i, 1); continue; } if (s.life <= 0 || s.x < -20 || s.x > 380) shots.splice(i, 1); }
         if (P.hp <= 0 || E.hp <= 0 || timer <= 0) { phase = 'ko'; koT = 2.2; const winner = P.hp <= 0 ? E : E.hp <= 0 ? P : (P.hp >= E.hp ? P : E); winner.wins++; P.vic = winner === P; E.vic = winner === E; banner = P.hp <= 0 || E.hp <= 0 ? 'K.O.!!' : 'TIME UP'; bT = 2; flash = .25; O.shake = 12; sfx('lv'); P.rw = winner === P; slow = 1.3; wf = winner; }
       } else if (phase === 'ko') { P.pt += dt; updF(P, E, dt); updF(E, P, dt); koT -= dt; if (wf && koT < 1.7 && wf.st === 'idle') wf.st = 'win'; if (koT <= 0) { if (P.wins >= 2 || E.wins >= 2) { result = P.wins >= 2; O.exit(); } else { round++; reset(); phase = 'intro'; banner = 'ROUND ' + round; bT = 1.4; } } }
       // 描画
@@ -9443,7 +9484,7 @@ async function fightMatch(M, pc, ec, lv) {
 }
 async function fightGame(M) {
   for (;;) {
-    const a = await waitAct('<img src="'+marqueeImg('fight')+'" style="width:100%;border-radius:10px;margin-bottom:6px"><p class="note">ゲームセンターの 対戦ゲーム! 左の スティック(画面の 左側を さわると その場に 出る)・P・K・ULT(ひっさつ)ボタンで たたかう。✊ 投げ(ガードを くずす・つかまれたら すぐ 投げボタンで ぬける)・💨 回避(一瞬 無敵)。技の 出はじめに 当てると COUNTER。ダウンしたら うしろ/前を おして 受け身。ゲームコインは かからない。ULTは ダメージを あたえる/うけると たまる。</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">' + FIGHTERS.map((f, i) => '<button class="btn" data-act="c' + i + '" style="display:flex;gap:6px;text-align:left;padding:5px;align-items:center"><img src="' + fightBust(i, 74, 86) + '" style="width:74px;border-radius:8px;flex:none"><span><b>' + f.n + '</b><br><small>' + f.t + '</small><br><small>HP ' + f.hp + ' ・ 素早さ' + '★'.repeat(Math.round(f.spd * 2.5 - 1)) + ' ・ 力' + '★'.repeat(Math.round(f.pw * 2.5 - 1)) + '</small><br><small style="color:#ffe9a0">「' + f.q + '」</small><br><small>' + f.bio + '</small></span></button>').join('') + '</div><button class="btn" data-act="back">やめる</button>');
+    const a = await waitAct('<img src="'+marqueeImg('fight')+'" style="width:100%;border-radius:10px;margin-bottom:6px"><p class="note">ゲームセンターの 対戦ゲーム! 左の スティック(画面の 左側を さわると その場に 出る)・P・K・ULT(ひっさつ)ボタンで たたかう。✊ 投げ(ガードを くずす・つかまれたら すぐ 投げボタンで ぬける)・💨 回避(一瞬 無敵)。技の 出はじめに 当てると COUNTER。ダウンしたら うしろ/前を おして 受け身。ゲームコインは かからない。ULTは ダメージを あたえる/うけると たまる。</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">' + FIGHTERS.map((f, i) => '<button class="btn" data-act="c' + i + '" style="display:flex;gap:6px;text-align:left;padding:5px;align-items:center"><img src="' + fightBust(i, 74, 86) + '" style="width:74px;border-radius:8px;flex:none"><span><b>' + f.n + '</b><br><small>' + f.t + '</small><br><small>' + farchLb(i) + '</small><br><small>HP ' + f.hp + ' ・ 素早さ' + '★'.repeat(Math.round(f.spd * 2.5 - 1)) + ' ・ 力' + '★'.repeat(Math.round(f.pw * 2.5 - 1)) + '</small><br><small style="color:#ffe9a0">「' + f.q + '」</small><br><small>' + f.bio + '</small></span></button>').join('') + '</div><button class="btn" data-act="back">やめる</button>');
     if (a === 'back') return; const pc = +a.slice(1);
     await talk([{ who: '', text: FIGHTERS[pc].n + ' で 3人 ぬき! ふくすう ボタンが つかえる スマホは ゆびを 2本 つかおう。(キーボード: 矢印/WASD ・ J=P ・ K=K)' }]);
     const opp = shuf(FIGHTERS.map((_, i) => i).filter(i => i !== pc)).slice(0, 3); let won = 0;
@@ -24940,7 +24981,7 @@ async function gcTournament(M, kind, world, pick, play) {
 { const _fg = fightGame; fightGame = async function (M, o) {
   for (;;) { const a = await waitAct('<h2>🥊 格闘ゲーム</h2><p class="note">いつもの 3人ぬき か、大会に 出場して 全国・世界の 強者と たたかおう(初級・中級・上級が バランスよく 参加)。</p><div class="list"><button class="btn primary" data-act="normal">🎮 3人ぬき(いつもの モード)</button><button class="btn" data-act="tn">🗾 全国大会(16人)<small>' + (S.seen && S.seen.fightNat ? '🏆 優勝ずみ' : '日本中の 腕自慢が あつまる') + '</small></button><button class="btn" data-act="tw">🌏 世界大会(32人)<small>' + (S.seen && S.seen.fightWorld ? '🏆 優勝ずみ' : '世界の 強者と 対戦') + '</small></button><button class="btn" data-act="back">もどる</button></div>');
     if (a === 'back') return; if (a === 'normal') { await _fg.call(this, M, o); return; }
-    await gcTournament(M, 'fight', a === 'tw', async () => { const c = await waitAct('<h2>つかう キャラを えらぼう</h2><div class="list">' + FIGHTERS.map((f, i) => '<button class="btn" data-act="f' + i + '">' + f.n + '<small>' + f.t + ' ・ ' + f.d + '</small></button>').join('') + '<button class="btn" data-act="back">もどる</button></div>'); return c === 'back' ? null : +c.slice(1); },
+    await gcTournament(M, 'fight', a === 'tw', async () => { const c = await waitAct('<h2>つかう キャラを えらぼう</h2><div class="list">' + FIGHTERS.map((f, i) => '<button class="btn" data-act="f' + i + '">' + f.n + '<small>' + f.t + ' ・ ' + f.d + '<br>' + farchLb(i) + '</small></button>').join('') + '<button class="btn" data-act="back">もどる</button></div>'); return c === 'back' ? null : +c.slice(1); },
       async (pc, op, rd) => { let ec = op.fi; if (ec == null) { ec = Math.floor(Math.random() * FIGHTERS.length); if (ec === pc) ec = (ec + 1) % FIGHTERS.length; op.fi = ec; } await talk([{ who: '', text: FIGHTERS[pc].n + ' VS ' + FIGHTERS[ec].n + '(' + op.n + ')' }]); const r = await fightMatch(M, pc, ec, Math.min(2, op.lv + (a === 'tw' && rd >= 3 ? 1 : 0))); return !!r; }); } }; }
 { const _bg = bugGame; bugGame = async function (M, o) {
   for (;;) { const a = await waitAct('<h2>🪲 むしバトル</h2><p class="note">いつもの バトル か、大会に 出場して 全国・世界の むし使いと たたかおう(初級・中級・上級が バランスよく 参加)。</p><div class="list"><button class="btn primary" data-act="normal">🎮 いつもの バトル</button><button class="btn" data-act="tn">🗾 全国大会(16人)<small>' + (S.seen && S.seen.bugNat ? '🏆 優勝ずみ' : '日本中の むし使いが あつまる') + '</small></button><button class="btn" data-act="tw">🌏 世界大会(32人)<small>' + (S.seen && S.seen.bugWorld ? '🏆 優勝ずみ' : '世界の むし使いと 対戦') + '</small></button><button class="btn" data-act="back">もどる</button></div>');
