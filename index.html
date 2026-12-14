@@ -5473,7 +5473,8 @@ function audTick() {
    曲の データは IndexedDB 'kotoba-bgm'(セーブとは 別)。設定は localStorage 'kotoba-bgm-cfg'。何も 割り当てなければ 今までの 曲の まま。 */
 const BGM_SCENES = [
   ['field', '🌳 フィールド・海・空'], ['town', '🏘 町'], ['room', '🏠 建物の 中・店'], ['story', '📖 ストーリー・タイトル'],
-  ['battle', '⚔ ふつうの バトル'], ['boss', '👑 ボス戦'], ['play', '🎮 ゲームセンター・施設']
+  ['battle', '⚔ ふつうの バトル'], ['boss', '👑 ボス戦'], ['play', '🎮 ゲームセンター・施設'],
+  ['lk', '🏰 THE LOST KINGDOM の 戦闘'], ['lkboss', '🏰 THE LOST KINGDOM の ボス戦'] /* D85: 未設定なら ふつうの 割り当て(ボス戦・ゲームセンター)*/
 ];
 function bgmSceneOf(n) {
   if (!n) return null; n = String(n);
@@ -5526,7 +5527,7 @@ function bgmBus() {
 }
 function bgmSetVol(v) { BGM.cfg.vol = Math.min(1, Math.max(0, +v || 0)); bgmSaveCfg(); if (AUD.bgm) { try { AUD.bgm.gain.setTargetAtTime(BGM.cfg.vol, AUD.ctx.currentTime, 0.03); } catch (e) { AUD.bgm.gain.value = BGM.cfg.vol; } } }
 /* その 曲名に 割り当てた 取りこみ曲(曲名ごとの 割り当て → 場面の 割り当て の 順) */
-function bgmFor(n) { if (!n) return null; const a = BGM.cfg.asg, id = a['n:' + n] || a['s:' + bgmSceneOf(n)]; return id && BGM.meta[id] ? id : null; }
+function bgmFor(n) { if (!n) return null; const a = BGM.cfg.asg, lk = BGM.ctx === 'lk' && (n === 'boss' ? 'lkboss' : n === 'cas_fight' ? 'lk' : null), id = a['n:' + n] || (lk && a['s:' + lk]) || a['s:' + bgmSceneOf(n)]; return id && BGM.meta[id] ? id : null; }
 function bgmStop(fo) {
   const nd = BGM.node; BGM.node = null; BGM.cur = null; BGM.curName = null; if (!nd) return;
   const c = AUD.ctx, t = c.currentTime, f = Math.max(0.02, fo == null ? (BGM.meta[nd.id] ? BGM.meta[nd.id].fo : 1) : fo);
@@ -31020,8 +31021,8 @@ function lkCss() {
 }
 function lkRun() {
   return new Promise(res => {
-    lkCss(); let L = lkLoad(); const ov = document.createElement('div'); ov.id = 'lk'; document.body.appendChild(ov);
-    const close = () => { lkSave(L); ov.remove(); res(); try { titleCheck().catch(() => { }); } catch (e) { } }; /* D84: 3D 専用の 称号 */
+    lkCss(); BGM.ctx = 'lk'; let L = lkLoad(); const ov = document.createElement('div'); ov.id = 'lk'; document.body.appendChild(ov);
+    const close = () => { BGM.ctx = null; lkSave(L); ov.remove(); res(); try { titleCheck().catch(() => { }); } catch (e) { } }; /* D84: 3D 専用の 称号 */
     const port = id => { try { return portrait(id); } catch (e) { return ''; } };
     const head = (t, back) => `<div class="hd">${back ? '<button data-a="back" style="background:#3a2e5a;padding:4px 10px">◀</button>' : ''}<b>${t}</b></div>`;
     function top() {
