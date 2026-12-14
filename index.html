@@ -8602,6 +8602,7 @@ drawMon = function (x, y, k, t, o, id) {
   try { g.drawImage(src, -D / 2, -D, D, D); try { if (g.canvas) g.canvas._art = 1; } catch (e3) { } } catch (e) { try { g.drawImage(im, -D / 2, -D, D, D); } catch (e2) { } } g.restore();
 };
 window.__monPic = { MON_PIC, cv: (id, size) => monCv(id, size) };
+let _casTiny = null; const casTiny = () => { if (!_casTiny) { const cv = document.createElement('canvas'); cv.width = cv.height = 1; _casTiny = cv.getContext('2d'); } return _casTiny; };
 function casRun(setup, size) {
   const CW = size ? size[0] : CAS_W, CH = size ? size[1] : CAS_H;
   return new Promise(res => {
@@ -8630,7 +8631,7 @@ function casRun(setup, size) {
     const tick = now => {
       if (!alive) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; O.t += dt;
       c.save(); if (O.shake > 0) { c.translate((Math.random() - .5) * O.shake, (Math.random() - .5) * O.shake); O.shake = Math.max(0, O.shake - dt * 40); }
-      O.lastBtns = O.btns.slice(); O.btns.length = 0; try { O.draw(O.t, dt); casCutDraw(O, dt); for (let k = 1; k < (window.__casTS | 0) && alive; k++) { O.t += dt; O.draw(O.t, dt); } /* テスト用の 早おくり */ } catch (e) { console.error(e); }
+      O.lastBtns = O.btns.slice(); O.btns.length = 0; try { O.draw(O.t, dt); casCutDraw(O, dt); if (window.__casTS > 1) { const hl = window.__casHeadless, c0 = O.c, d2 = hl ? 1 / 60 : dt; if (hl) O.c = casTiny(); for (let k = 1; k < (window.__casTS | 0) && alive; k++) { O.t += d2; O.draw(O.t, d2); } O.c = c0; } /* テスト用の 早おくり(__casHeadless = 1x1 に 描いて ロジックだけ 速く)*/ } catch (e) { console.error(e); }
       c.restore(); raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -9144,19 +9145,19 @@ async function babaGame(M) {
    ゲームセンター: 格闘ゲーム「モンスター・ファイターズ」
    ===================================================================== */
 const FIGHTERS = [
-  { n: 'カイト', t: 'かぜの 拳士', d: 'バランス型。風の 弾で じわじわ せめる。', hp: 110, spd: 1, pw: 1.14, rc: 0, hair: 0, skin: '#f0c49a', hc: '#4a2a1a', top: '#2a9a9a', bot: '#1a1a2a', acc: '#ffd23a', s1: ['かぜだま', 'proj', 14, '#9affd8'], s2: ['そらげり', 'rise', 20] },
-  { n: 'ミナ', t: 'しなやかな 脚', d: 'スピード型。連続キックが 持ち味。', hp: 98, spd: 1.25, pw: .95, rc: 4, hair: 1, skin: '#ffd9b0', hc: '#e0702a', top: '#58c8a8', bot: '#2a3a6a', acc: '#ffe066', s1: ['あられげり', 'multi', 7], s2: ['つむじ風', 'rush', 13] },
-  { n: 'ゴウタ', t: '大地の 投げ師', d: 'パワー型。つかんだら 逃がさない。', hp: 120, spd: .8, pw: 1.35, rc: -2, hair: 2, skin: '#d8a070', hc: '#3a2a1a', top: '#3a6a3a', bot: '#2a2a2a', acc: '#ffd23a', s1: ['だいちの 投げ', 'grab', 30], s2: ['ぶちかまし', 'rush', 18] },
-  { n: 'ユエ', t: '棒術の 達人', d: 'リーチが 長い。遠くから ちくちく。', hp: 95, spd: 1, pw: .95, rc: 22, hair: 4, skin: '#f0d0a8', hc: '#1a1a2a', top: '#8a58c8', bot: '#4a2a7a', acc: '#e8e0a0', s1: ['ぼうの 衝撃', 'proj', 12, '#d8b8ff'], s2: ['天地ざん', 'rise', 18] },
-  { n: 'ザック', t: 'ボクサー', d: 'パンチが 速くて 重い。足は おそめ。', hp: 105, spd: .95, pw: 1.15, rc: 0, hair: 2, skin: '#8a5a3a', hc: '#101010', top: '#f0f0f0', bot: '#e8702a', acc: '#d81818', s1: ['ストレート・ラッシュ', 'multi', 8], s2: ['フック・ダッシュ', 'rush', 16] },
-  { n: 'ヒナ', t: 'テレポート 少女', d: 'トリッキー。うしろに 回りこむ!', hp: 95, spd: 1.15, pw: .98, rc: 0, hair: 1, skin: '#ffe0c8', hc: '#ff8ac8', top: '#ff8ac8', bot: '#8a58c8', acc: '#fff', s1: ['しゅんかん移動', 'warp', 16], s2: ['ほしの ひかり', 'proj', 10, '#ffe9a0'] },
-  { n: 'ドラゴ', t: '火を ふく 竜人', d: '火炎で ひろく せめる。', hp: 110, spd: .95, pw: 1.15, rc: 2, hair: 6, skin: '#5ab04a', hc: '#7a2a1a', top: '#a83a1a', bot: '#4a2a1a', acc: '#ffb02a', s1: ['ドラゴン・ブレス', 'proj', 16, '#ff7a2a'], s2: ['りゅうの つめ', 'rise', 21] },
-  { n: 'ルナ', t: '月の 魔女', d: '魔法の 弾が 2つ。守りは もろい。', hp: 80, spd: 1.05, pw: .9, rc: 0, hair: 8, skin: '#f8e0d0', hc: '#6a58c8', top: '#3a2a6a', bot: '#2a1a4a', acc: '#d8c8ff', s1: ['ムーン・ショット', 'proj', 11, '#d8c8ff'], s2: ['みかづき', 'proj', 14, '#ffe9a0'] },
-  { n: 'ボルト', t: 'いなずまの 青年', d: '雷を おとす。当たると 大ダメージ。', hp: 95, spd: 1.1, pw: 1, rc: 0, hair: 0, skin: '#f0c49a', hc: '#ffe02a', top: '#2a5ac8', bot: '#1a2a5a', acc: '#ffe02a', s1: ['いかずちおとし', 'bolt', 22], s2: ['いなびかりダッシュ', 'rush', 14] },
-  { n: 'クマゴロー', t: '森の 怪力', d: '超パワー。ただし とても おそい。', hp: 122, spd: .7, pw: 1.3, rc: 0, hair: 7, skin: '#8a5a2a', hc: '#5a3a1a', top: '#c85a2a', bot: '#4a3a1a', acc: '#ffd23a', s1: ['ベア・ハグ', 'grab', 34], s2: ['どすこい 突進', 'rush', 22] },
-  { n: 'アヤメ', t: 'くノ一', d: '素早い。分身と 突進で かく乱。', hp: 106, spd: 1.3, pw: 1.06, rc: 2, hair: 1, skin: '#ffe0c8', hc: '#d82a6a', top: '#d82a6a', bot: '#2a1a2a', acc: '#fff', s1: ['手裏剣', 'proj', 9, '#c8c8d8'], s2: ['かげぶんしん', 'warp', 14] },
-  { n: 'テツジ', t: '鋼の 重戦士', d: 'すごく かたい。反撃が 得意。', hp: 130, spd: .85, pw: 1.12, rc: 4, hair: 9, skin: '#d8b898', hc: '#8a8a9a', top: '#6a7a8a', bot: '#3a4a5a', acc: '#ffd23a', s1: ['アイアン・ブロー', 'rise', 24], s2: ['メガトン・ダッシュ', 'rush', 20] },
-  { n: 'ソウマ', t: '双棍の 武闘家', d: 'テクニック型。二本の 棍で 連打と 対空。', hp: 110, spd: 1.1, pw: 1.06, rc: 6, hair: 0, skin: '#f0c8a0', hc: '#141418', top: '#2a3a7a', bot: '#2a3a7a', acc: '#c8283a', s1: ['双棍 れんげき', 'multi', 8], s2: ['つむじ棍', 'rise', 21], s3: ['ひこう棍', 'proj', 13, '#8ab0ff', 1], seq: 12, q: '棍の 一打に 心を こめる!', wq: '修行を つんで 出直してこい。', bio: '古い 寺町で 双棍術を 受けついだ 若き 武闘家。', sup: '蒼天 双棍乱舞' },
+  { n: 'カイト', t: 'かぜの 拳士', d: 'バランス型。風の 弾で じわじわ せめる。', hp: 136, spd: 1, pw: 1.24, rc: 0, hair: 0, skin: '#f0c49a', hc: '#4a2a1a', top: '#2a9a9a', bot: '#1a1a2a', acc: '#ffd23a', s1: ['かぜだま', 'proj', 14, '#9affd8'], s2: ['そらげり', 'rise', 20] },
+  { n: 'ミナ', t: 'しなやかな 脚', d: 'スピード型。連続キックが 持ち味。', hp: 109, spd: 1.25, pw: 1.01, rc: 4, hair: 1, skin: '#ffd9b0', hc: '#e0702a', top: '#58c8a8', bot: '#2a3a6a', acc: '#ffe066', s1: ['あられげり', 'multi', 7], s2: ['つむじ風', 'rush', 13] },
+  { n: 'ゴウタ', t: '大地の 投げ師', d: 'パワー型。つかんだら 逃がさない。', hp: 133, spd: .8, pw: 1.41, rc: -2, hair: 2, skin: '#d8a070', hc: '#3a2a1a', top: '#3a6a3a', bot: '#2a2a2a', acc: '#ffd23a', s1: ['だいちの 投げ', 'grab', 30], s2: ['ぶちかまし', 'rush', 18] },
+  { n: 'ユエ', t: '棒術の 達人', d: 'リーチが 長い。遠くから ちくちく。', hp: 120, spd: 1, pw: 1.02, rc: 22, hair: 4, skin: '#f0d0a8', hc: '#1a1a2a', top: '#8a58c8', bot: '#4a2a7a', acc: '#e8e0a0', s1: ['ぼうの 衝撃', 'proj', 12, '#d8b8ff'], s2: ['天地ざん', 'rise', 18] },
+  { n: 'ザック', t: 'ボクサー', d: 'パンチが 速くて 重い。足は おそめ。', hp: 124, spd: .95, pw: 1.25, rc: 0, hair: 2, skin: '#8a5a3a', hc: '#101010', top: '#f0f0f0', bot: '#e8702a', acc: '#d81818', s1: ['ストレート・ラッシュ', 'multi', 8], s2: ['フック・ダッシュ', 'rush', 16] },
+  { n: 'ヒナ', t: 'テレポート 少女', d: 'トリッキー。うしろに 回りこむ!', hp: 111, spd: 1.15, pw: 1.02, rc: 0, hair: 1, skin: '#ffe0c8', hc: '#ff8ac8', top: '#ff8ac8', bot: '#8a58c8', acc: '#fff', s1: ['しゅんかん移動', 'warp', 16], s2: ['ほしの ひかり', 'proj', 10, '#ffe9a0'] },
+  { n: 'ドラゴ', t: '火を ふく 竜人', d: '火炎で ひろく せめる。', hp: 82, spd: .95, pw: 1.02, rc: 2, hair: 6, skin: '#5ab04a', hc: '#7a2a1a', top: '#a83a1a', bot: '#4a2a1a', acc: '#ffb02a', s1: ['ドラゴン・ブレス', 'proj', 16, '#ff7a2a'], s2: ['りゅうの つめ', 'rise', 21] },
+  { n: 'ルナ', t: '月の 魔女', d: '魔法の 弾が 2つ。守りは もろい。', hp: 69, spd: 1.05, pw: .86, rc: 0, hair: 8, skin: '#f8e0d0', hc: '#6a58c8', top: '#3a2a6a', bot: '#2a1a4a', acc: '#d8c8ff', s1: ['ムーン・ショット', 'proj', 11, '#d8c8ff'], s2: ['みかづき', 'proj', 14, '#ffe9a0'] },
+  { n: 'ボルト', t: 'いなずまの 青年', d: '雷を おとす。当たると 大ダメージ。', hp: 84, spd: 1.1, pw: .94, rc: 0, hair: 0, skin: '#f0c49a', hc: '#ffe02a', top: '#2a5ac8', bot: '#1a2a5a', acc: '#ffe02a', s1: ['いかずちおとし', 'bolt', 22], s2: ['いなびかりダッシュ', 'rush', 14] },
+  { n: 'クマゴロー', t: '森の 怪力', d: '超パワー。ただし とても おそい。', hp: 109, spd: .7, pw: 1.25, rc: 0, hair: 7, skin: '#8a5a2a', hc: '#5a3a1a', top: '#c85a2a', bot: '#4a3a1a', acc: '#ffd23a', s1: ['ベア・ハグ', 'grab', 34], s2: ['どすこい 突進', 'rush', 22] },
+  { n: 'アヤメ', t: 'くノ一', d: '素早い。分身と 突進で かく乱。', hp: 104, spd: 1.3, pw: 1.06, rc: 2, hair: 1, skin: '#ffe0c8', hc: '#d82a6a', top: '#d82a6a', bot: '#2a1a2a', acc: '#fff', s1: ['手裏剣', 'proj', 9, '#c8c8d8'], s2: ['かげぶんしん', 'warp', 14] },
+  { n: 'テツジ', t: '鋼の 重戦士', d: 'ガードが すごく かたい。反撃が 得意。', hp: 92, spd: .85, pw: 1.01, rc: 4, hair: 9, skin: '#d8b898', hc: '#8a8a9a', top: '#6a7a8a', bot: '#3a4a5a', acc: '#ffd23a', s1: ['アイアン・ブロー', 'rise', 24], s2: ['メガトン・ダッシュ', 'rush', 20] },
+  { n: 'ソウマ', t: '双棍の 武闘家', d: 'テクニック型。二本の 棍で 連打と 対空。', hp: 103, spd: 1.1, pw: 1.03, rc: 6, hair: 0, skin: '#f0c8a0', hc: '#141418', top: '#2a3a7a', bot: '#2a3a7a', acc: '#c8283a', s1: ['双棍 れんげき', 'multi', 8], s2: ['つむじ棍', 'rise', 21], s3: ['ひこう棍', 'proj', 13, '#8ab0ff', 1], seq: 12, q: '棍の 一打に 心を こめる!', wq: '修行を つんで 出直してこい。', bio: '古い 寺町で 双棍術を 受けついだ 若き 武闘家。', sup: '蒼天 双棍乱舞' },
 ];
 /* 全員に 飛び道具(↓→+K / ボタン操作の 技3)。もともと 弾を もつ キャラは 大きな 溜め弾 */
 [['しんくう波', 15, '#9affd8'], ['けりかぜ', 11, '#ffb0e0'], ['岩つぶて', 16, '#d8a86a'], ['こうりん弾', 15, '#d8b8ff'], ['音速ジャブ', 11, '#ffd8a0'], ['ほしくず ばくだん', 14, '#fff0a0'], ['ほのおの 大玉', 19, '#ff8a3a'], ['まんげつ ほう', 16, '#e8d8ff'], ['らいきゅう', 15, '#fff27a'], ['どんぐり ショット', 13, '#c89a5a'], ['くない 乱れうち', 10, '#c8d8e8'], ['てっきゅう', 17, '#a8b0c0']].forEach((x, i) => { if (FIGHTERS[i]) FIGHTERS[i].s3 = [x[0], 'proj', x[1], x[2], 1]; });
