@@ -1522,7 +1522,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1 / 同テーマが 戦場に いるほど +1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1 / 同テーマが 戦場に いるほど +1",
    "flavor_text": "灯籠に息を吹きこむと、市の夜が少し長くなる。",
    "synergy": true,
    "image_path": "public/cards/000006.webp",
@@ -1783,7 +1783,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "甘くなるまで待つのも、冬じたくのうちさ。",
    "synergy": false,
    "image_path": "public/cards/000017.webp",
@@ -2073,7 +2073,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "湯気が立ったら、明日の元気も沸いてくるよ。",
    "synergy": false,
    "image_path": "public/cards/000029.webp",
@@ -2171,7 +2171,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "光る豆をひと匙、おまけしておきましょう。",
    "synergy": false,
    "image_path": "public/cards/000033.webp",
@@ -2461,7 +2461,7 @@
     "kind": "energy",
     "value": 2
    },
-   "effect_text": "次のラウンド エネルギー+2",
+   "effect_text": "次の 番に ゲージを 自分側へ 2",
    "flavor_text": "潮吹きの湯気をくぐれば、体の芯までぽかぽか。",
    "synergy": false,
    "image_path": "public/cards/000045.webp",
@@ -2655,7 +2655,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1 / 同テーマが 戦場に いるほど +1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1 / 同テーマが 戦場に いるほど +1",
    "flavor_text": "ポケットいっぱいの星くずが、明日の灯りになる。",
    "synergy": true,
    "image_path": "public/cards/000053.webp",
@@ -2910,7 +2910,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "ふたを開けると、ほんのり温かい光があふれる。",
    "synergy": false,
    "image_path": "public/cards/000064.webp",
@@ -3096,7 +3096,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1 / 同テーマが 戦場に いるほど +1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1 / 同テーマが 戦場に いるほど +1",
    "flavor_text": "レンズを磨けば、明日の星がもっと近づく。",
    "synergy": true,
    "image_path": "public/cards/000072.webp",
@@ -3171,7 +3171,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "しっぽで鐘をたたくと、夜空がひとつ明るくなる。",
    "synergy": false,
    "image_path": "public/cards/000075.webp",
@@ -3461,7 +3461,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "ここで見つけた星の光が、明日の力になる。",
    "synergy": false,
    "image_path": "public/cards/000087.webp",
@@ -3584,7 +3584,7 @@
     "kind": "energy",
     "value": 2
    },
-   "effect_text": "次のラウンド エネルギー+2",
+   "effect_text": "次の 番に ゲージを 自分側へ 2",
    "flavor_text": "ひとつ、ふたつ…数えた流れ星が力に変わる。",
    "synergy": false,
    "image_path": "public/cards/000092.webp",
@@ -3778,7 +3778,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "ひと晩ためた雨粒が、街の機械を目覚めさせる。",
    "synergy": false,
    "image_path": "public/cards/000100.webp",
@@ -4100,7 +4100,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1 / 同テーマが 戦場に いるほど +1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1 / 同テーマが 戦場に いるほど +1",
    "flavor_text": "空の雨雲を少しだけ借りて、明日の力にたくわえる。",
    "synergy": true,
    "image_path": "public/cards/000114.webp",
@@ -4309,7 +4309,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1 / 同テーマが 戦場に いるほど +1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1 / 同テーマが 戦場に いるほど +1",
    "flavor_text": "ことり、ことり。今日も水車が力をためている。",
    "synergy": true,
    "image_path": "public/cards/000123.webp",
@@ -4497,7 +4497,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "朝露をひとつ灯せば、明日の力になりますよ。",
    "synergy": false,
    "image_path": "public/cards/000131.webp",
@@ -4906,7 +4906,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "ふわりと浮かぶ糸巻きは、明日の分まで糸をためこむ。",
    "synergy": false,
    "image_path": "public/cards/000148.webp",
@@ -5165,7 +5165,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1 / 同テーマが 戦場に いるほど +1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1 / 同テーマが 戦場に いるほど +1",
    "flavor_text": "ゆっくり紡いだ霞は、明日の力になって残る。",
    "synergy": true,
    "image_path": "public/cards/000159.webp",
@@ -5568,7 +5568,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "ふわふわの毛を梳くと、明日の分の雲糸がたまる。",
    "synergy": false,
    "image_path": "public/cards/000176.webp",
@@ -5616,7 +5616,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1 / 同テーマが 戦場に いるほど +1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1 / 同テーマが 戦場に いるほど +1",
    "flavor_text": "とんとんからり、朝のリズムが織機に力を送る。",
    "synergy": true,
    "image_path": "public/cards/000178.webp",
@@ -5908,7 +5908,7 @@
     "kind": "energy",
     "value": 2
    },
-   "effect_text": "次のラウンド エネルギー+2",
+   "effect_text": "次の 番に ゲージを 自分側へ 2",
    "flavor_text": "空布を満載した舟が、明日の糧を谷へ運んでくる。",
    "synergy": false,
    "image_path": "public/cards/000190.webp",
@@ -6194,7 +6194,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "今夜は満月。触手がゆらりと次の曲を待つ。",
    "synergy": false,
    "image_path": "public/cards/000202.webp",
@@ -6309,7 +6309,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "ちりん。光る鈴が明日の潮を呼び寄せる。",
    "synergy": false,
    "image_path": "public/cards/000207.webp",
@@ -6637,7 +6637,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1 / 同テーマが 戦場に いるほど +1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1 / 同テーマが 戦場に いるほど +1",
    "flavor_text": "大きなはさみで朝の鐘を鳴らす。",
    "synergy": true,
    "image_path": "public/cards/000221.webp",
@@ -6877,7 +6877,7 @@
     "kind": "energy",
     "value": 1
    },
-   "effect_text": "次のラウンド エネルギー+1 / 同テーマが 戦場に いるほど +1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1 / 同テーマが 戦場に いるほど +1",
    "flavor_text": "かちり、かちり。潮の満ち引きを刻む巻貝。",
    "synergy": true,
    "image_path": "public/cards/000231.webp",
@@ -7027,7 +7027,7 @@
     "kind": "energy",
     "value": 2
    },
-   "effect_text": "次のラウンド エネルギー+2",
+   "effect_text": "次の 番に ゲージを 自分側へ 2",
    "flavor_text": "青い光が灯れば、次の演目の準備の合図。",
    "synergy": false,
    "image_path": "public/cards/000237.webp",
@@ -19152,7 +19152,7 @@
     "value": 1
    },
    "synergy": false,
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "ふたを開けると、ぽかぽかの光がこぼれて手のひらを温める。",
    "image_path": "public/cards/000722.webp",
    "created_at": "2026-11-24T14:57:04Z"
@@ -19302,7 +19302,7 @@
     "value": 1
    },
    "synergy": false,
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "のんびり丸くなると、なぜかみんなの元気が出てくる。",
    "image_path": "public/cards/000728.webp",
    "created_at": "2026-11-24T14:57:07Z"
@@ -23917,7 +23917,7 @@
     "value": 1
    },
    "synergy": false,
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "尻の灯りが炉をあたため、夜はこれから長くなる。",
    "image_path": "public/cards/000901.webp",
    "created_at": "2026-11-30T15:58:54Z"
@@ -24244,7 +24244,7 @@
     "value": 1
    },
    "synergy": true,
-   "effect_text": "次のラウンド エネルギー+1 / 同テーマが 戦場に いるほど +1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1 / 同テーマが 戦場に いるほど +1",
    "flavor_text": "道しるべの真珠は、集めるほど遠くが見える。",
    "image_path": "public/cards/000914.webp",
    "created_at": "2026-11-30T15:59:02Z"
@@ -24673,7 +24673,7 @@
    },
    "synergy": true,
    "tribe": "獣族",
-   "effect_text": "次のラウンド エネルギー+1 / 同テーマが 戦場に いるほど +1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1 / 同テーマが 戦場に いるほど +1",
    "reading": "ラッシュ・カート",
    "reading_target": "駆けトロッコ",
    "flavor_text": "急げ急げ！ 次の戦場まで、レールはまっすぐ。",
@@ -24988,7 +24988,7 @@
    },
    "synergy": false,
    "tribe": "機械族",
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "reading": "クロックワーク・オウル",
    "reading_target": "歯車ふくろう",
    "flavor_text": "チクタク鳴く目の奥で、明日の力をひそかに溜めている。",
@@ -26736,7 +26736,7 @@
    "synergy": false,
    "tribe": "炎族",
    "master_deck": 0,
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "掲げた灯火が、次なる戦いの力を呼び起こす。",
    "image_path": "public/cards/001007.webp",
    "created_at": "2026-11-30T19:25:51Z"
@@ -32593,7 +32593,7 @@
    },
    "synergy": true,
    "tribe": "戦士族",
-   "effect_text": "次のラウンド エネルギー+1 / 同テーマが 戦場に いるほど +1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1 / 同テーマが 戦場に いるほど +1",
    "reading": "ウィンド・リーダー",
    "reading_target": "風読み少女",
    "flavor_text": "",
@@ -33092,7 +33092,7 @@
    },
    "synergy": false,
    "tribe": "機械族",
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "reading": "ギア・トルーパー",
    "reading_target": "歯車兵",
    "flavor_text": "",
@@ -33537,7 +33537,7 @@
    },
    "synergy": true,
    "tribe": "悪魔族",
-   "effect_text": "次のラウンド エネルギー+1 / 同テーマが 戦場に いるほど +1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1 / 同テーマが 戦場に いるほど +1",
    "flavor_text": "",
    "image_path": "public/cards/001264.webp",
    "created_at": "2026-12-07T15:51:52Z"
@@ -34059,7 +34059,7 @@
    },
    "synergy": false,
    "tribe": "戦士族",
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "flavor_text": "",
    "image_path": "public/cards/001284.webp",
    "created_at": "2026-12-07T15:52:05Z"
@@ -34523,7 +34523,7 @@
    },
    "synergy": true,
    "tribe": "戦士族",
-   "effect_text": "次のラウンド エネルギー+1 / 同テーマが 戦場に いるほど +1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1 / 同テーマが 戦場に いるほど +1",
    "flavor_text": "",
    "image_path": "public/cards/001302.webp",
    "created_at": "2026-12-07T15:52:16Z"
@@ -34929,7 +34929,7 @@
    },
    "synergy": true,
    "tribe": "機械族",
-   "effect_text": "次のラウンド エネルギー+1 / 同テーマが 戦場に いるほど +1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1 / 同テーマが 戦場に いるほど +1",
    "reading": "ウィンド・メッセンジャー",
    "reading_target": "伝令機",
    "flavor_text": "",
@@ -35190,7 +35190,7 @@
    },
    "synergy": false,
    "tribe": "機械族",
-   "effect_text": "次のラウンド エネルギー+1",
+   "effect_text": "次の 番に ゲージを 自分側へ 1",
    "reading": "スカイ・ドック",
    "reading_target": "空中工廠",
    "flavor_text": "",
