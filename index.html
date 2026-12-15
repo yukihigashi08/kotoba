@@ -24631,6 +24631,8 @@ function spxEngine(X) {
     else if (mode === 'back') C = C.filter(o => o.f < 0);
     else if (mode === 'wing') C = C.filter(o => Math.abs(o.p.y - H / 2) > H * .25);
     else if (mode === 'box') C = C.filter(o => adv(s, o.p.x) > .6);
+    else if (mode === 'thru') { C = C.filter(o => o.f > 5).sort((x, y) => y.f - x.f).slice(0, 2); if (!C.length) return null; }
+    if (FB && mode === 'wing') C = C.filter(o => o.f > -6);
     if (!C.length) C = L.map(p => ({ p, f: (p.x - a.x) * d, dd: dist(p, a) }));
     C.sort((x, y) => (x.dd - x.f * (mode === 'fwd' || mode === 'box' ? 1.4 : .3)) - (y.dd - y.f * (mode === 'fwd' || mode === 'box' ? 1.4 : .3)));
     return C[Math.floor(Math.random() * Math.min(2, C.length))].p;
@@ -24650,16 +24652,16 @@ function spxEngine(X) {
     let a = A.a || st.car; if (!a || sideOf(a) !== s) { a = nearestOf(b, TM[s]); setPoss(s, a); }
     A.a = a; A.fx0 = b.x; A.fy0 = b.y;
     if (A.k === 'pass') {
-      const r = A.to || (A.who ? byName(s, A.who, A.mode === 'box' || A.mode === 'fwd' ? 'fwd' : 'any') : receiver(a, A.mode)); A.b = r; if (!r || r === a || sideOf(r) !== s) { A.k = 'noop'; A.dur = .05; return A; }
-      let tx = cl(r.x + d * rnd(4, 14), 14, W - 14), ty = cl(r.y + rnd(-8, 8), 12, H - 12); if (A.mode === 'box' && FB) { tx = cl(goalX(s) - d * rnd(16, 30), 14, W - 14); ty = H / 2 + rnd(-18, 18); }
+      const r = A.to || (A.who ? byName(s, A.who, A.mode === 'box' || A.mode === 'fwd' ? 'fwd' : 'any') : receiver(a, A.mode)); A.b = r; if (!r && A.mode === 'thru') { A.k = 'carry'; A.dr = 1; A.len = rnd(36, 52); A.mode = ''; return start(A); } if (!r || r === a || sideOf(r) !== s) { A.k = 'noop'; A.dur = .05; return A; }
+      let tx = cl(r.x + d * rnd(4, 14), 14, W - 14), ty = cl(r.y + rnd(-8, 8), 12, H - 12); if (A.mode === 'box' && FB) { tx = cl(goalX(s) - d * rnd(16, 30), 14, W - 14); ty = H / 2 + rnd(-18, 18); } if (A.mode === 'thru' && FB) { tx = cl(r.x + d * rnd(22, 38), 14, W - 14); ty = cl(r.y + (H / 2 - r.y) * .3, 14, H - 14); }
       if (A.icp) { const df = A.icp === true ? defender(s, { x: (a.x + tx) / 2, y: (a.y + ty) / 2 }) : byName(oth(s), A.icp, 'def'); A.df = df; tx = a.x + (tx - a.x) * .58; ty = a.y + (ty - a.y) * .58; df.px = tx; df.py = ty; df.pk = .16; }
       A.tx = tx; A.ty = ty; const dd = Math.hypot(tx - b.x, ty - b.y); A.dur = .28 + dd / 230; A.z = dd > 100 || A.mode === 'box' || A.lob ? .9 : dd > 60 ? .3 : 0; r.px = tx; r.py = ty; r.pk = .13; r._run = 1;
-      const z1 = zone(b.x, b.y, s), z2 = zone(A.tx, A.ty, s), w = A.mode === 'box' ? (FB ? 'クロス' : V.pass) : A.z > .6 && !BK ? 'ロングパス' : V.pass;
+      const z1 = zone(b.x, b.y, s), z2 = zone(A.tx, A.ty, s), w = A.mode === 'thru' && FB ? 'スルーパス' : A.mode === 'box' ? (FB ? 'クロス' : V.pass) : A.z > .6 && !BK ? 'ロングパス' : V.pass;
       feed('🔁 ' + w + ': ' + tag(a) + ' → ' + nmOf(r) + '(' + z1 + (z1 !== z2 ? ' → ' + z2 : '') + ')', s); cap('🔁 ' + w + ' ' + nmOf(a) + ' → ' + nmOf(r) + ' @' + z1, s); nameTag(a, teamCol(s)); nameTag(r, teamCol(s)); zoneHL(b.x, b.y, s);
       arrow(b.x, b.y, A.tx, A.ty, teamCol(s), w); return A; }
     if (A.k === 'carry') {
       const len = A.len || rnd(28, 50), wing = A.mode === 'wing', tgtY = wing ? (a.y < H / 2 ? rnd(16, 30) : rnd(H - 30, H - 16)) : cl(a.y + rnd(-22, 22), 14, H - 14);
-      A.tx = cl(b.x + d * len, 14, W - 14); A.ty = tgtY; if (A.to === 'goal') { A.tx = AF || RG ? (s === 'U' ? W - 18 : 18) : hoopX(s) - d * 12; A.ty = BK ? H / 2 + rnd(-10, 10) : cl(b.y + rnd(-20, 20), 20, H - 20); }
+      A.tx = cl(b.x + d * len, 14, W - 14); A.ty = tgtY; if (FB && A.mode === 'byline') { A.tx = goalX(s) - d * rnd(18, 30); A.ty = b.y < H / 2 ? rnd(14, 24) : rnd(H - 24, H - 14); } if (FB && A.to === 'box') { A.tx = goalX(s) - d * rnd(30, 46); A.ty = H / 2 + rnd(-22, 22); } if (A.to === 'goal') { A.tx = AF || RG ? (s === 'U' ? W - 18 : 18) : hoopX(s) - d * 12; A.ty = BK ? H / 2 + rnd(-10, 10) : cl(b.y + rnd(-20, 20), 20, H - 20); }
       A.dur = Math.hypot(A.tx - b.x, A.ty - b.y) / (BK ? 95 : 78) + .15; const z1 = zone(b.x, b.y, s), z2 = zone(A.tx, A.ty, s);
       feed('⚡ ' + V.carry + ': ' + tag(a) + '(' + z1 + (z1 !== z2 ? ' → ' + z2 : '') + ')', s); cap('⚡ ' + V.carry + ' ' + nmOf(a) + ' @' + z1, s); nameTag(a, teamCol(s)); zoneHL(b.x, b.y, s); st.fx.push({ k: 'tr', pts: [[b.x, b.y]], p: a, col: teamCol(s), life: 2.4, max: 2.4 }); return A; }
     if (A.k === 'shot') {
@@ -24678,8 +24680,10 @@ function spxEngine(X) {
   function step(A, dt) {
     const b = ball(), s = A.s || st.s, d = dOf(s); A.t = (A.t || 0) + dt; const u = Math.min(1, A.t / A.dur);
     if (A.k === 'pass' || A.k === 'shot') { const e = A.k === 'shot' ? u : u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; b.x = b.tx = A.fx0 + (A.tx - A.fx0) * e; b.y = b.ty = A.fy0 + (A.ty - A.fy0) * e; b.z = b.tz = 4 * u * (1 - u) * (A.z || 0); if (A.a) { A.a.px = A.a.x; A.a.py = A.a.y; } }
-    else if (A.k === 'carry') { b.x = b.tx = A.fx0 + (A.tx - A.fx0) * u; b.y = b.ty = A.fy0 + (A.ty - A.fy0) * u; A.a.px = b.x - d * 4; A.a.py = b.y - 2; A.a.pk = .3; const tr = st.fx.find(f => f.k === 'tr' && f.p === A.a); if (tr && A.t % .08 < dt) tr.pts.push([b.x, b.y]);
-      const df = defender(s, A.a); if (df) { df.px = b.x + d * 9; df.py = b.y + (df.y < b.y ? -6 : 6); df.pk = .12; } }
+    else if (A.k === 'carry') { const wv = FB ? Math.sin(u * Math.PI * 3) * (A.dr ? 6 : 3) * (1 - u * .3) : 0, tch = FB ? 4 + Math.abs(Math.sin(u * Math.PI * 7)) * 3 : 4;
+      b.x = b.tx = A.fx0 + (A.tx - A.fx0) * u; b.y = b.ty = cl(A.fy0 + (A.ty - A.fy0) * u + wv, 10, H - 10); A.a.px = b.x - d * tch; A.a.py = b.y - 2; A.a.pk = .3; const tr = st.fx.find(f => f.k === 'tr' && f.p === A.a); if (tr && A.t % .08 < dt) tr.pts.push([b.x, b.y]);
+      if (!A.df0) A.df0 = defender(s, A.a); const df = A.df0;
+      if (df) { if (!FB || u < .5) { df.px = b.x + d * (FB ? 7 + (1 - u * 2) * 8 : 9); df.py = b.y + (df.y < b.y ? -5 : 5); df.pk = FB ? .16 : .12; } else { df.px = b.x - d * 14 * (u - .4); df.py = b.y + (df.y < b.y ? -12 : 12); df.pk = .08; if (A.dr && !A.beat) { A.beat = 1; ring(b.x, b.y, teamCol(s), '↯'); feed('↯ ドリブルで かわした: ' + tag(A.a) + ' → ' + nmOf(df) + '(' + zone(b.x, b.y, s) + ')', s); nameTag(df, teamCol(oth(s))); } } } }
     else if (A.k === 'turn') { const df = A.a, car = A.b; if (df) { df.px = (car ? car.x : b.x) + dOf(A.s) * -4; df.py = car ? car.y : b.y; df.pk = .14; } if (car) { car.px = car.x; car.py = car.y; } }
     else if (A.k === 'stop') { if (A.a2) { A.a2.px = A.b.x + d * 5; A.a2.py = A.b.y; A.a2.pk = .2; } }
     else if (A.k === 'set') { A.near.forEach((p, i) => { p.px = b.x + Math.cos(i * 1.3) * (RG ? 7 : 16) - d * (sideOf(p) === s ? 6 : -6); p.py = b.y + Math.sin(i * 1.3) * (RG ? 7 : 16); p.pk = .12; }); }
@@ -24699,11 +24703,28 @@ function spxEngine(X) {
     if (A.done) try { A.done(); } catch (e) { }
     return true;
   }
+  /* ---- D119 サッカー: 自陣から ドリブル・パスで 運び、相手ゴール前まで 行って シュートする 攻撃の 組み立て ---- */
+  function fbAttack(s, car, ax, b) {
+    if (st.ps !== s) { st.ps = s; st.pn = 0; } st.pn++;
+    const wide = Math.abs(b.y - H / 2) > H * .27, r = Math.random(), lose = ax > .62 ? .12 : .07;
+    if (st.pn > 2 && r < lose) { st.q.push(Math.random() < .5 ? { k: 'turn', s: oth(s), ic: false } : { k: 'pass', s, mode: 'fwd', icp: true }); return; }
+    const shoot = () => { const q = Math.random(); st.q.push({ k: 'shot', s, res: q < .42 ? 'save' : q < .74 ? 'miss' : q < .9 ? 'block' : 'post' }); st.gap = .5; };
+    if (ax > .8 || st.pn > 11 && ax > .55) { shoot(); return; }
+    if (st.pn > 11) { st.q.push({ k: 'pass', s, mode: 'thru' }); return; }
+    if (ax > .64) {
+      if (wide) { if (Math.abs(b.y - H / 2) < H * .38 || adv(s, b.x) < .82) st.q.push({ k: 'carry', s, mode: 'byline' }); st.q.push({ k: 'pass', s, mode: 'box' }); const q = Math.random(); st.q.push({ k: 'shot', s, head: q < .45 ? 1 : 0, res: q < .3 ? 'save' : q < .62 ? 'miss' : q < .8 ? 'block' : 'post' }); return; }
+      if (r < .45) { st.q.push({ k: 'carry', s, to: 'box', dr: 1 }); shoot(); return; }
+      if (r < .75) { st.q.push({ k: 'pass', s, mode: 'thru' }); shoot(); return; }
+      st.q.push({ k: 'pass', s, mode: 'wing' }); return; }
+    if (ax > .35) { if (r < .42) st.q.push({ k: 'carry', s, len: rnd(36, 58), dr: 1 }); else if (r < .78) st.q.push({ k: 'pass', s, mode: r < .6 ? 'thru' : 'fwd' }); else st.q.push({ k: 'pass', s, mode: 'wing' }); return; }
+    if (r < .4) st.q.push({ k: 'pass', s, mode: 'fwd' }); else if (r < .68) st.q.push({ k: 'pass', s, mode: 'thru' }); else st.q.push({ k: 'carry', s, len: rnd(30, 46), dr: 1 });
+  }
   /* ---- 何も ない 時間の プレー(ボール回し・守備) ---- */
   function ambient() {
     const s = st.s, b = ball(), car = st.car; if (!car) { setPoss(s, nearestOf(b, TM[s].filter(p => !p.gkR))); return; }
     const ax = adv(s, b.x), r = Math.random(); st.amb++;
     if (car.gkR) { st.q.push({ k: 'pass', s, mode: 'any', lob: Math.random() < .4 }); return; }
+    if (FB) { fbAttack(s, car, ax, b); return; }
     if (AF && st.amb % 2 === 0) { st.q.push({ k: 'stop', s, lose: Math.random() < .12 }); st.gap = 1.1; return; }
     const pressure = ax > .72 ? .3 : .14;
     if (r < pressure) { if (Math.random() < .5) st.q.push({ k: 'turn', s: oth(s) }); else st.q.push({ k: 'pass', s, mode: 'fwd', icp: true }); return; }
@@ -24723,7 +24744,7 @@ function spxEngine(X) {
     if (/選手交代|スキル「/.test(t)) return;
     const s = e.s, nmU = nameIn(t, X.us), nmT = nameIn(t, X.them), nm = s === 'U' ? nmU : nmT;
     if (/ボールが きた|出番/.test(t) && star) { const sn = (t.match(/([^\s、。!?]{1,8})(?:に ボールが きた|の 出番)/) || [])[1]; if (sn && !/^\d/.test(sn)) star.nm = sn.slice(0, 6); st.q = []; st.cur = null; P.forEach(p => { p._run = 0; }); ensure('U'); if (st.car !== star) st.q.push({ k: 'pass', s: 'U', to: star }); return; }
-    if (st.q.length > 3) st.q.length = 3;
+    if (st.q.length > 3) st.q = st.q.filter((a, i) => i < 3 || a.k === 'shot' && /goal/.test(a.res || ''));
     if (e.goal) {
       const gs = e.gs; ensure(gs); const sh = res && star ? (/アシスト/.test(t) ? null : star) : null; const mt = t;
       if (res && star && /アシスト/.test(t)) { st.q.push({ k: 'pass', s: gs, a: star, mode: 'box', who: (t.match(/!\s*([^\s、。!]{1,8}?)が 決めて/) || [])[1] || '' }); st.q.push({ k: 'shot', s: gs, res: 'goal', mt }); return; }
@@ -24766,6 +24787,10 @@ function spxEngine(X) {
   X.eng = e => { try { onEv(e); } catch (er) { } st.q.forEach(a => { if (!a.mn) a.mn = st.mn; }); }; X.lock = true;
   /* who 指定の 解決(start の 前) */
   function resolve(A) {
+    /* D119 サッカー: クロス・シュートの 前に、ボールを 相手ゴール前まで 運ぶ(ドリブル・パスを 足す) */
+    if (FB && (A.k === 'shot' && A.res !== 'rebound' || A.k === 'pass' && A.mode === 'box') && st.s === A.s && st.car && sideOf(st.car) === A.s && !st.car.gkR && (A._pre || 0) < 7) {
+      const ax = adv(A.s, ball().x), need = A.k === 'shot' ? (A.head ? .5 : .7) : .66;
+      if (ax < need) { A._pre = (A._pre || 0) + 1; st.q.unshift(A); st.q.unshift(A._pre % 2 && ax < .6 ? { k: 'pass', s: A.s, mode: Math.random() < .3 ? 'wing' : 'thru', mn: A.mn } : ax > .55 && A.k === 'shot' ? { k: 'carry', s: A.s, to: 'box', dr: 1, mn: A.mn } : { k: 'carry', s: A.s, len: rnd(40, 58), dr: 1, mn: A.mn }); return null; } }
     if (A.who && (A.k === 'carry' || A.k === 'shot') && !A.a) { A.a = byName(A.s, A.who, 'fwd'); A.who = ''; }
     if (A.a && (A.k === 'pass' || A.k === 'carry' || A.k === 'shot') && st.car !== A.a) {
       if (sideOf(A.a) !== A.s) { A.a = null; return A; }
