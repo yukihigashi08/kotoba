@@ -2949,6 +2949,7 @@ async function menuScreen(atFire) {
       '<button class="btn" data-act="monart">📥 図鑑の 絵を まとめて 読みこむ<small>モンスターの 絵を 端末に 保存(すぐ 表示・通信が 不安定でも 安心)</small></button>' +
       '<button class="btn" data-act="mons">モンスター<small>仲間 ' + (S.mon ? S.mon.team.length : 0) + ' / 6 ・ 闘技場 ・ ことだまスタジアム</small></button>' +
       '<button class="btn" data-act="extra">やりこみ<small>星かけら ' + (S.frags || 0) + ' / ' + FRAG_TOTAL + ' ・ 称号 ・ ひみつの 扉</small></button>' +
+      '<button class="btn" data-act="tro">🏆 トロフィー<small>' + (() => { try { const T = troRead(); return Object.keys(T.got).length + ' / ' + TROPHIES.length + ' ・ 総プレイ時間 ' + ptFmt(ptRead().ms); } catch (e) { return ''; } })() + '</small></button>' +
       '<button class="btn" data-act="wmap">せかいちず<small>この 世界の ぜんぶを 見わたす</small></button>' + (vAnyOwn() ? '<button class="btn" data-act="veh">のりもの<small>' + (S.veh && S.veh.cur ? VDEF[S.veh.cur].name + ' に のり中' : 'ウマ・車・ひこうき ・ カスタマイズ') + '</small></button>' : '') +
       '<button class="btn" data-act="note">ことばノート<small>本棚で 見つけた ことば(' + ((S.notes || []).length) + ' / ' + PHRASES.length + ') ・ ふくしゅう</small></button>' +
       '<button class="btn" data-act="faith">しんこう<small>派閥と ルート(' + (S.route ? FACS[S.route].name : 'みせんたく') + ')</small></button>' +
@@ -2981,7 +2982,7 @@ async function menuScreen(atFire) {
     else if (a === 'quests') await questBook();
     else if (a === 'savescr') await saveScreen();
     else if (a === 'diary') await diaryScreen();
-    else if (a === 'extra') await extraScreen();
+    else if (a === 'extra') await extraScreen(); else if (a === 'tro') await trophyScreen();
     else if (a === 'mons') { await monHub(); musicFor('map'); }
     else if (a === 'secrets') await secretBook();
     else if (a === 'lives') await lifeBook();
@@ -8306,7 +8307,7 @@ async function title() {
   setMode('title'); sc.theme = 0; sc.enemy = null; setAsking(false); S = load() || S;
   party().forEach(c => { c.hp = clamp(c.hp || 1, 1, maxHp(c)); c.guard = 0; }); renderHud();
   const h = '<div class="title"><h1>ことばの森の冒険</h1><div class="sub">ことばで たたかう、ターン制RPG</div><ul><li>マップを 歩いて、森を すすむ。敵に ふれると 戦闘。</li><li>わざを 選ぶと、英語・スペイン語・韓国語の 問題が 出る。せいかいで 攻撃が 当たる。</li><li>音声は「音声を聞く」ボタンで 再生する。音が出ない ときは「文を見る」を 使う。</li></ul><div class="list">' +
-    (hasSave() && S.intro ? '<button class="btn primary" data-act="cont">つづきから</button>' : '') +
+    (hasSave() && S.intro ? '<button class="btn primary" data-act="cont">つづきから' + (() => { try { const P = ptRead(); return P.ms >= 60000 ? '<small>⏱ 総プレイ時間 ' + ptFmt(P.ms) + ' ・ 🏆 ' + Object.keys(troRead().got).length + ' / ' + TROPHIES.length + '</small>' : ''; } catch (e) { return ''; } })() + '</button>' : '') +
     '<button class="btn' + (hasSave() && S.intro ? '' : ' primary') + '" data-act="new">はじめから</button>' +
     '<button class="btn" data-act="imp">📥 ほかの 版の データを 読みこむ<small>公開サイト版 ⇄ オフライン版(本編・番外編・ゲームセンター など)</small></button></div></div>';
   const a = await waitAct(h);
@@ -31375,10 +31376,11 @@ function lk3Three() {
 }
 function lk3Gl() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 /* 設定(LK の セーブに あとから 足す 欄 set3d・D8)*/
-const LK3_DEF = { ctrl: 'puni', model: '3d', mon: 'dex', side: 'r', bsz: 100, bal: 85, stick: 'free', ssz: 100, cam: 100, mov: 100, lockBoss: 1, autoLock: 1, follow: 'mid', q: 'mid', dist: 'mid', shadow: 1, fx: 'hi', maxE: 30, crowd: 60, fps: 60, dif: 'norm' };
+const LK3_DEF = { ctrl: 'puni', model: '3d', mon: 'dex', side: 'r', bsz: 100, bal: 85, stick: 'free', ssz: 100, cam: 100, mov: 100, lockBoss: 1, autoLock: 1, follow: 'mid', q: 'mid', dist: 'mid', shadow: 1, fx: 'hi', maxE: 30, crowd: 60, fps: 60, dif: 'norm', view: 'wide' };
+const LK3_VIEW = { std: [7.5, 55, 0.42], wide: [10.5, 62, 0.5], ultra: [14, 66, 0.56] }; /* D111 カメラの 見わたし: [距離, 視野(横画面), はじめの 角度] */
 /* D89 難易度: atk/hp = 敵の 強さ、cap = 同時に 攻撃する 雑魚、pc = ボスの 間合い(大きいほど ゆっくり)、coin = コイン倍率 */
 const LK3_DIF = { easy: { name: 'やさしい', atk: 0.55, hp: 0.75, cap: 3, pc: 1.25, coin: 0.8 }, norm: { name: 'ふつう', atk: 1, hp: 1, cap: 5, pc: 1, coin: 1 }, hard: { name: 'むずかしい', atk: 1.35, hp: 1.3, cap: 7, pc: 0.8, coin: 1.3 }, oni: { name: '修羅', atk: 1.8, hp: 1.7, cap: 9, pc: 0.65, coin: 1.6 } };
-const LK3_OPT = { ctrl: ['puni', 'btn'], model: ['3d', 'board'], mon: ['dex', 'vox'], side: ['r', 'l'], stick: ['free', 'fix'], follow: ['off', 'mid', 'hi'], q: ['low', 'mid', 'hi'], dist: ['near', 'mid', 'far'], fx: ['low', 'hi'], maxE: [15, 30, 45], crowd: [30, 60, 90], fps: [30, 60], dif: ['easy', 'norm', 'hard', 'oni'] };
+const LK3_OPT = { ctrl: ['puni', 'btn'], model: ['3d', 'board'], mon: ['dex', 'vox'], side: ['r', 'l'], stick: ['free', 'fix'], follow: ['off', 'mid', 'hi'], q: ['low', 'mid', 'hi'], dist: ['near', 'mid', 'far'], fx: ['low', 'hi'], maxE: [15, 30, 45], crowd: [30, 60, 90], fps: [30, 60], dif: ['easy', 'norm', 'hard', 'oni'], view: ['std', 'wide', 'ultra'] };
 function lk3Set(L) {
   const s = Object.assign({}, LK3_DEF), v = (L && L.set3d && typeof L.set3d === 'object') ? L.set3d : {};
   for (const k in LK3_DEF) { if (!(k in v)) continue; const o = LK3_OPT[k];
@@ -32180,7 +32182,7 @@ function lk3dRun(form, L, opt) {
     const keyMap = { KeyJ: 'atk', KeyK: 'hv', KeyU: 'dg', Space: 'jp', KeyL: 'lock', KeyQ: 's1', KeyE: 's2', KeyI: 'sp', KeyR: 'link' };
     const kd = e => { if (!root.isConnected) return; K[e.code] = true; const a = keyMap[e.code]; if (a && !e.repeat) { if (a === 'lock') lockOn(); else act(a); if (e.code === 'KeyK') chgGo('key'); } if (e.code === 'Escape') pause(); if (/^Digit[123]$/.test(e.code)) swap(+e.code.slice(5) - 1); if (e.code === 'KeyX') lockOff(); if (a || /^(Arrow|Key[WASD])/.test(e.code)) e.preventDefault(); };
     const ku = e => { K[e.code] = false; if (e.code === 'KeyK') chgUp('key', true); }; window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
-    let camYaw = Math.PI * 0.75, camPitch = 0.42, camDist = 7.5;
+    let camYaw = Math.PI * 0.75, camPitch = (LK3_VIEW[ST.view] || LK3_VIEW.wide)[2], camDist = (LK3_VIEW[ST.view] || LK3_VIEW.wide)[0];
     /* --- 効果(リング・斬撃の 弧・弾・火花)--- */
     const fx = [], FXG = new T.SphereGeometry(0.12, 6, 4), RINGG = new T.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2), ARCG = new Map(), BOLTG = new T.SphereGeometry(0.35, 10, 8), LINEG = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
     const fxLim = () => ST.fx === 'hi' ? 90 : 36;
@@ -32443,7 +32445,7 @@ function lk3dRun(form, L, opt) {
       if (B.lock && B.lock.on) { const ty = Math.atan2(-(B.lock.x - p.x), -(B.lock.z - p.z)); camYaw += angDiff(camYaw, ty) * Math.min(1, dt * 3.2); }
       else if (ST.follow !== 'off' && p.moving && CAM.t > 1.2) { const ty = Math.atan2(-Math.sin(p.face), -Math.cos(p.face)), rate = ST.follow === 'hi' ? 1.8 : 0.8; camYaw += angDiff(camYaw, ty) * Math.min(1, dt * rate) * 0.6; }
       const bossNear = B.boss && B.boss.on && B.boss.st !== 'dead' && dist(B.boss, p) < 24;
-      camDist = (bossNear || (B.lock && B.lock.boss) ? 11 : B.lock ? 8.5 : 7.5) * (B.camFx > 0 ? 0.72 : 1); const pitch = camPitch - (B.camFx > 0 ? 0.12 : 0);
+      camDist = (LK3_VIEW[ST.view] || LK3_VIEW.wide)[0] * (bossNear || (B.lock && B.lock.boss) ? 1.45 : B.lock ? 1.13 : 1) * (B.camFx > 0 ? 0.8 : 1); const pitch = camPitch - (B.camFx > 0 ? 0.12 : 0);
       const dirX = Math.sin(camYaw) * Math.cos(pitch), dirY = Math.sin(pitch), dirZ = Math.cos(camYaw) * Math.cos(pitch);
       /* 壁・地面への めりこみ防止: 頭から カメラまでを 少しずつ 調べる */
       let ok = camDist; for (let i = 1; i <= 14; i++) { const t = camDist * i / 14, x = tgt.x + dirX * t, y = tgt.y + dirY * t, z = tgt.z + dirZ * t;
@@ -32618,12 +32620,12 @@ function lk3dRun(form, L, opt) {
       const rg = (k, n, a, b) => '<label><span>' + n + ' <b data-v="' + k + '">' + ST[k] + '%</b></span><input type="range" data-s="' + k + '" min="' + a + '" max="' + b + '" step="5" value="' + ST[k] + '"></label>';
       const o = box('<h2>⚙ 操作・画質の 設定</h2>' + sel('ctrl', '操作の しかた', [['puni', 'ぷにコン(どこでも スティック・タップ / 長おし / はじく)'], ['btn', 'ボタン(スティック + ボタン)']]) + sel('model', 'キャラの 見た目', [['3d', '3D(立体の ドット・手足が うごく)'], ['board', '2D の 絵(かるい)']]) + sel('mon', 'モンスターの 見た目', [['dex', '図鑑の 絵(前・横・後ろを 向きで 切りかえ)'], ['vox', '立体の ドット']]) + sel('side', 'ボタンの 位置', [['r', '右(スティックは 左)'], ['l', '左(スティックは 右)']]) + rg('bsz', 'ボタンの 大きさ', 60, 160) + rg('bal', 'ボタンの 濃さ', 30, 100) +
         sel('stick', 'スティック', [['free', '指を おいた 所が 中心'], ['fix', '決まった 位置']]) + rg('ssz', 'スティックの 大きさ', 60, 160) + rg('mov', '操作の 感度', 60, 160) + rg('cam', 'カメラの 感度', 60, 160) +
-        sel('follow', 'カメラの 追従', [['off', 'しない'], ['mid', 'ふつう'], ['hi', '強め']]) + sel('lockBoss', 'ロックオン: ボスを 優先', [[1, 'する'], [0, 'しない']]) + sel('autoLock', '攻撃で 近くの 敵を 向く', [[1, 'する'], [0, 'しない']]) +
+        sel('view', 'カメラの 見わたし', [['std', 'ふつう(近い)'], ['wide', '広い(標準)'], ['ultra', 'とても 広い(遠くまで)']]) + sel('follow', 'カメラの 追従', [['off', 'しない'], ['mid', 'ふつう'], ['hi', '強め']]) + sel('lockBoss', 'ロックオン: ボスを 優先', [[1, 'する'], [0, 'しない']]) + sel('autoLock', '攻撃で 近くの 敵を 向く', [[1, 'する'], [0, 'しない']]) +
         sel('q', '画質', [['low', 'かるい'], ['mid', 'ふつう'], ['hi', 'きれい']]) + sel('dist', '描画距離', [['near', '近い(かるい)'], ['mid', 'ふつう'], ['far', '遠い']]) + sel('shadow', '影', [[1, 'あり'], [0, 'なし']]) + sel('fx', 'エフェクト', [['low', 'ひかえめ'], ['hi', 'ふつう']]) +
         sel('dif', '難易度(つぎの 敵から)', [['easy', 'やさしい'], ['norm', 'ふつう'], ['hard', 'むずかしい'], ['oni', '修羅']]) + sel('crowd', '雑魚の 数(同時)', [[30, '30(軽い)'], [60, '60(標準)'], [90, '90(大群・重い)']]) + sel('fps', 'フレームレート', [[30, '30(電池に やさしい)'], [60, '60']]) + '<button data-p="def">標準に もどす</button><button data-p="go">とじる</button>');
       const save = () => { L.set3d = Object.assign({}, ST); try { const L2 = lkLoad(); L2.set3d = L.set3d; lkSave(L2); } catch (e) { } layout(); };
       o.addEventListener('input', e => { const t = e.target; if (t.dataset.s && t.type === 'range') { ST[t.dataset.s] = +t.value; const v = o.querySelector('[data-v="' + t.dataset.s + '"]'); if (v) v.textContent = t.value + '%'; save(); } });
-      o.addEventListener('change', e => { const t = e.target; if (t.dataset.s && t.tagName === 'SELECT') { const k = t.dataset.s, n = +t.value; ST[k] = ['lockBoss', 'shadow', 'autoLock', 'maxE', 'crowd', 'fps'].includes(k) ? n : t.value; save(); } });
+      o.addEventListener('change', e => { const t = e.target; if (t.dataset.s && t.tagName === 'SELECT') { const k = t.dataset.s, n = +t.value; ST[k] = ['lockBoss', 'shadow', 'autoLock', 'maxE', 'crowd', 'fps'].includes(k) ? n : t.value; if (k === 'view') { camPitch = (LK3_VIEW[ST.view] || LK3_VIEW.wide)[2]; try { resize(); } catch (er) { } } save(); } });
       o.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; if (b.dataset.p === 'def') { ST = Object.assign({}, LK3_DEF); save(); o.remove(); settings(); } else { o.remove(); B.paused = false; } }); }
     document.addEventListener('visibilitychange', onVis); function onVis() { if (document.hidden && !B.paused && !B.over) pause(); }
     /* --- 終わり --- */
@@ -32639,7 +32641,7 @@ function lk3dRun(form, L, opt) {
       const o = box('<h2>' + (r.win ? '✨ 3D フィールド 試走 クリア' : party.every(q => q.down) ? '…みんな たおれた(撤退)' : '🏳 撤退') + '</h2><p>しずめた 数 ' + B.kills + '・最大コンボ ' + B.maxCombo + '・時間 ' + Math.floor(B.t / 60) + '分' + Math.floor(B.t % 60) + '秒' + (rec.best ? '<br>最速 クリア ' + Math.floor(rec.best / 60) + '分' + (rec.best % 60) + '秒' : '') + '</p><p style="font-size:12px;color:#c8bce8">試走は 報酬なし。ミッションの 編成画面の「🧊 3D で 出撃」で 評価・報酬が つく。</p><button data-p="q">もどる</button>');
       o.querySelector('[data-p]').onclick = () => { cleanup(); res(result(r)); }; }
     /* --- 大きさ・ループ --- */
-    function resize() { const r = root.getBoundingClientRect(); rd.setSize(r.width, r.height, false); cam.aspect = r.width / Math.max(1, r.height); cam.fov = cam.aspect < 1 ? 68 : 55; /* 縦画面は 視野を 広く */ cam.updateProjectionMatrix(); if (ST.stick === 'fix') stkHome(); }
+    function resize() { const r = root.getBoundingClientRect(); rd.setSize(r.width, r.height, false); cam.aspect = r.width / Math.max(1, r.height); cam.fov = (LK3_VIEW[ST.view] || LK3_VIEW.wide)[1] + (cam.aspect < 1 ? 13 : 0); /* 縦画面は 視野を 広く・D111 見わたし */ cam.updateProjectionMatrix(); if (ST.stick === 'fix') stkHome(); }
     window.addEventListener('resize', resize);
     let raf = 0, last = performance.now(), acc = 0, mmT = 0, texT = 0, endT = 0;
     function frame(now) { raf = requestAnimationFrame(frame); const dtRaw = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; acc += dtRaw; if (ST.fps === 30 && acc < 1 / 31) return; const dt0 = Math.min(0.05, acc); acc = 0;
@@ -32653,7 +32655,7 @@ function lk3dRun(form, L, opt) {
     partyUI(); layout(); resize(); raf = requestAnimationFrame(frame);
     if (TRIAL) try { music('cas_fight'); } catch (e) { }
     /* テスト用 */
-    window.__lk3 = { B, E, party, m, M, capt, X3, get lamp() { return lamp; }, get ctl() { return ctl; }, get ST() { return ST; }, get tac() { return tac; }, set tac(v) { tac = v; }, P, act, lockOn, lockOff, swap, link, special, skill, hurt, dmgTo, attack, heavy, derive, chgRel, CHG, chgGo, chgUp, end, pause, settings, finish, lk3H, W, key: (c, v) => { K[c] = v; }, stick: (x, y) => { S3.dx = x; S3.dy = y; },
+    window.__lk3 = { B, E, party, m, M, capt, X3, view: () => ({ v: ST.view, dist: camDist, fov: cam.fov, aspect: cam.aspect }), get lamp() { return lamp; }, get ctl() { return ctl; }, get ST() { return ST; }, get tac() { return tac; }, set tac(v) { tac = v; }, P, act, lockOn, lockOff, swap, link, special, skill, hurt, dmgTo, attack, heavy, derive, chgRel, CHG, chgGo, chgUp, end, pause, settings, finish, lk3H, W, key: (c, v) => { K[c] = v; }, stick: (x, y) => { S3.dx = x; S3.dy = y; },
       war: () => WAR, crowd: () => CR, crowdDel, warTroops, uDmg, warDef, cam: () => ({ yaw: camYaw, pitch: camPitch, dist: curDist, ok: W.camOk, x: cam.position.x, y: cam.position.y, z: cam.position.z }), setYaw: v => { camYaw = v; }, spawn, alive, skSet, lk3Skills, get S3() { return S3; }, VX, arts: () => ({ sky: !!W.sky, terr: !!(W.terr && W.terr.material.map), rock: !!W.rockMat.map, fx: Object.keys(FXT).sort(), pics: PICS.length }), models: () => [...party, ...E.filter(e => e.on)].map(o => ({ k: o.key, md: !!o.md, vis: !!(o.md && o.md.root.visible), sp: o.sp.material.visible, tris: o.md ? o.md.tris : 0, an: o.an || '', rx: o.md && o.md.J.armR ? +o.md.J.armR.rotation.x.toFixed(2) : null, lx: o.md && o.md.J.legL ? +o.md.J.legL.rotation.x.toFixed(2) : null, roll: o.md ? +o.md.root.rotation.x.toFixed(2) : 0, dex: !!o.dex, dv: o.dv || '', w: o.md ? o.md.w : null, tip: !!(o.md && o.md.tip), kn: o.md && o.md.J.legL2 ? +o.md.J.legL2.rotation.x.toFixed(2) : null, el: o.md && o.md.J.armR2 ? +o.md.J.armR2.rotation.x.toFixed(2) : null, bx: o.md ? +o.md.body.rotation.x.toFixed(2) : 0, by: o.md ? +o.md.body.rotation.y.toFixed(2) : 0, tr: !!(o.md && o.md.tr && o.md.tr.m.visible), run: o.md ? +(o.md.run || 0).toFixed(2) : 0, map: o.dex ? (o.sp.material.map && o.sp.material.map.image && o.sp.material.map.image.src || '').split('/').pop() : '' })), info: () => ({ calls: rd.info.render.calls, tris: rd.info.render.triangles, pr: rd.getPixelRatio(), fx: fx.length, circ: CIRC.length }) };
   });
 }
@@ -33198,6 +33200,117 @@ TITLES2.push(
   ['lk_first', '失われた 王国の 旅人', 'THE LOST KINGDOM で ミッションを クリア', () => Object.values(lkLoad().prog).some(p => p.clear), { items: { bigherb: 2 }, coins: 200 }],
   ['lk_trio', '無双の 三人', 'THE LOST KINGDOM で ランク S', () => Object.values(lkLoad().prog).some(p => p.rank >= 4), { items: { mpwater: 2 }, coins: 300 }]
 );
+/* ==== D111 総プレイ時間 と トロフィー(本編・学習・くらし・ゲームセンター・カジノ・カードゲーム・番外編) ====
+   ・プレイ時間は 画面が 見えて いる あいだだけ 数える(localStorage 'kotoba-playtime'。本編の セーブとは べつ → 番外編・ゲームセンターでも 数える)
+   ・トロフィーは 'kotoba-trophy'(取った 日時だけ)。銅・銀・金と、ほかを ぜんぶ 取ると プラチナ。
+   ・名前は オリジナル(既存作品の 名前・用語は 使わない)。scripts/check_safety.py の 類似防止フィルターと テスト trophy で 点検 */
+const PT_KEY = 'kotoba-playtime', TRO_KEY = 'kotoba-trophy';
+const PT_AREA = { main: '本編', gc: 'ゲームセンター', casino: 'カジノ', cg: 'カードゲーム', side: '番外編' };
+const PT_CASINO = ['slot', 'pachi', 'roul', 'poker', 'bj', 'daifugo', 'baba', 'mahjong', 'donjara', 'horse', 'monsoroe'];
+let PT_CTX = 'main', PT_LAST = performance.now();
+function ptRead() { try { const o = JSON.parse(localStorage.getItem(PT_KEY) || 'null'); if (o && typeof o === 'object' && Number.isFinite(o.ms)) { o.by = (o.by && typeof o.by === 'object') ? o.by : {}; return o; } } catch (e) { } return { v: 1, ms: 0, by: {}, since: Date.now() }; }
+function ptTick() { const now = performance.now(), d = Math.min(60000, now - PT_LAST); PT_LAST = now; if (document.hidden || !(d > 0)) return; const P = ptRead(); P.ms += d; P.by[PT_CTX] = (P.by[PT_CTX] || 0) + d; try { localStorage.setItem(PT_KEY, JSON.stringify(P)); } catch (e) { } }
+function ptFmt(ms) { const m = Math.floor((ms || 0) / 60000); return Math.floor(m / 60) + '時間 ' + String(m % 60).padStart(2, '0') + '分'; }
+const ptHours = () => ptRead().ms / 3.6e6;
+function ptWith(ctx, f) { return async function () { const c0 = PT_CTX; ptTick(); PT_CTX = ctx; try { return await f.apply(this, arguments); } finally { ptTick(); PT_CTX = c0; try { trophyCheck(); } catch (e) { } } }; }
+/* 達成記録(kotoba-act)の 合計。日ごとの 記録は 古い ものから 消えるので、合計(tot)も もつ(はじめて 使う とき 今ある 日の ぶんから 作る) */
+function actTot(k) { try { const A = actRead(); if (A.tot && typeof A.tot === 'object') return A.tot[k] || 0; let n = 0; for (const d in A.d) n += A.d[d][k] || 0; return n; } catch (e) { return 0; } }
+{ const _al = actLog; actLog = function (game, kind, n) { let A0 = null; try { A0 = actRead(); } catch (e) { }
+  const r = _al.apply(this, arguments);
+  try { if (game && kind) { const A = actRead(); if (!A.tot || typeof A.tot !== 'object') { A.tot = {}; if (A0) for (const d in A0.d) for (const k in A0.d[d]) A.tot[k] = (A.tot[k] || 0) + A0.d[d][k]; } const k = game + ':' + kind; A.tot[k] = (A.tot[k] || 0) + Math.max(1, Math.round(n || 1)); localStorage.setItem(ACT_KEY, JSON.stringify(A)); } } catch (e) { }
+  try { trophyCheck(); } catch (e) { } return r; }; }
+const sideMax = id => { let m = 0; try { for (let s = 0; s < SIDE_SLOTS; s++) { const d = sideLoad(id, s); if (d) m = Math.max(m, d.prog || 0); } } catch (e) { } return m; };
+const troSafe = f => () => { try { return !!f(); } catch (e) { return false; } };
+const trCor = () => { const st = S.stats || {}; return ['en', 'es', 'ko'].reduce((a, k) => a + ((st[k] || {}).c || 0), 0); };
+const trLvMax = () => party().reduce((a, c) => Math.max(a, c.lv || 1), 1);
+const trLK = () => lkLoad(), trCas = () => Math.max(0, ...Object.keys(RECS()).filter(k => PT_CASINO.includes(k)).map(k => recBest(k)));
+const TRO_G = { b: ['銅', '#d08a4a', '🥉'], s: ['銀', '#cfd8e8', '🥈'], g: ['金', '#ffd23a', '🥇'], p: ['プラチナ', '#bfefff', '💠'] };
+const TRO_CAT = ['本編', '学習', 'くらし', 'ゲームセンター', 'カジノ', 'カードゲーム', '番外編', 'プレイ時間'];
+const TROPHIES = [
+  ['m_start', 'b', '本編', '旅立ちの 朝', '冒険を はじめる', () => !!S.intro],
+  ['m_ch1', 'b', '本編', '森を ぬけた 者', '第1章を クリア', () => !!S.ended],
+  ['m_ch2', 'b', '本編', '港町の 守り手', '第2章を クリア', () => !!S.ended2],
+  ['m_ch3', 's', '本編', '王都に ともる 星', '第3章を クリア', () => !!S.ended3],
+  ['m_ch6', 'g', '本編', '星の海を わたる者', '第6章を クリア', () => !!S.ended6],
+  ['m_lv30', 's', '本編', 'きたえぬいた 腕', '仲間の だれかが Lv30', () => trLvMax() >= 30],
+  ['m_mates', 's', '本編', 'にぎやかな 焚き火', '仲間が 6人 そろう', () => Object.keys(S.chars || {}).length >= 6],
+  ['m_chest', 's', '本編', '宝さがしの 名人', '宝箱を 40こ あける', () => Object.keys(S.chests || {}).length >= 40],
+  ['m_frag', 'g', '本編', '星かけらの 主', 'ことばの 星かけらを ぜんぶ 集める', () => (S.frags || 0) >= FRAG_TOTAL],
+  ['m_zero', 'g', '本編', 'ことばの 果てに 立つ', 'ひみつの 扉の 先の 相手に 勝つ', () => !!(S.seen && S.seen.zero)],
+  ['l_q100', 'b', '学習', 'はじめの 百問', 'ことばの 問題に 100問 正解', () => trCor() >= 100],
+  ['l_q1000', 's', '学習', '千の ことば', 'ことばの 問題に 1000問 正解', () => trCor() >= 1000],
+  ['l_n500', 's', '学習', 'ことばの 収集家', 'ことばノートを 500こ', () => (S.notes || []).length >= 500],
+  ['l_n1000', 'g', '学習', 'ことばの 書庫番', 'ことばノートを 1000こ', () => (S.notes || []).length >= 1000],
+  ['k_life10', 'b', 'くらし', 'くらしの 一歩', 'くらしで 10回 何かを する', () => actTot('main:life') >= 10],
+  ['k_life100', 's', 'くらし', '町の 顔なじみ', 'くらしで 100回 何かを する', () => actTot('main:life') >= 100],
+  ['g_fight1', 'b', 'ゲームセンター', 'はじめての 3人ぬき', '格闘ゲームで 3人ぬきを たっせい', () => (RECS().fightClear || 0) >= 1],
+  ['g_fight5', 's', 'ゲームセンター', '拳の 頂', '格闘ゲームで 3人ぬきを 5回', () => (RECS().fightClear || 0) >= 5],
+  ['g_bug10', 'b', 'ゲームセンター', 'むしバトル 入門', 'むしバトルで 10勝', () => bugS().wins >= 10],
+  ['g_bug30', 's', 'ゲームセンター', '森の 大関', 'むしバトルで 30勝', () => bugS().wins >= 30],
+  ['g_op10', 'b', 'ゲームセンター', '連鎖の 芽', 'ORIGINAL PUZZLE を 10回 遊ぶ', () => (opGC().plays || 0) >= 10],
+  ['g_op5', 's', 'ゲームセンター', 'つながる 色', 'ORIGINAL PUZZLE で 5連鎖', () => (opGC().chain || 0) >= 5],
+  ['g_lk1', 'b', 'ゲームセンター', '王国への 第一歩', 'THE LOST KINGDOM で ミッションを 1つ クリア', () => Object.values(trLK().prog).some(p => p.clear)],
+  ['g_lk1000', 's', 'ゲームセンター', '千の 群れを しずめる', 'THE LOST KINGDOM で 合計 1000体', () => trLK().rec.kills >= 1000],
+  ['g_lkall', 'g', 'ゲームセンター', '眠れる 王国の 守護者', 'THE LOST KINGDOM の 出撃ミッションを すべて クリア', () => { const P = trLK().prog; return LK_M.every(m => P[m.id] && P[m.id].clear); }],
+  ['g_lkbox', 's', 'ゲームセンター', '宝箱の 常連', '王国の 宝箱を 50回 ひらく', () => ((trLK().lkg || {}).pulls || 0) >= 50],
+  ['g_lktown', 'g', 'ゲームセンター', '街を よみがえらせた 者', '街づくりの 建物を すべて Lv5 以上に', () => { const T = (trLK().lkg || {}).town || {}; return LKG_B.every(b => (T[b.id] || 0) >= 5); }],
+  ['c_win', 'b', 'カジノ', 'はじめての 大当たり', 'カジノで 1回に 500枚 以上 かせぐ', () => trCas() >= 500],
+  ['c_slot', 's', 'カジノ', '回転の 名手', 'スロットで 1回に 3000枚 以上', () => recBest('slot') >= 3000],
+  ['c_table', 's', 'カジノ', '卓を 読む 者', 'マージャン・ドンジャラで 1回に 2000枚 以上', () => Math.max(recBest('mahjong'), recBest('donjara')) >= 2000],
+  ['c_rich', 'g', 'カジノ', '黄金の 夜', 'カジノで 合計 20000枚 かせぐ', () => Object.keys(RECS()).reduce((a, k) => a + Math.max(0, (RECS()[k] || {}).tot || 0), 0) >= 20000]
+].concat([0, 1, 2].flatMap(g => [
+  ['cg_w1_' + g, 'b', 'カードゲーム', CG_NM[g] + ' はじめの 1勝', CG_NM[g] + 'で 1勝', () => cgWins(g) >= 1],
+  ['cg_w100_' + g, 's', 'カードゲーム', CG_NM[g] + ' 百勝の 盾', CG_NM[g] + 'で 100勝', () => cgWins(g) >= 100]
+])).concat([
+  ['cg_shop', 's', 'カードゲーム', '店の 看板 決闘者', 'どれかの カードゲームで 店舗大会 優勝', () => [0, 1, 2].some(cgShopWin)],
+  ['cg_world', 'g', 'カードゲーム', '世界の いただき', 'どれかの カードゲームで 世界大会 優勝', () => [0, 1, 2].some(cgWorldWin)],
+  ['cg_all', 'g', 'カードゲーム', '三つの 盤の 覇者', '3つの カードゲーム すべてで 世界大会 優勝', () => [0, 1, 2].every(cgWorldWin)],
+  ['s_civ1', 'b', '番外編', '止まった 世界の 目ざめ', '再起動 ― ゼロからの 文明再建を はじめる', () => sideMax('civ') >= 1],
+  ['s_civ5', 's', '番外編', 'ともしびを つなぐ 者', '再起動の 物語を 5まで すすめる', () => sideMax('civ') >= 5],
+  ['s_civ10', 'g', '番外編', '文明の 夜明け', '再起動の 物語を 10まで すすめる', () => sideMax('civ') >= 10],
+  ['s_cy1', 'b', '番外編', '最初の 防衛線', 'CYBER DEFENDER で 任務を 1つ 完了', () => actTot('cyber:m') >= 1],
+  ['s_cyq', 's', '番外編', 'ログを 読む 目', 'CYBER DEFENDER で 解析の 問題に 50問 正解', () => actTot('cyber:q') >= 50],
+  ['s_cy10', 'g', '番外編', '鉄壁の 守り手', 'CYBER DEFENDER で 任務を 10こ 完了', () => actTot('cyber:m') >= 10],
+  ['t_1h', 'b', 'プレイ時間', 'ひと休みの 前に', '総プレイ時間 1時間', () => ptHours() >= 1],
+  ['t_10h', 's', 'プレイ時間', '長い 旅の 途中', '総プレイ時間 10時間', () => ptHours() >= 10],
+  ['t_50h', 'g', 'プレイ時間', '森に 住む 者', '総プレイ時間 50時間', () => ptHours() >= 50]
+]).map(([id, g, c, n, d, f]) => ({ id, g, c, n, d, f: troSafe(f) }));
+TROPHIES.push({ id: 'platinum', g: 'p', c: 'プラチナ', n: 'ことばの森の 伝説', d: 'ほかの トロフィーを すべて 手に入れる', f: () => TROPHIES.every(t => t.id === 'platinum' || troRead().got[t.id]) });
+function troRead() { try { const o = JSON.parse(localStorage.getItem(TRO_KEY) || 'null'); if (o && typeof o === 'object' && o.got && typeof o.got === 'object') return o; } catch (e) { } return { v: 1, got: {} }; }
+let TRO_Q = [], TRO_BUSY = false;
+function trophyCheck(quiet) {
+  const T = troRead(), now = Date.now(), add = [];
+  for (const t of TROPHIES) { if (T.got[t.id]) continue; if (t.id === 'platinum') continue; if (t.f()) { T.got[t.id] = now; add.push(t); } }
+  const P = TROPHIES.find(t => t.id === 'platinum'); if (!T.got.platinum && TROPHIES.every(t => t.id === 'platinum' || T.got[t.id])) { T.got.platinum = now; add.push(P); }
+  if (!add.length) return []; try { localStorage.setItem(TRO_KEY, JSON.stringify(T)); } catch (e) { }
+  if (!quiet) { TRO_Q.push(...add); troToast(); } return add;
+}
+/* 右上に 小さく 出る お知らせ(操作を じゃましない) */
+function troToast() { if (TRO_BUSY || !TRO_Q.length) return; TRO_BUSY = true; const t = TRO_Q.shift(), G = TRO_G[t.g], el = document.createElement('div'); el.className = 'tro-toast';
+  el.style.cssText = 'position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:2147483000;background:#14101fee;color:#fff;border:2px solid ' + G[1] + ';border-radius:12px;padding:8px 12px;font:13px/1.4 sans-serif;display:flex;gap:8px;align-items:center;box-shadow:0 4px 18px #000a;transform:translateX(120%);transition:transform .35s;pointer-events:none;max-width:78vw';
+  el.innerHTML = '<span style="font-size:26px">' + G[2] + '</span><span><small style="color:' + G[1] + '">トロフィー 獲得(' + G[0] + ')</small><br><b>' + esc(t.n) + '</b></span>'; document.body.appendChild(el);
+  try { sfx('lv'); } catch (e) { } requestAnimationFrame(() => { el.style.transform = 'translateX(0)'; });
+  setTimeout(() => { el.style.transform = 'translateX(120%)'; setTimeout(() => { el.remove(); TRO_BUSY = false; troToast(); }, 400); }, 3200); }
+async function trophyScreen() {
+  ptTick(); trophyCheck(true); let cat = 'all';
+  for (;;) { const T = troRead(), got = TROPHIES.filter(t => T.got[t.id]), P = ptRead(), cnt = g => TROPHIES.filter(t => t.g === g && T.got[t.id]).length + ' / ' + TROPHIES.filter(t => t.g === g).length;
+    const L = TROPHIES.filter(t => cat === 'all' || t.c === cat);
+    const a = await waitAct('<h2>🏆 トロフィー</h2><div class="lt on"><b>⏱ 総プレイ時間 ' + ptFmt(P.ms) + '</b><small>' + Object.keys(PT_AREA).filter(k => P.by[k]).map(k => PT_AREA[k] + ' ' + ptFmt(P.by[k])).join(' ・ ') + '</small></div>' +
+      '<div class="lt"><b>獲得 ' + got.length + ' / ' + TROPHIES.length + '(' + Math.floor(got.length / TROPHIES.length * 100) + '%)</b><small>' + ['p', 'g', 's', 'b'].map(g => TRO_G[g][2] + ' ' + TRO_G[g][0] + ' ' + cnt(g)).join(' ・ ') + '</small><div style="height:6px;background:#0006;border-radius:3px;margin-top:4px"><div style="height:6px;border-radius:3px;background:#ffd23a;width:' + (got.length / TROPHIES.length * 100) + '%"></div></div></div>' +
+      '<div class="row" style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0">' + ['all'].concat(TRO_CAT, ['プラチナ']).map(c => '<button class="btn' + (c === cat ? ' primary' : '') + '" data-act="c:' + c + '" style="width:auto;padding:4px 8px;margin:0">' + (c === 'all' ? 'ぜんぶ' : c) + '</button>').join('') + '</div><div class="list">' +
+      L.map(t => { const G = TRO_G[t.g], ok = !!T.got[t.id]; return '<div class="lt ' + (ok ? 'on' : '') + '" style="border-left:4px solid ' + G[1] + (ok ? '' : ';opacity:.6') + '"><b>' + (ok ? G[2] : '🔒') + ' ' + esc(t.n) + ' <small style="color:' + G[1] + '">' + G[0] + '</small></b><small>' + esc(t.c) + ' ・ ' + esc(t.d) + (ok ? ' ・ ' + new Date(T.got[t.id]).toLocaleDateString() : '') + '</small></div>'; }).join('') +
+      '</div><button class="btn primary" data-act="back">もどる</button>');
+    if (a === 'back') return; if (a.startsWith('c:')) cat = a.slice(2); }
+}
+/* プレイ時間の 場所: ゲームセンター / カジノ / カードゲーム / 番外編 */
+{ const f = casinoPlay; casinoPlay = function (o) { return ptWith(PT_CASINO.includes(o && o.game) ? 'casino' : 'gc', f).apply(this, arguments); }; }
+{ const f = sideRun; sideRun = ptWith('side', f); }
+{ const f = cardShop; cardShop = ptWith('cg', f); }
+setInterval(() => { ptTick(); try { trophyCheck(); } catch (e) { } }, 10000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) ptTick(); else PT_LAST = performance.now(); });
+addEventListener('pagehide', () => ptTick());
+try { window.__tro = { list: TROPHIES, check: trophyCheck, read: troRead, pt: ptRead, tick: ptTick, fmt: ptFmt, screen: trophyScreen, actTot, log: (g, k, n) => actLog(g, k, n), titles: () => titleList().map(x => x[0]), ctx: () => PT_CTX, with: ptWith, G: TRO_G }; } catch (e) { }
+
 window.__lk = { vx: () => ({ three: lk3Three, kit: lk3VoxKit, chr: lkCharSpr, mon: lkMonSpr }), run3d: (f, o) => lk3dRun(f || lkRecommend(LK_M[0], lkLoad()), lkLoad(), o), result: (m, r) => { const ov = document.createElement('div'); ov.id = 'lk'; document.body.appendChild(ov); lkCss(); lkResult(ov, m, r, lkLoad(), () => ov.remove()); return ov; }, run: () => lkRun(), battle: (m, f, t, s) => lkBattle(m, f, t, s), load: lkLoad, save: lkSave, info: id => lkInfo(id, lkLoad()), roster: () => lkRoster(lkLoad()), M: LK_M, M3: LK3_M, story: LK3_STORY, title: () => titleCheck(), EQ: k => EQ[k], score: lkScore, rec: m => lkRecommend(m, lkLoad()), bossOf: lkBossOf, lkg: { IT: LKG_IT, B: LKG_B, fix: lkgFix, roll: lkgRoll, pull: lkgPull, bon: lkgBon, tick: lkgTick, collect: lkgCollect, build: lkgBuild, up: lkgUp, equip: lkgEquip, sk3: lkgSk3, slots: (id) => lk3Slots(id, lkLoad()), screen: k => lkgScreen(k), DER: LK_DER, chgLv: lkChgLv, gcAdd: n => { const M = GC(); M.gc += n; return M.gc; } } };
 try { window.__test = { S: () => S, save: () => save(), load: () => load(), KEY, cgAuto: (d, seed, g) => cgAuto(d, seed, g, .3), CGE, cgAIMove: s2 => cgAIMove(s2), cgBuildDeck: (...x) => cgBuildDeck(...x) }; } catch (e) { }
 /* =====================================================================
