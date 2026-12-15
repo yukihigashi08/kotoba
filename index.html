@@ -24643,27 +24643,35 @@ function spxEngine(X) {
   /* ---- アクションの 開始 ---- */
   function start(A) {
     const b = ball(), s = A.s || st.s, d = dOf(s);
-    if (A.k === 'kickoff') { const ks = A.s; b.x = b.tx = W / 2; b.y = b.ty = H / 2; P.forEach(p => { p.x = p.x * .3 + (p.col === CU ? W / 2 - 20 - (1 - p.dep) * W * .35 : W / 2 + 20 + (1 - p.dep) * W * .35) * .7; }); const k0 = TM[ks].filter(p => !p.gkR).sort((x, y) => y.dep - x.dep)[0]; setPoss(ks, k0); if (k0) { k0.x = W / 2 - dOf(ks) * 5; k0.y = H / 2; } A.dur = .9; feed('⚪ ' + (BK ? 'ジャンプボール/スローイン' : 'キックオフ') + ' — ' + tag(k0), ks); cap((BK ? '試合再開 ' : 'キックオフ ') + tag(k0), ks); return A; }
+    if (A.k === 'kickoff') { const ks = A.s; st.ps = null; st.af = null; b.x = b.tx = W / 2; b.y = b.ty = H / 2; P.forEach(p => { p.x = p.x * .3 + (p.col === CU ? W / 2 - 20 - (1 - p.dep) * W * .35 : W / 2 + 20 + (1 - p.dep) * W * .35) * .7; }); const k0 = TM[ks].filter(p => !p.gkR).sort((x, y) => y.dep - x.dep)[0]; setPoss(ks, k0); if (k0) { k0.x = W / 2 - dOf(ks) * 5; k0.y = H / 2; } A.dur = .9; feed('⚪ ' + (BK ? 'ジャンプボール/スローイン' : 'キックオフ') + ' — ' + tag(k0), ks); cap((BK ? '試合再開 ' : 'キックオフ ') + tag(k0), ks); return A; }
     if (A.k === 'turn') { /* 守備側が ボールを 奪う(タックル / パスカット) */
       const ds = A.s, car = st.car && sideOf(st.car) !== ds ? st.car : nearestOf(b, TM[oth(ds)].filter(p => !p.gkR)); const df = A.a0 || (A.who ? byName(ds, A.who, 'def') : defender(oth(ds), car || b)); A.a = df; A.b = car;
       A.x0 = df.x; A.y0 = df.y; A.dur = .55 + Math.min(.4, dist(df, car || b) / 300);
-      const z = zone(b.x, b.y, ds), w = A.foul ? V.foul : A.ic ? V.ic : V.tk;
+      const z = zone(b.x, b.y, ds), w = A.lbl || (A.foul ? V.foul : A.ic ? V.ic : V.tk);
       feed((A.foul ? '🟨 ' : '🛡 ') + w + ': ' + tag(df) + (car ? ' → ' + nmOf(car) : '') + '(' + z + ')', ds); cap((A.foul ? '🟨 ' : '🛡 ') + w + ' ' + nmOf(df) + ' @' + z, ds); nameTag(df, teamCol(ds)); if (car) nameTag(car, teamCol(oth(ds))); zoneHL(b.x, b.y, ds); return A; }
+    if (A.k === 'afdn') { A.dur = .5; const F = st.af; if (!F || F.s !== s) return A;
+      if (A.inc) { b.x = b.tx = F.los; b.z = b.tz = 0; }
+      if (!A.inc && (b.x - F.tgt) * d >= 0) { F.down = 1; F.tgt = b.x + d * 10 * YD; feed('🏈 ファーストダウン!(' + zone(b.x, b.y, s) + ')', s); cap('🏈 ファーストダウン!', s); ring(b.x, b.y, '#ffe066', '1st'); }
+      else { F.down++; if (F.down > 4) { const df = defender(s, b); feed('🛡 ターンオーバー・オン・ダウンズ(' + zone(b.x, b.y, oth(s)) + ')', oth(s)); cap('🛡 攻守交代(4th ダウン 失敗)', oth(s)); setPoss(oth(s), df); st.af = null; }
+        else feed('▶ ' + ['', '1st', '2nd', '3rd', '4th'][F.down] + ' ダウン(のこり ' + Math.max(1, Math.round((F.tgt - b.x) * d / YD)) + ' ヤード)', s); }
+      return A; }
     let a = A.a || st.car; if (!a || sideOf(a) !== s) { a = nearestOf(b, TM[s]); setPoss(s, a); }
     A.a = a; A.fx0 = b.x; A.fy0 = b.y;
     if (A.k === 'pass') {
       const r = A.to || (A.who ? byName(s, A.who, A.mode === 'box' || A.mode === 'fwd' ? 'fwd' : 'any') : receiver(a, A.mode)); A.b = r; if (!r && A.mode === 'thru') { A.k = 'carry'; A.dr = 1; A.len = rnd(36, 52); A.mode = ''; return start(A); } if (!r || r === a || sideOf(r) !== s) { A.k = 'noop'; A.dur = .05; return A; }
-      let tx = cl(r.x + d * rnd(4, 14), 14, W - 14), ty = cl(r.y + rnd(-8, 8), 12, H - 12); if (A.mode === 'box' && FB) { tx = cl(goalX(s) - d * rnd(16, 30), 14, W - 14); ty = H / 2 + rnd(-18, 18); } if (A.mode === 'thru' && FB) { tx = cl(r.x + d * rnd(22, 38), 14, W - 14); ty = cl(r.y + (H / 2 - r.y) * .3, 14, H - 14); }
+      let tx = cl(r.x + d * rnd(4, 14), 14, W - 14), ty = cl(r.y + rnd(-8, 8), 12, H - 12); if (A.mode === 'box' && FB) { tx = cl(goalX(s) - d * rnd(16, 30), 14, W - 14); ty = H / 2 + rnd(-18, 18); } if (AF && A.mode === 'fwd' && !A.icp) { tx = cl(a.x + d * rnd(24, 62), 14, W - 14); ty = rnd(18, H - 18); } if (/パント|タッチキック|ドロップアウト/.test(A.lbl || '')) { tx = cl(a.x + d * rnd(90, 130), 14, W - 14); ty = rnd(14, H - 14); } if (A.mode === 'thru' && FB) { tx = cl(r.x + d * rnd(22, 38), 14, W - 14); ty = cl(r.y + (H / 2 - r.y) * .3, 14, H - 14); }
       if (A.icp) { const df = A.icp === true ? defender(s, { x: (a.x + tx) / 2, y: (a.y + ty) / 2 }) : byName(oth(s), A.icp, 'def'); A.df = df; tx = a.x + (tx - a.x) * .58; ty = a.y + (ty - a.y) * .58; df.px = tx; df.py = ty; df.pk = .16; }
+      if (A.lim) tx = s === 'U' ? Math.min(tx, A.lim * W) : Math.max(tx, (1 - A.lim) * W);
       A.tx = tx; A.ty = ty; const dd = Math.hypot(tx - b.x, ty - b.y); A.dur = .28 + dd / 230; A.z = dd > 100 || A.mode === 'box' || A.lob ? .9 : dd > 60 ? .3 : 0; r.px = tx; r.py = ty; r.pk = .13; r._run = 1;
-      const z1 = zone(b.x, b.y, s), z2 = zone(A.tx, A.ty, s), w = A.mode === 'thru' && FB ? 'スルーパス' : A.mode === 'box' ? (FB ? 'クロス' : V.pass) : A.z > .6 && !BK ? 'ロングパス' : V.pass;
+      const z1 = zone(b.x, b.y, s), z2 = zone(A.tx, A.ty, s), w = A.lbl ? A.lbl : A.mode === 'thru' && FB ? 'スルーパス' : A.mode === 'box' ? (FB ? 'クロス' : V.pass) : A.z > .6 && !BK ? 'ロングパス' : V.pass;
       feed('🔁 ' + w + ': ' + tag(a) + ' → ' + nmOf(r) + '(' + z1 + (z1 !== z2 ? ' → ' + z2 : '') + ')', s); cap('🔁 ' + w + ' ' + nmOf(a) + ' → ' + nmOf(r) + ' @' + z1, s); nameTag(a, teamCol(s)); nameTag(r, teamCol(s)); zoneHL(b.x, b.y, s);
       arrow(b.x, b.y, A.tx, A.ty, teamCol(s), w); return A; }
     if (A.k === 'carry') {
       const len = A.len || rnd(28, 50), wing = A.mode === 'wing', tgtY = wing ? (a.y < H / 2 ? rnd(16, 30) : rnd(H - 30, H - 16)) : cl(a.y + rnd(-22, 22), 14, H - 14);
       A.tx = cl(b.x + d * len, 14, W - 14); A.ty = tgtY; if (FB && A.mode === 'byline') { A.tx = goalX(s) - d * rnd(18, 30); A.ty = b.y < H / 2 ? rnd(14, 24) : rnd(H - 24, H - 14); } if (FB && A.to === 'box') { A.tx = goalX(s) - d * rnd(30, 46); A.ty = H / 2 + rnd(-22, 22); } if (A.to === 'goal') { A.tx = AF || RG ? (s === 'U' ? W - 18 : 18) : hoopX(s) - d * 12; A.ty = BK ? H / 2 + rnd(-10, 10) : cl(b.y + rnd(-20, 20), 20, H - 20); }
+      if (A.to === 'line') A.tx = s === 'U' ? A.lim * W : (1 - A.lim) * W; if (A.lim) A.tx = s === 'U' ? Math.min(A.tx, A.lim * W) : Math.max(A.tx, (1 - A.lim) * W);
       A.dur = Math.hypot(A.tx - b.x, A.ty - b.y) / (BK ? 95 : 78) + .15; const z1 = zone(b.x, b.y, s), z2 = zone(A.tx, A.ty, s);
-      feed('⚡ ' + V.carry + ': ' + tag(a) + '(' + z1 + (z1 !== z2 ? ' → ' + z2 : '') + ')', s); cap('⚡ ' + V.carry + ' ' + nmOf(a) + ' @' + z1, s); nameTag(a, teamCol(s)); zoneHL(b.x, b.y, s); st.fx.push({ k: 'tr', pts: [[b.x, b.y]], p: a, col: teamCol(s), life: 2.4, max: 2.4 }); return A; }
+      feed('⚡ ' + (A.lbl || V.carry) + ': ' + tag(a) + '(' + z1 + (z1 !== z2 ? ' → ' + z2 : '') + ')', s); cap('⚡ ' + (A.lbl || V.carry) + ' ' + nmOf(a) + ' @' + z1, s); nameTag(a, teamCol(s)); zoneHL(b.x, b.y, s); st.fx.push({ k: 'tr', pts: [[b.x, b.y]], p: a, col: teamCol(s), life: 2.4, max: 2.4 }); return A; }
     if (A.k === 'shot') {
       const kick = A.kick || (RG || AF) && A.res !== 'goal-run', tx = BK ? hoopX(s) : (RG || AF) ? goalX(s) : goalX(s) + d * 4, ty = BK || kick ? H / 2 : H / 2 + rnd(-12, 12) * (A.res === 'miss' ? 2.6 : 1);
       A.tx = tx; A.ty = A.res === 'miss' && !BK ? (Math.random() < .5 ? ty - 22 : ty + 22) : ty; if (A.res === 'block') { const df = A.df = defender(s, { x: (b.x + tx) / 2, y: (b.y + ty) / 2 }); A.tx = b.x + (tx - b.x) * .3; A.ty = b.y + (ty - b.y) * .3; df.px = A.tx; df.py = A.ty; df.pk = .2; }
@@ -24673,7 +24681,7 @@ function spxEngine(X) {
       A.w = w; feed('🎯 ' + w + ': ' + tag(a) + '(' + z + ' から)', s); cap('🎯 ' + w + ' ' + nmOf(a) + ' @' + z, s); nameTag(a, teamCol(s)); zoneHL(b.x, b.y, s); ring(a.x, a.y, '#ffb03a');
       st.fx.push({ k: 'ar', x1: b.x, y1: b.y, x2: A.tx, y2: A.ty, col: '#ffb03a', lbl: w, life: 2.4, max: 2.4, w: 2.6 }); return A; }
     if (A.k === 'set') { A.dur = 1.1; const z = zone(b.x, b.y, s); feed('📍 ' + A.lbl + ': ' + (st.car ? tag(st.car) : '') + '(' + z + ')', s); cap('📍 ' + A.lbl + ' @' + z, s); ring(b.x, b.y, '#ffe066', A.lbl); A.near = P.filter(p => !p.gkR).sort((x, y) => dist(x, b) - dist(y, b)).slice(0, RG ? 8 : 6); return A; }
-    if (A.k === 'stop') { const df = defender(s, a); A.b = a; A.a2 = df; A.dur = .6; const z = zone(b.x, b.y, oth(s)); feed('🛡 ' + V.tk + ': ' + tag(df) + ' が ' + nmOf(a) + 'を 止めた(' + z + ')', oth(s)); cap('🛡 ' + V.tk + ' ' + nmOf(df) + ' @' + z, oth(s)); nameTag(df, teamCol(oth(s))); nameTag(a, teamCol(s)); zoneHL(b.x, b.y, oth(s)); return A; }
+    if (A.k === 'stop') { const df = defender(s, a); A.b = a; A.a2 = df; A.dur = .6; const z = zone(b.x, b.y, oth(s)); feed('🛡 ' + (A.lbl || V.tk) + ': ' + tag(df) + ' が ' + nmOf(a) + 'を 止めた(' + z + ')', oth(s)); cap('🛡 ' + (A.lbl || V.tk) + ' ' + nmOf(df) + ' @' + z, oth(s)); nameTag(df, teamCol(oth(s))); nameTag(a, teamCol(s)); zoneHL(b.x, b.y, oth(s)); return A; }
     A.dur = .2; return A;
   }
   /* ---- アクションの 進行 ---- */
@@ -24719,12 +24727,47 @@ function spxEngine(X) {
     if (ax > .35) { if (r < .42) st.q.push({ k: 'carry', s, len: rnd(36, 58), dr: 1 }); else if (r < .78) st.q.push({ k: 'pass', s, mode: r < .6 ? 'thru' : 'fwd' }); else st.q.push({ k: 'pass', s, mode: 'wing' }); return; }
     if (r < .4) st.q.push({ k: 'pass', s, mode: 'fwd' }); else if (r < .68) st.q.push({ k: 'pass', s, mode: 'thru' }); else st.q.push({ k: 'carry', s, len: rnd(30, 46), dr: 1 });
   }
+  /* ---- D120 ラグビー: 当たって 前進 → ラック → 後ろへ パス → バックスで 外へ 展開、自陣は タッチキック、ゴール前は ホールドアップ・ノックオン ---- */
+  function rgAttack(s, car, ax, b) {
+    if (st.ps !== s) { st.ps = s; st.pn = 0; } st.pn++; const r = Math.random(), wide = Math.abs(b.y - H / 2) > H * .3;
+    if (ax < .25 && st.pn > 1 && r < .4) { st.q.push({ k: 'pass', s, mode: 'fwd', lob: 1, icp: true, lbl: 'タッチキック' }); st.q.push({ k: 'set', s: oth(s), lbl: 'ラインアウト' }); return; }
+    if (ax > .84) { st.q.push({ k: 'carry', s, to: 'line', lim: .89 });
+      if (r < .45) { st.q.push({ k: 'stop', s, lose: true, lbl: 'ホールドアップ' }); st.q.push({ k: 'set', s: oth(s), lbl: 'ゴールライン ドロップアウト' }); st.q.push({ k: 'pass', s: oth(s), mode: 'fwd', lob: 1, icp: true, lbl: 'ドロップアウト' }); }
+      else if (r < .75) { st.q.push({ k: 'stop', s, lose: true, lbl: 'ジャッカル' }); }
+      else st.q.push({ k: 'turn', s: oth(s), foul: 0, lbl: 'ノックオン' }); return; }
+    if (st.pn % 3 === 0) { st.q.push({ k: 'pass', s, mode: 'back', lbl: 'バックスへ 展開' }); st.q.push({ k: 'pass', s, mode: 'back' }); st.q.push({ k: 'carry', s, mode: wide ? 'wing' : '', len: rnd(36, 60), dr: 1, lim: .88 }); st.q.push({ k: 'stop', s, lose: Math.random() < .12 }); st.q.push({ k: 'set', s, lbl: 'ラック' }); return; }
+    if (st.pn > 1) st.q.push({ k: 'pass', s, mode: 'back', lbl: 'ラックから パス' });
+    st.q.push({ k: 'carry', s, len: rnd(18, 34), lim: .88 }); st.q.push({ k: 'stop', s, lose: Math.random() < .1 }); st.q.push({ k: 'set', s, lbl: Math.random() < .2 ? 'モール' : 'ラック' });
+  }
+  /* ---- D120 アメフト: ダウンと 距離(1st & 10)。スナップ → ラン / QB の パス → タックル → 前進を 計算、4th ダウンは パント・フィールドゴール ---- */
+  const YD = (W - 68) / 100;
+  function afPlay(s, car, ax, b) {
+    const d = dOf(s); if (!st.af || st.af.s !== s) st.af = { s, down: 1, tgt: b.x + d * 10 * YD };
+    const A = st.af; A.los = b.x; const togo = Math.max(1, Math.round((A.tgt - b.x) * d / YD)), nth = ['1st', '2nd', '3rd', '4th'][A.down - 1] + ' & ' + (adv(s, A.tgt) >= .9 ? 'ゴール' : togo);
+    st.q.push({ k: 'set', s, lbl: 'スナップ ' + nth });
+    if (A.down === 4 && togo > 2) { if (ax > .62) { const q = Math.random(); st.q.push({ k: 'shot', s, kick: true, res: q < .6 ? 'miss' : q < .85 ? 'block' : 'post' }); st.af = null; return; }
+      st.q.push({ k: 'pass', s, mode: 'fwd', lob: 1, icp: true, lbl: 'パント' }); st.af = null; return; }
+    if (Math.random() < .5) st.q.push({ k: 'carry', s, len: Math.random() < .15 ? rnd(40, 70) : rnd(-4, 28), lim: .87, lbl: 'ラン' });
+    else { st.q.push({ k: 'carry', s, len: -rnd(8, 14), lbl: 'QB ドロップバック' }); const q = Math.random(); if (q < .06) { st.q.push({ k: 'pass', s, mode: 'fwd', icp: true, lim: .87 }); return; } if (q < .25) { st.q.push({ k: 'set', s, lbl: 'パス 失敗(インコンプリート)', back: 1 }); st.q.push({ k: 'afdn', s, inc: 1 }); return; } st.q.push({ k: 'pass', s, mode: 'fwd', lob: 1, lim: .87 }); st.q.push({ k: 'carry', s, len: rnd(4, 20), lim: .87 }); }
+    st.q.push({ k: 'stop', s, lose: Math.random() < .03 }); st.q.push({ k: 'afdn', s });
+  }
+  /* ---- D120 バスケ: ボール運び → 外で パス回し → ドライブ / キックアウトの 3P / ミドル → リバウンド。24秒 ---- */
+  function bkAttack(s, car, ax, b) {
+    if (st.ps !== s) { st.ps = s; st.pn = 0; } st.pn++; const r = Math.random(), res = () => { const q = Math.random(); return q < .55 ? 'save' : q < .7 ? 'rebound' : q < .85 ? 'block' : 'post'; };
+    if (ax < .55) { st.q.push({ k: 'carry', s, len: rnd(70, 110), lim: .7, lbl: 'ボール運び' }); return; }
+    if (st.pn > 9) { st.q.push({ k: 'turn', s: oth(s), lbl: '24秒 バイオレーション' }); return; }
+    if (st.pn < 3 + Math.floor(Math.random() * 3)) { if (r < .7) st.q.push({ k: 'pass', s, mode: 'any', lim: .92 }); else st.q.push({ k: 'carry', s, len: rnd(14, 26), dr: 1, lim: .9 }); return; }
+    if (r < .4) { st.q.push({ k: 'carry', s, to: 'goal', dr: 1, lbl: 'ドライブ' }); st.q.push({ k: 'shot', s, res: res() }); }
+    else if (r < .75) { st.q.push({ k: 'carry', s, to: 'goal', len: 0, lbl: 'ドライブ' }); st.q.push({ k: 'pass', s, mode: 'wing', lbl: 'キックアウト' }); st.q.push({ k: 'shot', s, res: res() }); }
+    else st.q.push({ k: 'shot', s, res: res() });
+  }
   /* ---- 何も ない 時間の プレー(ボール回し・守備) ---- */
   function ambient() {
     const s = st.s, b = ball(), car = st.car; if (!car) { setPoss(s, nearestOf(b, TM[s].filter(p => !p.gkR))); return; }
     const ax = adv(s, b.x), r = Math.random(); st.amb++;
     if (car.gkR) { st.q.push({ k: 'pass', s, mode: 'any', lob: Math.random() < .4 }); return; }
     if (FB) { fbAttack(s, car, ax, b); return; }
+    if (RG) { rgAttack(s, car, ax, b); return; } if (AF) { afPlay(s, car, ax, b); return; } if (BK) { bkAttack(s, car, ax, b); return; }
     if (AF && st.amb % 2 === 0) { st.q.push({ k: 'stop', s, lose: Math.random() < .12 }); st.gap = 1.1; return; }
     const pressure = ax > .72 ? .3 : .14;
     if (r < pressure) { if (Math.random() < .5) st.q.push({ k: 'turn', s: oth(s) }); else st.q.push({ k: 'pass', s, mode: 'fwd', icp: true }); return; }
@@ -24751,7 +24794,7 @@ function spxEngine(X) {
       if (/PG|キック 成功|コンバージョン|フィールドゴール|犠牲/.test(t)) { buildUp(gs, Math.max(0, need(gs) - 1)); st.q.push({ k: 'shot', s: gs, res: 'goal', kick: true, mt, a: sh || undefined }); return; }
       buildUp(gs, need(gs), 'fwd');
       if (/ヘディング/.test(t) && FB) { st.q.push({ k: 'pass', s: gs, mode: 'wing' }); st.q.push({ k: 'pass', s: gs, mode: 'box', who: nm }); st.q.push({ k: 'shot', s: gs, res: 'goal', head: 1, mt }); return; }
-      if (/こぼれ球|押しこ/.test(t)) { st.q.push({ k: 'shot', s: gs, res: 'rebound' }); st.q.push({ k: 'shot', s: gs, res: 'goal', mt, who: nm }); return; }
+      if (/こぼれ球|押しこ/.test(t) && (FB || BK)) { st.q.push({ k: 'shot', s: gs, res: 'rebound' }); st.q.push({ k: 'shot', s: gs, res: 'goal', mt, who: nm }); return; }
       if (/ロングパス|パスが 通って/.test(t)) { st.q.push({ k: 'pass', s: gs, mode: 'box', lob: 1, who: nm }); st.q.push({ k: 'carry', s: gs, to: 'goal' }); st.q.push({ k: 'shot', s: gs, res: 'goal-run', mt }); return; }
       if ((RG || AF) && !sh) { st.q.push({ k: 'pass', s: gs, mode: 'fwd', who: nm }); st.q.push({ k: 'carry', s: gs, to: 'goal' }); st.q.push({ k: 'shot', s: gs, res: 'goal-run', mt }); return; }
       if (BK && /ダンク|速攻|レイアップ/.test(t)) { st.q.push({ k: 'pass', s: gs, mode: 'fwd', who: nm }); st.q.push({ k: 'carry', s: gs, to: 'goal' }); st.q.push({ k: 'shot', s: gs, res: 'goal', dunk: /ダンク/.test(t), mt }); return; }
@@ -24787,6 +24830,14 @@ function spxEngine(X) {
   X.eng = e => { try { onEv(e); } catch (er) { } st.q.forEach(a => { if (!a.mn) a.mn = st.mn; }); }; X.lock = true;
   /* who 指定の 解決(start の 前) */
   function resolve(A) {
+    /* D120 ラグビー・アメフト・バスケ: トライ / タッチダウン / シュートの 前に 相手ゴール前まで 運ぶ */
+    if (!FB && (A.k === 'shot' && A.res !== 'rebound' && A.res !== 'goal-run' || A.k === 'carry' && A.to === 'goal') && st.s === A.s && st.car && sideOf(st.car) === A.s && (A._pre || 0) < 6) {
+      const ax = adv(A.s, ball().x), need = BK ? (A.k === 'shot' ? .62 : .5) : A.k === 'shot' ? .52 : .5;
+      if (ax < need) { A._pre = (A._pre || 0) + 1; st.q.unshift(A);
+        if (BK) st.q.unshift(A._pre % 2 ? { k: 'carry', s: A.s, len: rnd(50, 70), lbl: 'ボール運び', mn: A.mn } : { k: 'pass', s: A.s, mode: 'fwd', mn: A.mn });
+        else if (RG) { st.q.unshift({ k: 'set', s: A.s, lbl: 'ラック', mn: A.mn }); st.q.unshift({ k: 'stop', s: A.s, lose: false, mn: A.mn }); st.q.unshift({ k: 'carry', s: A.s, len: rnd(30, 46), mn: A.mn }); if (A._pre > 1) st.q.unshift({ k: 'pass', s: A.s, mode: 'back', mn: A.mn }); }
+        else { st.q.unshift({ k: 'stop', s: A.s, lose: false, mn: A.mn }); st.q.unshift(Math.random() < .5 ? { k: 'carry', s: A.s, len: rnd(26, 46), lbl: 'ラン', mn: A.mn } : { k: 'pass', s: A.s, mode: 'fwd', lob: 1, mn: A.mn }); st.q.unshift({ k: 'set', s: A.s, lbl: 'スナップ', mn: A.mn }); }
+        return null; } }
     /* D119 サッカー: クロス・シュートの 前に、ボールを 相手ゴール前まで 運ぶ(ドリブル・パスを 足す) */
     if (FB && (A.k === 'shot' && A.res !== 'rebound' || A.k === 'pass' && A.mode === 'box') && st.s === A.s && st.car && sideOf(st.car) === A.s && !st.car.gkR && (A._pre || 0) < 7) {
       const ax = adv(A.s, ball().x), need = A.k === 'shot' ? (A.head ? .5 : .7) : .66;
@@ -24848,6 +24899,57 @@ function spxEngine(X) {
   requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(frame)));
   return st;
 }
+/* ===== D120: 野球の 試合アニメ — 実況の 合間も 1球ずつ: 投球 → ストライク / ボール / ファウル / ゴロ(捕って 一塁へ 送球)/ フライ(外野が 捕る)。
+   点数・アウトカウントは 試合の 計算どおり(アニメで 走者や 点は ふやさない)。実況が 来たら その 場面を 優先して 止まる。 ===== */
+function bbEngine(X) {
+  const { P, W, H, CU, c, cv } = X; if (X.kind !== 'bb' || !P || P.length < 10) return null;
+  const F = P.filter(p => p.col !== CU), bat = X.star, HOME = [180, 138], MOUND = [180, 110], B1 = [222, 104], rnd = (a, b) => a + Math.random() * (b - a);
+  const st = { ph: 'set', t: 0, pause: 1.2, ev: X.ev.length, cap: null, n: 0, play: null, moved: [] };
+  const ball = () => X.ball, setB = (x, y, z) => { const b = ball(); b.x = b.tx = x; b.y = b.ty = y; b.z = b.tz = z || 0; };
+  const mv = (p, x, y) => { if (!p) return; if (p._hx == null) { p._hx = p.hx; p._hy = p.hy; st.moved.push(p); } p.hx = x; p.hy = y; };
+  const back = () => { st.moved.forEach(p => { p.hx = p._hx; p.hy = p._hy; p._hx = null; }); st.moved = []; };
+  const fd = document.createElement('div'); fd.className = 'spx-feed'; fd.style.cssText = 'max-width:520px;margin:3px auto 0;font:600 10.5px/1.4 system-ui,sans-serif;color:#eef6ef;background:rgba(0,0,0,.38);border-radius:6px;padding:3px 7px;min-height:44px;text-align:left'; try { cv.after(fd); } catch (e) { } const feedL = [];
+  const cap = (t, col) => { st.cap = { t, col: col || '#fff', life: 1.6 }; feedL.unshift('<div style="color:' + (col || '#fff') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + t.replace(/[<>&]/g, '') + '</div>'); feedL.length = Math.min(feedL.length, 3); fd.innerHTML = feedL.join(''); };
+  const lerp = (a, b2, u) => a + (b2 - a) * u;
+  function next() {
+    const r = Math.random(); st.n++;
+    if (r < .27) return { k: 'str', t: Math.random() < .5 ? 'ストライク(見逃し)' : 'ストライク(空ぶり)' };
+    if (r < .5) return { k: 'ball', t: 'ボール' };
+    if (r < .66) return { k: 'foul', t: 'ファウル', x: Math.random() < .5 ? rnd(40, 110) : rnd(250, 320), y: rnd(118, 146) };
+    if (r < .86) { const f = F[2 + Math.floor(Math.random() * 4)]; return { k: 'gro', t: 'ゴロ → ' + ['一塁', '二塁', '遊撃', '三塁'][F.indexOf(f) - 2] + 'が 捕って 一塁へ … アウト!', f, x: f.hx + rnd(-10, 10), y: f.hy + rnd(-4, 10) }; }
+    const f = F[6 + Math.floor(Math.random() * 3)]; return { k: 'fly', t: 'フライ → ' + ['レフト', 'センター', 'ライト'][F.indexOf(f) - 6] + 'が 捕って アウト!', f, x: f.hx + rnd(-16, 16), y: f.hy + rnd(-6, 10) };
+  }
+  function frame(now) {
+    if (!cv.isConnected) return; const dt = Math.min(.05, (now - (st.last || now)) / 1000); st.last = now;
+    if (X.ev.length !== st.ev) { st.ev = X.ev.length; st.pause = 3.2; st.ph = 'set'; st.t = 0; back(); }
+    if (X.scene) { st.pause = Math.max(st.pause, 1); }
+    else if (st.pause > 0) st.pause -= dt;
+    else {
+      st.t += dt; const b = ball(), pl = st.play;
+      if (st.ph === 'set') { if (st.t < dt * 1.5) { setB(MOUND[0], MOUND[1] - 2); mv(bat, 172, 134); } if (st.t > .9) { st.ph = 'pitch'; st.t = 0; st.play = next(); cap('⚾ 投球 ' + st.n + '球目'); } }
+      else if (st.ph === 'pitch') { const u = Math.min(1, st.t / .42); setB(lerp(MOUND[0], HOME[0], u), lerp(MOUND[1], HOME[1] - 1, u), .15 * Math.sin(u * Math.PI));
+        if (u >= 1) { st.ph = pl.k; st.t = 0; cap(pl.k === 'str' || pl.k === 'ball' ? pl.t : '💥 打った! ' + (pl.k === 'foul' ? '' : pl.k === 'gro' ? 'ゴロ' : 'フライ'), pl.k === 'str' ? '#ffd0d0' : pl.k === 'ball' ? '#bfe0ff' : '#ffe066'); if (pl.k === 'gro' || pl.k === 'fly') mv(bat, B1[0], B1[1] + 4); } }
+      else if (pl && (pl.k === 'str' || pl.k === 'ball')) { const u = Math.min(1, st.t / .7); if (st.t < .25) setB(HOME[0], HOME[1]); else { const v = (st.t - .25) / .45; setB(lerp(HOME[0], MOUND[0], Math.min(1, v)), lerp(HOME[1], MOUND[1], Math.min(1, v)), .25 * Math.sin(Math.min(1, v) * Math.PI)); }
+        if (u >= 1) { st.ph = 'set'; st.t = 0; back(); } }
+      else if (pl && pl.k === 'foul') { const u = Math.min(1, st.t / .8); setB(lerp(HOME[0], pl.x, u), lerp(HOME[1], pl.y, u), 1.2 * Math.sin(u * Math.PI)); if (u >= 1 && st.t > 1.2) { cap('ファウル'); st.ph = 'set'; st.t = 0; back(); } }
+      else if (pl && pl.k === 'gro') { const f = pl.f; mv(f, pl.x, pl.y);
+        if (st.t < .7) { const u = st.t / .7; setB(lerp(HOME[0], pl.x, u), lerp(HOME[1], pl.y, u), 0); }
+        else if (st.t < 1.15) { const u = (st.t - .7) / .45; setB(lerp(pl.x, B1[0], u), lerp(pl.y, B1[1], u), .25 * Math.sin(u * Math.PI)); mv(F[2], B1[0] + 2, B1[1]); }
+        else if (st.t < 2) { setB(B1[0], B1[1]); if (!pl.out) { pl.out = 1; cap('アウト!(' + pl.t.split(' → ')[1].split('が')[0] + ' → 一塁)', '#ffe066'); } }
+        else { st.ph = 'set'; st.t = 0; back(); } }
+      else if (pl && pl.k === 'fly') { const f = pl.f; mv(f, pl.x, pl.y);
+        if (st.t < 1.5) { const u = st.t / 1.5; setB(lerp(HOME[0], pl.x, u), lerp(HOME[1], pl.y, u), 2.4 * Math.sin(u * Math.PI)); }
+        else if (st.t < 2.3) { setB(f.x, f.y - 2); if (!pl.out) { pl.out = 1; cap('アウト!(' + pl.t.split(' → ')[1].split('が')[0] + 'フライ)', '#ffe066'); } }
+        else if (st.t < 3) { const u = (st.t - 2.3) / .7; setB(lerp(f.x, MOUND[0], u), lerp(f.y, MOUND[1], u), .8 * Math.sin(u * Math.PI)); }
+        else { st.ph = 'set'; st.t = 0; back(); } }
+    }
+    if (st.cap && !X.scene) { st.cap.life -= dt; c.save(); c.globalAlpha = Math.max(0, Math.min(1, st.cap.life / .4)); c.font = '800 9px sans-serif'; c.textAlign = 'left'; const tw = Math.min(W - 8, c.measureText(st.cap.t).width + 10); c.fillStyle = 'rgba(0,0,0,.7)'; c.fillRect(4, 4, tw, 13); c.fillStyle = st.cap.col; c.fillText(st.cap.t, 9, 14, W - 18); c.restore(); if (st.cap.life <= 0) st.cap = null; }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(frame)));
+  X.bb = st; return st;
+}
+{ const _sab = spfAttach; spfAttach = function (kind, host, ui) { const r = _sab.apply(this, arguments); try { if (kind === 'bb' && host && host._spx && !host._spx.bb) { const st = bbEngine(host._spx); try { window.__bbSt = st; window.__spxX = host._spx; } catch (e) { } } } catch (e) { } return r; }; }
 { const _sa2 = spfAttach; spfAttach = function (kind, host, ui) { const r = _sa2.apply(this, arguments); try { if (host && host._spx && !host._spx.eng) { const st = spxEngine(host._spx); try { window.__spxSt = st; window.__spxX = host._spx; } catch (e) { } } } catch (e) { } return r; }; }
 /* =====================================================================
    V140: スポーツの 臨場感 — スタジアムの 情報(会場・観客数・天気・LIVE)・観客席(ウェーブ・総立ち・フラッシュ)・
