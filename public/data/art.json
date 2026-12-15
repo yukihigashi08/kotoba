@@ -1410,6 +1410,23 @@
   "1": "public/art/mats/1.webp",
   "2": "public/art/mats/2.webp"
  },
+ "op_chars": {
+  "0": "public/art/op_chars/0.webp",
+  "1": "public/art/op_chars/1.webp",
+  "10": "public/art/op_chars/10.webp",
+  "11": "public/art/op_chars/11.webp",
+  "12": "public/art/op_chars/12.webp",
+  "13": "public/art/op_chars/13.webp",
+  "14": "public/art/op_chars/14.webp",
+  "2": "public/art/op_chars/2.webp",
+  "3": "public/art/op_chars/3.webp",
+  "4": "public/art/op_chars/4.webp",
+  "5": "public/art/op_chars/5.webp",
+  "6": "public/art/op_chars/6.webp",
+  "7": "public/art/op_chars/7.webp",
+  "8": "public/art/op_chars/8.webp",
+  "9": "public/art/op_chars/9.webp"
+ },
  "oshi_idol": {
   "kurobara": "public/art/oshi_idol/kurobara.webp",
   "matsuri": "public/art/oshi_idol/matsuri.webp",
@@ -1735,7 +1752,7 @@
  "stage": {
   "contest": "public/art/stage/contest.webp"
  },
- "updated_at": "2026-12-14T09:05:20Z",
+ "updated_at": "2026-12-15T06:12:34Z",
  "vehicles": {
   "plane_base": "public/art/vehicles/plane_base.webp",
   "plane_lamp": "public/art/vehicles/plane_lamp.webp",
