@@ -32005,11 +32005,11 @@ function lk3Three() {
 }
 function lk3Gl() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 /* 設定(LK の セーブに あとから 足す 欄 set3d・D8)*/
-const LK3_DEF = { ctrl: 'puni', model: '3d', mon: 'dex', side: 'r', bsz: 100, bal: 85, stick: 'free', ssz: 100, cam: 100, mov: 100, lockBoss: 1, autoLock: 1, follow: 'mid', q: 'mid', dist: 'mid', shadow: 1, fx: 'hi', maxE: 30, crowd: 60, fps: 60, dif: 'norm', view: 'wide' };
-const LK3_VIEW = { std: [7.5, 55, 0.42], wide: [10.5, 62, 0.5], ultra: [14, 66, 0.56] }; /* D111 カメラの 見わたし: [距離, 視野(横画面), はじめの 角度] */
+const LK3_DEF = { ctrl: 'puni', model: '3d', mon: 'dex', side: 'r', bsz: 100, bal: 85, stick: 'free', ssz: 100, cam: 100, mov: 100, lockBoss: 1, autoLock: 1, follow: 'mid', q: 'mid', dist: 'mid', shadow: 1, fx: 'hi', maxE: 30, crowd: 60, fps: 60, dif: 'norm', view: 'top', vw2: 1 };
+const LK3_VIEW = { top: [17, 40, 0.92], std: [7.5, 55, 0.42], wide: [10.5, 62, 0.5], ultra: [14, 66, 0.56] }; /* top = 高い 見下ろし(標準・2026-12-16)*/ /* D111 カメラの 見わたし: [距離, 視野(横画面), はじめの 角度] */
 /* D89 難易度: atk/hp = 敵の 強さ、cap = 同時に 攻撃する 雑魚、pc = ボスの 間合い(大きいほど ゆっくり)、coin = コイン倍率 */
 const LK3_DIF = { easy: { name: 'やさしい', atk: 0.55, hp: 0.75, cap: 3, pc: 1.25, coin: 0.8 }, norm: { name: 'ふつう', atk: 1, hp: 1, cap: 5, pc: 1, coin: 1 }, hard: { name: 'むずかしい', atk: 1.35, hp: 1.3, cap: 7, pc: 0.8, coin: 1.3 }, oni: { name: '修羅', atk: 1.8, hp: 1.7, cap: 9, pc: 0.65, coin: 1.6 } };
-const LK3_OPT = { ctrl: ['puni', 'btn'], model: ['3d', 'board'], mon: ['dex', 'vox'], side: ['r', 'l'], stick: ['free', 'fix'], follow: ['off', 'mid', 'hi'], q: ['low', 'mid', 'hi'], dist: ['near', 'mid', 'far'], fx: ['low', 'hi'], maxE: [15, 30, 45], crowd: [30, 60, 90], fps: [30, 60], dif: ['easy', 'norm', 'hard', 'oni'], view: ['std', 'wide', 'ultra'] };
+const LK3_OPT = { ctrl: ['puni', 'btn'], model: ['3d', 'board'], mon: ['dex', 'vox'], side: ['r', 'l'], stick: ['free', 'fix'], follow: ['off', 'mid', 'hi'], q: ['low', 'mid', 'hi'], dist: ['near', 'mid', 'far'], fx: ['low', 'hi'], maxE: [15, 30, 45], crowd: [30, 60, 90], fps: [30, 60], dif: ['easy', 'norm', 'hard', 'oni'], view: ['top', 'std', 'wide', 'ultra'] };
 /* D127: 画質の 設定(プリセット + 項目ごと)。メニュー・一時停止の どちらからでも ひらける。値は いままでどおり LK の セーブの set3d */
 const LK3_GFX = [['q', '画質(解像度)', [['low', 'かるい'], ['mid', 'ふつう'], ['hi', 'きれい']], 'すぐ 反映(輪郭の なめらかさ・立体の こまかさ は 次の 戦闘から)'],
   ['dist', '描画距離', [['near', '近い'], ['mid', 'ふつう'], ['far', '遠い']], 'すぐ 反映(霧と 見える 範囲)'], ['shadow', '影', [[1, 'あり'], [0, 'なし']], 'すぐ 反映'],
@@ -32027,8 +32027,9 @@ function lk3GfxReset(ST) { Object.assign(ST, LK3_PRESET.mid[1]); }
 function lk3Set(L) {
   const s = Object.assign({}, LK3_DEF), v = (L && L.set3d && typeof L.set3d === 'object') ? L.set3d : {};
   for (const k in LK3_DEF) { if (!(k in v)) continue; const o = LK3_OPT[k];
-    if (o) { if (o.includes(v[k])) s[k] = v[k]; } else if (k === 'lockBoss' || k === 'autoLock' || k === 'shadow') s[k] = v[k] ? 1 : 0;
+    if (k === 'vw2') continue; if (o) { if (o.includes(v[k])) s[k] = v[k]; } else if (k === 'lockBoss' || k === 'autoLock' || k === 'shadow') s[k] = v[k] ? 1 : 0;
     else { const n = +v[k]; if (Number.isFinite(n)) s[k] = Math.max(k === 'bal' ? 30 : 60, Math.min(k === 'bal' ? 100 : 160, Math.round(n))); } }
+  if (!v.vw2) s.view = 'top'; /* 2026-12-16: カメラを 高い 見下ろしに(前の 版で 保存した 見わたしも 1回だけ 見下ろしへ。その あと えらんだ ものは そのまま)*/
   return s;
 }
 /* ---------- 地図(1 = 1m。真ん中が 0,0。北 = -z)。D84: 4種類(森・遺跡・岬・王城)を lk3UseMap で 切りかえ ---------- */
@@ -33108,7 +33109,7 @@ function lk3dRun(form, L, opt) {
       if (B.lock && B.lock.on) { const ty = Math.atan2(-(B.lock.x - p.x), -(B.lock.z - p.z)); camYaw += angDiff(camYaw, ty) * Math.min(1, dt * 3.2); }
       else if (ST.follow !== 'off' && p.moving && CAM.t > 1.2) { const ty = Math.atan2(-Math.sin(p.face), -Math.cos(p.face)), rate = ST.follow === 'hi' ? 1.8 : 0.8; camYaw += angDiff(camYaw, ty) * Math.min(1, dt * rate) * 0.6; }
       const bossNear = B.boss && B.boss.on && B.boss.st !== 'dead' && dist(B.boss, p) < 24;
-      camDist = (LK3_VIEW[ST.view] || LK3_VIEW.wide)[0] * (bossNear || (B.lock && B.lock.boss) ? 1.45 : B.lock ? 1.13 : 1) * (B.camFx > 0 ? 0.8 : 1); const pitch = camPitch - (B.camFx > 0 ? 0.12 : 0);
+      camDist = (LK3_VIEW[ST.view] || LK3_VIEW.wide)[0] * (bossNear || (B.lock && B.lock.boss) ? (ST.view === 'top' ? 1.18 : 1.45) : B.lock ? (ST.view === 'top' ? 1.05 : 1.13) : 1) * (B.camFx > 0 ? 0.8 : 1); const pitch = camPitch - (B.camFx > 0 ? 0.12 : 0);
       const dirX = Math.sin(camYaw) * Math.cos(pitch), dirY = Math.sin(pitch), dirZ = Math.cos(camYaw) * Math.cos(pitch);
       /* 壁・地面への めりこみ防止: 頭から カメラまでを 少しずつ 調べる */
       let ok = camDist; for (let i = 1; i <= 14; i++) { const t = camDist * i / 14, x = tgt.x + dirX * t, y = tgt.y + dirY * t, z = tgt.z + dirZ * t;
@@ -33289,7 +33290,7 @@ function lk3dRun(form, L, opt) {
       const rg = (k, n, a, b) => '<label><span>' + n + ' <b data-v="' + k + '">' + ST[k] + '%</b></span><input type="range" data-s="' + k + '" min="' + a + '" max="' + b + '" step="5" value="' + ST[k] + '"></label>';
       const o = box('<h2>⚙ 操作・画質の 設定</h2><button data-p="gfx">🖼 画質の プリセット・説明つき 設定へ</button>' + sel('ctrl', '操作の しかた', [['puni', 'ぷにコン(どこでも スティック・タップ / 長おし / はじく)'], ['btn', 'ボタン(スティック + ボタン)']]) + sel('model', 'キャラの 見た目', [['3d', '3D(立体の ドット・手足が うごく)'], ['board', '2D の 絵(かるい)']]) + sel('mon', 'モンスターの 見た目', [['dex', '図鑑の 絵(前・横・後ろを 向きで 切りかえ)'], ['vox', '立体の ドット']]) + sel('side', 'ボタンの 位置', [['r', '右(スティックは 左)'], ['l', '左(スティックは 右)']]) + rg('bsz', 'ボタンの 大きさ', 60, 160) + rg('bal', 'ボタンの 濃さ', 30, 100) +
         sel('stick', 'スティック', [['free', '指を おいた 所が 中心'], ['fix', '決まった 位置']]) + rg('ssz', 'スティックの 大きさ', 60, 160) + rg('mov', '操作の 感度', 60, 160) + rg('cam', 'カメラの 感度', 60, 160) +
-        sel('view', 'カメラの 見わたし', [['std', 'ふつう(近い)'], ['wide', '広い(標準)'], ['ultra', 'とても 広い(遠くまで)']]) + sel('follow', 'カメラの 追従', [['off', 'しない'], ['mid', 'ふつう'], ['hi', '強め']]) + sel('lockBoss', 'ロックオン: ボスを 優先', [[1, 'する'], [0, 'しない']]) + sel('autoLock', '攻撃で 近くの 敵を 向く', [[1, 'する'], [0, 'しない']]) +
+        sel('view', 'カメラの 見わたし', [['top', '見下ろし(標準)'], ['std', 'ふつう(近い)'], ['wide', '広い'], ['ultra', 'とても 広い(遠くまで)']]) + sel('follow', 'カメラの 追従', [['off', 'しない'], ['mid', 'ふつう'], ['hi', '強め']]) + sel('lockBoss', 'ロックオン: ボスを 優先', [[1, 'する'], [0, 'しない']]) + sel('autoLock', '攻撃で 近くの 敵を 向く', [[1, 'する'], [0, 'しない']]) +
         sel('q', '画質', [['low', 'かるい'], ['mid', 'ふつう'], ['hi', 'きれい']]) + sel('dist', '描画距離', [['near', '近い(かるい)'], ['mid', 'ふつう'], ['far', '遠い']]) + sel('shadow', '影', [[1, 'あり'], [0, 'なし']]) + sel('fx', 'エフェクト', [['low', 'ひかえめ'], ['hi', 'ふつう']]) +
         sel('dif', '難易度(つぎの 敵から)', [['easy', 'やさしい'], ['norm', 'ふつう'], ['hard', 'むずかしい'], ['oni', '修羅']]) + sel('crowd', '雑魚の 数(同時)', [[30, '30(軽い)'], [60, '60(標準)'], [90, '90(大群・重い)']]) + sel('fps', 'フレームレート', [[30, '30(電池に やさしい)'], [60, '60']]) + '<button data-p="def">標準に もどす</button><button data-p="go">とじる</button>');
       const save = () => { L.set3d = Object.assign({}, ST); try { const L2 = lkLoad(); L2.set3d = L.set3d; lkSave(L2); } catch (e) { } layout(); };
