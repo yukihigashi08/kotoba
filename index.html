@@ -35029,7 +35029,7 @@ const GP = (() => {
     lk3: { n: '🏰 THE LOST KINGDOM(3D)', a: [['atk', '攻撃', 'X'], ['hv', '強攻撃(長押しで ため)', 'Y'], ['jp', 'ジャンプ', 'A'], ['dg', '回避', 'B'], ['s1', 'スキル1', 'LB'], ['s2', 'スキル2', 'RB'], ['lock', 'ロックオン', 'LT'], ['sp', '必殺', 'RT'], ['link', '連携技', 'BACK'], ['unlock', 'ロック解除', 'DOWN'], ['sw0', '交代 1人目', 'LEFT'], ['sw1', '交代 2人目', 'UP'], ['sw2', '交代 3人目', 'RIGHT'], ['dash', 'ダッシュ(長押し)', 'LS'], ['pause', '一時停止', 'START']] },
     lk2: { n: '🏰 THE LOST KINGDOM(2D)', a: [['atk', '攻撃', 'X'], ['hv', '強攻撃(長押しで ため)', 'Y'], ['dg', '回避', 'B'], ['ss', 'スキル', 'RB'], ['sp', '必殺', 'RT'], ['link', '連携技', 'BACK'], ['sw0', '交代 1人目', 'LEFT'], ['sw1', '交代 2人目', 'UP'], ['sw2', '交代 3人目', 'RIGHT'], ['pause', '一時停止', 'START']] },
     puzzle: { n: '🧩 ORIGINAL PUZZLE(プレイ中)', a: [['rot', '右回転', 'A'], ['rotL', '左回転', 'B'], ['hard', '一気に 落とす', 'UP'], ['ab1', 'アビリティ1', 'X'], ['ab2', 'アビリティ2', 'Y'], ['sk', 'スキル', 'RB'], ['pause', '一時停止', 'START']] },
-    walk: { n: '🗺 本編・ダンジョンの 移動', a: [['act', 'しらべる・話す', 'A'], ['menu', 'メニュー', 'START'], ['rotL', 'カメラ 左', 'LB'], ['rotR', 'カメラ 右', 'RB']] },
+    walk: { n: '🗺 本編・ダンジョンの 移動', a: [['act', 'しらべる・話す', 'A'], ['menu', 'メニュー', 'START'], ['rotL', 'カメラ 左(右スティックでも)', 'LB'], ['rotR', 'カメラ 右(右スティックでも)', 'RB']] },
     cas: { n: '🎰 スロット・パチンコ・ルーレット・むしバトル など(キャンバスの 台)', a: [['ok', '決定(画面の ボタン)', 'A'], ['back', 'やめる(Esc)', 'START']] }
   };
   const DEF = { on: 1, dz: 20, sens: 100, vib: 1, lbl: 'auto', cur: 1, map: {} };
@@ -35076,9 +35076,11 @@ const GP = (() => {
       seen.add(el); out.push({ el, x: r.left + r.width / 2 + ox, y: r.top + r.height / 2 + oy, r: { l: r.left + ox, t: r.top + oy, w: r.width, h: r.height } }); });
     return out; }
   function validFocus() { const f = st.focus; if (!f || !f.isConnected) return null; const L = cands(); return L.find(c => c.el === f) ? f : null; }
-  function pickFirst(L) { const pri = L.find(c => /primary|pri\b|on\b/.test(c.el.className || '') && c.el.tagName === 'BUTTON') ; return (pri || L.slice().sort((a, b) => a.y - b.y || a.x - b.x)[0] || null); }
-  function setFocus(el, scroll) { st.focus = el; if (el && scroll) { try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { } } drawRing(); }
-  function move(dx, dy) { const L = cands(); if (!L.length) { setFocus(null); return; } let cur = L.find(c => c.el === st.focus); if (!cur) { setFocus(pickFirst(L).el, true); return; }
+  /* 最初に えらぶ もの: 画面の すみの 小さな 固定ボタン(♪・画質・🎮 など)は あとまわし。決定ボタン(primary)→ 上から 順 */
+  const isHud = el => { const W = el.ownerDocument.defaultView, r = el.getBoundingClientRect(); let e = el, fx = false; while (e && e.nodeType === 1) { if (W.getComputedStyle(e).position === 'fixed') { fx = true; break; } e = e.parentElement; } return fx && r.width < 64 && r.height < 64 && !el.closest('.gp-ov'); };
+  function pickFirst(L) { const M = L.filter(c => !isHud(c.el)), B = M.length ? M : L; const pri = B.find(c => /primary|pri\b|on\b/.test(c.el.className || '') && c.el.tagName === 'BUTTON'); return (pri || B.slice().sort((a, b) => a.y - b.y || a.x - b.x)[0] || null); }
+  function setFocus(el, scroll, auto) { st.auto = !!auto; st.focus = el; if (el && scroll) { try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { } } drawRing(); }
+  function move(dx, dy) { const L = cands(); if (!L.length) { setFocus(null); return; } let cur = L.find(c => c.el === st.focus); if (!cur) { setFocus(pickFirst(L).el, true, true); return; }
     let best = null, bs = 1e9; for (const c of L) { if (c === cur) continue; const vx = c.x - cur.x, vy = c.y - cur.y, along = vx * dx + vy * dy; if (along <= 4) continue; const ortho = Math.abs(vx * dy - vy * dx), sc = along + ortho * 2.2; if (sc < bs) { bs = sc; best = c; } }
     if (best) setFocus(best.el, true); }
   function stepFocus(n) { const L = cands(); if (!L.length) return; const i = L.findIndex(c => c.el === st.focus); setFocus(L[(i + n + L.length) % L.length].el, true); }
@@ -35127,11 +35129,15 @@ const GP = (() => {
     const dirs = { UP: pressed('UP') || ly < -.55, DOWN: pressed('DOWN') || ly > .55, LEFT: pressed('LEFT') || lx < -.55, RIGHT: pressed('RIGHT') || lx > .55 };
     const map = (pid) => { const o = {}; PROF[pid].a.forEach(([a]) => { o[a] = btnOf(pid, a); }); return o; };
     /* 右スティックの カーソル(メニュー・キャンバスの 台)*/
-    const curOn = C.cur && (prof === 'ui' || prof === 'cas'), cur = cursorEl();
+    /* カメラが ある 画面では 右スティック = カメラ(一律)。ない 画面では カーソル */
+    const camT = prof === 'ui' ? lookTarget() : null; if (camT) { if (Math.hypot(rx, ry) > 0 || st.lookOn) { const r = camT.getBoundingClientRect(), k = Math.min(1, sens); const o = { bubbles: true, clientX: r.left + r.width * (0.5 + rx * 0.48 * k), clientY: r.top + r.height * (0.5 + ry * 0.48 * k), pointerType: 'mouse' }; try { camT.dispatchEvent(new PointerEvent('pointermove', o)); } catch (e) { } st.lookOn = Math.hypot(rx, ry) > 0; } }
+    const curOn = C.cur && (prof === 'ui' || prof === 'cas') && !camT, cur = cursorEl();
     if (curOn && Math.hypot(rx, ry) > 0) { st.cx = Math.max(0, Math.min(innerWidth, st.cx + rx * 16 * sens)); st.cy = Math.max(0, Math.min(innerHeight, st.cy + ry * 16 * sens)); st.curT = performance.now(); }
     const curVis = curOn && performance.now() - st.curT < 4000; cur.style.display = curVis ? 'block' : 'none'; if (curVis) { cur.style.left = st.cx + 'px'; cur.style.top = st.cy + 'px'; }
     if (prof === 'ui') { const M = map('ui');
-      if (!validFocus() && (any)) { const L = cands(); if (L.length && (edge(M.ok) || ['UP', 'DOWN', 'LEFT', 'RIGHT'].some(d => dirs[d]))) { setFocus(pickFirst(L).el, true); st.rep = { UP: 1e15, DOWN: 1e15, LEFT: 1e15, RIGHT: 1e15 }; } }
+      if (!validFocus() && (any)) { const L = cands(); if (L.length && (edge(M.ok) || ['UP', 'DOWN', 'LEFT', 'RIGHT'].some(d => dirs[d]))) { setFocus(pickFirst(L).el, true, true); st.rep = { UP: 1e15, DOWN: 1e15, LEFT: 1e15, RIGHT: 1e15 }; } }
+      /* 自動で えらんだ すみの 小さな ボタン(♪・画質 など)に いる ときに 本文の ボタンが 出たら そちらへ */
+      if (st.auto && st.focus && isHud(st.focus) && (edge(M.ok) || ['UP', 'DOWN', 'LEFT', 'RIGHT'].some(d => dirs[d]))) { const L = cands(), P = L.length && pickFirst(L); if (P && !isHud(P.el)) { setFocus(P.el, true, true); st.prev = Object.assign({}, st.prev, { [M.ok]: st.now[M.ok] }); st.rep = { UP: 1e15, DOWN: 1e15, LEFT: 1e15, RIGHT: 1e15 }; } }
       const f = st.focus, isAdj = f && (f.tagName === 'SELECT' || (f.tagName === 'INPUT' && f.type === 'range'));
       repeatNav('UP', dirs.UP, () => move(0, -1)); repeatNav('DOWN', dirs.DOWN, () => move(0, 1));
       repeatNav('LEFT', dirs.LEFT, () => { if (!(isAdj && adjust(f, -1))) move(-1, 0); }); repeatNav('RIGHT', dirs.RIGHT, () => { if (!(isAdj && adjust(f, 1))) move(1, 0); });
@@ -35143,7 +35149,8 @@ const GP = (() => {
     else { if (st.ring) st.ring.style.display = prof === 'cas' && casSel ? st.ring.style.display : 'none'; }
     if (prof === 'cas') { const M = map('cas'); repeatNav('UP', dirs.UP, () => casMove(0, -1)); repeatNav('DOWN', dirs.DOWN, () => casMove(0, 1)); repeatNav('LEFT', dirs.LEFT, () => casMove(-1, 0)); repeatNav('RIGHT', dirs.RIGHT, () => casMove(1, 0));
       if (edge(M.ok)) { if (curVis) tapCas(st.cx, st.cy); else casPress(true); } if (up(M.ok)) casPress(false); if (edge(M.back)) { key('Escape', true); key('Escape', false); } }
-    if (prof === 'fight') { const M = map('fight'); hold('ArrowLeft', dirs.LEFT); hold('ArrowRight', dirs.RIGHT); hold('ArrowUp', dirs.UP); hold('ArrowDown', dirs.DOWN); hold('ShiftLeft', pressed(M.G));
+    if (prof === 'fight') { const M = map('fight'), S8 = stick8(lx, ly, .28); /* 左スティックで 自由に 移動・8方向の 方向入力(ななめも とりやすく → 波動などの コマンドも そのまま)*/
+      hold('ArrowLeft', pressed('LEFT') || S8.L); hold('ArrowRight', pressed('RIGHT') || S8.R); hold('ArrowUp', pressed('UP') || S8.U); hold('ArrowDown', pressed('DOWN') || S8.D); hold('ShiftLeft', pressed(M.G));
       const kc = { P: 'KeyJ', K: 'KeyK', T: 'KeyI', E: 'KeyO', S: 'KeyL', pause: 'Escape' }; for (const a in kc) if (edge(M[a])) { key(kc[a], true); key(kc[a], false); }
       for (const [a, k] of [['SA', 'A'], ['SB', 'B'], ['SC', 'C']]) if (edge(M[a])) { try { window.__fpress && window.__fpress(k); } catch (e) { } } }
     if (prof === 'lk3') { const M = map('lk3'), Z = window.__lk3; try { const mx = lx, my = ly; Z.stick(mx * Math.min(1.4, sens), my * Math.min(1.4, sens)); } catch (e) { }
@@ -35152,13 +35159,19 @@ const GP = (() => {
       for (const a in kc) if (edge(M[a])) { key(kc[a], true); key(kc[a], false); } hold('KeyK', pressed(M.hv)); hold('ShiftLeft', pressed(M.dash)); }
     if (prof === 'lk2') { const M = map('lk2'); hold('ArrowLeft', lx < -.35 || (pressed('LEFT') && M.sw0 !== 'LEFT')); hold('ArrowRight', lx > .35 || (pressed('RIGHT') && M.sw2 !== 'RIGHT')); hold('ArrowUp', ly < -.35 || (pressed('UP') && M.sw1 !== 'UP')); hold('ArrowDown', ly > .35 || pressed('DOWN'));
       const kc = { atk: 'KeyJ', dg: 'KeyL', ss: 'KeyO', sp: 'KeyI', link: 'KeyU', sw0: 'Digit1', sw1: 'Digit2', sw2: 'Digit3', pause: 'Escape' }; for (const a in kc) if (edge(M[a])) { key(kc[a], true); key(kc[a], false); } hold('KeyK', pressed(M.hv)); }
-    if (prof === 'puzzle') { const M = map('puzzle'); const L = pressed('LEFT') || lx < -.5, R = pressed('RIGHT') || lx > .5, D = pressed('DOWN') || ly > .5;
-      repeatKey('ArrowLeft', L, 220, 70); repeatKey('ArrowRight', R, 220, 70); hold('ArrowDown', D);
+    if (prof === 'puzzle') { const M = map('puzzle'); /* 左スティックで 自由に 左右移動(たおすほど 速く くり返す)。下は ほぼ まっすぐ 下に たおした ときだけ */
+      const ax = Math.abs(lx), sx = ax > .3 && ax >= Math.abs(ly) * .7, L = pressed('LEFT') || (sx && lx < 0), R = pressed('RIGHT') || (sx && lx > 0), D = pressed('DOWN') || (ly > .5 && ly > ax * 1.5), tilt = sx ? Math.min(1, (ax - .3) / .6) : 0;
+      repeatKey('ArrowLeft', L, pressed('LEFT') ? 220 : 220 - tilt * 90, pressed('LEFT') ? 70 : 90 - tilt * 50); repeatKey('ArrowRight', R, pressed('RIGHT') ? 220 : 220 - tilt * 90, pressed('RIGHT') ? 70 : 90 - tilt * 50); hold('ArrowDown', D);
       const kc = { rot: 'KeyX', rotL: 'KeyZ', hard: 'Space', ab1: 'KeyA', ab2: 'KeyS', sk: 'KeyD', pause: 'KeyP' }; for (const a in kc) if (edge(M[a])) { key(kc[a], true); key(kc[a], false); } }
-    if (prof === 'walk') { const M = map('walk'); hold('ArrowLeft', dirs.LEFT); hold('ArrowRight', dirs.RIGHT); hold('ArrowUp', dirs.UP); hold('ArrowDown', dirs.DOWN); hold('KeyQ', pressed(M.rotL) || rx < -.5); hold('KeyR', pressed(M.rotR) || rx > .5);
+    if (prof === 'walk') { const M = map('walk'); hold('ArrowLeft', dirs.LEFT); hold('ArrowRight', dirs.RIGHT); hold('ArrowUp', dirs.UP); hold('ArrowDown', dirs.DOWN); hold('KeyQ', pressed(M.rotL)); hold('KeyR', pressed(M.rotR)); /* カメラは 右スティック(アナログで なめらかに)*/ if (rx && sc.mode === 'map' && !(typeof vFlying === 'function' && vFlying())) CAM.yaw += rx * 0.045 * sens;
       if (edge(M.act)) { key('Space', true); key('Space', false); } if (edge(M.menu)) { key('Escape', true); key('Escape', false); } }
   }
   function tapCas(x, y) { const O = window.__lastO; if (!O) return; const c = casBtns().find(c => x >= c.r.l && x <= c.r.l + c.r.w && y >= c.r.t && y <= c.r.t + c.r.h); if (c) { casSel = c.b.id; casPress(true); setTimeout(() => casPress(false), 90); } else tapAt(x, y); }
+  /* 右スティックで 見回せる 画面(カードショップの ショーケース・拡大した カードの かたむき)*/
+  function lookTarget() { const z = [...document.querySelectorAll('.zoom')].reverse().find(e => e.getBoundingClientRect().width > 20); if (z) return z; const r = [...document.querySelectorAll('.room')].reverse().find(e => e.getBoundingClientRect().width > 20); return r || null; }
+  /* スティックの 向きを 8方向に(45° ずつ)。ななめは 上下と 左右を 同時に 押す */
+  function stick8(x, y, th) { const o = { L: 0, R: 0, U: 0, D: 0 }; if (Math.hypot(x, y) < th) return o; const a = Math.atan2(y, x), s = Math.round(a / (Math.PI / 4)); const k = ((s % 8) + 8) % 8;
+    if (k === 0 || k === 1 || k === 7) o.R = 1; if (k === 3 || k === 4 || k === 5) o.L = 1; if (k === 1 || k === 2 || k === 3) o.D = 1; if (k === 5 || k === 6 || k === 7) o.U = 1; return o; }
   const rk = {}; function repeatKey(code, on, d1, d2) { const t = performance.now(); if (!on) { if (rk[code]) { delete rk[code]; key(code, false); } return; } if (!rk[code]) { rk[code] = t + d1; key(code, true); return; } if (t >= rk[code]) { rk[code] = t + d2; key(code, true, true); } }
   /* --- 接続 --- */
   function note(msg) { try { const d = document.createElement('div'); d.className = 'gp-note'; d.textContent = msg; d.style.cssText = 'position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:2147483602;background:#141a3aee;color:#fff;border:2px solid #ffe06699;border-radius:12px;padding:7px 14px;font:700 13px system-ui,sans-serif;pointer-events:none;transition:opacity .5s'; document.body.appendChild(d); setTimeout(() => d.style.opacity = '0', 2600); setTimeout(() => d.remove(), 3200); } catch (e) { } }
@@ -35186,7 +35199,7 @@ const GP = (() => {
       h += '<label style="display:flex;justify-content:space-between;margin:8px 0">右スティックの カーソル <select data-gp-s="cur"><option value="1"' + (C.cur ? ' selected' : '') + '>使う</option><option value="0"' + (!C.cur ? ' selected' : '') + '>使わない</option></select></label>';
       h += '<label style="display:flex;justify-content:space-between;margin:8px 0">振動 ' + (sup ? '' : '<small style="opacity:.7">(この 機器・ブラウザでは 使えない)</small>') + '<select data-gp-s="vib"' + (sup ? '' : ' disabled') + '><option value="1"' + (C.vib ? ' selected' : '') + '>オン</option><option value="0"' + (!C.vib ? ' selected' : '') + '>オフ</option></select></label>' + (sup ? B('vtest', '📳 振動を ためす') : '');
       h += '<h3 style="margin:12px 0 4px">ボタンの わりあて(ゲームごと)</h3><select data-gp-s="pid" style="width:100%;padding:6px;font-size:14px">' + Object.keys(PROF).map(k => '<option value="' + k + '"' + (k === pid ? ' selected' : '') + '>' + PROF[k].n + '</option>').join('') + '</select>';
-      h += '<div style="font-size:12px;opacity:.8;margin:4px 0">左スティック / 十字キー = 移動・えらぶ、右スティック = ' + (pid === 'lk3' ? 'カメラ' : pid === 'walk' ? 'カメラの 回転' : 'カーソル') + '。「変更」を 押してから 使いたい ボタンを 押す。</div>';
+      h += '<div style="font-size:12px;opacity:.8;margin:4px 0">左スティック / 十字キー = 移動・えらぶ、右スティック = ' + (pid === 'lk3' || pid === 'walk' || pid === 'fight' || pid === 'puzzle' ? 'カメラの 回転(カメラが ある ところ)' : 'カメラの 回転(カメラが ある 画面)・ない 画面では カーソル') + '。「変更」を 押してから 使いたい ボタンを 押す。</div>';
       h += PROF[pid].a.map(([a, n]) => { const b = btnOf(pid, a), cus = C.map[pid] && C.map[pid][a]; return '<div style="display:flex;align-items:center;gap:6px;margin:3px 0;padding:4px 6px;background:#ffffff0c;border-radius:8px"><span style="flex:1">' + n + '</span><b style="min-width:92px;text-align:center;background:#ffffff1a;border-radius:6px;padding:2px 6px' + (cus ? ';color:#ffe066' : '') + '">' + esc(label(b)) + '</b><button data-gp-a="as:' + a + '" style="padding:6px 10px;border-radius:8px;border:1px solid #fff4;background:#2b3f78;color:#fff">変更</button></div>'; }).join('');
       h += B('rs', '↩ この ゲームの わりあてを 初期に もどす') + B('test', '🧪 操作テスト(ボタン・スティックの 反応を 見る)') + B('rsall', '↩ コントローラーの 設定を ぜんぶ 初期に もどす') + B('close', '✕ とじる') + '</div>';
       ov.innerHTML = h; };
@@ -35200,7 +35213,7 @@ const GP = (() => {
       if (a.startsWith('as:')) { const act = a.slice(3); b.textContent = '押してね…'; b.style.background = '#a03a6a'; st.cap = btn => { C.map[pid] = Object.assign({}, C.map[pid] || {}, { [act]: btn }); store(); setTimeout(render, 30); }; setTimeout(() => { if (st.cap) { st.cap = null; render(); } }, 6000); } });
     document.body.appendChild(ov); render(); st.focus = null; }
   /* テスト用(ゲームパッドの かわりに 値を 入れる)*/
-  try { window.__gp = { st, C: () => C, PROF, btnOf, profileNow, open, frame: () => frame(), label, padKind, cands: () => cands(), reset: () => { C = Object.assign({}, DEF, { map: {} }); store(); } }; } catch (e) { }
+  try { window.__gp = { st, C: () => C, PROF, btnOf, stick8, yaw: () => CAM.yaw, mapRun: () => mapRun, profileNow, open, frame: () => frame(), label, padKind, cands: () => cands(), reset: () => { C = Object.assign({}, DEF, { map: {} }); store(); } }; } catch (e) { }
   return { open, rumble, profileNow };
 })();
 
