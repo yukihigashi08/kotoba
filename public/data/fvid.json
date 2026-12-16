@@ -66,11 +66,11 @@
   },
   "kick": {
    "flip": false,
-   "hit": 9,
+   "hit": 5,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid0/kick.webp",
-   "video": "https://v3b.fal.media/files/b/0ab68fcb/lVQUCHMXZAjEsS8T8YQXz_OWmmV74u.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab6953b/D-HPsVEkcGbkFD0Ts92lD_doJuEfKe.mp4"
   },
   "punch": {
    "flip": false,
@@ -168,15 +168,15 @@
    "n": 14,
    "size": 256,
    "src": "public/art/fvid1/kick.webp",
-   "video": "https://v3b.fal.media/files/b/0ab68ff4/e-2k-Iw4XOVSJYOD_BcDp_9An5I2Bj.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab69535/UHDLyPjm2Nl8E28mUdGIC_GelpWIri.mp4"
   },
   "punch": {
    "flip": false,
-   "hit": 6,
+   "hit": 8,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid1/punch.webp",
-   "video": "https://v3b.fal.media/files/b/0ab68ff4/rKcXghVNhxb-QtV0-LEX__output.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab6953a/DZrCXU52CfUOA_R-rLjsY_C5uSSrsG.mp4"
   },
   "u": {
    "flip": false,
@@ -262,19 +262,19 @@
   },
   "kick": {
    "flip": false,
-   "hit": 7,
+   "hit": 9,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid10/kick.webp",
-   "video": "https://v3b.fal.media/files/b/0ab69283/GU7mpDOhrQMfR6ciaQCMD_aTz5kEaO.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab69553/_jOlRy9s-80hTNWMbLIc2_tssn2x35.mp4"
   },
   "punch": {
    "flip": false,
-   "hit": 6,
+   "hit": 8,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid10/punch.webp",
-   "video": "https://v3b.fal.media/files/b/0ab69281/B8cLHSDohTFZHxHgXdeOE_wzHF97yy.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab69555/DNBOpTLkMWeR1HHlAbfI0_UysohIKr.mp4"
   },
   "u": {
    "flip": false,
@@ -458,19 +458,19 @@
   },
   "kick": {
    "flip": false,
-   "hit": 6,
+   "hit": 5,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid12/kick.webp",
-   "video": "https://v3b.fal.media/files/b/0ab6943f/iWgcr1xBBI1e8oeFzoJ8U_I9Q9e5Em.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab69557/0Ioz_mwDXTqgTPq4wl3CE_A3GT5FNf.mp4"
   },
   "punch": {
    "flip": false,
-   "hit": 4,
+   "hit": 6,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid12/punch.webp",
-   "video": "https://v3b.fal.media/files/b/0ab6943f/3m81-yrLTiAiVupAoaHFC_nBKJYFlY.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab69557/Guo_iApRZqSJcfOas3xWd_ZR2wzbaG.mp4"
   },
   "u": {
    "flip": false,
@@ -564,11 +564,11 @@
   },
   "punch": {
    "flip": false,
-   "hit": 9,
+   "hit": 5,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid2/punch.webp",
-   "video": "https://v3b.fal.media/files/b/0ab69015/FXUvkwFe3nn_Lqxr9Mgb8_sXdsRNn0.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab6953a/vaMhZdtC29frUANHCZbME_qTxXIPKc.mp4"
   },
   "u": {
    "flip": false,
@@ -654,19 +654,19 @@
   },
   "kick": {
    "flip": false,
-   "hit": 5,
+   "hit": 9,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid3/kick.webp",
-   "video": "https://v3b.fal.media/files/b/0ab69033/5_IMc2wK_YlyYfHgYxsAq_9eKREXI8.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab69539/Ox_hWebrE76FeEwsG8jdD_v26Ebs4P.mp4"
   },
   "punch": {
    "flip": false,
-   "hit": 5,
+   "hit": 8,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid3/punch.webp",
-   "video": "https://v3b.fal.media/files/b/0ab69033/a2sYozrGzV65fbhM1DqH1_Ub2gOLRV.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab69537/LsGBDGG6_gbOx7fR4v7cO_TdVAepAS.mp4"
   },
   "u": {
    "flip": false,
@@ -752,11 +752,11 @@
   },
   "kick": {
    "flip": false,
-   "hit": 6,
+   "hit": 7,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid4/kick.webp",
-   "video": "https://v3b.fal.media/files/b/0ab69057/E7vPNHbaF0z6BRp4KKEba_output.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab69545/s1S08FKCz6UjL_0wLPQ6V_KJAE9tzO.mp4"
   },
   "punch": {
    "flip": false,
@@ -858,11 +858,11 @@
   },
   "punch": {
    "flip": false,
-   "hit": 7,
+   "hit": 10,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid5/punch.webp",
-   "video": "https://v3b.fal.media/files/b/0ab69071/hLdEvZcDybwONH8dAtBP0_7OY8XVm5.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab69547/jzsvhnoDmKmcrOdTUtqk2_tFHSYscb.mp4"
   },
   "u": {
    "flip": false,
@@ -948,19 +948,19 @@
   },
   "kick": {
    "flip": false,
-   "hit": 7,
+   "hit": 6,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid6/kick.webp",
-   "video": "https://v3b.fal.media/files/b/0ab6941c/uhI3Zy1F7gb6N6srBA6Sq_7lOnmSuw.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab69548/gJs96i64sWMZEi24fByVk_TMVaTk6E.mp4"
   },
   "punch": {
    "flip": false,
-   "hit": 5,
+   "hit": 9,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid6/punch.webp",
-   "video": "https://v3b.fal.media/files/b/0ab69419/9rh0cjrLFhJZn471lP5vr_nT01vqEz.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab69545/8drDpMmqVnZO-3xoTv4AQ_TKn3NIS8.mp4"
   },
   "u": {
    "flip": false,
@@ -1046,19 +1046,19 @@
   },
   "kick": {
    "flip": false,
-   "hit": 8,
+   "hit": 6,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid7/kick.webp",
-   "video": "https://v3b.fal.media/files/b/0ab69225/LDMX9I9PnegrEiSdHlTqU_Q5MaAOYX.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab69546/IMqR6btfxl3Xp4wEdpaD6_kG0PY2br.mp4"
   },
   "punch": {
    "flip": false,
-   "hit": 7,
+   "hit": 9,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid7/punch.webp",
-   "video": "https://v3b.fal.media/files/b/0ab69226/86XX5B2hmAWUJSsKjeHO7_jEheP6B5.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab69548/mBkQirizVjcHZ5p4PQslF_AUtJecJx.mp4"
   },
   "u": {
    "flip": false,
@@ -1242,19 +1242,19 @@
   },
   "kick": {
    "flip": false,
-   "hit": 9,
+   "hit": 7,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid9/kick.webp",
-   "video": "https://v3b.fal.media/files/b/0ab69260/CSVi9N8TLNIB6J1ErCrlS_output.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab69554/XxxzoHmokBE6byI_exG7c_pTZ5qdKB.mp4"
   },
   "punch": {
-   "flip": true,
-   "hit": 8,
+   "flip": false,
+   "hit": 7,
    "n": 14,
    "size": 256,
    "src": "public/art/fvid9/punch.webp",
-   "video": "https://v3b.fal.media/files/b/0ab69262/zJ68l-VAfX6DikOEUwxAf_eJQb7Y5o.mp4"
+   "video": "https://v3b.fal.media/files/b/0ab69551/2KTSt4eZNUcGmt-ISlQEf_lv8dpX4l.mp4"
   },
   "u": {
    "flip": false,
