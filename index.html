@@ -9273,6 +9273,18 @@ const FARCH = [
 const farch = ch => FARCH[ch] || { k: 'bal', ai: [60, 130] };
 const farchLb = ch => { const A = farch(ch), T = FARCH_T[A.k] || FARCH_T.bal; return '<b style="color:' + T.col + '">【' + T.lb + '】</b>' + T.tip; };
 try { window.__farch = FARCH; window.__farchLb = farchLb; } catch (e) { }
+/* D123: キャラの 使用回数(あなた・S.fightUse = {キャラ番号: 回数}・足すだけ)と 世界の 使用率ランキング(ゲームの 世界の プレイヤーたち。週ごとに 少し 動く) */
+const FUSE_BASE = [1.25, 1, .8, .9, 1.1, .85, 1.05, .95, .9, .7, 1.15, .65, .9];
+function fWorldUse(wk) {
+  wk = wk == null ? Math.floor((Date.now() / 864e5 + 3) / 7) : wk;
+  const w = FIGHTERS.map((f, i) => { const h = Math.sin(wk * 12.9898 + i * 78.233) * 43758.5453, r = h - Math.floor(h); return (FUSE_BASE[i] || .9) * (.78 + r * .44); }), T = w.reduce((a, b) => a + b, 0);
+  const pct = w.map(v => Math.round(v / T * 1000) / 10), ord = pct.map((v, i) => i).sort((a, b) => pct[b] - pct[a]), rank = []; ord.forEach((i, k) => rank[i] = k + 1); return { pct, rank, ord };
+}
+function fUseLb(i) { const N = fWorldUse(), L = fWorldUse(Math.floor((Date.now() / 864e5 + 3) / 7) - 1), d = L.rank[i] - N.rank[i], my = ((S.fightUse || {})[i]) | 0;
+  return '<span style="color:#9fe0ff">🌍 世界の 使用率 ' + N.rank[i] + '位 / ' + FIGHTERS.length + '人(' + N.pct[i] + '%)' + (d > 0 ? ' <b style="color:#7dff9a">↑' + d + '</b>' : d < 0 ? ' <b style="color:#ff8a8a">↓' + (-d) + '</b>' : ' →') + '</span> ・ <span style="color:#ffe9a0">🎮 あなた ' + my + '回</span>'; }
+function fUseRank() { const N = fWorldUse(), U = S.fightUse || {}, tot = Object.values(U).reduce((a, b) => a + (b | 0), 0), mx = Math.max(...N.pct);
+  return '<h2>🌍 世界の キャラ 使用率ランキング</h2><p class="note">ゲームの 世界中の プレイヤーが 今週 どの キャラを 使って いるか(毎週 少し 変わる。↑↓ は 先週との ちがい)。右は あなたの 使用回数(合計 ' + tot + '回)。</p>' + N.ord.map((i, k) => '<div style="display:flex;align-items:center;gap:6px;margin:3px 0"><b style="width:26px;text-align:right">' + (k + 1) + '</b><img src="' + fightBust(i, 30, 34) + '" style="width:30px;border-radius:6px"><span style="width:76px">' + FIGHTERS[i].n + '</span><span style="flex:1;background:rgba(255,255,255,.1);border-radius:4px;height:12px;position:relative"><span style="position:absolute;left:0;top:0;bottom:0;width:' + Math.round(N.pct[i] / mx * 100) + '%;background:#4ab0ff;border-radius:4px"></span></span><small style="width:44px;text-align:right">' + N.pct[i] + '%</small><small style="width:46px;text-align:right;color:#ffe9a0">' + ((U[i] | 0)) + '回</small></div>').join(''); }
+try { window.__fWorldUse = fWorldUse; window.__fUseLb = fUseLb; } catch (e) { }
 function fightLevelAI(lv) { return { react: .45 - lv * .09, aggr: .35 + lv * .1, block: .35 + lv * .15 }; }
 /* D76: 格闘の 改修 ― 状況を 見る AI の 強さ(lv 0〜3)。かくりつは 1秒あたりの 目安 */
 function fightBrain(lv) { const k = Math.max(0, Math.min(3, lv | 0)); return { punish: [.25, .5, .75, .9][k], evade: [.12, .3, .5, .65][k], thr: [.12, .25, .4, .5][k], tech: [.08, .3, .5, .65][k], combo: [.2, .45, .7, .85][k], oki: [.2, .45, .7, .85][k], space: [.3, .5, .7, .8][k] }; }
@@ -9603,8 +9615,9 @@ async function fightMatch(M, pc, ec, lv) {
 }
 async function fightGame(M) {
   for (;;) {
-    const a = await waitAct('<img src="'+marqueeImg('fight')+'" style="width:100%;border-radius:10px;margin-bottom:6px"><p class="note">ゲームセンターの 対戦ゲーム! 左の スティック(画面の 左側を さわると その場に 出る)・P・K・ULT(ひっさつ)ボタンで たたかう。✊ 投げ(ガードを くずす・つかまれたら すぐ 投げボタンで ぬける)・💨 回避(一瞬 無敵)。技の 出はじめに 当てると COUNTER。ダウンしたら うしろ/前を おして 受け身。ゲームコインは かからない。ULTは ダメージを あたえる/うけると たまる。</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">' + FIGHTERS.map((f, i) => '<button class="btn" data-act="c' + i + '" style="display:flex;gap:6px;text-align:left;padding:5px;align-items:center"><img src="' + fightBust(i, 74, 86) + '" style="width:74px;border-radius:8px;flex:none"><span><b>' + f.n + '</b><br><small>' + f.t + '</small><br><small>' + farchLb(i) + '</small><br><small>HP ' + f.hp + ' ・ 素早さ' + '★'.repeat(Math.round(f.spd * 2.5 - 1)) + ' ・ 力' + '★'.repeat(Math.round(f.pw * 2.5 - 1)) + '</small><br><small style="color:#ffe9a0">「' + f.q + '」</small><br><small>' + f.bio + '</small></span></button>').join('') + '</div><button class="btn" data-act="cl">📜 コンボ表(上P・横K など 8種の 技を つなぐ)</button><button class="btn" data-act="back">やめる</button>');
+    const a = await waitAct('<img src="'+marqueeImg('fight')+'" style="width:100%;border-radius:10px;margin-bottom:6px"><p class="note">ゲームセンターの 対戦ゲーム! 左の スティック(画面の 左側を さわると その場に 出る)・P・K・ULT(ひっさつ)ボタンで たたかう。✊ 投げ(ガードを くずす・つかまれたら すぐ 投げボタンで ぬける)・💨 回避(一瞬 無敵)。技の 出はじめに 当てると COUNTER。ダウンしたら うしろ/前を おして 受け身。ゲームコインは かからない。ULTは ダメージを あたえる/うけると たまる。</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">' + FIGHTERS.map((f, i) => '<button class="btn" data-act="c' + i + '" style="display:flex;gap:6px;text-align:left;padding:5px;align-items:center"><img src="' + fightBust(i, 74, 86) + '" style="width:74px;border-radius:8px;flex:none"><span><b>' + f.n + '</b><br><small>' + f.t + '</small><br><small>' + farchLb(i) + '</small><br><small>' + fUseLb(i) + '</small><br><small>HP ' + f.hp + ' ・ 素早さ' + '★'.repeat(Math.round(f.spd * 2.5 - 1)) + ' ・ 力' + '★'.repeat(Math.round(f.pw * 2.5 - 1)) + '</small><br><small style="color:#ffe9a0">「' + f.q + '」</small><br><small>' + f.bio + '</small></span></button>').join('') + '</div><button class="btn" data-act="ur">🌍 使用率ランキング</button><button class="btn" data-act="cl">📜 コンボ表(上P・横K など 8種の 技を つなぐ)</button><button class="btn" data-act="back">やめる</button>');
     if (a === 'back') return;
+    if (a === 'ur') { await waitAct(fUseRank() + '<button class="btn" data-act="ok">もどる</button>'); continue; }
     if (a === 'cl') { await waitAct('<h2>📜 コンボ表</h2><p class="note">P・K は 方向で 8種に かわる: <b>そのまま</b> / <b>横</b>(まえを おして)= ふみこむ・ダウン / <b>上</b>(上を おして すぐ)= 対空・浮かせ / <b>下</b>(しゃがんで)= 足もと。当たったら(ガードされても)<b>まだ 使って いない 別の 技</b>を 押すと つながる(1コンボ 5段 まで)。とちゅうで 技1〜3 を 押すと 必殺技で キャンセル。上K が 当たったら 上を おして ジャンプキャンセル → 空中で P・K。長い コンボほど 1発が 少し 弱く なる(最低 半分)。</p><p class="note"><b>攻撃の 段</b>: 上段 = 上P・上K・空中技 / 中段 = P・K・横P・横K / 下段 = 下P・下K。<b>ガードも 3段</b>: ガード+上 = 上段 / ガード(か うしろ)= 中段 / ガード+下 = 下段。段が ちがうと 当たる。ガードを つづけると 頭の 上の ゲージが たまり <b>ガードクラッシュ</b> → 次の 一撃で <b>打ち上げ</b> → ジャンプキャンセルで 空中 P・K・<b>下K(たたきつけ)</b>。壁に たたきつけると 1回 はね返る(壁バウンド)。⏸ ボタン(か Esc / P キー)で 一時停止。</p>' + FIGHTERS.map((f, i) => '<details style="margin:4px 0"><summary><b>' + f.n + '</b> <small>' + (FSTYLE[i] || FSTYLE[0]).wp + '</small></summary>' + fComboList(i).map(([t, r, d]) => '<p style="margin:4px 0"><b>' + t + '</b>: ' + r + '<br><small>' + d + '</small></p>').join('') + '</details>').join('') + '<button class="btn" data-act="ok">もどる</button>'); continue; }
     const pc = +a.slice(1);
     await talk([{ who: '', text: FIGHTERS[pc].n + ' で 3人 ぬき! ふくすう ボタンが つかえる スマホは ゆびを 2本 つかおう。(キーボード: 矢印/WASD ・ J=P ・ K=K)' }]);
@@ -20221,12 +20234,14 @@ function spfAttach(kind, host, ui) {
     if (!alive || !cv.isConnected) { alive = false; return; }
     const tm = performance.now() / 1000; field();
     ball.x += (ball.tx - ball.x) * ball.sp; ball.y += (ball.ty - ball.y) * ball.sp; ball.z += (ball.tz - ball.z) * .06; if (Math.abs(ball.tz - ball.z) < .02) ball.tz = 0;
-    P.forEach((p, i) => { if (scene && p.sx != null) { p.x += (p.sx - p.x) * .12; p.y += (p.sy - p.y) * .12; return; } if (SPX.lock && !scene && p.px != null) { p.x += (p.px - p.x) * (p.pk || .1); p.y += (p.py - p.y) * (p.pk || .1); return; } let tx = p.hx, ty = p.hy; if (!BB) { const att = (p.col === CU) === (side === 'U'); tx += (ball.x - W / 2) * .35 + (att ? 14 : -6) * (p.col === CU ? 1 : -1); ty += (ball.y - p.hy) * .12; }
-      tx += Math.sin(tm * 1.3 + i) * 3; ty += Math.cos(tm * 1.1 + i * 2) * 3; p.x += (tx - p.x) * .05; p.y += (ty - p.y) * .05; });
+    const dtD = Math.min(.05, Math.max(.005, tm - (SPX._lt || tm - .016))); SPX._lt = tm; const vmx = (BK ? 100 : RG ? 48 : AF ? 50 : BB ? 60 : 44) * dtD; /* D124: 選手の 速さの 上限(瞬間移動しない) */
+    const mv = (p, tx, ty, k, f) => { let dx = (tx - p.x) * k, dy = (ty - p.y) * k; const l = Math.hypot(dx, dy), m = vmx * (f || 1); if (l > m) { dx *= m / l; dy *= m / l; } p.x += dx; p.y += dy; };
+    P.forEach((p, i) => { if (scene && p.sx != null) { mv(p, p.sx, p.sy, .12, 2); return; } if (SPX.lock && !scene && p.px != null) { mv(p, p.px, p.py, Math.min(1, (p.pk || .1) * 60 * dtD)); return; } let tx = p.hx, ty = p.hy; if (!BB) { const att = (p.col === CU) === (side === 'U'); tx += (ball.x - W / 2) * .35 + (att ? 14 : -6) * (p.col === CU ? 1 : -1); ty += (ball.y - p.hy) * .12; }
+      tx += Math.sin(tm * 1.3 + i) * 3; ty += Math.cos(tm * 1.1 + i * 2) * 3; mv(p, tx, ty, .05); });
     const near = scene ? null : holder(side); if (near && !BB && !SPX.lock && Math.hypot(near.x - ball.x, near.y - ball.y) > 3 && ball.sp <= .05) { near.x += (ball.x - near.x) * .08; near.y += (ball.y - near.y) * .08; }
     fx.forEach(f => { f.life--; if (f.k === 'arc') { f.a = Math.min(1, f.a + .05); c.strokeStyle = f.col; c.globalAlpha = Math.min(1, f.life / 30); c.setLineDash([3, 3]); c.lineWidth = 1.6; c.beginPath(); c.moveTo(f.x1, f.y1); const mx = (f.x1 + f.x2) / 2, my = Math.min(f.y1, f.y2) - f.h; c.quadraticCurveTo(mx, my, f.x1 + (f.x2 - f.x1) * f.a, f.y1 + (f.y2 - f.y1) * f.a); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
       else if (f.k === 'ring') { const r = 9 + Math.sin(tm * 8) * 2; c.strokeStyle = '#ffe066'; c.lineWidth = 2; c.beginPath(); c.arc(f.p.x, f.p.y, r, 0, 7); c.stroke(); c.fillStyle = '#ffe066'; c.font = '900 9px sans-serif'; c.textAlign = 'center'; c.fillText('★', f.p.x, f.p.y - 12); }
-      else if (f.k === 'dash') { f.p.x += (f.x - f.p.x) * .1; f.p.y += (f.y - f.p.y) * .1; f.p.hx = f.p.x; if (f.life < 2) f.p.hx = f.p.hx * 0 + (f.p.col === CU ? 80 : W - 80); }
+      else if (f.k === 'dash') { mv(f.p, f.x, f.y, .1, 1.2); f.p.hx = f.p.x; if (f.life < 2) f.p.hx = f.p.hx * 0 + (f.p.col === CU ? 80 : W - 80); }
       else if (f.k === 'run') { f.t += 1 / 90; const B = [[180, 140], [222, 104], [180, 66], [138, 104], [180, 140]], seg = Math.min(3.99, f.t * 4), i = Math.floor(seg), u = seg - i, x = B[i][0] + (B[i + 1][0] - B[i][0]) * u, y = B[i][1] + (B[i + 1][1] - B[i][1]) * u; c.fillStyle = f.col; c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.stroke(); }
       else if (f.k === 'pt') { f.x += f.vx; f.y += f.vy; f.vy += .04; c.fillStyle = f.col; c.globalAlpha = Math.max(0, f.life / 60); c.fillRect(f.x - 1.5, f.y - 1.5, 3, 3); c.globalAlpha = 1; } });
     if (scene) spfSceneDraw(c, scene, W, H, tm);
@@ -23572,6 +23587,7 @@ function fvidPick(f, t) {
     return;
   } catch (e) { try { c.restore(); } catch (e2) { } return _dfv.apply(this, arguments); }
 }; }
+{ const _fmU = fightMatch; fightMatch = async function (M, pc) { try { if (pc != null && FIGHTERS[pc]) { S.fightUse = S.fightUse || {}; S.fightUse[pc] = (S.fightUse[pc] | 0) + 1; save(); } } catch (e) { } return _fmU.apply(this, arguments); }; }
 { const _fm3 = fightMatch; fightMatch = async function (M, pc, ec) { try { if (FVID.p) await Promise.race([FVID.p, new Promise(r => setTimeout(r, 3000))]); const ks = ['idle', 'walk', 'punch', 'kick', 'hit', 'jump', 'crouch', 'block', 'a', 'b', 'f', 'u']; await Promise.all([pc, ec].map(i => FVID.d && FVID.d[i] ? artReady('fvid' + i, ks.filter(k => FVID.d[i][k]), 9000) : 0)); } catch (e) { } return _fm3.apply(this, arguments); }; }
 /* ---- V115: モンそろえ = あなた + NPC 3人 の 4人うち。卓を 囲む 配置で、相手の 手牌は 裏向き(あがった 人だけ 公開) ---- */
 let _djb = null; function djBack() { if (_djb) return _djb; const cv = document.createElement('canvas'); cv.width = 24; cv.height = 30; const c = cv.getContext('2d'); c.fillStyle = '#3a1a5a'; rr(c, 0, 2, 24, 28, 4); c.fill(); c.fillStyle = '#8a4ab8'; rr(c, 1, 0, 22, 26, 4); c.fill(); c.strokeStyle = '#ffd23a'; c.lineWidth = 1.5; c.strokeRect(5, 5, 14, 16); c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(12, 13, 3, 0, TAU); c.fill(); return (_djb = cv.toDataURL()); }
@@ -24643,14 +24659,15 @@ function spxEngine(X) {
   /* ---- アクションの 開始 ---- */
   function start(A) {
     const b = ball(), s = A.s || st.s, d = dOf(s);
-    if (A.k === 'kickoff') { const ks = A.s; st.ps = null; st.af = null; b.x = b.tx = W / 2; b.y = b.ty = H / 2; P.forEach(p => { p.x = p.x * .3 + (p.col === CU ? W / 2 - 20 - (1 - p.dep) * W * .35 : W / 2 + 20 + (1 - p.dep) * W * .35) * .7; }); const k0 = TM[ks].filter(p => !p.gkR).sort((x, y) => y.dep - x.dep)[0]; setPoss(ks, k0); if (k0) { k0.x = W / 2 - dOf(ks) * 5; k0.y = H / 2; } A.dur = .9; feed('⚪ ' + (BK ? 'ジャンプボール/スローイン' : 'キックオフ') + ' — ' + tag(k0), ks); cap((BK ? '試合再開 ' : 'キックオフ ') + tag(k0), ks); return A; }
+    if (A.k === 'kickoff') { const ks = A.s; st.ps = null; st.af = null; A.bx0 = b.x; A.by0 = b.y; A.tg = new Map(); P.forEach(p => A.tg.set(p, [p.x * .3 + (p.col === CU ? W / 2 - 20 - (1 - p.dep) * W * .35 : W / 2 + 20 + (1 - p.dep) * W * .35) * .7, p.y])); const k0 = TM[ks].filter(p => !p.gkR).sort((x, y) => y.dep - x.dep)[0]; setPoss(ks, k0); if (k0) A.tg.set(k0, [W / 2 - dOf(ks) * 5, H / 2]); A.near = P.slice(); A.dur = Math.max(1.2, Math.min(3.2, Math.max(...P.map(p => Math.hypot(A.tg.get(p)[0] - p.x, A.tg.get(p)[1] - p.y))) / 42)); /* D124: 選手は 歩いて もどる(瞬間移動しない) */ feed('⚪ ' + (BK ? 'ジャンプボール/スローイン' : 'キックオフ') + ' — ' + tag(k0), ks); cap((BK ? '試合再開 ' : 'キックオフ ') + tag(k0), ks); return A; }
     if (A.k === 'turn') { /* 守備側が ボールを 奪う(タックル / パスカット) */
       const ds = A.s, car = st.car && sideOf(st.car) !== ds ? st.car : nearestOf(b, TM[oth(ds)].filter(p => !p.gkR)); const df = A.a0 || (A.who ? byName(ds, A.who, 'def') : defender(oth(ds), car || b)); A.a = df; A.b = car;
       A.x0 = df.x; A.y0 = df.y; A.dur = .55 + Math.min(.4, dist(df, car || b) / 300);
       const z = zone(b.x, b.y, ds), w = A.lbl || (A.foul ? V.foul : A.ic ? V.ic : V.tk);
       feed((A.foul ? '🟨 ' : '🛡 ') + w + ': ' + tag(df) + (car ? ' → ' + nmOf(car) : '') + '(' + z + ')', ds); cap((A.foul ? '🟨 ' : '🛡 ') + w + ' ' + nmOf(df) + ' @' + z, ds); nameTag(df, teamCol(ds)); if (car) nameTag(car, teamCol(oth(ds))); zoneHL(b.x, b.y, ds); return A; }
+    if (A.k === 'roll') { A.fx0 = b.x; A.fy0 = b.y; A.dur = .4 + Math.hypot(A.tx - b.x, A.ty - b.y) / 60; if (A.lbl) feed('⚪ ' + A.lbl, s); return A; }
     if (A.k === 'afdn') { A.dur = .5; const F = st.af; if (!F || F.s !== s) return A;
-      if (A.inc) { b.x = b.tx = F.los; b.z = b.tz = 0; }
+      if (A.inc) { A.rx0 = b.x; A.rtx = F.los; A.dur = .4 + Math.abs(F.los - b.x) / 70; }
       if (!A.inc && (b.x - F.tgt) * d >= 0) { F.down = 1; F.tgt = b.x + d * 10 * YD; feed('🏈 ファーストダウン!(' + zone(b.x, b.y, s) + ')', s); cap('🏈 ファーストダウン!', s); ring(b.x, b.y, '#ffe066', '1st'); }
       else { F.down++; if (F.down > 4) { const df = defender(s, b); feed('🛡 ターンオーバー・オン・ダウンズ(' + zone(b.x, b.y, oth(s)) + ')', oth(s)); cap('🛡 攻守交代(4th ダウン 失敗)', oth(s)); setPoss(oth(s), df); st.af = null; }
         else feed('▶ ' + ['', '1st', '2nd', '3rd', '4th'][F.down] + ' ダウン(のこり ' + Math.max(1, Math.round((F.tgt - b.x) * d / YD)) + ' ヤード)', s); }
@@ -24662,7 +24679,7 @@ function spxEngine(X) {
       let tx = cl(r.x + d * rnd(4, 14), 14, W - 14), ty = cl(r.y + rnd(-8, 8), 12, H - 12); if (A.mode === 'box' && FB) { tx = cl(goalX(s) - d * rnd(16, 30), 14, W - 14); ty = H / 2 + rnd(-18, 18); } if (AF && A.mode === 'fwd' && !A.icp) { tx = cl(a.x + d * rnd(24, 62), 14, W - 14); ty = rnd(18, H - 18); } if (/パント|タッチキック|ドロップアウト/.test(A.lbl || '')) { tx = cl(a.x + d * rnd(90, 130), 14, W - 14); ty = rnd(14, H - 14); } if (A.mode === 'thru' && FB) { tx = cl(r.x + d * rnd(22, 38), 14, W - 14); ty = cl(r.y + (H / 2 - r.y) * .3, 14, H - 14); }
       if (A.icp) { const df = A.icp === true ? defender(s, { x: (a.x + tx) / 2, y: (a.y + ty) / 2 }) : byName(oth(s), A.icp, 'def'); A.df = df; tx = a.x + (tx - a.x) * .58; ty = a.y + (ty - a.y) * .58; df.px = tx; df.py = ty; df.pk = .16; }
       if (A.lim) tx = s === 'U' ? Math.min(tx, A.lim * W) : Math.max(tx, (1 - A.lim) * W);
-      A.tx = tx; A.ty = ty; const dd = Math.hypot(tx - b.x, ty - b.y); A.dur = .28 + dd / 230; A.z = dd > 100 || A.mode === 'box' || A.lob ? .9 : dd > 60 ? .3 : 0; r.px = tx; r.py = ty; r.pk = .13; r._run = 1;
+      A.tx = tx; A.ty = ty; const dd = Math.hypot(tx - b.x, ty - b.y); A.dur = (BK ? .3 : .38) + dd / (BK ? 130 : RG ? 72 : AF ? 95 : 82); /* D124: 本物に 近い ボールの 速さ */ A.z = dd > 100 || A.mode === 'box' || A.lob ? .9 : dd > 60 ? .3 : 0; r.px = tx; r.py = ty; r.pk = .13; r._run = 1;
       const z1 = zone(b.x, b.y, s), z2 = zone(A.tx, A.ty, s), w = A.lbl ? A.lbl : A.mode === 'thru' && FB ? 'スルーパス' : A.mode === 'box' ? (FB ? 'クロス' : V.pass) : A.z > .6 && !BK ? 'ロングパス' : V.pass;
       feed('🔁 ' + w + ': ' + tag(a) + ' → ' + nmOf(r) + '(' + z1 + (z1 !== z2 ? ' → ' + z2 : '') + ')', s); cap('🔁 ' + w + ' ' + nmOf(a) + ' → ' + nmOf(r) + ' @' + z1, s); nameTag(a, teamCol(s)); nameTag(r, teamCol(s)); zoneHL(b.x, b.y, s);
       arrow(b.x, b.y, A.tx, A.ty, teamCol(s), w); return A; }
@@ -24670,28 +24687,31 @@ function spxEngine(X) {
       const len = A.len || rnd(28, 50), wing = A.mode === 'wing', tgtY = wing ? (a.y < H / 2 ? rnd(16, 30) : rnd(H - 30, H - 16)) : cl(a.y + rnd(-22, 22), 14, H - 14);
       A.tx = cl(b.x + d * len, 14, W - 14); A.ty = tgtY; if (FB && A.mode === 'byline') { A.tx = goalX(s) - d * rnd(18, 30); A.ty = b.y < H / 2 ? rnd(14, 24) : rnd(H - 24, H - 14); } if (FB && A.to === 'box') { A.tx = goalX(s) - d * rnd(30, 46); A.ty = H / 2 + rnd(-22, 22); } if (A.to === 'goal') { A.tx = AF || RG ? (s === 'U' ? W - 18 : 18) : hoopX(s) - d * 12; A.ty = BK ? H / 2 + rnd(-10, 10) : cl(b.y + rnd(-20, 20), 20, H - 20); }
       if (A.to === 'line') A.tx = s === 'U' ? A.lim * W : (1 - A.lim) * W; if (A.lim) A.tx = s === 'U' ? Math.min(A.tx, A.lim * W) : Math.max(A.tx, (1 - A.lim) * W);
-      A.dur = Math.hypot(A.tx - b.x, A.ty - b.y) / (BK ? 95 : 78) + .15; const z1 = zone(b.x, b.y, s), z2 = zone(A.tx, A.ty, s);
+      A.dur = Math.hypot(A.tx - b.x, A.ty - b.y) / (BK ? 70 : RG ? 34 : AF ? 36 : 32) + .25; /* D124: 走る 速さ(選手の 上限より おそく)*/ const z1 = zone(b.x, b.y, s), z2 = zone(A.tx, A.ty, s);
       feed('⚡ ' + (A.lbl || V.carry) + ': ' + tag(a) + '(' + z1 + (z1 !== z2 ? ' → ' + z2 : '') + ')', s); cap('⚡ ' + (A.lbl || V.carry) + ' ' + nmOf(a) + ' @' + z1, s); nameTag(a, teamCol(s)); zoneHL(b.x, b.y, s); st.fx.push({ k: 'tr', pts: [[b.x, b.y]], p: a, col: teamCol(s), life: 2.4, max: 2.4 }); return A; }
     if (A.k === 'shot') {
       const kick = A.kick || (RG || AF) && A.res !== 'goal-run', tx = BK ? hoopX(s) : (RG || AF) ? goalX(s) : goalX(s) + d * 4, ty = BK || kick ? H / 2 : H / 2 + rnd(-12, 12) * (A.res === 'miss' ? 2.6 : 1);
       A.tx = tx; A.ty = A.res === 'miss' && !BK ? (Math.random() < .5 ? ty - 22 : ty + 22) : ty; if (A.res === 'block') { const df = A.df = defender(s, { x: (b.x + tx) / 2, y: (b.y + ty) / 2 }); A.tx = b.x + (tx - b.x) * .3; A.ty = b.y + (ty - b.y) * .3; df.px = A.tx; df.py = A.ty; df.pk = .2; }
       if (A.res === 'save') { const g = A.df = gkOf(oth(s)); A.tx = tx - d * (BK ? 0 : 8); g.px = A.tx; g.py = A.ty; g.pk = .25; }
-      const dd = Math.hypot(A.tx - b.x, A.ty - b.y); A.dur = .3 + dd / (BK ? 260 : 330) + (kick ? .4 : 0); A.z = BK ? 1.1 : kick ? 1.4 : A.head ? .2 : .25;
+      const dd = Math.hypot(A.tx - b.x, A.ty - b.y); A.dur = .35 + dd / (BK ? 140 : 175) + (kick ? .5 : 0); A.z = BK ? 1.1 : kick ? 1.4 : A.head ? .2 : .25;
       const z = zone(b.x, b.y, s), w = A.res === 'goal-run' ? V.goal : A.head ? 'ヘディング' : BK && adv(s, b.x) > .9 ? (A.dunk ? 'ダンク' : 'レイアップ') : BK && Math.hypot(b.x - hoopX(s), b.y - H / 2) > 62 ? '3ポイント' : kick ? (AF ? 'フィールドゴール' : 'ゴールキック') : V.shot;
       A.w = w; feed('🎯 ' + w + ': ' + tag(a) + '(' + z + ' から)', s); cap('🎯 ' + w + ' ' + nmOf(a) + ' @' + z, s); nameTag(a, teamCol(s)); zoneHL(b.x, b.y, s); ring(a.x, a.y, '#ffb03a');
       st.fx.push({ k: 'ar', x1: b.x, y1: b.y, x2: A.tx, y2: A.ty, col: '#ffb03a', lbl: w, life: 2.4, max: 2.4, w: 2.6 }); return A; }
-    if (A.k === 'set') { A.dur = 1.1; const z = zone(b.x, b.y, s); feed('📍 ' + A.lbl + ': ' + (st.car ? tag(st.car) : '') + '(' + z + ')', s); cap('📍 ' + A.lbl + ' @' + z, s); ring(b.x, b.y, '#ffe066', A.lbl); A.near = P.filter(p => !p.gkR).sort((x, y) => dist(x, b) - dist(y, b)).slice(0, RG ? 8 : 6); return A; }
+    if (A.k === 'set') { A.dur = 1.6; const z = zone(b.x, b.y, s); feed('📍 ' + A.lbl + ': ' + (st.car ? tag(st.car) : '') + '(' + z + ')', s); cap('📍 ' + A.lbl + ' @' + z, s); ring(b.x, b.y, '#ffe066', A.lbl); A.near = P.filter(p => !p.gkR).sort((x, y) => dist(x, b) - dist(y, b)).slice(0, RG ? 8 : 6); return A; }
     if (A.k === 'stop') { const df = defender(s, a); A.b = a; A.a2 = df; A.dur = .6; const z = zone(b.x, b.y, oth(s)); feed('🛡 ' + (A.lbl || V.tk) + ': ' + tag(df) + ' が ' + nmOf(a) + 'を 止めた(' + z + ')', oth(s)); cap('🛡 ' + (A.lbl || V.tk) + ' ' + nmOf(df) + ' @' + z, oth(s)); nameTag(df, teamCol(oth(s))); nameTag(a, teamCol(s)); zoneHL(b.x, b.y, oth(s)); return A; }
     A.dur = .2; return A;
   }
   /* ---- アクションの 進行 ---- */
   function step(A, dt) {
     const b = ball(), s = A.s || st.s, d = dOf(s); A.t = (A.t || 0) + dt; const u = Math.min(1, A.t / A.dur);
-    if (A.k === 'pass' || A.k === 'shot') { const e = A.k === 'shot' ? u : u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; b.x = b.tx = A.fx0 + (A.tx - A.fx0) * e; b.y = b.ty = A.fy0 + (A.ty - A.fy0) * e; b.z = b.tz = 4 * u * (1 - u) * (A.z || 0); if (A.a) { A.a.px = A.a.x; A.a.py = A.a.y; } }
+    if (A.k === 'pass' || A.k === 'shot') { const e = A.k === 'shot' || (A.z || 0) > .6 ? u : 1 - (1 - u) * (1 - u) * (1 - u * .35); b.x = b.tx = A.fx0 + (A.tx - A.fx0) * e; b.y = b.ty = A.fy0 + (A.ty - A.fy0) * e; b.z = b.tz = 4 * u * (1 - u) * (A.z || 0); if (A.a) { A.a.px = A.a.x; A.a.py = A.a.y; } }
     else if (A.k === 'carry') { const wv = FB ? Math.sin(u * Math.PI * 3) * (A.dr ? 6 : 3) * (1 - u * .3) : 0, tch = FB ? 4 + Math.abs(Math.sin(u * Math.PI * 7)) * 3 : 4;
       b.x = b.tx = A.fx0 + (A.tx - A.fx0) * u; b.y = b.ty = cl(A.fy0 + (A.ty - A.fy0) * u + wv, 10, H - 10); A.a.px = b.x - d * tch; A.a.py = b.y - 2; A.a.pk = .3; const tr = st.fx.find(f => f.k === 'tr' && f.p === A.a); if (tr && A.t % .08 < dt) tr.pts.push([b.x, b.y]);
       if (!A.df0) A.df0 = defender(s, A.a); const df = A.df0;
       if (df) { if (!FB || u < .5) { df.px = b.x + d * (FB ? 7 + (1 - u * 2) * 8 : 9); df.py = b.y + (df.y < b.y ? -5 : 5); df.pk = FB ? .16 : .12; } else { df.px = b.x - d * 14 * (u - .4); df.py = b.y + (df.y < b.y ? -12 : 12); df.pk = .08; if (A.dr && !A.beat) { A.beat = 1; ring(b.x, b.y, teamCol(s), '↯'); feed('↯ ドリブルで かわした: ' + tag(A.a) + ' → ' + nmOf(df) + '(' + zone(b.x, b.y, s) + ')', s); nameTag(df, teamCol(oth(s))); } } } }
+    else if (A.k === 'kickoff') { const e = Math.min(1, u * 1.4); b.x = b.tx = A.bx0 + (W / 2 - A.bx0) * e; b.y = b.ty = A.by0 + (H / 2 - A.by0) * e; b.z = b.tz = 0; A.tg.forEach((v, p) => { p.px = v[0]; p.py = v[1]; p.pk = .2; }); }
+    else if (A.k === 'roll') { const e = 1 - (1 - u) * (1 - u); b.x = b.tx = A.fx0 + (A.tx - A.fx0) * e; b.y = b.ty = A.fy0 + (A.ty - A.fy0) * e; b.z = b.tz = Math.abs(Math.sin(u * Math.PI * 2)) * (1 - u) * .35; }
+    else if (A.k === 'afdn' && A.rtx != null) { const e = Math.min(1, u * 1.3); b.x = b.tx = A.rx0 + (A.rtx - A.rx0) * e; b.z = b.tz = 0; }
     else if (A.k === 'turn') { const df = A.a, car = A.b; if (df) { df.px = (car ? car.x : b.x) + dOf(A.s) * -4; df.py = car ? car.y : b.y; df.pk = .14; } if (car) { car.px = car.x; car.py = car.y; } }
     else if (A.k === 'stop') { if (A.a2) { A.a2.px = A.b.x + d * 5; A.a2.py = A.b.y; A.a2.pk = .2; } }
     else if (A.k === 'set') { A.near.forEach((p, i) => { p.px = b.x + Math.cos(i * 1.3) * (RG ? 7 : 16) - d * (sideOf(p) === s ? 6 : -6); p.py = b.y + Math.sin(i * 1.3) * (RG ? 7 : 16); p.pk = .12; }); }
@@ -24700,13 +24720,14 @@ function spxEngine(X) {
     if (A.k === 'pass') { if (A.icp && A.df) { setPoss(oth(s), A.df); ring(A.df.x, A.df.y, '#ff6a6a', '🛡'); feed('🛡 ' + V.ic + ': ' + tag(A.df) + '(' + zone(b.x, b.y, oth(s)) + ')', oth(s)); cap('🛡 ' + V.ic + ' ' + nmOf(A.df), oth(s)); nameTag(A.df, teamCol(oth(s))); } else setPoss(s, A.b); if (A.b) A.b._run = 0; }
     else if (A.k === 'turn') { const df = A.a; if (A.foul) { ring(b.x, b.y, '#ffd23a', '🟨'); setPoss(oth(A.s), A.b); } else { setPoss(A.s, df); ring(b.x, b.y, '#ff6a6a', '💥'); } }
     else if (A.k === 'stop') { ring(b.x, b.y, '#ff6a6a', '💥'); if (A.lose) setPoss(oth(s), A.a2); }
+    else if (A.k === 'roll') { setPoss(s, nearestOf(b, TM[s].filter(p => !p.gkR))); }
     else if (A.k === 'shot') {
       const r = A.res;
       if (r === 'goal' || r === 'goal-run') { ring(A.tx, A.ty, '#ffe066', '⚽'); feed('🎉 ' + V.goal + '!: ' + tag(A.a) + '(' + (A.w || V.shot) + ')', s); try { X.lock = true; X.moment(s, A.mt || ''); } catch (e) { } st.reset = 1.6; st.resetS = oth(s); setPoss(oth(s), null); }
       else if (r === 'save') { const g = A.df; feed('🧤 ' + V.save + ': ' + tag(g), oth(s)); cap('🧤 ' + V.save + ' ' + nmOf(g), oth(s)); ring(b.x, b.y, '#9affc0', '🧤'); setPoss(oth(s), g); nameTag(g, teamCol(oth(s))); }
       else if (r === 'block') { const g = A.df; feed('🛡 ' + V.block + ': ' + tag(g) + '(' + zone(b.x, b.y, oth(s)) + ')', oth(s)); cap('🛡 ' + V.block + ' ' + nmOf(g), oth(s)); ring(b.x, b.y, '#ff6a6a', '🛡'); setPoss(oth(s), g); nameTag(g, teamCol(oth(s))); }
-      else if (r === 'rebound') { ring(b.x, b.y, '#ffe066', '!'); b.x = b.tx = A.tx - d * 18; b.y = b.ty = A.ty + rnd(-14, 14); setPoss(s, null); }
-      else { feed('✕ ' + (r === 'post' ? V.post : V.miss) + '(' + (A.w || V.shot) + ')', s); ring(A.tx, A.ty, '#ffffff', r === 'post' ? '🥅' : '✕'); const g = gkOf(oth(s)); setPoss(oth(s), g); if (g) { b.x = b.tx = g.x; b.y = b.ty = g.y; } }
+      else if (r === 'rebound') { ring(b.x, b.y, '#ffe066', '!'); st.q.unshift({ k: 'roll', s, tx: A.tx - d * 18, ty: cl(A.ty + rnd(-14, 14), 10, H - 10), lbl: BK ? 'こぼれ球(リバウンド)' : 'こぼれ球', mn: A.mn }); setPoss(s, null); }
+      else { feed('✕ ' + (r === 'post' ? V.post : V.miss) + '(' + (A.w || V.shot) + ')', s); ring(A.tx, A.ty, '#ffffff', r === 'post' ? '🥅' : '✕'); const g = gkOf(oth(s)); setPoss(oth(s), g); b.x = b.tx = cl(b.x, 6, W - 6); b.y = b.ty = cl(b.y, 8, H - 8); }
     }
     if (A.done) try { A.done(); } catch (e) { }
     return true;
@@ -24827,7 +24848,7 @@ function spxEngine(X) {
     if (nm) st.q.push({ k: 'pass', s, who: nm, mode: 'fwd' });
     buildUp(s, 2, 'any');
   }
-  X.eng = e => { try { onEv(e); } catch (er) { } st.q.forEach(a => { if (!a.mn) a.mn = st.mn; }); }; X.lock = true;
+  X.st = st; X.eng = e => { try { onEv(e); } catch (er) { } st.q.forEach(a => { if (!a.mn) a.mn = st.mn; }); }; X.lock = true;
   /* who 指定の 解決(start の 前) */
   function resolve(A) {
     /* D120 ラグビー・アメフト・バスケ: トライ / タッチダウン / シュートの 前に 相手ゴール前まで 運ぶ */
@@ -24875,11 +24896,12 @@ function spxEngine(X) {
     if (!X.scene) {
       if (st.reset > 0) { st.reset -= dt; if (st.reset <= 0) { st.q.unshift({ k: 'kickoff', s: st.resetS || 'U' }); } }
       else {
-        const rate = st.q.length > 2 ? 1.9 : st.q.length > 0 ? 1.25 : 1;
-        if (!st.cur) { st.gap -= dt * rate; if (st.gap <= 0) { if (!st.q.length) ambient(); const A0 = st.q.shift(); const A = A0 && resolve(A0); if (A) { st.cur = A; st.cur = start(A); } st.gap = st.q.length ? .14 : rnd(.45, .85); } }
+        const rate = st.q.length > 2 ? 1.15 : 1;
+        const fb0 = ball(), far = !st.cur && st.car && dist(st.car, fb0) > 9; if (far) { st.wt = (st.wt || 0) + dt; } else st.wt = 0; /* D124: 選手が ボールに 着くまで 次の プレーを 待つ */
+        if (!st.cur && (!far || st.wt > 2.6 || st.q[0] && st.q[0].k === 'kickoff')) { st.gap -= dt * rate; if (st.gap <= 0) { if (!st.q.length) ambient(); const A0 = st.q.shift(); const A = A0 && resolve(A0); if (A) { st.cur = A; st.cur = start(A); } st.gap = st.q.length ? .14 : rnd(.45, .85); } }
         if (st.cur && step(st.cur, dt * rate)) st.cur = null;
         place(dt, tm);
-        const b = ball(); if (!st.cur && st.car) { const d = dOf(st.s); b.tx = b.x = b.x + (st.car.x + d * 4 - b.x) * .35; b.ty = b.y = b.y + (st.car.y + 2 - b.y) * .35; b.z = b.tz = 0; }
+        const b = ball(); if (!st.cur && st.car && (dist(st.car, b) < 12 || st.wt > 2.6)) { const d = dOf(st.s), k = dist(st.car, b) < 12 ? .35 : .08; b.tx = b.x = b.x + (st.car.x + d * 4 - b.x) * k; b.ty = b.y = b.y + (st.car.y + 2 - b.y) * k; b.z = b.tz = 0; }
       }
     }
     /* 重ねがき */
@@ -25300,6 +25322,14 @@ function spv3Mount(X, field, cv0, wrap) {
   const cvCss = cv0.style.cssText, gl = document.createElement('div'); gl.className = 'spv3'; gl.style.cssText = 'position:relative;width:100%;aspect-ratio:16/9;background:#0a1020;border-radius:0 0 8px 8px;overflow:hidden;display:none';
   field.insertBefore(gl, cv0);
   const ban = document.createElement('div'); ban.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:6;font:900 34px Georgia,serif;color:#ffe066;text-shadow:0 0 14px #ffb000,0 2px 0 #000,0 0 3px #000;opacity:0;transform:scale(2);transition:all .35s cubic-bezier(.2,1.6,.4,1)'; gl.appendChild(ban);
+  /* D124: 試合の 流れが わかる 表示(攻撃中の チーム・攻める 向き・ボールの 位置・いまの プレー) */
+  const hud = document.createElement('div'); hud.className = 'spv3-hud'; hud.style.cssText = 'position:absolute;left:6px;right:calc(36% + 10px);bottom:6px;z-index:5;pointer-events:none;font:700 10.5px/1.35 system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000';
+  gl.appendChild(hud); let hudT = 0, hudK = '';
+  const hudUpd = () => { const E = X.st; if (!E || X.scene || BB) { if (hudK) { hud.innerHTML = ''; hudK = ''; } return; }
+    const s = E.s, us = s === 'U', nm = (us ? X.us : X.them) || (us ? '味方' : '相手'), col = us ? '#7ac0ff' : '#ff8a8a', ax = Math.max(0, Math.min(1, us ? X.ball.x / W : 1 - X.ball.x / W));
+    const lb = BK ? (ax < .5 ? 'バックコート' : ax > .85 ? 'ゴール下' : 'フロントコート') : AF ? (ax < .5 ? '自陣' : ax > .9 ? 'レッドゾーン' : '敵陣') : (ax < .33 ? '自陣' : ax < .66 ? (RG ? 'ハーフウェー' : '中盤') : ax > .85 ? 'ゴール前' : '敵陣');
+    const cp = E.cap && E.cap.life > 0 ? E.cap.t : '', k = s + '|' + Math.round(ax * 40) + '|' + cp; if (k === hudK) return; hudK = k;
+    hud.innerHTML = '<div style="display:flex;align-items:center;gap:6px"><span style="background:' + col + ';color:#081020;border-radius:4px;padding:0 5px;text-shadow:none">' + (us ? '▶' : '◀') + ' ' + String(nm).replace(/[<>&]/g, '') + ' の 攻撃</span><span>' + lb + '</span><span style="flex:1;max-width:150px;height:6px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,.15),rgba(255,230,100,.45));position:relative"><span style="position:absolute;top:-2px;left:calc(' + Math.round(ax * 100) + '% - 5px);width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 4px ' + col + '"></span></span><span style="opacity:.8">ゴール</span></div>' + (cp ? '<div style="margin-top:2px;background:rgba(0,0,0,.45);border-left:3px solid ' + col + ';padding:1px 6px;border-radius:3px;display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + String(cp).replace(/[<>&]/g, '') + '</div>' : ''); };
   const btn = document.createElement('span'); btn.style.cssText = 'cursor:pointer;border:1px solid #ffffff55;border-radius:8px;padding:0 6px;background:#ffffff14'; btn.title = 'カメラ: 3D 中継 → 3D 俯瞰 → 2D';
   if (bar) bar.insertBefore(btn, bar.firstChild.nextSibling);
   const mini = on => { if (!on) { cv0.style.cssText = cvCss; return; } cv0.style.cssText = cvCss + ';position:absolute;z-index:3;right:4px;bottom:4px;margin:0;border-radius:5px;opacity:.92;box-shadow:0 2px 8px #000a;transition:width .3s;width:' + (X.scene ? '62%' : '30%') + ';max-width:' + (X.scene ? '330px' : '170px'); };
@@ -25412,7 +25442,7 @@ function spv3Mount(X, field, cv0, wrap) {
       const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)), tm = now / 1000; last = now; st.frames++;
       if ((X.scene ? 1 : 0) !== (st._sc || 0)) { st._sc = X.scene ? 1 : 0; mini(true); }
       resize();
-      const b = X.ball, [bx, bz] = P3(b.x, b.y);
+      const b = X.ball, [bx, bz] = P3(b.x, b.y); hudT -= dt; if (hudT <= 0) { hudT = .15; try { hudUpd(); } catch (e) { } }
       /* 選手 */
       for (const m of men) { const p = m.p, [x, z] = P3(p.x, p.y), vx = (x - m.px) / dt, vz = (z - m.pz) / dt; m.px = x; m.pz = z; m.sp += (Math.min(14, Math.hypot(vx, vz)) - m.sp) * .2;
         let ty = m.sp > 1.2 ? Math.atan2(vx, vz) : Math.atan2(bx - x, bz - z); if (BB && p === X.star) ty = -Math.PI / 2 + .3; let d = ty - m.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; m.yaw += d * Math.min(1, dt * 8);
@@ -25496,8 +25526,8 @@ async function gcTournament(M, kind, world, pick, play) {
 { const _fg = fightGame; fightGame = async function (M, o) {
   for (;;) { const a = await waitAct('<h2>🥊 格闘ゲーム</h2><p class="note">いつもの 3人ぬき か、大会に 出場して 全国・世界の 強者と たたかおう(初級・中級・上級が バランスよく 参加)。</p><div class="list"><button class="btn primary" data-act="normal">🎮 3人ぬき(いつもの モード)</button><button class="btn" data-act="tn">🗾 全国大会(16人)<small>' + (S.seen && S.seen.fightNat ? '🏆 優勝ずみ' : '日本中の 腕自慢が あつまる') + '</small></button><button class="btn" data-act="tw">🌏 世界大会(32人)<small>' + (S.seen && S.seen.fightWorld ? '🏆 優勝ずみ' : '世界の 強者と 対戦') + '</small></button><button class="btn" data-act="back">もどる</button></div>');
     if (a === 'back') return; if (a === 'normal') { await _fg.call(this, M, o); return; }
-    await gcTournament(M, 'fight', a === 'tw', async () => { const c = await waitAct('<h2>つかう キャラを えらぼう</h2><div class="list">' + FIGHTERS.map((f, i) => '<button class="btn" data-act="f' + i + '">' + f.n + '<small>' + f.t + ' ・ ' + f.d + '<br>' + farchLb(i) + '</small></button>').join('') + '<button class="btn" data-act="back">もどる</button></div>'); return c === 'back' ? null : +c.slice(1); },
-      async (pc, op, rd) => { let ec = op.fi; if (ec == null) { ec = Math.floor(Math.random() * FIGHTERS.length); if (ec === pc) ec = (ec + 1) % FIGHTERS.length; op.fi = ec; } await talk([{ who: '', text: FIGHTERS[pc].n + ' VS ' + FIGHTERS[ec].n + '(' + op.n + ')' }]); const r = await fightMatch(M, pc, ec, Math.min(2, op.lv + (a === 'tw' && rd >= 3 ? 1 : 0))); return !!r; }); } }; }
+    await gcTournament(M, 'fight', a === 'tw', async () => { const c = await waitAct('<h2>つかう キャラを えらぼう</h2><div class="list">' + FIGHTERS.map((f, i) => '<button class="btn" data-act="f' + i + '">' + f.n + '<small>' + f.t + ' ・ ' + f.d + '<br>' + farchLb(i) + '<br>' + fUseLb(i) + '</small></button>').join('') + '<button class="btn" data-act="back">もどる</button></div>'); return c === 'back' ? null : +c.slice(1); },
+      async (pc, op, rd) => { let ec = op.fi; if (ec == null) { ec = (() => { const U = fWorldUse().pct; let r = Math.random() * U.reduce((a, b) => a + b, 0); for (let i = 0; i < U.length; i++) { r -= U[i]; if (r <= 0) return i; } return 0; })(); /* D123: 世界の 使用率で えらぶ */ if (ec === pc) ec = (ec + 1) % FIGHTERS.length; op.fi = ec; } await talk([{ who: '', text: FIGHTERS[pc].n + ' VS ' + FIGHTERS[ec].n + '(' + op.n + ')' }]); const r = await fightMatch(M, pc, ec, Math.min(2, op.lv + (a === 'tw' && rd >= 3 ? 1 : 0))); return !!r; }); } }; }
 { const _bg = bugGame; bugGame = async function (M, o) {
   for (;;) { const a = await waitAct('<h2>🪲 むしバトル</h2><p class="note">いつもの バトル か、大会に 出場して 全国・世界の むし使いと たたかおう(初級・中級・上級が バランスよく 参加)。</p><div class="list"><button class="btn primary" data-act="normal">🎮 いつもの バトル</button><button class="btn" data-act="tn">🗾 全国大会(16人)<small>' + (S.seen && S.seen.bugNat ? '🏆 優勝ずみ' : '日本中の むし使いが あつまる') + '</small></button><button class="btn" data-act="tw">🌏 世界大会(32人)<small>' + (S.seen && S.seen.bugWorld ? '🏆 優勝ずみ' : '世界の むし使いと 対戦') + '</small></button><button class="btn" data-act="back">もどる</button></div>');
     if (a === 'back') return; if (a === 'normal') { await _bg.call(this, M, o); return; }
