@@ -11223,7 +11223,7 @@ async function mahjongGame(M) {
   for (;;) {
     if (M.gc < ENTRY) { await talk([{ who: '', text: 'ゲームコインが たりない。(さんかひ ' + ENTRY + '枚)' }]); return; }
     const a0 = await waitAct(felt('モンスター麻雀', '<p style="font-size:12px;margin:2px">リーチ麻雀(東風戦) ・ 4人うち ・ さんかひ ' + ENTRY + '枚</p><div style="margin:4px 0;line-height:0">' + [0, 4, 8, 9, 13, 17, 18, 22, 26, 27, 30, 31, 32, 33].map(i => mjK(i, 21)).join('') + '</div>' + MJ_RULES + '<div class="list"><button class="btn primary" data-act="go">はじめる(' + ENTRY + '枚)</button></div>') + (typeof WRK !== 'undefined' && WRK.cap ? '' : '<button class="btn" data-act="rk">🌐 ランキング・日本代表</button>') + '<button class="btn" data-act="back">やめる</button>');
-    if (a0 === 'rk') { await wrkScreen('mj', { M }); continue; } if (a0 !== 'go') return; M.gc -= ENTRY; save();
+    if (a0 === 'rk') { await wrkScreen('mj', { M }); continue; } if (a0 !== 'go') return; M.gc -= ENTRY; save(); wrkVs('mj', names.slice(1), { keepName: 1 });
     let quit = false;
     const meldHtml = (S, p, w) => S.melds[p].map(m => '<span style="display:inline-block;margin-left:4px;line-height:0">' + (m.type === 'ankan' ? mjImg(m.ids[0], w, 'filter:brightness(.4)') + mjImg(m.ids[1], w) + mjImg(m.ids[2], w) + mjImg(m.ids[3], w, 'filter:brightness(.4)') : m.ids.map(i => mjImg(i, w)).join('')) + '</span>').join('');
     const riverHtml = (S, p, w) => '<div style="line-height:0;text-align:left;min-height:' + (w * 1.3) + 'px">' + S.river[p].map(r => mjImg(r.id, w, (r.riichi ? 'outline:2px solid #ff4a4a;outline-offset:-2px;' : '') + (r.called ? 'opacity:.35;' : ''))).join('') + '</div>';
@@ -20724,6 +20724,7 @@ function fkRun() {
     function eventHTML() { const E = fkEv(), P = F.evp; return `<h3>🎉 今月の イベント</h3><div class="card"><b style="font-size:16px">${E[0]}</b><div class="lg">${E[1]}(毎月 1日に 入れかわる)</div></div><h3>📋 今月の ミッション</h3><div class="card lg">襲撃で ★を 30個 集める: ${Math.min(30, P.stars)}/30 ${P.done ? '✅ 受け取りずみ' : P.stars >= 30 ? '<button data-a="evget">ことばコイン 200を 受け取る</button>' : ''}</div><h3>📅 イベントの 予定</h3><div class="card">${[0, 1, 2].map(i => { const m = fkMonth() + i, e = FK_EV[m % FK_EV.length]; return `<div class="lg">${Math.floor(m / 12)}年${m % 12 + 1}月: ${e[0]} — ${e[1]}</div>`; }).join('')}</div>`; }
     async function doRaid(base, war) {
       const bring = {}; FK_UL.forEach(u => { if (raid.bring[u]) bring[u] = raid.bring[u]; }); if (raid.ally && F.ally && F.ally.cc) Object.keys(F.ally.cc).forEach(u => { if (F.ally.cc[u]) bring['a_' + u] = F.ally.cc[u]; });
+      if (!war) wrkVs('fk', [base.name || null], { keepName: 1 });
       const R = await fkBattle(ov, base, bring, { lab: F.lab, lootMul: war ? 0 : (fkEv()[2].loot || 1) }); if (!alive) return;
       Object.keys(R.used).forEach(k => { if (k.startsWith('a_')) F.ally.cc[k.slice(2)] -= R.used[k]; else F.army[k] = Math.max(0, (F.army[k] || 0) - R.used[k]); });
       const C = fkCaps(F), g = Math.min(R.gold, C.g - F.gold), m = Math.min(R.mana, C.m - F.mana); F.gold += Math.max(0, g); F.mana += Math.max(0, m);
@@ -23623,6 +23624,7 @@ donjaraGame = async function (M) {
     const cnt = p => H[p].reduce((a, b) => a + b, 0), list = p => { const L = []; for (let i = 0; i < 12; i++) for (let k = 0; k < H[p][i]; k++) L.push(i); return L; };
     const IDS = [null, SLOT_IDS[2], SLOT_IDS[4], SLOT_IDS[6] || SLOT_IDS[1]], NM = ['あなた'], AV = [''];
     for (let p = 1; p < N; p++) { let n = ['ゴブリン', 'ドラゴン', 'ゴースト'][p - 1], u = ''; try { n = spById(IDS[p]).name; } catch (e) { } try { u = monCv(IDS[p], 44).toDataURL(); } catch (e) { } NM.push(n); AV.push(u); }
+    wrkVs('mon', NM.slice(1), { keepName: 1 });
     const bub = Array(N).fill(''); let turn = 0, res = null, last = -1;
     tbl3Open({ kind: 'dj', n: N, names: NM, avatars: AV, get: () => ({ hands: H.map((h, p) => p === 0 ? list(0).map((k, i) => ({ k: 'dj:' + k, u: k + '_' + i })) : Array(cnt(p)).fill(0)), river: RV.map(r => r.map(k => ({ k: 'dj:' + k }))), turn, say: bub, win: res ? res.w : null }) });
     const seat = (p, vert) => '<div style="background:rgba(0,0,0,.28);border-radius:10px;padding:4px;' + (turn === p ? 'box-shadow:0 0 0 2px #ffe066 inset;' : '') + '"><div style="display:flex;align-items:center;gap:5px"><div style="position:relative;flex:none"><img src="' + AV[p] + '" style="width:34px;height:34px;image-rendering:pixelated;background:#2a1030;border-radius:50%;border:2px solid #e8a020">' + (bub[p] ? '<span style="position:absolute;left:28px;top:-8px;background:#fff;color:#a01060;font:900 10px system-ui;border-radius:8px;padding:0 6px;white-space:nowrap;z-index:2">' + bub[p] + '</span>' : '') + '</div><b style="font-size:11px;color:#fff;white-space:nowrap;overflow:hidden">' + NM[p] + '</b></div>' +
@@ -25519,7 +25521,8 @@ async function gcTournament(M, kind, world, pick, play) {
   await gcTourShow(title + ' 組み合わせ', B, RD, '1回戦へ'); let place = '';
   for (let rd = 0; rd < RD.length; rd++) {
     const op = cgBracketOpp(B); await talk([{ who: '', text: RD[rd] + ': あいては ' + op.n + '(' + op.tag + ')' }]);
-    const won = await play(me, op, rd); if (won === 'quit') { place = '棄権'; cgBracketAdvance(B, false); break; }
+    try { WRK.oppInfo = { n: op.n, r: Math.round(1010 + (op.lv || 0) * 170 + (world ? 90 : 0) + rd * 25 + (Math.random() * 2 - 1) * 50), f: world && !/日本$/.test(op.tag || '') ? '🌐' : '🇯🇵', c: String(op.tag || '').split('・')[1] }; } catch (e) { }
+    let won; try { won = await play(me, op, rd); } finally { try { WRK.oppInfo = null; } catch (e) { } } if (won === 'quit') { place = '棄権'; cgBracketAdvance(B, false); break; }
     cgBracketAdvance(B, !!won);
     if (!won) { place = rd === RD.length - 1 ? '準優勝' : rd === RD.length - 2 ? 'ベスト4' : RD[rd] + ' 敗退'; break; }
     M.gc += PAY[rd]; save(); if (rd === RD.length - 1) place = '優勝';
@@ -25560,7 +25563,7 @@ function wrkNpc(k, world, rank) { const R = wrkRng(wrkHash(k + (world ? 'W' : 'J
 function wrkMe() { return (S.chars && S.chars.hero && S.chars.hero.name) || 'あなた'; }
 /* 試合の 結果(sc: 勝ち 1 / 負け 0 / 麻雀は 順位で 1・.67・.33・0) */
 function wrkRec(k, sc, opp) {
-  try { const D = wrkD(k), o = opp != null ? opp : WRK.opp != null ? WRK.opp : D.r + (Math.random() * 160 - 80), E = 1 / (1 + Math.pow(10, (o - D.r) / 400)), K = D.n < 20 ? 40 : 28, d = Math.round(K * (sc - E));
+  try { const D = wrkD(k), o = opp != null ? opp : WRK.opp != null ? WRK.opp : WRK.pend && WRK.pend[k] != null ? WRK.pend[k] : D.r + (Math.random() * 160 - 80); if (WRK.pend) delete WRK.pend[k]; const _o = o, E = 1 / (1 + Math.pow(10, (o - D.r) / 400)), K = D.n < 20 ? 40 : 28, d = Math.round(K * (sc - E));
     D.r = Math.max(100, D.r + d); D.n++; if (sc >= .5) D.w++; else D.l++; D.best = Math.max(D.best, D.r); D.last = d;
     if (WRK.cap && WRK.cap.k === k && WRK.cap.res == null) WRK.cap.res = sc; save(); } catch (e) { } }
 function wrkSelected(k) { const D = wrkD(k); return wrkRank(k, false) <= 3 ? 'rank' : D.sel === wrkMonth() ? 'sel' : ''; }
@@ -25579,7 +25582,7 @@ function wrkList(k, world) {
 }
 /* 1試合(あなたの 番)。env: { M } ゲームセンター / { cg: { ov, g, dk, mo } } カードショップ。勝ち 1 / 負け 0 / やめた 'quit' */
 async function wrkPlay(k, env, op) {
-  WRK.opp = op.r; WRK.cap = { k, res: null };
+  WRK.opp = op.r; WRK.oppInfo = op; WRK.cap = { k, res: null };
   try {
     if (window.__wrkStub) { const r = await window.__wrkStub(k, op); wrkRec(k, r === 1 ? 1 : 0); return r; } /* テスト用 */
     if (k === 'fight') { const c = await wrkAsk('<h3>🥊 つかう キャラ(あいて: ' + op.f + ' ' + wrkEsc(op.n) + ')</h3>' + FIGHTERS.map((f, i) => wrkBtn('f' + i, f.n, f.t)).join('') + wrkBtn('back', 'やめる')); if (c === 'back') return 'quit'; const pc = +c.slice(1); let ec = Math.floor(Math.random() * FIGHTERS.length); if (ec === pc) ec = (ec + 1) % FIGHTERS.length; const r = await fightMatch(env.M, pc, ec, 2); return r ? 1 : 0; }
@@ -25588,7 +25591,7 @@ async function wrkPlay(k, env, op) {
     if (k === 'fk') { await fkRun(); const s = WRK.cap.res; return s == null ? 'quit' : s; }
     if (k.startsWith('cg') && env.cg) { const C = env.cg, g = C.g, nt = cgThemesAt(g, C.mo), od = cgBuildDeck(g, Math.floor(Math.random() * nt), C.mo, cgCurReg(g)); const r = await cgBattleUI(C.ov, g, C.dk, od, op.f + ' ' + op.n, .02); return r.abort ? 'quit' : r.win === 0 ? 1 : 0; }
     return 'quit';
-  } finally { WRK.opp = null; WRK.cap = null; }
+  } finally { WRK.opp = null; WRK.oppInfo = null; WRK.cap = null; }
 }
 const wrkHow = k => k === 'mj' ? '麻雀は 東風戦を 1回 打って 2位 以内で 勝ち(終わったら「やめる」で もどる)。' : k === 'mon' ? 'もんそろえを 1回 あそんで あがれば 勝ち(終わったら「やめる」で もどる)。' : k === 'fk' ? 'とりで キングダムで 襲撃を 1回 して ★1つ 以上で 勝ち(終わったら とじて もどる)。' : '';
 /* 代表選考会: 日本の 上位プレイヤーに 3連勝で 今月の 日本代表 */
@@ -25639,11 +25642,27 @@ async function wrkScreen(k, env) {
     if (a === 'sel') await wrkSelection(k, env); else if (a === 'cup') await wrkCup(k, env);
   }
 }
+/* D126: 対戦の 最初の 画面に 相手の ランキング(日本・世界の 順位と レート)を 出す。相手の レートは ここで きめて、結果の 計算にも 使う */
+WRK.pend = {};
+function wrkFoe(k, name, info) { const D = wrkD(k); let r = info && info.r != null ? info.r : Math.round(D.r + (Math.random() * 2 - 1) * 110); r = Math.max(400, r);
+  const jr = wrkRank(k, false, r), wr = wrkRank(k, true, r), nm = name || (info && info.n) || wrkNpc(k, false, jr).n, f = (info && info.f) || '🇯🇵';
+  return { n: nm, r, jr: f === '🇯🇵' ? jr : null, wr, f, c: info && info.c }; }
+function wrkVs(k, names, opt) {
+  try { opt = opt || {}; const info = WRK.oppInfo, D = wrkD(k), L = (names && names.length ? names : [null]).map((n, i) => wrkFoe(k, i === 0 && info ? (opt.keepName ? n : info.n) : n, i === 0 ? info : null));
+    WRK.pend[k] = Math.round(L.reduce((a, b) => a + b.r, 0) / L.length);
+    const old = document.querySelector('.wrk-vs'); if (old) old.remove();
+    const el = document.createElement('div'); el.className = 'wrk-vs';
+    el.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:100002;pointer-events:none;background:linear-gradient(180deg,#141a3aee,#0a0e22ee);border:2px solid #ffe06699;border-radius:14px;padding:10px 14px;color:#fff;font:13px/1.45 system-ui,sans-serif;min-width:250px;max-width:92vw;box-shadow:0 6px 24px #000a;transition:opacity .5s;text-align:left';
+    const row = p => '<div style="margin:3px 0"><b style="font-size:15px">' + p.f + ' ' + wrkEsc(p.n) + '</b>' + (p.c && p.f !== '🇯🇵' ? ' <small style="opacity:.75">' + p.c + '</small>' : '') + '<br><small>' + (p.jr ? '🇯🇵 日本 <b style="color:#ffe066">' + p.jr.toLocaleString() + '位</b> ・ ' : '') + '🌏 世界 <b style="color:#9fd8ff">' + p.wr.toLocaleString() + '位</b> ・ R ' + p.r + '</small></div>';
+    el.innerHTML = '<div style="font-weight:800;color:#ffe066;letter-spacing:1px">⚔️ 対戦相手 ・ ' + wrkName(k) + '</div>' + L.map(row).join('') + '<div style="border-top:1px solid #ffffff33;margin-top:4px;padding-top:3px;font-size:11.5px;opacity:.85">あなた: 🇯🇵 ' + wrkRank(k, false).toLocaleString() + '位 ・ 🌏 ' + wrkRank(k, true).toLocaleString() + '位 ・ R ' + D.r + '</div>';
+    document.body.appendChild(el); setTimeout(() => { el.style.opacity = '0'; }, (opt.ms || 3200)); setTimeout(() => el.remove(), (opt.ms || 3200) + 600);
+    return L;
+  } catch (e) { return []; } }
 /* 結果の 記録(ふだんの 試合も) */
-{ const _f = fightMatch; fightMatch = async function () { const r = await _f.apply(this, arguments); wrkRec('fight', r ? 1 : 0); return r; }; }
-{ const _b = bugBattle; bugBattle = async function () { const r = await _b.apply(this, arguments); if (r !== 'quit') wrkRec('bug', r ? 1 : 0); return r; }; }
-{ const _c = cgBattleUI; cgBattleUI = function (parent, g) { const sk = !!(CG_WATCH || CG_INIT_HOOK); const p = _c.apply(this, arguments); try { Promise.resolve(p).then(r => { if (!sk && r && !r.abort) wrkRec('cg' + g, r.win === 0 ? 1 : 0); }).catch(() => { }); } catch (e) { } return p; }; }
-try { window.__wrk = { WRK, wrkD, wrkRec, wrkCup, wrkPlay, wrkSelection, wrkPop, wrkRank, wrkNpc, wrkRateAt, wrkSelected, wrkScreen, wrkList }; } catch (e) { }
+{ const _f = fightMatch; fightMatch = async function (M, pc, ec) { try { wrkVs('fight', [null], {}); const L = document.querySelector('.wrk-vs'); if (L && ec != null && FIGHTERS[ec]) L.insertAdjacentHTML('beforeend', '<div style="font-size:11.5px;opacity:.85">相手の キャラ: ' + FIGHTERS[ec].n + '</div>'); } catch (e) { } const r = await _f.apply(this, arguments); wrkRec('fight', r ? 1 : 0); return r; }; }
+{ const _b = bugBattle; bugBattle = async function (mine, foe) { try { wrkVs('bug', [null]); const L = document.querySelector('.wrk-vs'); if (L && foe && foe.name) L.insertAdjacentHTML('beforeend', '<div style="font-size:11.5px;opacity:.85">相手の カード: ' + foe.name + '</div>'); } catch (e) { } const r = await _b.apply(this, arguments); if (r !== 'quit') wrkRec('bug', r ? 1 : 0); return r; }; }
+{ const _c = cgBattleUI; cgBattleUI = function (parent, g, myDeck, oppDeck, oppName) { const sk = !!(CG_WATCH || CG_INIT_HOOK); if (!sk) wrkVs('cg' + g, [oppName || null], { keepName: !WRK.oppInfo }); const p = _c.apply(this, arguments); try { Promise.resolve(p).then(r => { if (!sk && r && !r.abort) wrkRec('cg' + g, r.win === 0 ? 1 : 0); }).catch(() => { }); } catch (e) { } return p; }; }
+try { window.__wrk = { WRK, wrkD, wrkRec, wrkVs, wrkCup, wrkPlay, wrkSelection, wrkPop, wrkRank, wrkNpc, wrkRateAt, wrkSelected, wrkScreen, wrkList }; } catch (e) { }
 { const _cpW = casinoPlay; casinoPlay = async function (o) { if (o && o.game === 'fort' && !WRK.cap) { for (;;) { const a = await wrkAsk('<h2>🏰 とりで キングダム</h2>' + wrkBtn('play', '🏰 あそぶ') + wrkBtn('rk', '🌐 ランキング・日本代表', '襲撃(同盟戦 以外)の 勝ち負けで レートが 動く') + wrkBtn('back', 'もどる')); if (a === 'back') return; if (a === 'rk') { await wrkScreen('fk', { M: GC() }); continue; } return _cpW(o); } } return _cpW(o); }; }
 { const _fg = fightGame; fightGame = async function (M, o) {
   for (;;) { const a = await waitAct('<h2>🥊 格闘ゲーム</h2><p class="note">いつもの 3人ぬき か、大会に 出場して 全国・世界の 強者と たたかおう(初級・中級・上級が バランスよく 参加)。</p><div class="list"><button class="btn primary" data-act="normal">🎮 3人ぬき(いつもの モード)</button><button class="btn" data-act="tn">🗾 全国大会(16人)<small>' + (S.seen && S.seen.fightNat ? '🏆 優勝ずみ' : '日本中の 腕自慢が あつまる') + '</small></button><button class="btn" data-act="tw">🌏 世界大会(32人)<small>' + (S.seen && S.seen.fightWorld ? '🏆 優勝ずみ' : '世界の 強者と 対戦') + '</small></button><button class="btn" data-act="rk">🌐 ランキング・日本代表</button><button class="btn" data-act="back">もどる</button></div>');
